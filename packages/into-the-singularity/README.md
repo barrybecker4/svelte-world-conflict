@@ -88,24 +88,34 @@ Exact milestone definitions live in the codebase under `src/lib/game/techTree/` 
 
 ## Local development
 
-Singularity needs **four local processes** for full gameplay (time advancing, actions, WebSocket sync). Creating a game **requires** the shared WebSocket worker on **8787** — without it you get `Cannot connect to game server: fetch failed`.
+Full gameplay (creating a game, advancing time, WebSocket sync) needs four local processes. One command starts all four.
 
-| Process                 | Port       | Role                                                       |
-| ----------------------- | ---------- | ---------------------------------------------------------- |
-| SvelteKit (Vite)        | 5175       | UI (proxied by Pages dev)                                  |
-| Pages dev               | (wrangler) | API routes, KV bindings                                    |
-| **GameRoom worker**     | **8791**   | 1 Hz simulation tick loop + authoritative ACTIVE mutations |
-| Shared WebSocket worker | **8787**   | Game persistence + push sync (required to create a game)   |
+### One command
 
-**Recommended** (from **repo root**, not the package folder):
+Run this from the **repository root** (the directory that contains the top-level `package.json`):
 
 ```bash
 npm run dev -w into-the-singularity
 ```
 
-This runs `dev:full`: shared WebSocket worker (8787) **and** the Singularity stack (Vite + Pages/KV + GameRoom on 8791). Wait until both health checks succeed before opening the UI.
+The `-w` flag selects the `into-the-singularity` workspace. npm then runs that package's `dev` script with the working directory set to `packages/into-the-singularity`. The same `-w` command also works when your shell is already inside `packages/into-the-singularity`, because npm walks up to the workspace root. From that package directory, `npm run dev` (no `-w`) starts the same stack.
 
-**Verify both servers are up:**
+`dev` is `dev:full`. That starts every service this game needs:
+
+| Service                 | Port | Role                                                                                 |
+| ----------------------- | ---- | ------------------------------------------------------------------------------------ |
+| Shared WebSocket worker | 8787 | Game persistence and push sync. Creating a game calls this worker.                   |
+| SvelteKit (Vite)        | 5175 | UI at http://localhost:5175. Local auth's default app base is this URL.              |
+| Pages / KV              | 8788 | `wrangler pages dev` proxies Vite (`--proxy 5175`) and applies the local KV binding. |
+| GameRoom worker         | 8791 | 1 Hz simulation tick loop and authoritative ACTIVE mutations.                        |
+
+Ports come from the scripts. Vite is `vite dev --port 5175`. GameRoom is `wrangler dev --config worker/wrangler.toml --port 8791`. The WebSocket worker is root `dev:websocket`: `wrangler dev` in `packages/multiplayer-framework/src/worker` with no `--port`, so it uses Wrangler's default **8787** (the package `dev:preview` script passes `--port 8787` for the same worker). Pages is `wrangler pages dev` with no `--port`, and `wrangler.toml` has no `dev.port`, so it uses Wrangler's default **8788**.
+
+`npm run dev:wrangler -w into-the-singularity` starts Vite, Pages/KV, and GameRoom only. It leaves the WebSocket worker stopped. Creating a game then fails with `Cannot connect to game server: fetch failed` until something is listening on 8787.
+
+Vite on its own (`dev:vite`) serves the lobby shell. Time advances when the GameRoom worker on 8791 is running.
+
+Wait until both health checks succeed before using the UI:
 
 ```bash
 curl -s http://127.0.0.1:8787/health
@@ -115,7 +125,9 @@ curl -s http://127.0.0.1:8791/health
 # {"ok":true,"service":"into-the-singularity-game-room"}
 ```
 
-If create-game fails with `Cannot connect to game server` / `Restart the WebSocket worker`, **8787 is down**. In a second terminal from repo root:
+Pages on 8788 has no health URL in these scripts. That process listens on http://localhost:8788.
+
+If create-game fails with `Cannot connect to game server` / `Restart the WebSocket worker`, **8787 is down**. In a second terminal from the repository root:
 
 ```bash
 npm run dev:websocket
@@ -125,23 +137,49 @@ npm run dev:websocket:restart
 
 Then retry create-game (keep your Singularity app terminal running).
 
-**Singularity stack only** (no WebSocket worker — create-game and realtime push will fail until 8787 is up):
+If time does not advance, check the terminal for `[gameRoomClient] GameRoom start failed`. That usually means the GameRoom worker is not running, or port 8791 is already taken. GameRoom listens on **8791** (`--port 8791`). **8788** is the Pages default for this script, and the Depths & Dragons session worker (`npm run dev:depths-session` from the repository root) also binds 8788. Run only one listener on 8788.
+
+### Start each service on its own
+
+`-w` commands below are run from the **repository root**. The WebSocket script lives on the root `package.json`; running `npm run dev:websocket` from `packages/into-the-singularity` fails with `Missing script`.
+
+**Shared WebSocket worker (8787)** — repository root:
+
+```bash
+npm run dev:websocket
+```
+
+That is `cd packages/multiplayer-framework/src/worker && wrangler dev --log-level warn`. If a stuck process is holding 8787, use `npm run dev:websocket:restart` from the same directory.
+
+**Vite UI (5175)** — repository root:
+
+```bash
+npm run dev:vite -w into-the-singularity
+```
+
+That is `vite dev --port 5175` in `packages/into-the-singularity`.
+
+**Pages / KV (8788)** — there is no npm script for Pages alone. The command inside `dev:wrangler`, from `packages/into-the-singularity` (so Wrangler loads that package's `wrangler.toml`):
+
+```bash
+npx wrangler pages dev --local --kv INTO_THE_SINGULARITY_KV --proxy 5175 --inspector-port 0
+```
+
+Vite needs to be listening on 5175 first. `--proxy 5175` forwards the UI to it.
+
+**GameRoom worker (8791)** — repository root:
+
+```bash
+npm run dev:worker -w into-the-singularity
+```
+
+That is `wrangler dev --config worker/wrangler.toml --port 8791 --inspector-port 0` in `packages/into-the-singularity`.
+
+**Vite + Pages/KV + GameRoom, without the WebSocket worker** — repository root:
 
 ```bash
 npm run dev:wrangler -w into-the-singularity
 ```
-
-`dev:wrangler` starts Vite, `wrangler pages dev`, and the GameRoom worker together. Do **not** use plain Vite alone for playtesting an ACTIVE game — simulation will not run.
-
-```bash
-# UI-only (no KV, no GameRoom — lobby shell only)
-npm run dev:vite -w into-the-singularity
-
-# GameRoom worker alone (usually not needed; dev:wrangler starts it)
-npm run dev:worker -w into-the-singularity
-```
-
-If time does not advance, check the terminal for `[gameRoomClient] GameRoom start failed` — usually the GameRoom worker is not running or port 8791 is occupied. Port **8791** is used deliberately (8788 is the Depths session worker in this monorepo).
 
 Optional env (see root [`.env.example`](../../.env.example)): `VITE_LOG_LEVEL`, `LOG_LEVEL`, `FETCH_INITIAL_ASSET_PRICES`.
 

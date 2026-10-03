@@ -96,7 +96,8 @@
     },
     "devDependencies": {
         "@types/node": "^24.0.1",
-        "vitest": "4.1.11"
+        "vitest": "4.1.11",
+        "wrangler": "^4.147.0"
     },
     "license": "AGPL-3.0-only"
 }

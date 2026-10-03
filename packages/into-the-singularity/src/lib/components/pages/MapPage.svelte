@@ -521,6 +521,35 @@
         }
     }
 
+    /**
+     * A CARTO key restricted to a public host cannot also allow localhost, and those
+     * requests 403. Local dev uses Esri's dark canvas. ArcGIS tile order is {z}/{y}/{x}.
+     */
+    function basemapTilesForHost(hostname: string): { url: string; attribution: string } {
+        const localHost =
+            hostname === 'localhost' ||
+            hostname === '127.0.0.1' ||
+            hostname === '::1' ||
+            hostname === '[::1]' ||
+            hostname.endsWith('.localhost');
+        if (localHost) {
+            return {
+                url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+                attribution:
+                    '&copy; Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, and the GIS user community'
+            };
+        }
+
+        const cartoBasemapUrl = 'https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png';
+        const rawCartoKey = import.meta.env.VITE_CARTO_BASEMAP_KEY;
+        const cartoKey = typeof rawCartoKey === 'string' ? rawCartoKey.trim() : '';
+        return {
+            url: cartoKey ? `${cartoBasemapUrl}?key=${encodeURIComponent(cartoKey)}` : cartoBasemapUrl,
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        };
+    }
+
     onMount(() => {
         if (!mapContainer) return;
 
@@ -540,17 +569,10 @@
 
             map.setMaxBounds(L.latLngBounds(L.latLng(-85, -180), L.latLng(85, 180)));
 
-            const cartoBasemapUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-            const rawCartoKey = import.meta.env.VITE_CARTO_BASEMAP_KEY;
-            const cartoKey = typeof rawCartoKey === 'string' ? rawCartoKey.trim() : '';
-            const cartoTileUrl = cartoKey
-                ? `${cartoBasemapUrl}?key=${encodeURIComponent(cartoKey)}`
-                : cartoBasemapUrl;
+            const basemap = basemapTilesForHost(window.location.hostname);
 
-            L.tileLayer(cartoTileUrl, {
-                attribution:
-                    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-                subdomains: 'abcd',
+            L.tileLayer(basemap.url, {
+                attribution: basemap.attribution,
                 maxZoom: 20,
                 noWrap: true
             }).addTo(map);
