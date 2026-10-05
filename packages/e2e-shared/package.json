@@ -22,7 +22,7 @@
     },
     "devDependencies": {
         "@playwright/test": "^1.49.1",
-        "@types/node": "^24.0.1",
+        "@types/node": "^24.13.6",
         "wrangler": "^4.147.0"
     },
     "license": "AGPL-3.0-only"
