@@ -1,7 +1,15 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
     import type { BarricadeState, Cell, Wall } from '$lib/game/types';
-    import { HOMES, legalPawnDestinations, legalWalls, sameCell } from '$lib/game/rules';
+    import { legalPawnDestinations, legalWalls, sameCell } from '$lib/game/rules';
+    import {
+        boardLayoutKey,
+        cellFromPointer,
+        findPawnAt,
+        homeOwnerAt,
+        isDestinationCell,
+        wallHitStyle
+    } from './boardModel';
     import { BOARD_GAP, BOARD_PAD, fitCellSize } from './boardFit';
 
     interface Props {
@@ -59,11 +67,7 @@
     onDestroy(() => detachDragListeners());
 
     $effect(() => {
-        const pawns = position.pawns
-            .flat()
-            .map(pawn => `${pawn.r},${pawn.c}`)
-            .join('|');
-        const key = `${position.phase}:${position.currentPlayer}:${position.winner}:${position.walls.length}:${pawns}`;
+        const key = boardLayoutKey(position);
         if (layoutKey === key) return;
         layoutKey = key;
         selected = null;
@@ -91,38 +95,17 @@
             !suppressPulse
     );
 
-    function pawnAt(r: number, c: number): { seat: 0 | 1; index: 0 | 1 } | null {
-        for (const owner of [0, 1] as const) {
-            for (const index of [0, 1] as const) {
-                const pawn = position.pawns[owner][index];
-                if (pawn.r === r && pawn.c === c) return { seat: owner, index };
-            }
-        }
-        return null;
+    function pawnAt(r: number, c: number) {
+        return findPawnAt(position.pawns, r, c);
     }
 
     function isDest(r: number, c: number): boolean {
-        return dests.some(cellPos => cellPos.r === r && cellPos.c === c);
-    }
-
-    function homeOwner(r: number, c: number): 0 | 1 | null {
-        if (HOMES[0].some(h => h.r === r && h.c === c)) return 0;
-        if (HOMES[1].some(h => h.r === r && h.c === c)) return 1;
-        return null;
+        return isDestinationCell(dests, r, c);
     }
 
     function cellAt(clientX: number, clientY: number): Cell | null {
         if (!boardEl) return null;
-        const rect = boardEl.getBoundingClientRect();
-        const x = clientX - rect.left - pad;
-        const y = clientY - rect.top - pad;
-        const c = Math.floor(x / step);
-        const r = Math.floor(y / step);
-        if (r < 0 || c < 0 || r >= 14 || c >= 11) return null;
-        const insideX = x - c * step;
-        const insideY = y - r * step;
-        if (insideX < 0 || insideY < 0 || insideX > cell || insideY > cell) return null;
-        return { r, c };
+        return cellFromPointer(clientX, clientY, boardEl.getBoundingClientRect(), pad, step, cell);
     }
 
     function onCellPointerDown(event: PointerEvent, r: number, c: number) {
@@ -196,14 +179,7 @@
     }
 
     function wallStyle(wall: Wall): string {
-        if (wall.orientation === 'horizontal') {
-            const left = pad + wall.c * step;
-            const top = pad + wall.r * step + cell + gap / 2 - wallHit / 2;
-            return `left:${left}px;top:${top}px;width:${cell * 2 + gap}px;height:${wallHit}px;`;
-        }
-        const left = pad + wall.c * step + cell + gap / 2 - wallHit / 2;
-        const top = pad + wall.r * step;
-        return `left:${left}px;top:${top}px;width:${wallHit}px;height:${cell * 2 + gap}px;`;
+        return wallHitStyle(wall, pad, step, cell, gap, wallHit);
     }
 
     const rows = Array.from({ length: 14 }, (_, r) => r);
@@ -223,7 +199,7 @@
     {#each rows as r (r)}
         {#each cols as c (c)}
             {@const pawn = pawnAt(r, c)}
-            {@const home = homeOwner(r, c)}
+            {@const home = homeOwnerAt(r, c)}
             <button
                 type="button"
                 class="cell"

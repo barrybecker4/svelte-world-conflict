@@ -2,8 +2,14 @@
     import { Button } from 'shared-ui';
     import type { CreateGameSeat } from '$lib/GameApiClient';
     import type { AiDifficulty } from '$lib/game/types';
-
-    type LocalSlot = { kind: 'human' } | { kind: 'open' } | { kind: 'ai'; difficulty: AiDifficulty };
+    import {
+        buildCreateGameSeats,
+        otherSlotIndex,
+        setAiDifficulty as setSlotAiDifficulty,
+        setOpponentMode as setSlotOpponentMode,
+        slotSummary,
+        type LocalSlot
+    } from './gameConfigurationSlots';
 
     interface Props {
         playerName: string;
@@ -17,27 +23,15 @@
 
     let slots = $state<LocalSlot[]>([{ kind: 'human' }, { kind: 'ai', difficulty: 'medium' }]);
 
-    const otherIndex = $derived(slots[0].kind === 'human' ? 1 : 0);
+    const otherIndex = $derived(otherSlotIndex(slots));
     const opponentMode = $derived(slots[otherIndex].kind === 'open' ? 'open' : 'ai');
 
     function setOpponentMode(mode: 'open' | 'ai') {
-        const i = otherIndex;
-        const next = [...slots] as LocalSlot[];
-        if (mode === 'open') next[i] = { kind: 'open' };
-        else {
-            const prev = next[i];
-            const diff: AiDifficulty = prev.kind === 'ai' ? prev.difficulty : 'medium';
-            next[i] = { kind: 'ai', difficulty: diff };
-        }
-        slots = next;
+        slots = setSlotOpponentMode(slots, mode);
     }
 
     function setAiDifficulty(d: AiDifficulty) {
-        const i = otherIndex;
-        if (slots[i].kind !== 'ai') return;
-        const next = [...slots] as LocalSlot[];
-        next[i] = { kind: 'ai', difficulty: d };
-        slots = next;
+        slots = setSlotAiDifficulty(slots, d);
     }
 
     function swapSlots() {
@@ -46,28 +40,17 @@
 
     let dragFrom = $state<number | null>(null);
 
-    function buildSeats(): CreateGameSeat[] {
-        return slots.map(s => {
-            if (s.kind === 'human') return { kind: 'human', name: playerName.trim() };
-            if (s.kind === 'open') return { kind: 'open' };
-            return { kind: 'ai', difficulty: s.difficulty };
-        });
-    }
-
     function handleSubmit() {
         if (!playerName.trim()) return;
-        onCreate(buildSeats());
+        onCreate(buildCreateGameSeats(slots, playerName));
     }
 
     function slotTitle(idx: number) {
         return idx === 0 ? 'Amber — moves first' : 'Cyan — moves second';
     }
 
-    function slotSummary(s: LocalSlot) {
-        if (s.kind === 'human') return playerName.trim() || 'You';
-        if (s.kind === 'open') return 'Open seat';
-        const label = s.difficulty === 'easy' ? 'Easy' : s.difficulty === 'hard' ? 'Hard' : 'Medium';
-        return `AI (${label})`;
+    function summaryFor(s: LocalSlot) {
+        return slotSummary(s, playerName);
     }
 </script>
 
@@ -116,7 +99,7 @@
                         <span class="name">Computer</span>
                     {/if}
                 </div>
-                <p class="summary">{slotSummary(slot)}</p>
+                <p class="summary">{summaryFor(slot)}</p>
             </div>
         {/each}
     </div>

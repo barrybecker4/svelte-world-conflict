@@ -1,6 +1,7 @@
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
-import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
+import type { GameRecord, OpenGameInfo } from '$lib/game/types';
+import { readOpenGames, removeOpenGame, upsertOpenGame } from './openGamesList';
 import {
     assertPendingVersionUnchanged,
     createWorkerGameRecordStore,
@@ -11,8 +12,6 @@ import {
 } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
-const OPEN_GAMES_KEY = 'bar_open_games';
-const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000;
 const GAME_KEY_PREFIX = 'bar_game:';
 
 export class GameStorage {
@@ -83,7 +82,7 @@ export class GameStorage {
                 remote: this.remote,
                 bestEffortRemote: true
             });
-            await this.addToOpenGamesList(game);
+            await upsertOpenGame(this.kv, game);
             return;
         }
 
@@ -97,7 +96,7 @@ export class GameStorage {
                 logger.warn(`[GameStorage] ACTIVE remote save failed for ${game.gameId}:`, error);
             }
             await this.kv.put(key, game);
-            if (statusChanged) await this.removeFromOpenGamesList(game.gameId);
+            if (statusChanged) await removeOpenGame(this.kv, game.gameId);
             return;
         }
 
@@ -107,7 +106,7 @@ export class GameStorage {
         } catch {
             /* ignore */
         }
-        if (statusChanged) await this.removeFromOpenGamesList(game.gameId);
+        if (statusChanged) await removeOpenGame(this.kv, game.gameId);
         if (statusChanged && game.status === 'COMPLETED') {
             const statsService = this.getStatsService();
             if (statsService) await statsService.recordGameCompleted();
@@ -115,16 +114,8 @@ export class GameStorage {
     }
 
     async getOpenGames(): Promise<OpenGameInfo[]> {
-        const list = await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY);
-        if (!list) return [];
-        const now = Date.now();
-        const recent: OpenGameInfo[] = [];
-        const toPrune: string[] = [];
-        for (const g of list.games) {
-            if (now - g.createdAt <= OPEN_GAME_MAX_AGE_MS) recent.push(g);
-            else toPrune.push(g.gameId);
-        }
-        for (const gameId of toPrune) await this.pruneStaleGame(gameId);
+        const { recent, staleIds } = await readOpenGames(this.kv);
+        for (const gameId of staleIds) await this.pruneStaleGame(gameId);
         return recent;
     }
 
@@ -134,7 +125,7 @@ export class GameStorage {
 
     private async pruneStaleGame(gameId: string): Promise<void> {
         const game = await this.loadGame(gameId);
-        await this.removeFromOpenGamesList(gameId);
+        await removeOpenGame(this.kv, gameId);
         if (game && game.status !== 'COMPLETED') {
             const statsService = this.getStatsService();
             if (statsService) await statsService.recordGameAbandoned(gameId);
@@ -146,34 +137,5 @@ export class GameStorage {
             /* ignore */
         }
     }
-
-    private async addToOpenGamesList(game: GameRecord): Promise<void> {
-        if (game.status !== 'PENDING') return;
-        const current = (await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY)) || {
-            games: [],
-            lastUpdated: Date.now()
-        };
-        const info: OpenGameInfo = {
-            gameId: game.gameId,
-            status: game.status,
-            createdAt: game.createdAt,
-            playerCount: game.players.filter(p => p.name).length,
-            maxPlayers: 2,
-            players: game.players,
-            hostSlotIndex: game.hostSlotIndex
-        };
-        const idx = current.games.findIndex(g => g.gameId === game.gameId);
-        if (idx >= 0) current.games[idx] = info;
-        else current.games.push(info);
-        current.lastUpdated = Date.now();
-        await this.kv.put(OPEN_GAMES_KEY, current);
-    }
-
-    private async removeFromOpenGamesList(gameId: string): Promise<void> {
-        const current = await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY);
-        if (!current) return;
-        current.games = current.games.filter(g => g.gameId !== gameId);
-        current.lastUpdated = Date.now();
-        await this.kv.put(OPEN_GAMES_KEY, current);
-    }
 }
+

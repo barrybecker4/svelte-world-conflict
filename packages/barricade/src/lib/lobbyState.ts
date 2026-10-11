@@ -1,5 +1,6 @@
 import type { OpenGameDisplay } from '$lib/OpenGamesManager';
 import type { OpenGameInfo } from '$lib/game/types';
+import { lobbyCreatorName } from '$lib/lobby/creatorName';
 import {
     defaultIsPendingLobby,
     defaultPreserveLobbySummaryFields,
@@ -11,15 +12,10 @@ import {
 export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
     const players = g.players;
     const hostIdx = g.hostSlotIndex ?? 0;
-    const hostPlayer = players?.find(p => p.slotIndex === hostIdx);
-    const creatorName =
-        hostPlayer?.name && !hostPlayer.isAI
-            ? hostPlayer.name
-            : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
     return {
         gameId: g.gameId,
         status: g.status,
-        creator: creatorName,
+        creator: lobbyCreatorName(players, hostIdx),
         playerCount: g.playerCount ?? players?.filter(p => p.name).length ?? 0,
         maxPlayers: g.maxPlayers,
         createdAt: g.createdAt,
@@ -32,15 +28,10 @@ export function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDis
     const players = (summary.players as OpenGameDisplay['players']) ?? [];
     const rawHostIdx = (summary as LobbyGameSummary & { hostSlotIndex?: number }).hostSlotIndex ?? 0;
     const hostIdx: 0 | 1 = rawHostIdx === 1 ? 1 : 0;
-    const hostPlayer = players?.find(p => p.slotIndex === hostIdx);
-    const creatorName =
-        hostPlayer?.name && !hostPlayer.isAI
-            ? hostPlayer.name
-            : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
     return {
         gameId: summary.gameId,
         status: summary.status,
-        creator: creatorName,
+        creator: lobbyCreatorName(players, hostIdx),
         playerCount: summary.playerCount,
         maxPlayers: summary.maxPlayers,
         createdAt: summary.createdAt,
