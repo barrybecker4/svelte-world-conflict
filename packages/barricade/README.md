@@ -2,6 +2,8 @@
 
 Two-player race on a 14×11 board. Each player has two pawns. Move a pawn, then place a wall. One pawn on an opponent home wins. Built with SvelteKit and the [multiplayer-framework](../multiplayer-framework): KV storage, WebSocket notify, lobby, and waiting room — same two-seat shell as [quantum tic-tac-toe](../quantum-tic-tac-toe).
 
+Inspired by Philip Slater’s **Blockade** (1975), published in the US by Lakeside and elsewhere as **Cul-de-sac**. Barricade is an unofficial fan variant with its own rules and presentation — not affiliated with Lakeside or any Blockade publisher. See [static/ATTRIBUTION.md](static/ATTRIBUTION.md).
+
 See [CONTEXT.md](CONTEXT.md) for domain terms.
 
 ## Lobby

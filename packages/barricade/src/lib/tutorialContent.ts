@@ -5,6 +5,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Players and board',
         content: [
             'Barricade is for <strong>2 players</strong>. You can play another person or the computer.',
+            'Inspired by Philip Slater\'s classic <strong>Blockade</strong> board game (Lakeside, 1970s). This is an unofficial fan variant — see <a href="/ATTRIBUTION.md" target="_blank" rel="noopener noreferrer">attribution</a>.',
             'The board is <strong>14 rows by 11 columns</strong>. Each player has <strong>2 pawns</strong>.',
             'Seat 0 is amber and starts on the near homes. Seat 1 is cyan and starts on the far homes.'
         ]

@@ -25,6 +25,8 @@
     import { chooseAiMoveAsync, depthFor } from '$lib/game/ai';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { VERSION } from '$lib/version';
+    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
+    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
     import type { BarricadeState, Cell, GameRecord, Seat, Wall } from '$lib/game/types';
 
     const storage = createClientStorage({ prefix: 'bar_' });
@@ -594,12 +596,16 @@
 {#if showInstructionsModal}
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
-        gameTitle="Barricade"
-        subtitle="Pawns, walls, and home bases"
+        gameTitle={GAME_TITLE}
+        subtitle={GAME_INSTRUCTIONS_SUBTITLE}
         version={VERSION}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
-    />
+    >
+        {#snippet legalFooter()}
+            <LegalFooter />
+        {/snippet}
+    </GameInstructionsModal>
 {/if}
 
 {#if showResignConfirm}

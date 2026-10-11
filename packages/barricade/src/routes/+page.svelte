@@ -15,6 +15,8 @@
     import GameConfiguration from '$lib/components/GameConfiguration.svelte';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { GAME_HOME_TAGLINE, GAME_IDENTIFIER, GAME_TITLE } from '$lib/config/gameBranding';
+    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
 
     let { data } = $props();
 
@@ -36,7 +38,7 @@
 
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
-        gameIdentifier: 'barricade',
+        gameIdentifier: GAME_IDENTIFIER,
         onUpdate: message => {
             if (!gamesManager) initGamesManager();
             gamesManager?.handleLobbyUpdate(message);
@@ -147,7 +149,11 @@
 
 {#if view === 'name'}
     <div class="name-screen">
-        <NameGateScreen gameTitle="Barricade" bind:playerName onsubmit={handleNameSubmit} />
+        <NameGateScreen gameTitle={GAME_TITLE} bind:playerName onsubmit={handleNameSubmit}>
+            {#snippet footer()}
+                <LegalFooter compact />
+            {/snippet}
+        </NameGateScreen>
     </div>
 {:else if view === 'home'}
     <div class="home-wrap">
@@ -156,14 +162,17 @@
             <p class="page-err">{error}</p>
         {/if}
         <Home
-            gameTitle="Barricade"
-            tagline="Race two pawns onto the other home. Then drop a wall."
+            gameTitle={GAME_TITLE}
+            tagline={GAME_HOME_TAGLINE}
             titleGradient={['#f59e0b', '#22d3ee']}
             openGamesCount={games.length}
             onPlayLobby={goToLobby}
             onConfigureNewGame={goToConfigure}
             onJoin={handleJoinByGameId}
         />
+        <div class="home-legal">
+            <LegalFooter compact />
+        </div>
     </div>
 {:else if view === 'configure'}
     <GameConfiguration
@@ -179,12 +188,12 @@
 {:else}
     <div class="lobby-page">
         <div class="lobby-header">
-            <h1>Barricade lobby</h1>
+            <h1>{GAME_TITLE} lobby</h1>
             <Button variant="primary" onclick={goToConfigure}>Create Game</Button>
             <Button variant="ghost" onclick={() => (view = 'home')}>Back</Button>
         </div>
         <Lobby
-            gameTitle="Barricade"
+            gameTitle={GAME_TITLE}
             maxPlayers={2}
             {playerName}
             {showNameInput}
@@ -206,6 +215,14 @@
     .home-wrap {
         position: relative;
         min-height: 100dvh;
+    }
+    .home-legal {
+        display: flex;
+        justify-content: center;
+        padding: 0 1rem 1.5rem;
+    }
+    .home-legal :global(.legal-footer) {
+        margin-top: 0;
     }
     .lobby-page {
         min-height: 100vh;

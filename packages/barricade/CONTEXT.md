@@ -2,6 +2,8 @@
 
 Two players race pawns across a walled board. The first to set a pawn on an opponent home wins.
 
+Inspired by Philip Slater’s **Blockade** (Lakeside, US; **Cul-de-sac** in several other markets). This package is an unofficial fan implementation — see [static/ATTRIBUTION.md](static/ATTRIBUTION.md).
+
 Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
 
 ## Language
