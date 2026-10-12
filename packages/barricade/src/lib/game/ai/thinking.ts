@@ -17,9 +17,3 @@ export function aiThinkingFraction(
     const creep = 1 - 1 / (1 + steps / 20);
     return Math.min(0.99, 0.15 + rootIndex * slice + creep * slice);
 }
-
-function yieldToPaint(): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, 0));
-}
-
-export { yieldToPaint };

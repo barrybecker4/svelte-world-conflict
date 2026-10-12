@@ -1,6 +1,6 @@
 import { WIN_SCORE } from '../layout';
 import type { BarricadeState, FullMove } from '../types';
-import { fallbackMove, generateCandidates, generateCandidatesAsync } from './candidates';
+import { fallbackMove, generateCandidates } from './candidates';
 import {
     createSearchContext,
     evaluateCached,
@@ -59,57 +59,6 @@ export function minimax(ctx: SearchContext, depth: number, alpha: number, beta: 
         tickSearch(ctx);
         const undo = makeFullMove(ctx, move);
         const score = minimax(ctx, depth - 1, alpha, beta);
-        unmakeFullMove(ctx, undo);
-        if (score < best) best = score;
-        if (score < beta) beta = score;
-        if (beta <= alpha) break;
-    }
-    const flag: TtFlag = best <= alphaOrig ? 'upper' : best >= betaOrig ? 'lower' : 'exact';
-    storeTt(ctx, depth, best, flag);
-    return best;
-}
-
-export async function minimaxAsync(
-    ctx: SearchContext,
-    depth: number,
-    alpha: number,
-    beta: number,
-    tick: () => void | Promise<void>
-): Promise<number> {
-    const state = ctx.state;
-    if (state.winner === 0) return WIN_SCORE;
-    if (state.winner === 1) return -WIN_SCORE;
-    if (depth <= 0 || state.phase === 'done') return evaluateCached(ctx);
-
-    const probed = probeTt(ctx, depth, alpha, beta);
-    if (probed !== null) return probed;
-
-    const alphaOrig = alpha;
-    const betaOrig = beta;
-    const moves = await generateCandidatesAsync(ctx, tick);
-    if (moves.length === 0) return evaluateCached(ctx);
-
-    if (state.currentPlayer === 0) {
-        let best = -Infinity;
-        for (const move of moves) {
-            await tick();
-            const undo = makeFullMove(ctx, move);
-            const score = await minimaxAsync(ctx, depth - 1, alpha, beta, tick);
-            unmakeFullMove(ctx, undo);
-            if (score > best) best = score;
-            if (score > alpha) alpha = score;
-            if (beta <= alpha) break;
-        }
-        const flag: TtFlag = best <= alphaOrig ? 'upper' : best >= betaOrig ? 'lower' : 'exact';
-        storeTt(ctx, depth, best, flag);
-        return best;
-    }
-
-    let best = Infinity;
-    for (const move of moves) {
-        await tick();
-        const undo = makeFullMove(ctx, move);
-        const score = await minimaxAsync(ctx, depth - 1, alpha, beta, tick);
         unmakeFullMove(ctx, undo);
         if (score < best) best = score;
         if (score < beta) beta = score;

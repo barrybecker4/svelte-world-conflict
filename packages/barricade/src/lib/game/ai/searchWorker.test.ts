@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { chooseAiMove, moveKey } from '../ai';
 import { createInitialState } from '../rules';
-import { handleSearchRequest, type WorkerSearchResponse } from './searchWorkerProtocol';
+import { cloneBarricadeState } from '../state';
+import { handleSearchRequest, type WorkerSearchRequest, type WorkerSearchResponse } from './searchWorkerProtocol';
 
 describe('search worker entry', () => {
     it('handleSearchRequest matches sync chooseAiMove at depth 2', () => {
@@ -16,4 +17,17 @@ describe('search worker entry', () => {
         }
         expect(messages.some(msg => msg.type === 'progress')).toBe(true);
     }, 10_000);
+
+    it('worker request payload is structured-cloneable after plain clone', () => {
+        const state = createInitialState();
+        const proxied = new Proxy(state, {});
+        expect(() => structuredClone({ type: 'search', id: 1, state: proxied, depth: 2 })).toThrow();
+        const request: WorkerSearchRequest = {
+            type: 'search',
+            id: 1,
+            state: cloneBarricadeState(proxied),
+            depth: 2
+        };
+        expect(() => structuredClone(request)).not.toThrow();
+    });
 });
