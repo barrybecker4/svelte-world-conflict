@@ -1,4 +1,5 @@
 /// <reference path="../../shared-ui/src/svelte-runes.d.ts" />
+/// <reference types="vite/client" />
 declare global {
     const __APP_VERSION__: string;
 

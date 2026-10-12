@@ -1,12 +1,14 @@
-import { cloneBarricadeState } from './state';
 import type { AiDifficulty, BarricadeState, FullMove } from './types';
 import { fallbackMove, generateCandidatesAsync } from './ai/candidates';
-import { chooseBestMove, minimaxAsync } from './ai/search';
+import { createSearchContext, makeFullMove, unmakeFullMove } from './ai/scratch';
+import { minimaxAsync } from './ai/search';
+import { runSearch } from './ai/runSearch';
 import { aiThinkingFraction, yieldToPaint } from './ai/thinking';
-import { applyFullMove } from './moves';
+import type { WorkerSearchRequest, WorkerSearchResponse } from './ai/searchWorkerProtocol';
 
 export { aiThinkingFraction } from './ai/thinking';
 export { generateCandidates, moveKey } from './ai/candidates';
+export { runSearch, runSearchWithScore } from './ai/runSearch';
 
 export function depthFor(difficulty: AiDifficulty): number {
     if (difficulty === 'easy') return 1;
@@ -15,16 +17,55 @@ export function depthFor(difficulty: AiDifficulty): number {
 }
 
 export function chooseAiMove(state: BarricadeState, depth: number): FullMove {
-    return chooseBestMove(state, depth);
+    return runSearch(state, depth);
 }
 
-/** Same search as chooseAiMove, yielding so the UI can paint a thinking bar. */
-export async function chooseAiMoveAsync(
+let nextSearchId = 1;
+
+async function chooseAiMoveInWorker(
     state: BarricadeState,
     depth: number,
     onProgress: (fraction: number) => void
 ): Promise<FullMove> {
-    const local = cloneBarricadeState(state);
+    const WorkerCtor = (await import('./ai/search.worker?worker')).default;
+    const worker = new WorkerCtor();
+    const id = nextSearchId++;
+    return new Promise((resolve, reject) => {
+        const cleanup = () => {
+            worker.onmessage = null;
+            worker.onerror = null;
+            worker.terminate();
+        };
+        worker.onmessage = (event: MessageEvent<WorkerSearchResponse>) => {
+            const msg = event.data;
+            if (msg.id !== id) return;
+            if (msg.type === 'progress') {
+                onProgress(msg.fraction);
+                return;
+            }
+            cleanup();
+            if (msg.type === 'result') {
+                onProgress(1);
+                resolve(msg.move);
+            } else {
+                reject(new Error(msg.message));
+            }
+        };
+        worker.onerror = err => {
+            cleanup();
+            reject(err.error ?? new Error(err.message));
+        };
+        const request: WorkerSearchRequest = { type: 'search', id, state, depth };
+        worker.postMessage(request);
+    });
+}
+
+/** Async search with yields so the UI can paint when Workers are unavailable. */
+async function chooseAiMoveAsyncMain(
+    state: BarricadeState,
+    depth: number,
+    onProgress: (fraction: number) => void
+): Promise<FullMove> {
     let phase: 'preparing' | 'searching' = 'preparing';
     let steps = 0;
     let rootIndex = 0;
@@ -36,7 +77,7 @@ export async function chooseAiMoveAsync(
         steps += 1;
         report();
         sinceYield += 1;
-        if (sinceYield >= 4) {
+        if (sinceYield >= 16) {
             sinceYield = 0;
             await yieldToPaint();
         }
@@ -45,9 +86,10 @@ export async function chooseAiMoveAsync(
     onProgress(0);
     await yieldToPaint();
 
-    const moves = await generateCandidatesAsync(local, tick);
+    const ctx = createSearchContext(state);
+    const moves = await generateCandidatesAsync(ctx, tick);
     if (moves.length === 0) {
-        const fallback = fallbackMove(local);
+        const fallback = fallbackMove(state);
         if (!fallback) throw new Error('No legal move');
         onProgress(1);
         return fallback;
@@ -59,7 +101,7 @@ export async function chooseAiMoveAsync(
     report();
     await yieldToPaint();
 
-    const maximizing = local.currentPlayer === 0;
+    const maximizing = ctx.state.currentPlayer === 0;
     let best = moves[0];
     let bestScore = maximizing ? -Infinity : Infinity;
     let alpha = -Infinity;
@@ -69,7 +111,9 @@ export async function chooseAiMoveAsync(
         steps = 0;
         report();
         const move = moves[i];
-        const score = await minimaxAsync(applyFullMove(local, move), depth - 1, alpha, beta, tick);
+        const undo = makeFullMove(ctx, move);
+        const score = await minimaxAsync(ctx, depth - 1, alpha, beta, tick);
+        unmakeFullMove(ctx, undo);
         if (maximizing) {
             if (score > bestScore) {
                 bestScore = score;
@@ -90,4 +134,20 @@ export async function chooseAiMoveAsync(
     }
     onProgress(1);
     return best;
+}
+
+/** Same search as chooseAiMove; prefers a Worker so the UI stays responsive. */
+export async function chooseAiMoveAsync(
+    state: BarricadeState,
+    depth: number,
+    onProgress: (fraction: number) => void
+): Promise<FullMove> {
+    if (typeof Worker !== 'undefined') {
+        try {
+            return await chooseAiMoveInWorker(state, depth, onProgress);
+        } catch {
+            // Fall through to main-thread async search.
+        }
+    }
+    return chooseAiMoveAsyncMain(state, depth, onProgress);
 }

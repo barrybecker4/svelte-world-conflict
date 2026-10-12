@@ -4,6 +4,7 @@ import { opponentSeat, UNREACHABLE } from '../layout';
 import { legalWalls, wallShapeIssue } from '../walls';
 import { setWallPresent } from '../wallGeometry';
 import type { BarricadeState, Seat, Wall } from '../types';
+import type { SearchContext } from './scratch';
 
 const WALLS_PER_STEP = 4;
 
@@ -55,27 +56,58 @@ function pickWallsForStep(state: BarricadeState, mover: Seat): Wall[] {
     return rankWalls(scored);
 }
 
-export function wallChoices(state: BarricadeState, mover: Seat): Wall[] {
+function pickWallsForStepAsync(
+    state: BarricadeState,
+    mover: Seat,
+    tick: () => void | Promise<void>
+): Promise<Wall[]> {
+    return (async () => {
+        const { ownBefore, oppBefore } = wallBaselines(state, mover);
+        const scored: { wall: Wall; value: number }[] = [];
+        for (const wall of opponentPathWalls(state, mover)) {
+            await tick();
+            const scoredWall = scoreWall(state, wall, mover, ownBefore, oppBefore);
+            if (scoredWall) scored.push(scoredWall);
+        }
+        return rankWalls(scored);
+    })();
+}
+
+export function wallChoices(state: BarricadeState, mover: Seat, ctx?: SearchContext): Wall[] {
     if (state.phase !== 'wall' || state.winner !== null) return [];
+    if (ctx) {
+        const cached = ctx.wallMemo.get(ctx.key);
+        if (cached) return cached.map(wall => ({ ...wall }));
+    }
     const onPaths = pickWallsForStep(state, mover);
-    if (onPaths.length > 0) return onPaths;
-    return legalWalls(state).slice(0, 1);
+    const result = onPaths.length > 0 ? onPaths : legalWalls(state).slice(0, 1);
+    if (ctx) {
+        ctx.wallMemo.set(
+            ctx.key,
+            result.map(wall => ({ ...wall }))
+        );
+    }
+    return result;
 }
 
 export async function wallChoicesAsync(
     state: BarricadeState,
     mover: Seat,
-    tick: () => void | Promise<void>
+    tick: () => void | Promise<void>,
+    ctx?: SearchContext
 ): Promise<Wall[]> {
     if (state.phase !== 'wall' || state.winner !== null) return [];
-    const { ownBefore, oppBefore } = wallBaselines(state, mover);
-    const scored: { wall: Wall; value: number }[] = [];
-    for (const wall of opponentPathWalls(state, mover)) {
-        await tick();
-        const scoredWall = scoreWall(state, wall, mover, ownBefore, oppBefore);
-        if (scoredWall) scored.push(scoredWall);
+    if (ctx) {
+        const cached = ctx.wallMemo.get(ctx.key);
+        if (cached) return cached.map(wall => ({ ...wall }));
     }
-    const onPaths = rankWalls(scored);
-    if (onPaths.length > 0) return onPaths;
-    return legalWalls(state).slice(0, 1);
+    const onPaths = await pickWallsForStepAsync(state, mover, tick);
+    const result = onPaths.length > 0 ? onPaths : legalWalls(state).slice(0, 1);
+    if (ctx) {
+        ctx.wallMemo.set(
+            ctx.key,
+            result.map(wall => ({ ...wall }))
+        );
+    }
+    return result;
 }

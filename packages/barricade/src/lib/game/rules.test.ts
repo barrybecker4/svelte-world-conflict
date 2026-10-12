@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chooseAiMove } from './ai';
+import { sealExcept } from './ai/goldenFixtures';
 import {
     applyFullMove,
     applyPawnMove,
@@ -12,19 +13,9 @@ import {
     skipWall,
     wallIssue
 } from './rules';
-import type { BarricadeState } from './types';
 
 function hasCell(cells: { r: number; c: number }[], r: number, c: number): boolean {
     return cells.some(cell => cell.r === r && cell.c === c);
-}
-
-/** Every wall edge is closed except one step the current pawn can still take. */
-function sealExcept(openSouth: { r: number; c: number }): BarricadeState {
-    const state = createInitialState();
-    for (const row of state.east) row.fill(true);
-    for (const row of state.south) row.fill(true);
-    state.south[openSouth.r][openSouth.c] = false;
-    return state;
 }
 
 describe('pawn moves', () => {
@@ -132,7 +123,7 @@ describe('ai', () => {
             const move = chooseAiMove(state, 2);
             expect(isLegalFullMove(state, move)).toBe(true);
         },
-        20_000
+        5_000
     );
 
     it('does not attach a wall when none can be placed', () => {

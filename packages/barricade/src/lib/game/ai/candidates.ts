@@ -1,7 +1,15 @@
-import { evaluate } from '../evaluation';
-import { applyFullMove, applyPawnMove } from '../moves';
+import { applyPawnMove } from '../moves';
 import { legalPawnDestinations, shortestFirstSteps } from '../movement';
 import type { BarricadeState, FullMove, Seat, Wall } from '../types';
+import {
+    evaluateCached,
+    makeFullMove,
+    makePawnStep,
+    tickSearch,
+    unmakeFullMove,
+    unmakePawnStep,
+    type SearchContext
+} from './scratch';
 import { wallChoices, wallChoicesAsync } from './wallPick';
 
 const CANDIDATE_CAP = 5;
@@ -18,53 +26,58 @@ function dedupePush(seen: Set<string>, raw: FullMove[], move: FullMove): void {
     raw.push(move);
 }
 
-function movesFromPawn(
-    state: BarricadeState,
-    player: Seat,
-    pawn: { r: number; c: number },
-    wallsAfterStep: (stepped: BarricadeState) => Wall[]
-): FullMove[] {
+function collectPawnMoves(ctx: SearchContext, player: Seat, pawn: { r: number; c: number }): FullMove[] {
     const moves: FullMove[] = [];
-    for (const to of shortestFirstSteps(state, player, pawn)) {
+    for (const to of shortestFirstSteps(ctx.state, player, pawn)) {
+        tickSearch(ctx);
         const from = { r: pawn.r, c: pawn.c };
-        const stepped = applyPawnMove(state, from, to);
-        if (stepped.winner !== null || stepped.phase !== 'wall') {
+        const undo = makePawnStep(ctx, from, to);
+        if (ctx.state.winner !== null || ctx.state.phase !== 'wall') {
             moves.push({ from, to, wall: null });
+            unmakePawnStep(ctx, undo);
             continue;
         }
-        const walls = wallsAfterStep(stepped);
+        const walls = wallChoices(ctx.state, player, ctx);
         if (walls.length === 0) moves.push({ from, to, wall: null });
         else for (const wall of walls) moves.push({ from, to, wall });
+        unmakePawnStep(ctx, undo);
     }
     return moves;
 }
 
-async function movesFromPawnAsync(
-    state: BarricadeState,
+async function collectPawnMovesAsync(
+    ctx: SearchContext,
     player: Seat,
     pawn: { r: number; c: number },
-    wallsAfterStep: (stepped: BarricadeState) => Promise<Wall[]>
+    tick: () => void | Promise<void>
 ): Promise<FullMove[]> {
     const moves: FullMove[] = [];
-    for (const to of shortestFirstSteps(state, player, pawn)) {
+    for (const to of shortestFirstSteps(ctx.state, player, pawn)) {
+        await tick();
         const from = { r: pawn.r, c: pawn.c };
-        const stepped = applyPawnMove(state, from, to);
-        if (stepped.winner !== null || stepped.phase !== 'wall') {
+        const undo = makePawnStep(ctx, from, to);
+        if (ctx.state.winner !== null || ctx.state.phase !== 'wall') {
             moves.push({ from, to, wall: null });
+            unmakePawnStep(ctx, undo);
             continue;
         }
-        const walls = await wallsAfterStep(stepped);
+        const walls = await wallChoicesAsync(ctx.state, player, tick, ctx);
         if (walls.length === 0) moves.push({ from, to, wall: null });
         else for (const wall of walls) moves.push({ from, to, wall });
+        unmakePawnStep(ctx, undo);
     }
     return moves;
 }
 
-function rankCandidates(state: BarricadeState, raw: FullMove[]): FullMove[] {
-    const player = state.currentPlayer;
-    const ranked = raw
-        .map(move => ({ move, score: evaluate(applyFullMove(state, move)) }))
-        .sort((a, b) => (player === 0 ? b.score - a.score : a.score - b.score));
+function rankCandidates(ctx: SearchContext, raw: FullMove[]): FullMove[] {
+    const player = ctx.state.currentPlayer;
+    const ranked = raw.map(move => {
+        const undo = makeFullMove(ctx, move);
+        const score = evaluateCached(ctx);
+        unmakeFullMove(ctx, undo);
+        return { move, score };
+    });
+    ranked.sort((a, b) => (player === 0 ? b.score - a.score : a.score - b.score));
     return ranked.slice(0, CANDIDATE_CAP).map(entry => entry.move);
 }
 
@@ -85,32 +98,15 @@ export function fallbackMove(state: BarricadeState): FullMove | null {
     return null;
 }
 
-async function fallbackMoveAsync(state: BarricadeState): Promise<FullMove | null> {
-    const player = state.currentPlayer;
-    for (const pawn of state.pawns[player]) {
-        for (const to of legalPawnDestinations(state, pawn)) {
-            const from = { r: pawn.r, c: pawn.c };
-            const stepped = applyPawnMove(state, from, to);
-            if (stepped.winner !== null || stepped.phase !== 'wall') {
-                return { from, to, wall: null };
-            }
-            const walls = await wallChoicesAsync(stepped, player, async () => {});
-            if (walls.length > 0) return { from, to, wall: walls[0] };
-            return { from, to, wall: null };
-        }
-    }
-    return null;
-}
-
-export function generateCandidates(state: BarricadeState): FullMove[] {
+export function generateCandidates(ctx: SearchContext): FullMove[] {
+    const state = ctx.state;
     if (state.phase !== 'pawn' || state.winner !== null) return [];
     const player = state.currentPlayer;
     const raw: FullMove[] = [];
     const seen = new Set<string>();
-    const wallsAfter = (stepped: BarricadeState) => wallChoices(stepped, player);
 
     for (const pawn of state.pawns[player]) {
-        for (const move of movesFromPawn(state, player, pawn, wallsAfter)) {
+        for (const move of collectPawnMoves(ctx, player, pawn)) {
             dedupePush(seen, raw, move);
         }
     }
@@ -119,28 +115,28 @@ export function generateCandidates(state: BarricadeState): FullMove[] {
         const fallback = fallbackMove(state);
         return fallback ? [fallback] : [];
     }
-    return rankCandidates(state, raw);
+    return rankCandidates(ctx, raw);
 }
 
 export async function generateCandidatesAsync(
-    state: BarricadeState,
+    ctx: SearchContext,
     tick: () => void | Promise<void>
 ): Promise<FullMove[]> {
+    const state = ctx.state;
     if (state.phase !== 'pawn' || state.winner !== null) return [];
     const player = state.currentPlayer;
     const raw: FullMove[] = [];
     const seen = new Set<string>();
-    const wallsAfter = (stepped: BarricadeState) => wallChoicesAsync(stepped, player, tick);
 
     for (const pawn of state.pawns[player]) {
-        for (const move of await movesFromPawnAsync(state, player, pawn, wallsAfter)) {
+        for (const move of await collectPawnMovesAsync(ctx, player, pawn, tick)) {
             dedupePush(seen, raw, move);
         }
     }
 
     if (raw.length === 0) {
-        const fallback = await fallbackMoveAsync(state);
+        const fallback = fallbackMove(state);
         return fallback ? [fallback] : [];
     }
-    return rankCandidates(state, raw);
+    return rankCandidates(ctx, raw);
 }
