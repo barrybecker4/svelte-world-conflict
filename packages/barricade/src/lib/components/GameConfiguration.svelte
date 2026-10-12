@@ -217,7 +217,7 @@
     }
     .tag {
         font-size: 0.75rem;
-        color: #fbbf24;
+        color: var(--game-accent-soft);
     }
     .summary {
         margin: 0.4rem 0 0;

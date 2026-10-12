@@ -11,6 +11,7 @@
     } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { VERSION } from '$lib/version';
+    import { PLAYER_COLORS } from '$lib/game/constants';
 
     interface Props {
         game: GameRecord;
@@ -55,7 +56,7 @@
             return {
                 slotIndex,
                 name: player?.name || `Player ${slotIndex + 1}`,
-                color: player?.color || (slotIndex === 0 ? '#f59e0b' : '#22d3ee'),
+                color: player?.color || PLAYER_COLORS[slotIndex],
                 isAI: player?.isAI === true,
                 aiDifficulty: player?.aiDifficulty
             };
@@ -143,7 +144,7 @@
         margin: 0 0 0.75rem;
         font-size: 1.35rem;
         font-weight: 700;
-        background: linear-gradient(135deg, #fbbf24, #22d3ee);
+        background: linear-gradient(135deg, var(--player-0-color), var(--player-1-color));
         background-clip: text;
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;

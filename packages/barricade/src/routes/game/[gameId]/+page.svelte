@@ -812,7 +812,7 @@
     }
     .thinking-fill {
         height: 100%;
-        background: #f59e0b;
+        background: var(--game-accent);
         border-radius: 999px;
         transition: width 80ms linear;
     }

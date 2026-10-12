@@ -3,11 +3,13 @@
 @import '../../shared-ui/src/styles/base.css';
 
 :root {
-    --game-accent: #f59e0b;
-    --game-accent-strong: #d97706;
-    --game-accent-soft: #fbbf24;
-    --game-accent-glow: rgba(245, 158, 11, 0.45);
-    --game-accent-selection: rgba(217, 119, 6, 0.3);
+    --player-0-color: #4ade80;
+    --player-1-color: #fb923c;
+    --game-accent: var(--player-0-color);
+    --game-accent-strong: #16a34a;
+    --game-accent-soft: #86efac;
+    --game-accent-glow: rgba(74, 222, 128, 0.45);
+    --game-accent-selection: rgba(22, 163, 74, 0.3);
 }
 
 html {

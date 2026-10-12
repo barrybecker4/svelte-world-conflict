@@ -16,6 +16,7 @@
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { GAME_HOME_TAGLINE, GAME_IDENTIFIER, GAME_TITLE } from '$lib/config/gameBranding';
+    import { PLAYER_COLORS } from '$lib/game/constants';
     import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
 
     let { data } = $props();
@@ -164,7 +165,7 @@
         <Home
             gameTitle={GAME_TITLE}
             tagline={GAME_HOME_TAGLINE}
-            titleGradient={['#f59e0b', '#22d3ee']}
+            titleGradient={[...PLAYER_COLORS]}
             openGamesCount={games.length}
             onPlayLobby={goToLobby}
             onConfigureNewGame={goToConfigure}

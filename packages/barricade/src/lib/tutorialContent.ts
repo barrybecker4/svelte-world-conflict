@@ -6,7 +6,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'Barricade is for <strong>2 players</strong>. You can play another person or the computer.',
             'The board is <strong>14 rows by 11 columns</strong>. Each player has <strong>2 pawns</strong>.',
-            'Seat 0 is amber and starts on the near homes. Seat 1 is cyan and starts on the far homes.'
+            'Seat 0 is green and starts on the near homes. Seat 1 is orange and starts on the far homes.'
         ]
     },
     {

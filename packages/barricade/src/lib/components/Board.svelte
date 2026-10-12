@@ -320,10 +320,10 @@
         place-items: center;
     }
     .cell.home-amber {
-        background: rgba(245, 158, 11, 0.16);
+        background: color-mix(in srgb, var(--player-0-color) 16%, transparent);
     }
     .cell.home-cyan {
-        background: rgba(34, 211, 238, 0.16);
+        background: color-mix(in srgb, var(--player-1-color) 16%, transparent);
     }
     .cell.home-amber::before,
     .cell.home-cyan::before {
@@ -335,10 +335,10 @@
         z-index: 1;
     }
     .cell.home-amber::before {
-        border: 4px solid #f59e0b;
+        border: 4px solid var(--player-0-color);
     }
     .cell.home-cyan::before {
-        border: 4px solid #22d3ee;
+        border: 4px solid var(--player-1-color);
     }
     .cell.mine {
         touch-action: none;
@@ -348,7 +348,7 @@
         cursor: grabbing;
     }
     .cell.dest {
-        background: rgba(245, 158, 11, 0.1);
+        background: color-mix(in srgb, var(--game-accent) 10%, transparent);
     }
     .cell.dest::after {
         content: '';
@@ -359,16 +359,16 @@
         height: 6px;
         transform: translate(-50%, -50%);
         border-radius: 999px;
-        background: rgba(251, 191, 36, 0.5);
+        background: color-mix(in srgb, var(--game-accent-soft) 50%, transparent);
         pointer-events: none;
     }
     .cell.dest.hot {
-        background: rgba(245, 158, 11, 0.18);
+        background: color-mix(in srgb, var(--game-accent) 18%, transparent);
     }
     .cell.dest.hot::after {
         width: 8px;
         height: 8px;
-        background: rgba(251, 191, 36, 0.75);
+        background: color-mix(in srgb, var(--game-accent-soft) 75%, transparent);
     }
     .cell.selected {
         outline: 2px solid var(--game-accent);
@@ -401,13 +401,13 @@
     }
     .pawn.pulse.amber::after {
         box-shadow:
-            0 0 0 0.06em rgba(245, 158, 11, 0.95),
-            0 0 0.1em 0 rgba(245, 158, 11, 0.55);
+            0 0 0 0.06em color-mix(in srgb, var(--player-0-color) 95%, transparent),
+            0 0 0.1em 0 color-mix(in srgb, var(--player-0-color) 55%, transparent);
     }
     .pawn.pulse.cyan::after {
         box-shadow:
-            0 0 0 0.06em rgba(34, 211, 238, 0.95),
-            0 0 0.1em 0 rgba(34, 211, 238, 0.55);
+            0 0 0 0.06em color-mix(in srgb, var(--player-1-color) 95%, transparent),
+            0 0 0.1em 0 color-mix(in srgb, var(--player-1-color) 55%, transparent);
     }
     @keyframes pawn-pulse {
         0%,
@@ -436,10 +436,10 @@
             top 420ms ease-in-out;
     }
     .pawn.amber {
-        background: #f59e0b;
+        background: var(--player-0-color);
     }
     .pawn.cyan {
-        background: #22d3ee;
+        background: var(--player-1-color);
     }
     .pawn.lifted {
         opacity: 0.35;
@@ -516,7 +516,7 @@
     .wall.hit:hover::after,
     .wall.hit:focus-visible::after {
         background: #e2e8f0;
-        box-shadow: 0 0 0 2px #fbbf24;
+        box-shadow: 0 0 0 2px var(--game-accent-soft);
     }
     .wall.hit.horizontal:hover::after,
     .wall.hit.horizontal:focus-visible::after {
