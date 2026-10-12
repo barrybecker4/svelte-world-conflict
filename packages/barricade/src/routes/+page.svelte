@@ -166,6 +166,8 @@
             gameTitle={GAME_TITLE}
             tagline={GAME_HOME_TAGLINE}
             titleGradient={[...PLAYER_COLORS]}
+            backgroundImageSrc="/images/barricade-home-bg.png"
+            backgroundGradient="linear-gradient(135deg, rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.42))"
             openGamesCount={games.length}
             onPlayLobby={goToLobby}
             onConfigureNewGame={goToConfigure}
@@ -213,6 +215,13 @@
 {/if}
 
 <style>
+    .name-screen {
+        background-image:
+            linear-gradient(135deg, rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.42)),
+            url('/images/barricade-home-bg.png');
+        background-size: cover;
+        background-position: center;
+    }
     .home-wrap {
         position: relative;
         min-height: 100dvh;
