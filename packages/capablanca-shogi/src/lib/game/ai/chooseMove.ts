@@ -1,12 +1,7 @@
 import type { AiDifficulty, CSCState, PieceType } from '$lib/game/types';
-import { legalMovesForPlayer } from '$lib/game/logic/moves';
-import { allLegalDropMoves } from '$lib/game/logic/drops';
-import { applyMove, applyDrop } from '$lib/game/logic/gameState';
 import { evaluate, PIECE_VALUES } from './evaluation';
 import { iterativeDeepeningSearch } from './minimax';
-import type { NormalMove, GameMove } from '$lib/game/logic/moves';
-import type { DropMove } from '$lib/game/logic/drops';
-import type { CastleMove } from '$lib/game/logic/castling';
+import { allMoves, applyAnyMove, type AnyMove } from './searchHooks';
 import { PROMOTABLE_PIECES } from '$lib/game/constants';
 
 /** Pick the highest-value piece available for pawn promotion. */
@@ -14,16 +9,7 @@ export function chooseAiPawnReplace(_state: CSCState): PieceType {
     return [...PROMOTABLE_PIECES].reduce((best, t) => (PIECE_VALUES[t] > PIECE_VALUES[best] ? t : best));
 }
 
-export type AnyMove = GameMove | DropMove;
-
-function allMoves(state: CSCState): AnyMove[] {
-    return [...legalMovesForPlayer(state), ...allLegalDropMoves(state)];
-}
-
-function applyAnyMove(state: CSCState, move: AnyMove): CSCState {
-    if (move.type === 'drop') return applyDrop(state, move as DropMove);
-    return applyMove(state, move as NormalMove | CastleMove);
-}
+export type { AnyMove };
 
 function randomChoice<T>(arr: T[], rng: () => number): T | null {
     if (arr.length === 0) return null;

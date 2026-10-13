@@ -151,6 +151,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 
 ### Monorepo Structure
 - **multiplayer-framework/**: Reusable WebSocket framework with client, server, and worker components
+- **game-search/**: Shared hook-based alpha–beta search (`MinimaxHooks`) for turn-based AI
 - **shared-ui/**: Common Svelte components used across all games
 - **world-conflict/**: Risk-like strategy game
 - **galactic-conflict/**: Space-themed strategy game

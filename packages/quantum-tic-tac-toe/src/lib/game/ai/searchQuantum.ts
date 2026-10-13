@@ -1,6 +1,6 @@
 import type { QuantumTTTState } from '../types';
 import { applyCollapseChoice, applySpookyMove, listLegalCollapseChoices } from '../logic';
-import type { MinimaxHooks } from './minimax';
+import type { MinimaxHooks } from 'game-search';
 import { evaluateState } from './evaluation';
 import { orderedCollapseChoices, spookyMovesForNode } from './ordering';
 import type { SearchContext } from './searchContext';

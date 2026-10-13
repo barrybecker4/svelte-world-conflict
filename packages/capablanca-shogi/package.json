@@ -41,6 +41,7 @@
     },
     "dependencies": {
         "@cloudflare/workers-types": "^5.20260816.1",
+        "game-search": "*",
         "multiplayer-framework": "*",
         "shared-ui": "*"
     },

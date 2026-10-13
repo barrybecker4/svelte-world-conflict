@@ -23,6 +23,11 @@ export function minimaxAlphaBeta<S>(
     }
 
     const { maximizing, children } = hooks.expand(state);
+    if (children.length === 0) {
+        // Force leaf evaluation via depth 0 so games need not special-case "no moves" in cutoffScore
+        return { score: hooks.cutoffScore(state, 0) ?? 0, timedOut: false };
+    }
+
     if (maximizing) {
         let best = -Infinity;
         for (const child of children) {

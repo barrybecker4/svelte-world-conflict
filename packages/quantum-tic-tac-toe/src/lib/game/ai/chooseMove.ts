@@ -1,6 +1,6 @@
 import type { AiDifficulty, QuantumTTTState } from '../types';
 import { applyCollapseChoice, applySpookyMove, listLegalCollapseChoices, listLegalSpookyMoves } from '../logic';
-import { minimaxAlphaBeta, type MinimaxHooks } from './minimax';
+import { minimaxAlphaBeta, type MinimaxHooks } from 'game-search';
 import { evaluateState } from './evaluation';
 import { orderedCollapseChoices, shuffleInPlace, sortSpookyMovesByEval } from './ordering';
 import { createQuantumMinimaxHooks, hardCtx } from './searchQuantum';
