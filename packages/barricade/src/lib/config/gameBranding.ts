@@ -1,6 +1,7 @@
 /** Public product name and legal copy (not Lakeside / Blockade trademarks). */
 export const GAME_TITLE = 'Barricade';
-export const GAME_TAGLINE = 'Race two pawns onto the other home. Then drop a wall.';
+export const GAME_TAGLINE =
+    'Move a pawn toward the opponent\'s home. Then drop a wall.';
 export const GAME_HOME_TAGLINE = GAME_TAGLINE;
 export const GAME_INSTRUCTIONS_SUBTITLE = 'Pawns, walls, and home bases';
 
