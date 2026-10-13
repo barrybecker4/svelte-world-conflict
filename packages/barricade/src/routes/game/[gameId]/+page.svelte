@@ -24,7 +24,15 @@
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { stepTurnExpiry } from '$lib/client/turnExpiry';
     import { formatTurnStatus } from '$lib/client/turnStatus';
+    import { shouldCelebrateLiveWin } from '$lib/client/liveWin';
+    import {
+        isStaleWireUpdate,
+        resignedBarricade,
+        splitWireBarricadeUpdate,
+        type WireBarricadeUpdate
+    } from '$lib/client/wireUpdate';
     import { chooseAiMoveAsync, depthFor } from '$lib/game/ai';
+    import { applyFullMove, applyPawnMove, applyWall, skipWall } from '$lib/game/rules';
     import { TIMER_WARNING_SECONDS } from '$lib/game/constants';
     import { formatTimer, secsUntilTurnEnd } from '$lib/game/timer';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
@@ -110,6 +118,16 @@
         if (!state || !g) return '';
         return formatTurnStatus(state, g.players, slot);
     });
+
+    const hasAiPlayer = $derived(game?.players.some(p => p.isAI) ?? false);
+    /** Fixed slot so the board does not reflow when the AI progress bar appears. */
+    const reserveAiThinkingBar = $derived(
+        hasAiPlayer &&
+            phase === 'playing' &&
+            barricade !== null &&
+            barricade.winner === null
+    );
+    const aiThinkingBarActive = $derived(showAiThinking && barricade?.phase === 'pawn');
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (phase === 'waiting') return 'waiting';
@@ -205,13 +223,43 @@
 
     /** Dialog and fanfare only when a home is reached during this visit, not on reload. */
     function noteLiveWin(next: BarricadeState) {
-        const live = phase === 'playing' && (barricade === null || barricade.winner === null) && next.winner !== null;
-        if (!live || next.winner === null) return;
+        if (
+            !shouldCelebrateLiveWin({
+                phase,
+                previous: barricade,
+                next,
+                showResult,
+                resultDismissed
+            })
+        ) {
+            return;
+        }
         if (!resultDismissed) showResult = true;
-        playResultSound(next.winner);
+        playResultSound(next.winner!);
     }
 
-    function applyRecord(data: GameRecord) {
+    function stageLocalBarricade(next: BarricadeState) {
+        noteLiveWin(next);
+        heardKey = changeKey(next);
+        barricade = next;
+        if (next.winner !== null) {
+            phase = 'completed';
+            if (game?.status === 'ACTIVE') {
+                game = { ...game, status: 'COMPLETED', barricade: next, turnEndsAt: null };
+            }
+        }
+    }
+
+    function shouldSkipIncomingRecord(data: GameRecord, silent: boolean): boolean {
+        if (!silent) return false;
+        if (moveBusy || aiBusy) return true;
+        if (game?.lastUpdateAt != null && data.lastUpdateAt < game.lastUpdateAt) return true;
+        return false;
+    }
+
+    function applyRecord(data: GameRecord, opts?: { silent?: boolean }) {
+        const silent = opts?.silent === true;
+        if (shouldSkipIncomingRecord(data, silent)) return;
         const prev = barricade;
         noteLiveWin(data.barricade);
         noteMotion(prev, data.barricade);
@@ -222,12 +270,10 @@
         else phase = 'playing';
     }
 
-    async function handleWsGameUpdate(
-        raw: BarricadeState & { status?: string; rematchGameId?: string; turnEndsAt?: number | null }
-    ) {
+    async function handleWsGameUpdate(raw: WireBarricadeUpdate) {
         if (!raw || typeof raw !== 'object' || !('pawns' in raw)) return;
-        const { status, rematchGameId, turnEndsAt, ...state } = raw;
-        const next = state as BarricadeState;
+        const { state: next, status, rematchGameId, turnEndsAt, lastUpdateAt } = splitWireBarricadeUpdate(raw);
+        if (isStaleWireUpdate(lastUpdateAt, game?.lastUpdateAt)) return;
         noteLiveWin(next);
         noteMotion(barricade, next);
         barricade = next;
@@ -238,6 +284,7 @@
                 ...game,
                 status: nextStatus,
                 barricade: next,
+                ...(lastUpdateAt !== undefined ? { lastUpdateAt } : {}),
                 ...(turnEndsAt !== undefined ? { turnEndsAt } : {}),
                 ...(rematchGameId ? { rematchGameId } : {})
             };
@@ -246,7 +293,7 @@
         await tick();
     }
 
-    useWaitingRoomSync<BarricadeState & { status?: string; rematchGameId?: string; turnEndsAt?: number | null }>({
+    useWaitingRoomSync<WireBarricadeUpdate>({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
@@ -306,7 +353,7 @@
             const api = new GameApiClient(gameId);
             const data = await api.getGameState();
             mySlotIndex = creator?.playerSlotIndex ?? mySlotIndex;
-            applyRecord(data);
+            applyRecord(data, { silent });
         } catch (e) {
             if (!silent) {
                 error = e instanceof Error ? e.message : 'Failed to load game';
@@ -340,8 +387,20 @@
         const seat = mySlotIndex as Seat;
         try {
             if (barricade) heardKey = predictedKey(barricade, from, to, null);
-            if (gesture === 'drag') playCue(SOUNDS.PAWN_MOVE);
-            else await glidePawn(from, to, seat);
+            if (gesture === 'drag') {
+                playCue(SOUNDS.PAWN_MOVE);
+                if (barricade) {
+                    stageLocalBarricade(applyPawnMove(barricade, from, to));
+                    await tick();
+                }
+            } else {
+                await glidePawn(from, to, seat);
+                travel = null;
+                if (barricade) {
+                    stageLocalBarricade(applyPawnMove(barricade, from, to));
+                    await tick();
+                }
+            }
             await send({ type: 'pawn', from, to, playerSlotIndex: seat });
         } catch (e) {
             error = e instanceof Error ? e.message : 'Move failed';
@@ -357,6 +416,10 @@
         moveBusy = true;
         error = null;
         try {
+            if (barricade) {
+                stageLocalBarricade(skipWall(barricade));
+                await tick();
+            }
             await send({ type: 'skip', playerSlotIndex: mySlotIndex });
         } catch (e) {
             error = e instanceof Error ? e.message : 'Could not skip the wall';
@@ -394,6 +457,11 @@
         try {
             if (barricade) heardKey = keyWithWall(barricade, wall);
             await showWall(wall);
+            previewWall = null;
+            if (barricade) {
+                stageLocalBarricade(applyWall(barricade, wall));
+                await tick();
+            }
             await send({ type: 'wall', wall, playerSlotIndex: mySlotIndex });
         } catch (e) {
             error = e instanceof Error ? e.message : 'Wall failed';
@@ -435,7 +503,12 @@
                 heardKey = predictedKey(barricade, move.from, move.to, move.wall);
                 await glidePawn(move.from, move.to, slot);
                 if (move.wall) await showWall(move.wall);
-                if (!barricade || barricade.currentPlayer !== slot || barricade.phase !== 'pawn') return;
+                travel = null;
+                previewWall = null;
+                const applied = applyFullMove(s, move);
+                stageLocalBarricade(applied);
+                await tick();
+                if (!barricade || changeKey(barricade) !== changeKey(applied)) return;
                 await send({
                     type: 'ai',
                     from: move.from,
@@ -503,11 +576,15 @@
 
     async function confirmResign() {
         showResignConfirm = false;
-        if (game?.status !== 'ACTIVE' || (mySlotIndex !== 0 && mySlotIndex !== 1)) return;
+        if (game?.status !== 'ACTIVE' || (mySlotIndex !== 0 && mySlotIndex !== 1) || !barricade) return;
         error = null;
+        const slot = mySlotIndex as 0 | 1;
+        stageLocalBarricade(resignedBarricade(barricade, slot));
+        if (game) game = { ...game, status: 'COMPLETED', barricade, turnEndsAt: null };
+        await tick();
         try {
             const api = new GameApiClient(gameId);
-            const res = await api.resign(mySlotIndex);
+            const res = await api.resign(slot);
             noteLiveWin(res.gameState);
             barricade = res.gameState;
             if (res.game) game = res.game;
@@ -516,6 +593,7 @@
             await tick();
         } catch (e) {
             error = e instanceof Error ? e.message : 'Resign failed';
+            await loadGame({ silent: true });
         }
     }
 
@@ -775,8 +853,15 @@
                             <p class="error">{error}</p>
                         {/if}
                     </header>
-                    {#if showAiThinking && board.phase === 'pawn'}
-                        <div class="thinking" data-testid="ai-thinking" role="status" aria-live="polite">
+                    {#if reserveAiThinkingBar}
+                        <div
+                            class="thinking"
+                            class:thinking--idle={!aiThinkingBarActive}
+                            data-testid="ai-thinking"
+                            role={aiThinkingBarActive ? 'status' : undefined}
+                            aria-live={aiThinkingBarActive ? 'polite' : undefined}
+                            aria-hidden={aiThinkingBarActive ? undefined : true}
+                        >
                             <p class="thinking-label">Computer is thinking… {Math.round(aiProgress * 100)}%</p>
                             <div
                                 class="thinking-track"
@@ -891,6 +976,10 @@
         display: flex;
         flex-direction: column;
         gap: 0.4rem;
+        flex-shrink: 0;
+    }
+    .thinking--idle {
+        visibility: hidden;
     }
     .thinking-label {
         margin: 0;
