@@ -4,6 +4,11 @@ export const GAME_TAGLINE = 'Race two pawns onto the other home. Then drop a wal
 export const GAME_HOME_TAGLINE = GAME_TAGLINE;
 export const GAME_INSTRUCTIONS_SUBTITLE = 'Pawns, walls, and home bases';
 
+/** Host-app static asset; must not use shared-ui Home default `/images/home-bg.png`. */
+export const HOME_BACKGROUND_IMAGE = '/images/barricade-home-bg.png';
+export const HOME_BACKGROUND_GRADIENT =
+    'linear-gradient(135deg, rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.42))';
+
 /** Internal lobby/KV slug (WebSocket lobby channel id). */
 export const GAME_IDENTIFIER = 'barricade';
 

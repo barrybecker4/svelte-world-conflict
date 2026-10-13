@@ -8,15 +8,25 @@
         NameGateScreen,
         PlatformAuthChip,
         resolveLobbyPlayerName,
-        Button
+        Button,
+        GameInstructionsModal
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient, type CreateGameSeat } from '$lib/GameApiClient';
     import GameConfiguration from '$lib/components/GameConfiguration.svelte';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { GAME_HOME_TAGLINE, GAME_IDENTIFIER, GAME_TITLE } from '$lib/config/gameBranding';
+    import {
+        GAME_HOME_TAGLINE,
+        GAME_IDENTIFIER,
+        GAME_INSTRUCTIONS_SUBTITLE,
+        GAME_TITLE,
+        HOME_BACKGROUND_GRADIENT,
+        HOME_BACKGROUND_IMAGE
+    } from '$lib/config/gameBranding';
     import { PLAYER_COLORS } from '$lib/game/constants';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
     import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
 
     let { data } = $props();
@@ -35,6 +45,7 @@
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let configureBusy = $state(false);
+    let showInstructionsModal = $state(false);
     let unsub: (() => void)[] = [];
 
     useLobbyWebSocket({
@@ -148,8 +159,27 @@
     }
 </script>
 
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle={GAME_TITLE}
+        subtitle={GAME_INSTRUCTIONS_SUBTITLE}
+        userName={playerName.trim() || undefined}
+        version={VERSION}
+        oncomplete={() => (showInstructionsModal = false)}
+        onclose={() => (showInstructionsModal = false)}
+    >
+        {#snippet legalFooter()}
+            <LegalFooter />
+        {/snippet}
+    </GameInstructionsModal>
+{/if}
+
 {#if view === 'name'}
-    <div class="name-screen">
+    <div
+        class="name-screen"
+        style="background-image: {HOME_BACKGROUND_GRADIENT}, url('{HOME_BACKGROUND_IMAGE}');"
+    >
         <NameGateScreen gameTitle={GAME_TITLE} bind:playerName onsubmit={handleNameSubmit}>
             {#snippet footer()}
                 <LegalFooter compact />
@@ -166,11 +196,12 @@
             gameTitle={GAME_TITLE}
             tagline={GAME_HOME_TAGLINE}
             titleGradient={[...PLAYER_COLORS]}
-            backgroundImageSrc="/images/barricade-home-bg.png"
-            backgroundGradient="linear-gradient(135deg, rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.42))"
+            backgroundImageSrc={HOME_BACKGROUND_IMAGE}
+            backgroundGradient={HOME_BACKGROUND_GRADIENT}
             openGamesCount={games.length}
             onPlayLobby={goToLobby}
             onConfigureNewGame={goToConfigure}
+            onHowToPlay={() => (showInstructionsModal = true)}
             onJoin={handleJoinByGameId}
         />
         <div class="home-legal">
@@ -210,6 +241,7 @@
             onNameChange={handleNameChange}
             onRetry={() => gamesManager?.loadOpenGames()}
             onbackHome={() => (view = 'home')}
+            onhowToPlay={() => (showInstructionsModal = true)}
         />
     </div>
 {/if}
@@ -220,9 +252,6 @@
         min-height: 100%;
         display: flex;
         flex-direction: column;
-        background-image:
-            linear-gradient(135deg, rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.42)),
-            url('/images/barricade-home-bg.png');
         background-size: cover;
         background-position: center;
     }
