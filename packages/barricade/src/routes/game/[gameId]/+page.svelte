@@ -754,19 +754,23 @@
 
 <style>
     .game-page {
-        min-height: 100dvh;
+        flex: 1 0 auto;
+        min-height: 100%;
         padding: 1rem;
         display: flex;
         flex-direction: column;
         gap: 1rem;
         max-width: 48rem;
         margin: 0 auto;
+        box-sizing: border-box;
     }
     .game-interface {
         position: relative;
         box-sizing: border-box;
+        flex: 1 1 auto;
         width: 100%;
-        height: 100dvh;
+        height: 100%;
+        min-height: 0;
         max-width: none;
         overflow: hidden;
         display: flex;

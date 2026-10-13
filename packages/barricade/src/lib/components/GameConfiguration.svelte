@@ -159,7 +159,9 @@
 
 <style>
     .configure-page {
-        min-height: 100vh;
+        flex: 1 0 auto;
+        min-height: 100%;
+        box-sizing: border-box;
         padding: 1.25rem;
         max-width: 42rem;
         margin: 0 auto;

@@ -216,15 +216,30 @@
 
 <style>
     .name-screen {
+        flex: 1 0 auto;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
         background-image:
             linear-gradient(135deg, rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.42)),
             url('/images/barricade-home-bg.png');
         background-size: cover;
         background-position: center;
     }
+    .name-screen :global(.name-gate) {
+        flex: 1 0 auto;
+        min-height: 100%;
+    }
     .home-wrap {
         position: relative;
-        min-height: 100dvh;
+        flex: 1 0 auto;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    .home-wrap :global(.home-bg) {
+        flex: 1 0 auto;
+        min-height: auto;
     }
     .home-legal {
         display: flex;
@@ -235,7 +250,9 @@
         margin-top: 0;
     }
     .lobby-page {
-        min-height: 100vh;
+        flex: 1 0 auto;
+        min-height: 100%;
+        box-sizing: border-box;
         padding: 1rem;
     }
     .lobby-header {
