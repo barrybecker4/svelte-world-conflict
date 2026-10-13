@@ -20,5 +20,6 @@ export function applyResignMutation(
     game.lastMoveAt = now;
     game.lastUpdateAt = now;
     game.status = 'COMPLETED';
+    game.turnEndsAt = null;
     return { ok: true };
 }

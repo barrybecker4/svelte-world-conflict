@@ -112,12 +112,12 @@
         view = 'configure';
     }
 
-    async function handleConfiguredCreate(seats: CreateGameSeat[]) {
+    async function handleConfiguredCreate(seats: CreateGameSeat[], turnSeconds: number) {
         if (!playerName.trim()) return;
         configureBusy = true;
         error = null;
         try {
-            const result = await GameApiClient.createGame(seats);
+            const result = await GameApiClient.createGame(seats, turnSeconds);
             storage.saveGameCreator(result.gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,

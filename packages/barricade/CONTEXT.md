@@ -23,3 +23,7 @@ _Avoid_: fence, barricade (the game), block
 **Turn**:
 A pawn move followed by one wall, unless that move lands on an opponent home and ends the game.
 _Avoid_: round, ply
+
+**Turn timer**:
+Seconds allowed to complete a full turn. When it expires, the player on the clock loses.
+_Avoid_: clock, shot clock

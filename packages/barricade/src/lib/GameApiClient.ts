@@ -46,8 +46,8 @@ export class GameApiClient {
         return fetchGameById(this.gameId);
     }
 
-    static async createGame(seats: CreateGameSeat[]): Promise<CreateGameResponse> {
-        return postNamedSeatCreate({ seats });
+    static async createGame(seats: CreateGameSeat[], turnSeconds: number): Promise<CreateGameResponse> {
+        return postNamedSeatCreate({ seats, turnSeconds });
     }
 
     static async getOpenGames(): Promise<OpenGameInfo[]> {

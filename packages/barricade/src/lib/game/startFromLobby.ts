@@ -1,5 +1,6 @@
 import type { GameRecord } from './types';
 import { createInitialState } from './rules';
+import { armTurnTimer } from './turnTimer';
 
 export function countNamedPlayers(game: GameRecord): number {
     return game.players.filter(p => p.name.trim()).length;
@@ -18,4 +19,5 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
     if (!game.barricade || game.barricade.winner !== null || game.barricade.phase === 'done') {
         game.barricade = createInitialState();
     }
+    armTurnTimer(game, now);
 }

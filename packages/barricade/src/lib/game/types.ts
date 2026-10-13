@@ -58,6 +58,10 @@ export interface GameRecord {
     lastUpdateAt: number;
     currentPlayerSlot: number;
     hostSlotIndex?: 0 | 1;
+    /** Seconds allowed per full turn (pawn + wall). Omitted in older saved games. */
+    turnSeconds?: number;
+    /** Wall-clock end of the current human turn; null when AI is on the clock or game is idle. */
+    turnEndsAt?: number | null;
     /** Sibling game created for rematch; set on the completed source game. */
     rematchGameId?: string;
     /**

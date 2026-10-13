@@ -60,6 +60,27 @@ describe('createRematchRecord', () => {
         expect(rematch.barricade.phase).toBe('pawn');
         expect(rematch.barricade.winner).toBeNull();
     });
+
+    it('copies turnSeconds and arms the timer when auto-starting', () => {
+        const source = completedSource({
+            turnSeconds: 90,
+            players: [
+                { slotIndex: 0, name: 'Host', color: PLAYER_COLORS[0], isAI: false },
+                {
+                    slotIndex: 1,
+                    name: 'AI (Medium)',
+                    color: PLAYER_COLORS[1],
+                    isAI: true,
+                    aiDifficulty: 'medium'
+                }
+            ]
+        });
+        const now = 5000;
+        const rematch = createRematchRecord(source, 'new-solo', now);
+        expect(rematch.turnSeconds).toBe(90);
+        expect(rematch.status).toBe('ACTIVE');
+        expect(rematch.turnEndsAt).toBe(now + 90_000);
+    });
 });
 
 describe('markRematchArrival', () => {

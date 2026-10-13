@@ -2,14 +2,17 @@ import { createNamedSeatPartyRouteKit, namedSeatPlayerFromColors } from 'multipl
 import { GameStorage } from '$lib/server/GameStorage';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
+import { armTurnTimer } from '$lib/game/turnTimer';
 import type { GameRecord, Player } from '$lib/game/types';
 
 function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Player {
     const newPlayer = namedSeatPlayerFromColors(PLAYER_COLORS, joinSlot, playerName) as Player;
     game.players = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
     if (game.players.every(p => p.name)) {
+        const now = Date.now();
         game.status = 'ACTIVE';
-        game.lastMoveAt = Date.now();
+        game.lastMoveAt = now;
+        armTurnTimer(game, now);
     }
     return newPlayer;
 }

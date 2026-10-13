@@ -6,7 +6,8 @@ import type { AiDifficulty, GameRecord, Player } from '$lib/game/types';
 import { generateGameId, handleApiError } from '$lib/server/api-utils';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { PLAYER_COLORS } from '$lib/game/constants';
+import { DEFAULT_TURN_SECONDS, PLAYER_COLORS } from '$lib/game/constants';
+import { armTurnTimer, normalizeTurnSeconds } from '$lib/game/turnTimer';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
 type SeatBody = { kind: 'human'; name: string } | { kind: 'open' } | { kind: 'ai'; difficulty: AiDifficulty };
@@ -92,6 +93,9 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         const allFilled = players.every(p => p.name.length > 0);
         const status = allFilled ? ('ACTIVE' as const) : ('PENDING' as const);
         const now = Date.now();
+        const turnSeconds = normalizeTurnSeconds(
+            body.turnSeconds !== undefined ? body.turnSeconds : DEFAULT_TURN_SECONDS
+        );
         const game: GameRecord = {
             gameId,
             status,
@@ -101,8 +105,11 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             lastMoveAt: now,
             lastUpdateAt: now,
             currentPlayerSlot: 0,
-            hostSlotIndex
+            hostSlotIndex,
+            turnSeconds,
+            turnEndsAt: null
         };
+        if (status === 'ACTIVE') armTurnTimer(game, now);
 
         const plat = requirePlatform(platform);
         const storage = GameStorage.create(plat);

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, tick } from 'svelte';
+    import { onDestroy, onMount, tick } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import {
@@ -22,7 +22,10 @@
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import ResultDialog from '$lib/components/ResultDialog.svelte';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { stepTurnExpiry } from '$lib/client/turnExpiry';
     import { chooseAiMoveAsync, depthFor } from '$lib/game/ai';
+    import { TIMER_WARNING_SECONDS } from '$lib/game/constants';
+    import { formatTimer, secsUntilTurnEnd } from '$lib/game/timer';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { VERSION } from '$lib/version';
     import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
@@ -62,6 +65,9 @@
     let showResignConfirm = $state(false);
     let soundedKey = $state<string | null>(null);
     let loadedGameId: string | null = null;
+    let clockTick = $state(0);
+    let clockTickId: ReturnType<typeof setInterval> | null = null;
+    let turnExpiryFlags = { expiredSessionKey: null as string | null };
 
     const gameId = $derived($page.params.gameId as string);
     const isHost = $derived(mySlotIndex !== null && game != null && mySlotIndex === (game.hostSlotIndex ?? 0));
@@ -72,6 +78,17 @@
             barricade.currentPlayer === mySlotIndex &&
             !aiBusy &&
             !moveBusy
+    );
+    const secsRemaining = $derived.by(() => {
+        clockTick;
+        const g = game;
+        if (!g || g.status !== 'ACTIVE' || g.turnEndsAt == null || phase !== 'playing') {
+            return null;
+        }
+        return secsUntilTurnEnd(g.turnEndsAt);
+    });
+    const timerWarning = $derived(
+        secsRemaining != null && secsRemaining > 0 && secsRemaining <= TIMER_WARNING_SECONDS
     );
 
     /** Keep wall targets mounted during placement animation so the board does not reflow. */
@@ -196,9 +213,11 @@
         else phase = 'playing';
     }
 
-    function handleWsGameUpdate(raw: BarricadeState & { status?: string; rematchGameId?: string }) {
+    function handleWsGameUpdate(
+        raw: BarricadeState & { status?: string; rematchGameId?: string; turnEndsAt?: number | null }
+    ) {
         if (!raw || typeof raw !== 'object' || !('pawns' in raw)) return;
-        const { status, rematchGameId, ...state } = raw;
+        const { status, rematchGameId, turnEndsAt, ...state } = raw;
         const next = state as BarricadeState;
         noteLiveWin(next);
         noteMotion(barricade, next);
@@ -210,13 +229,14 @@
                 ...game,
                 status: nextStatus,
                 barricade: next,
+                ...(turnEndsAt !== undefined ? { turnEndsAt } : {}),
                 ...(rematchGameId ? { rematchGameId } : {})
             };
         }
         if (next.winner !== null || status === 'COMPLETED') phase = 'completed';
     }
 
-    useWaitingRoomSync<BarricadeState & { status?: string; rematchGameId?: string }>({
+    useWaitingRoomSync<BarricadeState & { status?: string; rematchGameId?: string; turnEndsAt?: number | null }>({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
@@ -613,6 +633,24 @@
         resetClientPlayState();
         void loadGame();
     });
+
+    $effect(() => {
+        if (typeof window === 'undefined') return;
+        clockTick;
+        const next = stepTurnExpiry(game, turnExpiryFlags);
+        turnExpiryFlags = next;
+        if (next.shouldReload) {
+            void loadGame({ silent: true });
+        }
+    });
+
+    onMount(() => {
+        clockTickId = setInterval(() => clockTick++, 1000);
+    });
+
+    onDestroy(() => {
+        if (clockTickId) clearInterval(clockTickId);
+    });
 </script>
 
 {#if showInstructionsModal}
@@ -700,6 +738,7 @@
                     isConnected={wsConnected}
                     {isGameOver}
                     activeSlot={board.currentPlayer}
+                    {secsRemaining}
                     {rematchBusy}
                     {rematchError}
                     onShowInstructions={() => {
@@ -722,6 +761,15 @@
                     <header class="play-head">
                         {#if board.winner === null || !showResult}
                             <p data-testid="turn-status">{turnText(board)}</p>
+                        {/if}
+                        {#if secsRemaining != null}
+                            <p
+                                class="header-timer"
+                                class:warning={timerWarning}
+                                data-testid="header-turn-timer"
+                            >
+                                {formatTimer(secsRemaining)}
+                            </p>
                         {/if}
                         {#if error}
                             <p class="error">{error}</p>
@@ -818,6 +866,25 @@
     .play-head,
     .thinking {
         flex-shrink: 0;
+    }
+    .play-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+    }
+    .play-head p {
+        margin: 0;
+    }
+    .header-timer {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #fbbf24;
+        font-size: 1.1rem;
+    }
+    .header-timer.warning {
+        color: #f87171;
     }
     .thinking {
         display: flex;

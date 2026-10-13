@@ -11,7 +11,8 @@
     } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { VERSION } from '$lib/version';
-    import { PLAYER_COLORS } from '$lib/game/constants';
+    import { PLAYER_COLORS, TIMER_WARNING_SECONDS } from '$lib/game/constants';
+    import { formatTimer } from '$lib/game/timer';
 
     interface Props {
         game: GameRecord;
@@ -19,6 +20,7 @@
         isConnected?: boolean;
         isGameOver?: boolean;
         activeSlot?: number | null;
+        secsRemaining?: number | null;
         rematchBusy?: boolean;
         rematchError?: string | null;
         onShowInstructions?: () => void;
@@ -34,6 +36,7 @@
         isConnected = false,
         isGameOver = false,
         activeSlot = null,
+        secsRemaining = null,
         rematchBusy = false,
         rematchError = null,
         onShowInstructions = undefined,
@@ -48,6 +51,10 @@
 
     const localPlayer = $derived(
         mySlotIndex !== null ? game.players.find(p => p.slotIndex === mySlotIndex) : undefined
+    );
+    const timerText = $derived(secsRemaining != null ? formatTimer(secsRemaining) : null);
+    const timerWarning = $derived(
+        secsRemaining != null && secsRemaining > 0 && secsRemaining <= TIMER_WARNING_SECONDS
     );
 
     const orderedPlayers = $derived(
@@ -89,6 +96,13 @@
             </div>
         {/each}
     </div>
+
+    {#if timerText}
+        <div class="timer-section" data-testid="side-turn-timer">
+            <span class="timer-label">Time left</span>
+            <span class="timer" class:warning={timerWarning}>{timerText}</span>
+        </div>
+    {/if}
 
     <div class="action-section">
         {#if isGameOver}
@@ -197,6 +211,43 @@
     .ai-difficulty {
         color: #9ca3af;
         font-size: 0.8rem;
+    }
+
+    .timer-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+        padding: 0.5rem 0.65rem;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 4px;
+        border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .timer-label {
+        color: #9ca3af;
+        font-size: 0.8rem;
+    }
+
+    .timer {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #fbbf24;
+    }
+
+    .timer.warning {
+        color: #f87171;
+        animation: timer-glow 0.3s ease-out;
+    }
+
+    @keyframes timer-glow {
+        from {
+            text-shadow: 0 0 8px rgba(248, 113, 113, 0.8);
+        }
+        to {
+            text-shadow: none;
+        }
     }
 
     .action-section {

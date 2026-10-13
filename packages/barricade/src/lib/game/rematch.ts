@@ -35,6 +35,8 @@ export function createRematchRecord(
         lastMoveAt: now,
         lastUpdateAt: now,
         currentPlayerSlot: 0,
+        turnSeconds: source.turnSeconds,
+        turnEndsAt: null,
         rematchArrivedSlots: []
     };
 

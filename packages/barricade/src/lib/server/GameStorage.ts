@@ -1,13 +1,16 @@
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo } from '$lib/game/types';
+import { applyTurnTimeoutIfDue } from '$lib/game/turnTimer';
 import { readOpenGames, removeOpenGame, upsertOpenGame } from './openGamesList';
+import { WebSocketNotifications } from './WebSocketNotifier';
 import {
     assertPendingVersionUnchanged,
     createWorkerGameRecordStore,
     logger,
     mergeNamedSeatKvAndRemote,
     persistPendingLobbyRecord,
+    VersionConflictError,
     type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -49,7 +52,8 @@ export class GameStorage {
         return game;
     }
 
-    async loadGame(gameId: string): Promise<GameRecord | null> {
+    /** Merge KV + remote without applying turn-timeout side effects. */
+    private async fetchMergedGame(gameId: string): Promise<GameRecord | null> {
         const kvGame = await this.getKvGame(gameId);
         let remoteGame: GameRecord | null = null;
         try {
@@ -60,13 +64,59 @@ export class GameStorage {
         return mergeNamedSeatKvAndRemote(kvGame, remoteGame);
     }
 
+    /**
+     * Raw load for OCC mutations. Does not apply turn timeouts — those run inside
+     * applyBarricadeAction / getGame so mutate does not see a pre-completed game.
+     */
+    async loadGame(gameId: string): Promise<GameRecord | null> {
+        return this.fetchMergedGame(gameId);
+    }
+
+    /** Public read path: apply due turn timeouts so polling clients resolve stalls. */
     async getGame(gameId: string): Promise<GameRecord | null> {
-        return this.loadGame(gameId);
+        const game = await this.fetchMergedGame(gameId);
+        if (!game) return null;
+        if (game.status === 'ACTIVE') {
+            return this.syncActiveTurnTimer(game);
+        }
+        return game;
+    }
+
+    private async syncActiveTurnTimer(game: GameRecord): Promise<GameRecord> {
+        const gameId = game.gameId;
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const now = Date.now();
+            const prev = game.lastUpdateAt;
+            const prevEndsAt = game.turnEndsAt;
+            const timedOut = applyTurnTimeoutIfDue(game, now);
+            // applyTurnTimeoutIfDue may only arm a missing deadline (legacy games).
+            const armedMissing = !timedOut && prevEndsAt == null && game.turnEndsAt != null;
+            if (!timedOut && !armedMissing) return game;
+            try {
+                await this.saveGame(game, prev);
+                WebSocketNotifications.gameUpdate(game).catch(() => {});
+                return game;
+            } catch (e) {
+                if (e instanceof VersionConflictError) {
+                    const fresh = await this.fetchMergedGame(gameId);
+                    if (fresh) {
+                        game = fresh;
+                        if (game.status !== 'ACTIVE') return game;
+                        continue;
+                    }
+                }
+                logger.warn(`[GameStorage] auto-save after turn timeout failed for ${gameId}:`, e);
+                const fresh = await this.fetchMergedGame(gameId);
+                return fresh ?? game;
+            }
+        }
+        const fresh = await this.fetchMergedGame(gameId);
+        return fresh ?? game;
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         if (expectedLastUpdateAt !== undefined) {
-            const current = await this.loadGame(game.gameId);
+            const current = await this.fetchMergedGame(game.gameId);
             assertPendingVersionUnchanged(expectedLastUpdateAt, current);
         }
 
@@ -124,7 +174,7 @@ export class GameStorage {
     }
 
     private async pruneStaleGame(gameId: string): Promise<void> {
-        const game = await this.loadGame(gameId);
+        const game = await this.fetchMergedGame(gameId);
         await removeOpenGame(this.kv, gameId);
         if (game && game.status !== 'COMPLETED') {
             const statsService = this.getStatsService();
@@ -138,4 +188,3 @@ export class GameStorage {
         }
     }
 }
-

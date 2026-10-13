@@ -1,5 +1,6 @@
 import { chooseAiMove, depthFor } from '$lib/game/ai';
 import { applyFullMove, applyPawnMove, applyWall, isLegalFullMove, skipWall } from '$lib/game/rules';
+import { applyTurnTimeoutIfDue, armTurnTimer } from '$lib/game/turnTimer';
 import type { Cell, FullMove, GameRecord, Wall } from '$lib/game/types';
 import type { MutateApplyResult } from 'multiplayer-framework/shared';
 
@@ -9,6 +10,16 @@ function sync(game: GameRecord, now: number): void {
     game.lastUpdateAt = now;
     if (game.barricade.winner !== null || game.barricade.phase === 'done') {
         game.status = 'COMPLETED';
+    }
+}
+
+function refreshTurnTimer(game: GameRecord, prevPlayer: number, now: number): void {
+    if (game.status === 'COMPLETED' || game.barricade.winner !== null) {
+        game.turnEndsAt = null;
+        return;
+    }
+    if (game.barricade.currentPlayer !== prevPlayer) {
+        armTurnTimer(game, now);
     }
 }
 
@@ -36,6 +47,12 @@ export function applyBarricadeAction(
         return { ok: false, status: 400, error: 'Game is not in progress' };
     }
 
+    if (applyTurnTimeoutIfDue(game, now)) {
+        return { ok: true };
+    }
+
+    const prevPlayer = game.barricade.currentPlayer;
+
     if (body.type === 'ai') {
         const player = game.players.find(p => p.slotIndex === game.barricade.currentPlayer);
         if (!player?.isAI || game.barricade.phase !== 'pawn') {
@@ -51,6 +68,7 @@ export function applyBarricadeAction(
             playAiTurn(game);
         }
         sync(game, now);
+        refreshTurnTimer(game, prevPlayer, now);
         return { ok: true };
     }
 
@@ -81,5 +99,6 @@ export function applyBarricadeAction(
     }
 
     sync(game, now);
+    refreshTurnTimer(game, prevPlayer, now);
     return { ok: true };
 }

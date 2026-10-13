@@ -3,6 +3,13 @@
     import type { CreateGameSeat } from '$lib/GameApiClient';
     import type { AiDifficulty } from '$lib/game/types';
     import {
+        DEFAULT_TURN_SECONDS,
+        MAX_TURN_SECONDS,
+        MIN_TURN_SECONDS,
+        TURN_SECONDS_STEP
+    } from '$lib/game/constants';
+    import { formatTimer } from '$lib/game/timer';
+    import {
         buildCreateGameSeats,
         otherSlotIndex,
         setAiDifficulty as setSlotAiDifficulty,
@@ -16,15 +23,17 @@
         busy?: boolean;
         error?: string | null;
         onBack: () => void;
-        onCreate: (seats: CreateGameSeat[]) => void | Promise<void>;
+        onCreate: (seats: CreateGameSeat[], turnSeconds: number) => void | Promise<void>;
     }
 
     let { playerName, busy = false, error = null, onBack, onCreate }: Props = $props();
 
     let slots = $state<LocalSlot[]>([{ kind: 'human' }, { kind: 'ai', difficulty: 'medium' }]);
+    let turnSeconds = $state(DEFAULT_TURN_SECONDS);
 
     const otherIndex = $derived(otherSlotIndex(slots));
     const opponentMode = $derived(slots[otherIndex].kind === 'open' ? 'open' : 'ai');
+    const turnLabel = $derived(formatTimer(turnSeconds));
 
     function setOpponentMode(mode: 'open' | 'ai') {
         slots = setSlotOpponentMode(slots, mode);
@@ -42,7 +51,7 @@
 
     function handleSubmit() {
         if (!playerName.trim()) return;
-        onCreate(buildCreateGameSeats(slots, playerName));
+        onCreate(buildCreateGameSeats(slots, playerName), turnSeconds);
     }
 
     function slotTitle(idx: number) {
@@ -142,6 +151,30 @@
                 </select>
             </label>
         {/if}
+    </section>
+
+    <section class="timer-section" aria-labelledby="timer-heading">
+        <h2 id="timer-heading">Turn timer</h2>
+        <p class="timer-hint">Each player must finish their pawn move and wall within this time or lose.</p>
+        <label class="timer-label" for="turn-timer">
+            Time per turn
+            <span class="timer-value">{turnLabel}</span>
+        </label>
+        <input
+            id="turn-timer"
+            class="timer-slider"
+            type="range"
+            min={MIN_TURN_SECONDS}
+            max={MAX_TURN_SECONDS}
+            step={TURN_SECONDS_STEP}
+            value={turnSeconds}
+            data-testid="turn-timer-slider"
+            oninput={e => (turnSeconds = Number(e.currentTarget.value))}
+        />
+        <div class="timer-bounds" aria-hidden="true">
+            <span>30s</span>
+            <span>3m</span>
+        </div>
     </section>
 
     <div class="actions">
@@ -257,9 +290,44 @@
         padding: 0.4rem 0.6rem;
     }
     .diff-select:focus-visible,
-    .radio input:focus-visible {
+    .radio input:focus-visible,
+    .timer-slider:focus-visible {
         outline: 2px solid var(--game-accent);
         outline-offset: 3px;
+    }
+    .timer-section h2 {
+        margin: 0 0 0.35rem;
+        font-size: 1rem;
+    }
+    .timer-hint {
+        margin: 0 0 0.75rem;
+        color: #94a3b8;
+        font-size: 0.85rem;
+        line-height: 1.4;
+    }
+    .timer-label {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        color: #cbd5e1;
+        margin-bottom: 0.5rem;
+    }
+    .timer-value {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--game-accent-soft);
+    }
+    .timer-slider {
+        width: 100%;
+        min-height: 44px;
+        accent-color: var(--game-accent);
+    }
+    .timer-bounds {
+        display: flex;
+        justify-content: space-between;
+        color: #64748b;
+        font-size: 0.75rem;
+        margin-top: -0.25rem;
     }
     .actions {
         display: flex;

@@ -8,7 +8,7 @@ See [CONTEXT.md](CONTEXT.md) for domain terms.
 
 ## Lobby
 
-Exactly two seats. You take one. The other seat is either open for a human or a computer opponent at easy, medium, or hard. Drag the seat cards to choose who moves first (amber). The computer searches on its first turn as well as later ones.
+Exactly two seats. You take one. The other seat is either open for a human or a computer opponent at easy, medium, or hard. Drag the seat cards to choose who moves first (amber). Choose a turn timer (30 seconds to 3 minutes, default 1 minute); if a player does not finish their turn in time, they lose. The computer searches on its first turn as well as later ones.
 
 ## Rules
 
