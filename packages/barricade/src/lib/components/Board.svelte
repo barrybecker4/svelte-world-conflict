@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import type { BarricadeState, Cell, Wall } from '$lib/game/types';
-    import { legalPawnDestinations, legalWalls, sameCell } from '$lib/game/rules';
+    import type { BarricadeState, Cell, Wall, WallIssue } from '$lib/game/types';
+    import { aimableWallSlots, legalPawnDestinations, sameCell, wallIssue, wallIssueMessage } from '$lib/game/rules';
     import {
         boardLayoutKey,
         cellFromPointer,
@@ -19,9 +19,11 @@
         previewWall?: Wall | null;
         onPawn: (from: Cell, to: Cell, gesture: 'drag' | 'click') => void;
         onWall: (wall: Wall) => void;
+        onWallBlocked?: (message: string) => void;
     }
 
-    let { position, interactive, travel = null, previewWall = null, onPawn, onWall }: Props = $props();
+    let { position, interactive, travel = null, previewWall = null, onPawn, onWall, onWallBlocked }: Props =
+        $props();
 
     const gap = BOARD_GAP;
     const pad = BOARD_PAD;
@@ -46,6 +48,7 @@
     let layoutKey = '';
     let suppressClick = false;
     let suppressPulse = $state(false);
+    let hoverWall = $state<Wall | null>(null);
     let listening = false;
 
     function detachDragListeners() {
@@ -73,6 +76,7 @@
         selected = null;
         drag = null;
         hover = null;
+        hoverWall = null;
         suppressPulse = false;
         detachDragListeners();
     });
@@ -86,7 +90,24 @@
     const dests = $derived(
         from && position.phase === 'pawn' && interactive ? legalPawnDestinations(position, from) : []
     );
-    const walls = $derived(position.phase === 'wall' && interactive ? legalWalls(position) : []);
+    const wallTargets = $derived(
+        position.phase === 'wall' && interactive
+            ? aimableWallSlots(position).map(wall => ({
+                  wall,
+                  issue: wallIssue(position, wall)
+              }))
+            : ([] as { wall: Wall; issue: WallIssue | null }[])
+    );
+    const hoverWallIssue = $derived(
+        hoverWall
+            ? (wallTargets.find(
+                  t =>
+                      t.wall.orientation === hoverWall.orientation &&
+                      t.wall.r === hoverWall.r &&
+                      t.wall.c === hoverWall.c
+              )?.issue ?? null)
+            : null
+    );
     const showPulse = $derived(
         position.phase === 'pawn' &&
             position.winner === null &&
@@ -182,6 +203,14 @@
         return wallHitStyle(wall, pad, step, cell, gap, wallHit);
     }
 
+    function pickWall(wall: Wall, issue: WallIssue | null) {
+        if (issue) {
+            onWallBlocked?.(wallIssueMessage(issue));
+            return;
+        }
+        onWall(wall);
+    }
+
     const rows = Array.from({ length: 14 }, (_, r) => r);
     const cols = Array.from({ length: 11 }, (_, c) => c);
 </script>
@@ -275,17 +304,40 @@
         ></div>
     {/if}
 
-    {#each walls as wall (`hit-${wall.orientation}-${wall.r}-${wall.c}`)}
+    {#if hoverWall && !previewWall && hoverWallIssue}
+        <div
+            class="wall placed hover-preview invalid"
+            class:horizontal={hoverWall.orientation === 'horizontal'}
+            style={wallStyle(hoverWall)}
+            data-testid="wall-hover-invalid"
+            aria-hidden="true"
+        ></div>
+    {/if}
+
+    {#each wallTargets as { wall, issue } (`hit-${wall.orientation}-${wall.r}-${wall.c}`)}
         <button
             type="button"
             class="wall hit"
             class:horizontal={wall.orientation === 'horizontal'}
+            class:illegal={issue !== null}
             style={wallStyle(wall)}
             data-testid={wall.orientation === 'vertical' ? `wall-v-${wall.r}-${wall.c}` : `wall-h-${wall.r}-${wall.c}`}
             aria-label={wall.orientation === 'vertical'
                 ? `Vertical wall at row ${wall.r + 1}, column ${wall.c + 1}`
                 : `Horizontal wall at row ${wall.r + 1}, column ${wall.c + 1}`}
-            onclick={() => onWall(wall)}
+            onpointerenter={() => {
+                hoverWall = wall;
+            }}
+            onpointerleave={() => {
+                if (
+                    hoverWall?.orientation === wall.orientation &&
+                    hoverWall.r === wall.r &&
+                    hoverWall.c === wall.c
+                ) {
+                    hoverWall = null;
+                }
+            }}
+            onclick={() => pickWall(wall, issue)}
         ></button>
     {/each}
 
@@ -476,8 +528,33 @@
     .wall.placed.cyan {
         background: var(--player-1-color);
     }
-    .wall.placed:not(.amber):not(.cyan) {
+    .wall.placed:not(.amber):not(.cyan):not(.invalid) {
         background: #94a3b8;
+    }
+    .wall.hover-preview.invalid {
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0.92;
+        background: repeating-linear-gradient(
+            -45deg,
+            color-mix(in srgb, #ef4444 88%, #450a0a),
+            color-mix(in srgb, #ef4444 88%, #450a0a) 5px,
+            color-mix(in srgb, #7f1d1d 88%, #450a0a) 5px,
+            color-mix(in srgb, #7f1d1d 88%, #450a0a) 10px
+        );
+        box-shadow:
+            inset 0 0 0 2px rgba(254, 202, 202, 0.85),
+            0 0 0 1px rgba(15, 23, 42, 0.45);
+    }
+    .wall.hit.illegal::after {
+        background: color-mix(in srgb, #ef4444 45%, transparent);
+    }
+    .board.preview-amber .wall.hit.illegal:hover::after,
+    .board.preview-amber .wall.hit.illegal:focus-visible::after,
+    .board.preview-cyan .wall.hit.illegal:hover::after,
+    .board.preview-cyan .wall.hit.illegal:focus-visible::after {
+        background: color-mix(in srgb, #ef4444 65%, transparent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, #ef4444 55%, transparent);
     }
     .wall.placed.horizontal {
         height: 8px !important;

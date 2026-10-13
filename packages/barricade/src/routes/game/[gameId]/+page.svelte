@@ -388,6 +388,10 @@
         return () => window.removeEventListener('keydown', onKey, true);
     });
 
+    function handleWallBlocked(message: string) {
+        error = message;
+    }
+
     async function handleWall(wall: Wall) {
         if (!myTurn || mySlotIndex === null || moveBusy) return;
         moveBusy = true;
@@ -798,6 +802,7 @@
                             {previewWall}
                             onPawn={handlePawn}
                             onWall={handleWall}
+                            onWallBlocked={handleWallBlocked}
                         />
                     </div>
                 </div>

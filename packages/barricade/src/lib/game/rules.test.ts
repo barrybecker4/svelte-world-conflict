@@ -7,7 +7,9 @@ import {
     applyPawnMove,
     applyWall,
     createInitialState,
+    aimableWallSlots,
     hasLegalWall,
+    wallIssueMessage,
     isLegalFullMove,
     legalPawnDestinations,
     pathPairCount,
@@ -110,6 +112,24 @@ describe('walls', () => {
         expect(pathPairCount(state, 1)).toBe(4);
         const wall = { orientation: 'horizontal' as const, r: 9, c: 3 };
         expect(wallIssue(state, wall)).toBe('paths');
+    });
+
+    it('includes 4-path violations in aimable slots but not overlapping walls', () => {
+        let state = applyPawnMove(createInitialState(), { r: 10, c: 3 }, { r: 9, c: 3 });
+        state.east[10][2] = true;
+        state.south[10][3] = true;
+        state.east[10][3] = true;
+        const blocked = { orientation: 'horizontal' as const, r: 9, c: 3 };
+        expect(wallIssue(state, blocked)).toBe('paths');
+        expect(aimableWallSlots(state).some(w => w.orientation === blocked.orientation && w.r === blocked.r && w.c === blocked.c)).toBe(
+            true
+        );
+        state = applyWall(state, { orientation: 'horizontal', r: 0, c: 0 });
+        expect(aimableWallSlots(state).some(w => w.orientation === 'horizontal' && w.r === 0 && w.c === 0)).toBe(false);
+    });
+
+    it('maps path violations to a player-facing message', () => {
+        expect(wallIssueMessage('paths')).toMatch(/path to home/i);
     });
 });
 

@@ -34,3 +34,22 @@ export function legalWalls(state: BarricadeState): Wall[] {
     }
     return walls;
 }
+
+/** Shape-valid slots the player can target; may still violate the 4-path rule. */
+export function aimableWallSlots(state: BarricadeState): Wall[] {
+    if (state.phase !== 'wall' || state.winner !== null) return [];
+    return allWallSlots().filter(wall => wallShapeIssue(state, wall) === null);
+}
+
+export function wallIssueMessage(issue: WallIssue): string {
+    switch (issue) {
+        case 'paths':
+            return "Would block a player's path to home";
+        case 'overlap':
+            return 'A wall is already here';
+        case 'cross':
+            return 'Walls cannot cross';
+        case 'bounds':
+            return 'Wall is out of bounds';
+    }
+}
