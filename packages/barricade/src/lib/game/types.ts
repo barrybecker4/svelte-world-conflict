@@ -11,6 +11,8 @@ export interface Wall {
     orientation: WallOrientation;
     r: number;
     c: number;
+    /** Seat that placed this wall; omitted in older saved games. */
+    placedBy?: Seat;
 }
 
 export interface FullMove {

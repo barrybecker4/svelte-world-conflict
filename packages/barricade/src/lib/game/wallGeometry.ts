@@ -32,7 +32,7 @@ export function withWall(state: BarricadeState, wall: Wall): BarricadeState {
         ...state,
         east: edges.east,
         south: edges.south,
-        walls: [...state.walls, wall]
+        walls: [...state.walls, { ...wall, placedBy: state.currentPlayer }]
     };
 }
 

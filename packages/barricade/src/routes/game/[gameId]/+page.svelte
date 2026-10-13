@@ -39,6 +39,8 @@
     let wsConnected = $state(false);
     let aiBusy = $state(false);
     let aiProgress = $state(0);
+    let showAiThinking = $state(false);
+    const aiThinkingShowDelayMs = 300;
     let aiSearchLock = false;
     let heardKey = '';
     let travel = $state<{ from: Cell; to: Cell; seat: Seat; at: 'start' | 'end' } | null>(null);
@@ -70,6 +72,17 @@
             barricade.currentPlayer === mySlotIndex &&
             !aiBusy &&
             !moveBusy
+    );
+
+    /** Keep wall targets mounted during placement animation so the board does not reflow. */
+    const boardInteractive = $derived(
+        phase === 'playing' &&
+            mySlotIndex !== null &&
+            barricade !== null &&
+            barricade.winner === null &&
+            barricade.currentPlayer === mySlotIndex &&
+            !aiBusy &&
+            (!moveBusy || previewWall !== null)
     );
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
@@ -382,8 +395,12 @@
         aiSearchLock = true;
         aiBusy = true;
         aiProgress = 0;
+        showAiThinking = false;
         const slot = s.currentPlayer;
         const depth = depthFor(actor.aiDifficulty ?? 'medium');
+        const thinkingTimer = setTimeout(() => {
+            showAiThinking = true;
+        }, aiThinkingShowDelayMs);
         void (async () => {
             try {
                 await new Promise(resolve => setTimeout(resolve, 0));
@@ -392,6 +409,8 @@
                     aiProgress = fraction;
                 });
                 if (!barricade || barricade.currentPlayer !== slot || barricade.phase !== 'pawn') return;
+                clearTimeout(thinkingTimer);
+                showAiThinking = false;
                 aiProgress = 1;
                 aiBusy = false;
                 heardKey = predictedKey(barricade, move.from, move.to, move.wall);
@@ -413,6 +432,8 @@
                     error = message;
                 }
             } finally {
+                clearTimeout(thinkingTimer);
+                showAiThinking = false;
                 if (barricade && heardKey !== changeKey(barricade)) heardKey = changeKey(barricade);
                 travel = null;
                 previewWall = null;
@@ -450,6 +471,7 @@
         rematchArriveSentForGameId = null;
         starting = false;
         aiBusy = false;
+        showAiThinking = false;
         moveBusy = false;
         error = null;
         showResult = false;
@@ -705,7 +727,7 @@
                             <p class="error">{error}</p>
                         {/if}
                     </header>
-                    {#if aiBusy && board.phase === 'pawn'}
+                    {#if showAiThinking && board.phase === 'pawn'}
                         <div class="thinking" data-testid="ai-thinking" role="status" aria-live="polite">
                             <p class="thinking-label">Computer is thinking… {Math.round(aiProgress * 100)}%</p>
                             <div
@@ -723,7 +745,7 @@
                     <div class="board-stage">
                         <Board
                             position={board}
-                            interactive={myTurn && phase === 'playing'}
+                            interactive={boardInteractive}
                             {travel}
                             {previewWall}
                             onPawn={handlePawn}

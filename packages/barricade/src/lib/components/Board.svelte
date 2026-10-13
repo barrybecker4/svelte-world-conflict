@@ -190,6 +190,9 @@
 <div
     class="board"
     class:dragging={drag !== null}
+    class:wall-phase={position.phase === 'wall' && interactive}
+    class:preview-amber={position.phase === 'wall' && seat === 0}
+    class:preview-cyan={position.phase === 'wall' && seat === 1}
     bind:this={boardEl}
     style:width="{pad * 2 + 11 * step - gap}px"
     style:height="{pad * 2 + 14 * step - gap}px"
@@ -253,6 +256,8 @@
         <div
             class="wall placed"
             class:horizontal={wall.orientation === 'horizontal'}
+            class:amber={wall.placedBy === 0}
+            class:cyan={wall.placedBy === 1}
             style={wallStyle(wall)}
             aria-hidden="true"
         ></div>
@@ -262,6 +267,8 @@
         <div
             class="wall placed arriving"
             class:horizontal={previewWall.orientation === 'horizontal'}
+            class:amber={seat === 0}
+            class:cyan={seat === 1}
             style={wallStyle(previewWall)}
             data-testid="wall-arriving"
             aria-hidden="true"
@@ -308,6 +315,7 @@
     }
     .board {
         position: relative;
+        overflow: hidden;
         background: #0f172a;
         border-radius: 0.75rem;
         border: 1px solid #334155;
@@ -459,8 +467,17 @@
         border-radius: 999px;
     }
     .wall.placed {
-        background: #e2e8f0;
         pointer-events: none;
+        box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.35);
+    }
+    .wall.placed.amber {
+        background: var(--player-0-color);
+    }
+    .wall.placed.cyan {
+        background: var(--player-1-color);
+    }
+    .wall.placed:not(.amber):not(.cyan) {
+        background: #94a3b8;
     }
     .wall.placed.horizontal {
         height: 8px !important;
@@ -472,15 +489,16 @@
     }
     .wall.arriving {
         animation: wall-place 240ms ease-out;
+        transform-origin: center;
     }
     @keyframes wall-place {
         from {
             opacity: 0;
-            scale: 0.72;
+            transform: scale(0.72);
         }
         to {
             opacity: 1;
-            scale: 1;
+            transform: scale(1);
         }
     }
     .wall.hit {
@@ -494,8 +512,14 @@
         content: '';
         position: absolute;
         border-radius: 999px;
-        background: rgba(251, 191, 36, 0.45);
         pointer-events: none;
+        opacity: 0.55;
+    }
+    .board.preview-amber .wall.hit::after {
+        background: color-mix(in srgb, var(--player-0-color) 40%, transparent);
+    }
+    .board.preview-cyan .wall.hit::after {
+        background: color-mix(in srgb, var(--player-1-color) 40%, transparent);
     }
     .wall.hit.horizontal::after {
         left: 6px;
@@ -517,8 +541,16 @@
     }
     .wall.hit:hover::after,
     .wall.hit:focus-visible::after {
-        background: #e2e8f0;
-        box-shadow: 0 0 0 2px var(--game-accent-soft);
+        opacity: 0.85;
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--game-accent-soft) 65%, transparent);
+    }
+    .board.preview-amber .wall.hit:hover::after,
+    .board.preview-amber .wall.hit:focus-visible::after {
+        background: color-mix(in srgb, var(--player-0-color) 55%, transparent);
+    }
+    .board.preview-cyan .wall.hit:hover::after,
+    .board.preview-cyan .wall.hit:focus-visible::after {
+        background: color-mix(in srgb, var(--player-1-color) 55%, transparent);
     }
     .wall.hit.horizontal:hover::after,
     .wall.hit.horizontal:focus-visible::after {

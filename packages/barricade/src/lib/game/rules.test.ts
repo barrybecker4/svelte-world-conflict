@@ -84,6 +84,14 @@ describe('walls', () => {
         expect(wallIssue(state, wall)).toBe('overlap');
     });
 
+    it('records the seat that placed a wall', () => {
+        let state = createInitialState();
+        state = applyPawnMove(state, { r: 10, c: 3 }, { r: 9, c: 3 });
+        expect(state.currentPlayer).toBe(0);
+        state = applyWall(state, { orientation: 'vertical', r: 1, c: 1 });
+        expect(state.walls[0]?.placedBy).toBe(0);
+    });
+
     it('rejects a wall that crosses an existing wall', () => {
         let state = createInitialState();
         state = applyPawnMove(state, { r: 10, c: 3 }, { r: 9, c: 3 });
