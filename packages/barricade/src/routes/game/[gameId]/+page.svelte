@@ -22,6 +22,12 @@
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import ResultDialog from '$lib/components/ResultDialog.svelte';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { playSoundSafe } from '$lib/client/audio/playSoundSafe';
+    import {
+        INITIAL_COUNTDOWN_SOUND_STATE,
+        stepBarricadeCountdownSound,
+        type CountdownSoundState
+    } from '$lib/client/countdownSound';
     import { stepTurnExpiry } from '$lib/client/turnExpiry';
     import { formatTurnStatus } from '$lib/client/turnStatus';
     import { shouldCelebrateLiveWin } from '$lib/client/liveWin';
@@ -77,6 +83,7 @@
     let clockTick = $state(0);
     let clockTickId: ReturnType<typeof setInterval> | null = null;
     let turnExpiryFlags = { expiredSessionKey: null as string | null };
+    let countdownSoundState: CountdownSoundState = INITIAL_COUNTDOWN_SOUND_STATE;
 
     const gameId = $derived($page.params.gameId as string);
     const isHost = $derived(mySlotIndex !== null && game != null && mySlotIndex === (game.hostSlotIndex ?? 0));
@@ -715,6 +722,18 @@
     $effect(() => {
         if (typeof window === 'undefined') return;
         clockTick;
+        const g = game;
+        if (g) {
+            const { state, action } = stepBarricadeCountdownSound(countdownSoundState, {
+                currentTick: clockTick,
+                game: g,
+                uiPhase: phase,
+                mySlotIndex
+            });
+            countdownSoundState = state;
+            if (action === 'tick') playSoundSafe(audioSystem, SOUNDS.ALMOST_OUT_OF_TIME);
+            if (action === 'timeUp') playSoundSafe(audioSystem, SOUNDS.OUT_OF_TIME);
+        }
         const next = stepTurnExpiry(game, turnExpiryFlags);
         turnExpiryFlags = next;
         if (next.shouldReload) {

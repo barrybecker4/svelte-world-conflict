@@ -8,6 +8,8 @@ import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 export const SOUNDS = {
     PAWN_MOVE: 'pawn-move',
     WALL: 'wall',
+    ALMOST_OUT_OF_TIME: 'almost-out-of-time',
+    OUT_OF_TIME: 'out-of-time',
     GAME_WON: 'victory',
     GAME_LOST: 'defeat'
 } as const;
@@ -30,6 +32,26 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         volume: EFFECT_VOLUME * 1.25,
         length: 0.09,
         rumble: 0.72
+    },
+    [SOUNDS.ALMOST_OUT_OF_TIME]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 492, d: 1 },
+            { t: 0.1, p: 349, d: 1 }
+        ],
+        volume: EFFECT_VOLUME,
+        length: 0.25
+    },
+    [SOUNDS.OUT_OF_TIME]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 452, d: 2 },
+            { t: 0.1, p: 339, d: 2 },
+            { t: 0.2, p: 452, d: 2 },
+            { t: 0.3, p: 309, d: 2 }
+        ],
+        volume: EFFECT_VOLUME,
+        length: 0.5
     },
     [SOUNDS.GAME_WON]: {
         type: 'note',
