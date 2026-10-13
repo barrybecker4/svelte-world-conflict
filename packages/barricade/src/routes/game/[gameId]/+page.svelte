@@ -20,6 +20,7 @@
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import Board from '$lib/components/Board.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+    import PlayTurnInfo from '$lib/components/PlayTurnInfo.svelte';
     import ResultDialog from '$lib/components/ResultDialog.svelte';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { playSoundSafe } from '$lib/client/audio/playSoundSafe';
@@ -39,8 +40,7 @@
     } from '$lib/client/wireUpdate';
     import { chooseAiMoveAsync, depthFor } from '$lib/game/ai';
     import { applyFullMove, applyPawnMove, applyWall, skipWall } from '$lib/game/rules';
-    import { TIMER_WARNING_SECONDS } from '$lib/game/constants';
-    import { formatTimer, secsUntilTurnEnd } from '$lib/game/timer';
+    import { secsUntilTurnEnd } from '$lib/game/timer';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { VERSION } from '$lib/version';
     import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
@@ -48,6 +48,8 @@
     import type { BarricadeState, Cell, GameRecord, Seat, Wall } from '$lib/game/types';
 
     const storage = createClientStorage({ prefix: 'bar_' });
+    /** Matches CollapsibleSidePanel default mobileBreakpoint. */
+    const SIDE_PANEL_MOBILE_BP = 1024;
 
     let phase = $state<'loading' | 'waiting' | 'playing' | 'completed' | 'error'>('loading');
     let game = $state<GameRecord | null>(null);
@@ -76,6 +78,7 @@
     let showResult = $state(false);
     let resultDismissed = $state(false);
     let sidePanelOpen = $state(false);
+    let sidePanelDocked = $state(true);
     let showInstructionsModal = $state(false);
     let showResignConfirm = $state(false);
     let soundedKey = $state<string | null>(null);
@@ -103,9 +106,8 @@
         }
         return secsUntilTurnEnd(g.turnEndsAt);
     });
-    const timerWarning = $derived(
-        secsRemaining != null && secsRemaining > 0 && secsRemaining <= TIMER_WARNING_SECONDS
-    );
+    const showTopTurnInfo = $derived(!sidePanelDocked && !sidePanelOpen);
+    const showTurnInfoInPanel = $derived(!showTopTurnInfo);
 
     /** Keep wall targets mounted during placement animation so the board does not reflow. */
     const boardInteractive = $derived(
@@ -743,6 +745,13 @@
 
     onMount(() => {
         clockTickId = setInterval(() => clockTick++, 1000);
+        const mq = window.matchMedia(`(max-width: ${SIDE_PANEL_MOBILE_BP}px)`);
+        const syncSidePanelDocked = () => {
+            sidePanelDocked = !mq.matches;
+        };
+        syncSidePanelDocked();
+        mq.addEventListener('change', syncSidePanelDocked);
+        return () => mq.removeEventListener('change', syncSidePanelDocked);
     });
 
     onDestroy(() => {
@@ -836,6 +845,13 @@
                     {isGameOver}
                     activeSlot={board.currentPlayer}
                     {secsRemaining}
+                    showTurnInfo={showTurnInfoInPanel}
+                    turnStatusText={turnStatusText}
+                    showTurnStatus={board.winner === null || !showResult}
+                    {error}
+                    {reserveAiThinkingBar}
+                    aiThinkingBarActive={aiThinkingBarActive}
+                    {aiProgress}
                     {rematchBusy}
                     {rematchError}
                     onShowInstructions={() => {
@@ -854,45 +870,17 @@
                 />
             {/snippet}
             {#snippet main()}
-                <div class="play-column">
-                    <header class="play-head">
-                        {#if board.winner === null || !showResult}
-                            <p data-testid="turn-status">{turnStatusText}</p>
-                        {/if}
-                        {#if secsRemaining != null}
-                            <p
-                                class="header-timer"
-                                class:warning={timerWarning}
-                                data-testid="header-turn-timer"
-                            >
-                                {formatTimer(secsRemaining)}
-                            </p>
-                        {/if}
-                        {#if error}
-                            <p class="error">{error}</p>
-                        {/if}
-                    </header>
-                    {#if reserveAiThinkingBar}
-                        <div
-                            class="thinking"
-                            class:thinking--idle={!aiThinkingBarActive}
-                            data-testid="ai-thinking"
-                            role={aiThinkingBarActive ? 'status' : undefined}
-                            aria-live={aiThinkingBarActive ? 'polite' : undefined}
-                            aria-hidden={aiThinkingBarActive ? undefined : true}
-                        >
-                            <p class="thinking-label">Computer is thinking… {Math.round(aiProgress * 100)}%</p>
-                            <div
-                                class="thinking-track"
-                                role="progressbar"
-                                aria-label="Computer is thinking"
-                                aria-valuemin="0"
-                                aria-valuemax="100"
-                                aria-valuenow={Math.round(aiProgress * 100)}
-                            >
-                                <div class="thinking-fill" style:width="{aiProgress * 100}%"></div>
-                            </div>
-                        </div>
+                <div class="play-column" class:play-column--compact-top={showTopTurnInfo}>
+                    {#if showTopTurnInfo}
+                        <PlayTurnInfo
+                            {turnStatusText}
+                            showTurnStatus={board.winner === null || !showResult}
+                            {secsRemaining}
+                            {error}
+                            {reserveAiThinkingBar}
+                            aiThinkingBarActive={aiThinkingBarActive}
+                            {aiProgress}
+                        />
                     {/if}
                     <div class="board-stage">
                         <Board
@@ -968,55 +956,8 @@
         padding: 1rem;
         box-sizing: border-box;
     }
-    .play-head,
-    .thinking {
-        flex-shrink: 0;
-    }
-    .play-head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 0.5rem 1rem;
-    }
-    .play-head p {
-        margin: 0;
-    }
-    .header-timer {
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-        color: #fbbf24;
-        font-size: 1.1rem;
-    }
-    .header-timer.warning {
-        color: #f87171;
-    }
-    .thinking {
-        display: flex;
-        flex-direction: column;
-        gap: 0.4rem;
-        flex-shrink: 0;
-    }
-    .thinking--idle {
-        visibility: hidden;
-    }
-    .thinking-label {
-        margin: 0;
-        color: #e2e8f0;
-        font-size: 0.95rem;
-    }
-    .thinking-track {
-        height: 0.5rem;
-        border-radius: 999px;
-        background: #1e293b;
-        border: 1px solid #334155;
-        overflow: hidden;
-    }
-    .thinking-fill {
-        height: 100%;
-        background: var(--game-accent);
-        border-radius: 999px;
-        transition: width 80ms linear;
+    .play-column--compact-top {
+        padding-top: max(3rem, calc(1rem + env(safe-area-inset-top, 0px)));
     }
     .board-stage {
         flex: 1 1 auto;
@@ -1029,10 +970,6 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 0.75rem;
-    }
-    .play-head p {
-        margin: 0;
-        color: #cbd5e1;
     }
     .error {
         color: #fca5a5;
