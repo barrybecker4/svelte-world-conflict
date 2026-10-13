@@ -95,7 +95,7 @@
         "test:integration": "vitest run src/__tests__/integration"
     },
     "devDependencies": {
-        "@types/node": "^24.0.1",
+        "@types/node": "^24.13.6",
         "vitest": "4.1.11",
         "wrangler": "^4.147.0"
     },
