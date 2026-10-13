@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button } from 'shared-ui';
+    import { Button, MetricTooltip } from 'shared-ui';
     import type { CreateGameSeat } from '$lib/GameApiClient';
     import type { AiDifficulty } from '$lib/game/types';
     import {
@@ -153,11 +153,13 @@
         {/if}
     </section>
 
-    <section class="timer-section" aria-labelledby="timer-heading">
-        <h2 id="timer-heading">Turn timer</h2>
-        <p class="timer-hint">Each player must finish their pawn move and wall within this time or lose.</p>
+    <section class="timer-section" aria-label="Time per turn">
         <label class="timer-label" for="turn-timer">
-            Time per turn
+            <MetricTooltip
+                text="Each player must finish their pawn move and wall within this time or lose."
+            >
+                Time per turn
+            </MetricTooltip>
             <span class="timer-value">{turnLabel}</span>
         </label>
         <input
@@ -294,16 +296,6 @@
     .timer-slider:focus-visible {
         outline: 2px solid var(--game-accent);
         outline-offset: 3px;
-    }
-    .timer-section h2 {
-        margin: 0 0 0.35rem;
-        font-size: 1rem;
-    }
-    .timer-hint {
-        margin: 0 0 0.75rem;
-        color: #94a3b8;
-        font-size: 0.85rem;
-        line-height: 1.4;
     }
     .timer-label {
         display: flex;
