@@ -1,15 +1,7 @@
-import { applyPawnMove } from '../moves';
+import { evaluate } from '../evaluation';
+import { applyFullMove, applyPawnMove } from '../moves';
 import { legalPawnDestinations, shortestFirstSteps } from '../movement';
 import type { BarricadeState, FullMove, Seat } from '../types';
-import {
-    evaluateCached,
-    makeFullMove,
-    makePawnStep,
-    tickSearch,
-    unmakeFullMove,
-    unmakePawnStep,
-    type SearchContext
-} from './scratch';
 import { wallChoices } from './wallPick';
 
 const CANDIDATE_CAP = 5;
@@ -26,32 +18,27 @@ function dedupePush(seen: Set<string>, raw: FullMove[], move: FullMove): void {
     raw.push(move);
 }
 
-function collectPawnMoves(ctx: SearchContext, player: Seat, pawn: { r: number; c: number }): FullMove[] {
+function collectPawnMoves(state: BarricadeState, player: Seat, pawn: { r: number; c: number }): FullMove[] {
     const moves: FullMove[] = [];
-    for (const to of shortestFirstSteps(ctx.state, player, pawn)) {
-        tickSearch(ctx);
+    for (const to of shortestFirstSteps(state, player, pawn)) {
         const from = { r: pawn.r, c: pawn.c };
-        const undo = makePawnStep(ctx, from, to);
-        if (ctx.state.winner !== null || ctx.state.phase !== 'wall') {
+        const stepped = applyPawnMove(state, from, to);
+        if (stepped.winner !== null || stepped.phase !== 'wall') {
             moves.push({ from, to, wall: null });
-            unmakePawnStep(ctx, undo);
             continue;
         }
-        const walls = wallChoices(ctx.state, player, ctx);
+        const walls = wallChoices(stepped, player);
         if (walls.length === 0) moves.push({ from, to, wall: null });
         else for (const wall of walls) moves.push({ from, to, wall });
-        unmakePawnStep(ctx, undo);
     }
     return moves;
 }
 
-function rankCandidates(ctx: SearchContext, raw: FullMove[]): FullMove[] {
-    const player = ctx.state.currentPlayer;
+function rankCandidates(state: BarricadeState, raw: FullMove[]): FullMove[] {
+    const player = state.currentPlayer;
     const ranked = raw.map(move => {
-        const undo = makeFullMove(ctx, move);
-        const score = evaluateCached(ctx);
-        unmakeFullMove(ctx, undo);
-        return { move, score };
+        const child = applyFullMove(state, move);
+        return { move, score: evaluate(child) };
     });
     ranked.sort((a, b) => (player === 0 ? b.score - a.score : a.score - b.score));
     return ranked.slice(0, CANDIDATE_CAP).map(entry => entry.move);
@@ -74,15 +61,14 @@ export function fallbackMove(state: BarricadeState): FullMove | null {
     return null;
 }
 
-export function generateCandidates(ctx: SearchContext): FullMove[] {
-    const state = ctx.state;
+export function generateCandidates(state: BarricadeState): FullMove[] {
     if (state.phase !== 'pawn' || state.winner !== null) return [];
     const player = state.currentPlayer;
     const raw: FullMove[] = [];
     const seen = new Set<string>();
 
     for (const pawn of state.pawns[player]) {
-        for (const move of collectPawnMoves(ctx, player, pawn)) {
+        for (const move of collectPawnMoves(state, player, pawn)) {
             dedupePush(seen, raw, move);
         }
     }
@@ -91,5 +77,5 @@ export function generateCandidates(ctx: SearchContext): FullMove[] {
         const fallback = fallbackMove(state);
         return fallback ? [fallback] : [];
     }
-    return rankCandidates(ctx, raw);
+    return rankCandidates(state, raw);
 }

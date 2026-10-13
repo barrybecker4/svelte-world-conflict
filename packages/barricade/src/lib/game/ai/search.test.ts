@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { minimaxAlphaBeta } from 'game-search';
 import { chooseAiMove, moveKey, runSearch, runSearchWithScore } from '../ai';
 import { applyFullMove, createInitialState, isLegalFullMove } from '../rules';
 import { cloneBarricadeState } from '../state';
 import { GOLDEN_SEARCHES } from './goldenFixtures';
 import { aiSearchTimeoutMs, ciSlowRunner, goldenSearchTimeoutMs } from './testLimits';
-import { createSearchContext, makeFullMove, unmakeFullMove } from './scratch';
-import { minimax } from './search';
-import { computeZobrist } from './zobrist';
+import { createBarricadeMinimaxHooks } from './searchHooks';
 
 describe('search goldens', () => {
     for (const fixture of GOLDEN_SEARCHES) {
@@ -20,30 +19,19 @@ describe('search goldens', () => {
                 expect(state).toEqual(before);
                 expect(isLegalFullMove(state, move)).toBe(true);
 
-                const ctx = createSearchContext(state);
-                const undo = makeFullMove(ctx, move);
-                const score = minimax(ctx, fixture.depth - 1, -Infinity, Infinity);
-                unmakeFullMove(ctx, undo);
+                const child = applyFullMove(state, move);
+                const { score } = minimaxAlphaBeta(
+                    child,
+                    fixture.depth - 1,
+                    -Infinity,
+                    Infinity,
+                    createBarricadeMinimaxHooks()
+                );
                 expect(score).toBe(fixture.score);
             },
             goldenSearchTimeoutMs(fixture.depth)
         );
     }
-});
-
-describe('scratch integrity', () => {
-    it('restores zobrist key after make/unmake', () => {
-        const state = createInitialState();
-        const ctx = createSearchContext(state);
-        const startKey = ctx.key;
-        expect(startKey).toBe(computeZobrist(ctx.state));
-        const move = chooseAiMove(state, 1);
-        const undo = makeFullMove(ctx, move);
-        expect(ctx.key).toBe(computeZobrist(ctx.state));
-        unmakeFullMove(ctx, undo);
-        expect(ctx.key).toBe(startKey);
-        expect(ctx.state).toEqual(state);
-    });
 });
 
 describe('runSearch', () => {

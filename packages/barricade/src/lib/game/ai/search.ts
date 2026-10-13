@@ -1,73 +1,9 @@
-import { WIN_SCORE } from '../layout';
+import { minimaxAlphaBeta } from 'game-search';
+import { evaluate } from '../evaluation';
+import { applyFullMove } from '../moves';
 import type { BarricadeState, FullMove } from '../types';
 import { fallbackMove, generateCandidates } from './candidates';
-import {
-    createSearchContext,
-    evaluateCached,
-    makeFullMove,
-    tickSearch,
-    unmakeFullMove,
-    type SearchContext,
-    type TtFlag
-} from './scratch';
-
-function storeTt(ctx: SearchContext, depth: number, score: number, flag: TtFlag): void {
-    ctx.tt.set(ctx.key, { depth, score, flag });
-}
-
-function probeTt(ctx: SearchContext, depth: number, alpha: number, beta: number): number | null {
-    const entry = ctx.tt.get(ctx.key);
-    if (!entry || entry.depth < depth) return null;
-    if (entry.flag === 'exact') return entry.score;
-    if (entry.flag === 'lower' && entry.score >= beta) return entry.score;
-    if (entry.flag === 'upper' && entry.score <= alpha) return entry.score;
-    return null;
-}
-
-export function minimax(ctx: SearchContext, depth: number, alpha: number, beta: number): number {
-    const state = ctx.state;
-    if (state.winner === 0) return WIN_SCORE;
-    if (state.winner === 1) return -WIN_SCORE;
-    if (depth <= 0 || state.phase === 'done') return evaluateCached(ctx);
-
-    const probed = probeTt(ctx, depth, alpha, beta);
-    if (probed !== null) return probed;
-
-    const alphaOrig = alpha;
-    const betaOrig = beta;
-    const moves = generateCandidates(ctx);
-    if (moves.length === 0) return evaluateCached(ctx);
-
-    if (state.currentPlayer === 0) {
-        let best = -Infinity;
-        for (const move of moves) {
-            tickSearch(ctx);
-            const undo = makeFullMove(ctx, move);
-            const score = minimax(ctx, depth - 1, alpha, beta);
-            unmakeFullMove(ctx, undo);
-            if (score > best) best = score;
-            if (score > alpha) alpha = score;
-            if (beta <= alpha) break;
-        }
-        const flag: TtFlag = best <= alphaOrig ? 'upper' : best >= betaOrig ? 'lower' : 'exact';
-        storeTt(ctx, depth, best, flag);
-        return best;
-    }
-
-    let best = Infinity;
-    for (const move of moves) {
-        tickSearch(ctx);
-        const undo = makeFullMove(ctx, move);
-        const score = minimax(ctx, depth - 1, alpha, beta);
-        unmakeFullMove(ctx, undo);
-        if (score < best) best = score;
-        if (score < beta) beta = score;
-        if (beta <= alpha) break;
-    }
-    const flag: TtFlag = best <= alphaOrig ? 'upper' : best >= betaOrig ? 'lower' : 'exact';
-    storeTt(ctx, depth, best, flag);
-    return best;
-}
+import { createBarricadeMinimaxHooks } from './searchHooks';
 
 export interface SearchResult {
     move: FullMove;
@@ -96,17 +32,17 @@ export function chooseBestMove(
     let rootCount = 1;
     const report = () => onProgress?.({ phase, steps, rootIndex, rootCount });
 
-    const ctx = createSearchContext(state, () => {
-        steps += 32;
-        report();
+    const hooks = createBarricadeMinimaxHooks(() => {
+        steps += 1;
+        if ((steps & 31) === 0) report();
     });
     report();
 
-    const moves = generateCandidates(ctx);
+    const moves = generateCandidates(state);
     if (moves.length === 0) {
         const fallback = fallbackMove(state);
         if (!fallback) throw new Error('No legal move');
-        return { move: fallback, score: evaluateCached(ctx) };
+        return { move: fallback, score: evaluate(state) };
     }
 
     phase = 'searching';
@@ -114,7 +50,7 @@ export function chooseBestMove(
     steps = 0;
     report();
 
-    const maximizing = ctx.state.currentPlayer === 0;
+    const maximizing = state.currentPlayer === 0;
     let best = moves[0];
     let bestScore = maximizing ? -Infinity : Infinity;
     let alpha = -Infinity;
@@ -125,9 +61,8 @@ export function chooseBestMove(
         steps = 0;
         report();
         const move = moves[i];
-        const undo = makeFullMove(ctx, move);
-        const score = minimax(ctx, depth - 1, alpha, beta);
-        unmakeFullMove(ctx, undo);
+        const child = applyFullMove(state, move);
+        const { score } = minimaxAlphaBeta(child, depth - 1, alpha, beta, hooks);
         if (maximizing) {
             if (score > bestScore) {
                 bestScore = score;

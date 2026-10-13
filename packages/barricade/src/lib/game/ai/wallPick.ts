@@ -4,7 +4,6 @@ import { opponentSeat, UNREACHABLE } from '../layout';
 import { legalWalls, wallShapeIssue } from '../walls';
 import { setWallPresent } from '../wallGeometry';
 import type { BarricadeState, Seat, Wall } from '../types';
-import type { SearchContext } from './scratch';
 
 const WALLS_PER_STEP = 4;
 
@@ -56,19 +55,8 @@ function pickWallsForStep(state: BarricadeState, mover: Seat): Wall[] {
     return rankWalls(scored);
 }
 
-export function wallChoices(state: BarricadeState, mover: Seat, ctx?: SearchContext): Wall[] {
+export function wallChoices(state: BarricadeState, mover: Seat): Wall[] {
     if (state.phase !== 'wall' || state.winner !== null) return [];
-    if (ctx) {
-        const cached = ctx.wallMemo.get(ctx.key);
-        if (cached) return cached.map(wall => ({ ...wall }));
-    }
     const onPaths = pickWallsForStep(state, mover);
-    const result = onPaths.length > 0 ? onPaths : legalWalls(state).slice(0, 1);
-    if (ctx) {
-        ctx.wallMemo.set(
-            ctx.key,
-            result.map(wall => ({ ...wall }))
-        );
-    }
-    return result;
+    return onPaths.length > 0 ? onPaths : legalWalls(state).slice(0, 1);
 }
