@@ -23,6 +23,7 @@
     import ResultDialog from '$lib/components/ResultDialog.svelte';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { stepTurnExpiry } from '$lib/client/turnExpiry';
+    import { formatTurnStatus } from '$lib/client/turnStatus';
     import { chooseAiMoveAsync, depthFor } from '$lib/game/ai';
     import { TIMER_WARNING_SECONDS } from '$lib/game/constants';
     import { formatTimer, secsUntilTurnEnd } from '$lib/game/timer';
@@ -101,6 +102,14 @@
             !aiBusy &&
             (!moveBusy || previewWall !== null)
     );
+
+    const turnStatusText = $derived.by(() => {
+        const state = barricade;
+        const g = game;
+        const slot = mySlotIndex;
+        if (!state || !g) return '';
+        return formatTurnStatus(state, g.players, slot);
+    });
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (phase === 'waiting') return 'waiting';
@@ -213,7 +222,7 @@
         else phase = 'playing';
     }
 
-    function handleWsGameUpdate(
+    async function handleWsGameUpdate(
         raw: BarricadeState & { status?: string; rematchGameId?: string; turnEndsAt?: number | null }
     ) {
         if (!raw || typeof raw !== 'object' || !('pawns' in raw)) return;
@@ -234,6 +243,7 @@
             };
         }
         if (next.winner !== null || status === 'COMPLETED') phase = 'completed';
+        await tick();
     }
 
     useWaitingRoomSync<BarricadeState & { status?: string; rematchGameId?: string; turnEndsAt?: number | null }>({
@@ -305,22 +315,6 @@
         }
     }
 
-    function turnText(state: BarricadeState): string {
-        if (state.winner !== null) {
-            const winner = game?.players.find(p => p.slotIndex === state.winner);
-            return `${winner?.name ?? 'Player'} wins`;
-        }
-        const actor = game?.players.find(p => p.slotIndex === state.currentPlayer);
-        const name = actor?.name || (state.currentPlayer === 0 ? 'Amber' : 'Cyan');
-        if (state.phase === 'wall') {
-            if (mySlotIndex === state.currentPlayer) {
-                return `${name} places a wall. Press Escape to skip the wall and end your turn.`;
-            }
-            return `${name} places a wall`;
-        }
-        return `${name}'s turn to move a pawn and place a wall`;
-    }
-
     async function send(body: {
         type: 'pawn' | 'wall' | 'skip' | 'ai';
         from?: Cell;
@@ -336,6 +330,7 @@
         if (res.game) game = res.game;
         else if (game) game = { ...game, status: res.status as GameRecord['status'], barricade: res.gameState };
         phase = res.status === 'COMPLETED' || res.gameState.winner !== null ? 'completed' : 'playing';
+        await tick();
     }
 
     async function handlePawn(from: Cell, to: Cell, gesture: 'drag' | 'click' = 'click') {
@@ -518,6 +513,7 @@
             if (res.game) game = res.game;
             else if (game) game = { ...game, status: 'COMPLETED', barricade: res.gameState };
             phase = 'completed';
+            await tick();
         } catch (e) {
             error = e instanceof Error ? e.message : 'Resign failed';
         }
@@ -764,7 +760,7 @@
                 <div class="play-column">
                     <header class="play-head">
                         {#if board.winner === null || !showResult}
-                            <p data-testid="turn-status">{turnText(board)}</p>
+                            <p data-testid="turn-status">{turnStatusText}</p>
                         {/if}
                         {#if secsRemaining != null}
                             <p
