@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chooseAiMove } from './ai';
+import { aiSearchTimeoutMs } from './ai/testLimits';
 import { sealExcept } from './ai/goldenFixtures';
 import {
     applyFullMove,
@@ -131,7 +132,7 @@ describe('ai', () => {
             const move = chooseAiMove(state, 2);
             expect(isLegalFullMove(state, move)).toBe(true);
         },
-        5_000
+        aiSearchTimeoutMs(2)
     );
 
     it('does not attach a wall when none can be placed', () => {

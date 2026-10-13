@@ -3,6 +3,7 @@ import { chooseAiMove, moveKey, runSearch, runSearchWithScore } from '../ai';
 import { applyFullMove, createInitialState, isLegalFullMove } from '../rules';
 import { cloneBarricadeState } from '../state';
 import { GOLDEN_SEARCHES } from './goldenFixtures';
+import { aiSearchTimeoutMs, ciSlowRunner, goldenSearchTimeoutMs } from './testLimits';
 import { createSearchContext, makeFullMove, unmakeFullMove } from './scratch';
 import { minimax } from './search';
 import { computeZobrist } from './zobrist';
@@ -25,7 +26,7 @@ describe('search goldens', () => {
                 unmakeFullMove(ctx, undo);
                 expect(score).toBe(fixture.score);
             },
-            fixture.depth >= 3 ? 30_000 : 10_000
+            goldenSearchTimeoutMs(fixture.depth)
         );
     }
 });
@@ -53,11 +54,11 @@ describe('runSearch', () => {
         expect(moveKey(a)).toBe(moveKey(b));
         expect(isLegalFullMove(state, a)).toBe(true);
         expect(applyFullMove(state, a).currentPlayer).toBe(1);
-    }, 10_000);
+    }, aiSearchTimeoutMs(2, 2));
 });
 
 describe('search timing', () => {
-    it('logs sync chooseAiMove times for depths 1–3', async () => {
+    it.skipIf(ciSlowRunner)('logs sync chooseAiMove times for depths 1–3', async () => {
         const { writeFileSync } = await import('node:fs');
         const state = createInitialState();
         const rows: Array<{ depth: number; ms: number }> = [];

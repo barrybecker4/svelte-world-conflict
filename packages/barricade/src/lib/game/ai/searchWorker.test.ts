@@ -3,6 +3,7 @@ import { chooseAiMove, moveKey } from '../ai';
 import { createInitialState } from '../rules';
 import { cloneBarricadeState } from '../state';
 import { handleSearchRequest, type WorkerSearchRequest, type WorkerSearchResponse } from './searchWorkerProtocol';
+import { aiSearchTimeoutMs } from './testLimits';
 
 describe('search worker entry', () => {
     it('handleSearchRequest matches sync chooseAiMove at depth 2', () => {
@@ -16,7 +17,7 @@ describe('search worker entry', () => {
             expect(moveKey(result.move)).toBe(moveKey(syncMove));
         }
         expect(messages.some(msg => msg.type === 'progress')).toBe(true);
-    }, 10_000);
+    }, aiSearchTimeoutMs(2, 2));
 
     it('worker request payload is structured-cloneable after plain clone', () => {
         const state = createInitialState();

@@ -24,6 +24,7 @@ export default defineConfig({
     },
     test: {
         include: ['src/**/*.{test,spec}.{js,ts}'],
-        environment: 'node'
+        environment: 'node',
+        testTimeout: process.env.CI === 'true' ? 120_000 : 10_000
     }
 });
