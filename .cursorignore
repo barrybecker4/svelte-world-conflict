@@ -1,0 +1,96 @@
+# Cursor codebase indexing — keep in sync with .gitignore where practical.
+# See few-games.code-workspace for editor watcher/search excludes (TypeScript server).
+
+# --- Dependencies & package manager ---
+node_modules/
+**/node_modules/
+.npm
+package-lock.json
+**/package-lock.json
+
+# --- Build & framework output (~ hundreds of MB duplicated under static/) ---
+.svelte-kit/
+**/.svelte-kit/
+dist/
+**/dist/
+build/
+**/build/
+.svelte-kit/output/
+**/.svelte-kit/output/
+
+# --- Cloudflare local dev caches (very large; not source) ---
+.wrangler/
+**/.wrangler/
+.wrangler/**
+
+# --- Tests & QA artifacts ---
+coverage/
+**/coverage/
+.nyc_output/
+test-results/
+**/test-results/
+playwright-report/
+**/playwright-report/
+playwright/.cache/
+reports/prod-e2e/
+
+# --- Caches & logs ---
+.cache/
+**/.cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_es/
+.rts2_cache_umd/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- Secrets & local env (also in .gitignore) ---
+.env
+.env.*
+!.env.example
+.dev.vars
+.clasp.json
+
+# --- OS & IDE ---
+.DS_Store
+.idea/
+
+# --- Storybook / misc generated ---
+.out/
+.storybook-out/
+**/storybook-static/
+debug-storybook.log
+tmp/
+temp/
+
+# --- Large batch / ingest artifacts (see dnd-game-core/data/srd/raw/README.md) ---
+packages/into-the-singularity/reports/
+packages/dnd-game-core/data/srd/raw/srd-5.2.md
+packages/dnd-game-core/data/srd/raw/srd.md
+packages/dnd-game-core/data/srd/chunks.full.json
+packages/depths-and-dragons/scripts/srd-vectorize.ndjson
+packages/depths-and-dragons/scripts/srd-vectorize.*.ndjson
+**/OLD_GAS_VERSION/
+
+# --- Repo root reports ---
+reports/
+
+# --- Optional: narrow indexing to one game (uncomment one block while working) ---
+# /*
+# !/.gitignore
+# !/.cursorignore
+# !/package.json
+# !/AGENTS.md
+# !/ARCHITECTURE.md
+# !/CONTEXT-MAP.md
+# !/docs/
+# !/scripts/
+# !/packages/multiplayer-framework/
+# !/packages/shared-ui/
+# !/packages/world-conflict/
