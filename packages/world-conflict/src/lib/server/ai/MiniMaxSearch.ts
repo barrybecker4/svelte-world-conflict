@@ -3,7 +3,7 @@
  */
 
 import type { MinimaxHooks } from 'game-search';
-import { minimaxAlphaBeta } from 'game-search';
+import { iterativeDeepeningAlphaBeta } from 'game-search';
 import type { GameState, Player, Region } from '$lib/game/state/GameState';
 import type { Command } from '$lib/game/commands/Command';
 import { ArmyMoveCommand } from '$lib/game/commands/ArmyMoveCommand';
@@ -141,11 +141,10 @@ function createWorldConflictHooks(
 function isBetterRootMove(
     candidate: Command,
     candidateScore: number,
-    current: Command | null,
-    currentScore: number | null,
+    current: Command,
+    currentScore: number,
     forPlayer: Player
 ): boolean {
-    if (!current || currentScore === null) return true;
     if (candidateScore > currentScore) return true;
     if (candidateScore < currentScore) return false;
 
@@ -159,8 +158,8 @@ function isBetterRootMove(
 }
 
 /**
- * Perform minimax search to find the best move.
- * Depth and evaluation use per-player difficulty.
+ * Perform iterative-deepening minimax to find the best move.
+ * `depth` is the max ply cap; think time can stop earlier at a completed shallower depth.
  * Evil AIs collaborate by preferring moves that hurt human players (humanSlots).
  */
 export async function miniMaxSearch(
@@ -182,19 +181,19 @@ export async function miniMaxSearch(
         return Promise.resolve(new EndTurnCommand(fromState, forPlayer));
     }
 
-    let bestMove: Command | null = null;
-    let bestScore: number | null = null;
+    const result = iterativeDeepeningAlphaBeta({
+        state: fromState,
+        hooks,
+        maximizing: true,
+        scoreMin: -Infinity,
+        scoreMax: Infinity,
+        deadline,
+        maxDepth: depth,
+        listRootMoves: () => rootMoves,
+        applyRootMove: executeMove,
+        isBetterRootMove: (candidate, candidateScore, current, currentScore) =>
+            isBetterRootMove(candidate, candidateScore, current, currentScore, forPlayer)
+    });
 
-    for (const move of rootMoves) {
-        if (Date.now() > deadline) break;
-        const child = executeMove(fromState, move);
-        const { score, timedOut } = minimaxAlphaBeta(child, depth - 1, -Infinity, Infinity, hooks);
-        if (timedOut) break;
-        if (isBetterRootMove(move, score, bestMove, bestScore, forPlayer)) {
-            bestMove = move;
-            bestScore = score;
-        }
-    }
-
-    return Promise.resolve(bestMove ?? new EndTurnCommand(fromState, forPlayer));
+    return Promise.resolve(result.move ?? new EndTurnCommand(fromState, forPlayer));
 }

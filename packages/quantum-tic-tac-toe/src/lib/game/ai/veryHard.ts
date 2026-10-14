@@ -1,6 +1,6 @@
 import type { QuantumTTTState } from '../types';
 import { applyCollapseChoice, applySpookyMove, listLegalCollapseChoices, listLegalSpookyMoves } from '../logic';
-import { minimaxAlphaBeta } from 'game-search';
+import { iterativeDeepeningAlphaBeta } from 'game-search';
 import { evaluateState } from './evaluation';
 import { orderedCollapseChoices, sortSpookyMovesByEval } from './ordering';
 import type { SearchContext } from './searchContext';
@@ -31,6 +31,10 @@ function bestSpookyByStaticEval(
     return ties[Math.floor(rng() * ties.length)]!;
 }
 
+function pickRandomTie<T>(ties: T[], rng: () => number): T {
+    return ties[Math.floor(rng() * ties.length)]!;
+}
+
 export function chooseVeryHardSpooky(state: QuantumTTTState, aiSlot: 0 | 1, rng: () => number): AiMove {
     const moves = listLegalSpookyMoves(state);
     if (moves.length === 0) {
@@ -38,39 +42,26 @@ export function chooseVeryHardSpooky(state: QuantumTTTState, aiSlot: 0 | 1, rng:
     }
     const deadline = performance.now() + VERY_HARD_SEARCH_BUDGET_MS;
     const ordered = sortSpookyMovesByEval(state, aiSlot, moves);
-    let bestPair = bestSpookyByStaticEval(state, aiSlot, moves, rng);
+    const fallback = bestSpookyByStaticEval(state, aiSlot, moves, rng);
 
-    for (let d = 1; d <= VERY_HARD_MAX_DEPTH; d++) {
-        if (performance.now() >= deadline) break;
-        const ctx: SearchContext = { style: 'very_hard', deadline, rng, nodes: 0 };
-        const hooks = createQuantumMinimaxHooks(aiSlot, ctx);
-        let iterScore = -Infinity;
-        const iterTies: [number, number][] = [];
-        let completed = true;
-        for (const [a, b] of ordered) {
-            if (performance.now() >= deadline) {
-                completed = false;
-                break;
-            }
-            const next = applySpookyMove(state, a, b);
-            const { score: v, timedOut } = minimaxAlphaBeta(next, d, -Infinity, Infinity, hooks);
-            if (timedOut) {
-                completed = false;
-                break;
-            }
-            if (v > iterScore) {
-                iterScore = v;
-                iterTies.length = 0;
-                iterTies.push([a, b]);
-            } else if (v === iterScore) {
-                iterTies.push([a, b]);
-            }
-        }
-        if (!completed) break;
-        if (iterTies.length > 0) {
-            bestPair = iterTies[Math.floor(rng() * iterTies.length)]!;
-        }
-    }
+    const ctx: SearchContext = { style: 'very_hard', deadline, rng, nodes: 0 };
+    const hooks = createQuantumMinimaxHooks(aiSlot, ctx);
+
+    const result = iterativeDeepeningAlphaBeta({
+        state,
+        hooks,
+        maximizing: true,
+        scoreMin: -Infinity,
+        scoreMax: Infinity,
+        deadline,
+        now: () => performance.now(),
+        maxDepth: VERY_HARD_MAX_DEPTH,
+        listRootMoves: () => ordered,
+        applyRootMove: (s, [a, b]) => applySpookyMove(s, a, b),
+        pickTie: ties => pickRandomTie(ties, rng)
+    });
+
+    const bestPair = result.move ?? fallback;
     return { type: 'spooky', a: bestPair[0], b: bestPair[1] };
 }
 
@@ -92,39 +83,25 @@ export function chooseVeryHardCollapse(state: QuantumTTTState, aiSlot: 0 | 1, rn
             staticTies.push(opt);
         }
     }
-    let bestMove = staticTies[Math.floor(rng() * staticTies.length)]!;
-
+    const fallback = pickRandomTie(staticTies, rng);
     const ordered = orderedCollapseChoices(state, aiSlot);
-    for (let d = 1; d <= VERY_HARD_MAX_DEPTH; d++) {
-        if (performance.now() >= deadline) break;
-        const ctx: SearchContext = { style: 'very_hard', deadline, rng, nodes: 0 };
-        const hooks = createQuantumMinimaxHooks(aiSlot, ctx);
-        let iterScore = -Infinity;
-        const iterOpts: (0 | 1)[] = [];
-        let completed = true;
-        for (const opt of ordered) {
-            if (performance.now() >= deadline) {
-                completed = false;
-                break;
-            }
-            const next = applyCollapseChoice(state, opt);
-            const { score: v, timedOut } = minimaxAlphaBeta(next, d, -Infinity, Infinity, hooks);
-            if (timedOut) {
-                completed = false;
-                break;
-            }
-            if (v > iterScore) {
-                iterScore = v;
-                iterOpts.length = 0;
-                iterOpts.push(opt);
-            } else if (v === iterScore) {
-                iterOpts.push(opt);
-            }
-        }
-        if (!completed) break;
-        if (iterOpts.length > 0) {
-            bestMove = iterOpts[Math.floor(rng() * iterOpts.length)]!;
-        }
-    }
-    return { type: 'collapse', optionIndex: bestMove };
+
+    const ctx: SearchContext = { style: 'very_hard', deadline, rng, nodes: 0 };
+    const hooks = createQuantumMinimaxHooks(aiSlot, ctx);
+
+    const result = iterativeDeepeningAlphaBeta({
+        state,
+        hooks,
+        maximizing: true,
+        scoreMin: -Infinity,
+        scoreMax: Infinity,
+        deadline,
+        now: () => performance.now(),
+        maxDepth: VERY_HARD_MAX_DEPTH,
+        listRootMoves: () => ordered,
+        applyRootMove: (s, opt) => applyCollapseChoice(s, opt),
+        pickTie: ties => pickRandomTie(ties, rng)
+    });
+
+    return { type: 'collapse', optionIndex: result.move ?? fallback };
 }
