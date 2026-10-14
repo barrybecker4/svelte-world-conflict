@@ -1,3 +1,4 @@
+import { mulberry32, shuffleInPlace } from 'multiplayer-framework/shared';
 import { DEFAULT_BOARD_SIZE, type BoardSize } from './constants';
 
 /** Standard 4×4 letter-dice faces (same distribution as the Hasbro Boggle boxed game). */
@@ -23,23 +24,6 @@ export const BOGGLE_DICE: readonly (readonly string[])[] = [
 export interface ShakeResult {
     grid: string[][];
     diceSeed: number;
-}
-
-function mulberry32(seed: number): () => number {
-    let t = seed >>> 0;
-    return () => {
-        t += 0x6d2b79f5;
-        let r = Math.imul(t ^ (t >>> 15), 1 | t);
-        r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
-        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
-function shuffleInPlace<T>(arr: T[], rand: () => number): void {
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(rand() * (i + 1));
-        [arr[i], arr[j]] = [arr[j]!, arr[i]!];
-    }
 }
 
 export function shakeBoard(seed?: number, boardSize: BoardSize = DEFAULT_BOARD_SIZE): ShakeResult {

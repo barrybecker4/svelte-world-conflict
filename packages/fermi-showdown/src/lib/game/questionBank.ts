@@ -1,3 +1,4 @@
+import { shuffleInPlace } from 'multiplayer-framework/shared';
 import type { Difficulty, FermiQuestion } from './types';
 
 const modules = import.meta.glob('../data/questions/*.json', {
@@ -21,12 +22,7 @@ export function getQuestionById(id: string): FermiQuestion | undefined {
 }
 
 function shuffle<T>(arr: T[], rng: () => number): void {
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        const t = arr[i]!;
-        arr[i] = arr[j]!;
-        arr[j] = t;
-    }
+    shuffleInPlace(arr, rng);
 }
 
 export function buildQuestionDeck(

@@ -1,3 +1,4 @@
+import { shuffleCopy } from 'multiplayer-framework/shared';
 import type {
     AttrValue,
     GameRecord,
@@ -39,12 +40,7 @@ export function createFullDeck(): MatchwiseCard[] {
 }
 
 export function shuffleIds(ids: string[], random: () => number = Math.random): string[] {
-    const out = [...ids];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [out[i], out[j]] = [out[j]!, out[i]!];
-    }
-    return out;
+    return shuffleCopy(ids, random);
 }
 
 export function isMatch(cards: [MatchwiseCard, MatchwiseCard, MatchwiseCard]): boolean {

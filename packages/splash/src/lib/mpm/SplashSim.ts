@@ -7,6 +7,7 @@
  * MLS P2G/G2P stay here.
  */
 
+import { advanceMulberry32 } from 'multiplayer-framework/shared';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { drainHoles, emitFromSpigots, type EmitDrainState } from './emitDrain';
 import {
@@ -200,10 +201,9 @@ export class SplashSim {
 
     /** Mulberry32 */
     private nextRandom(): number {
-        let t = (this.rngState += 0x6d2b79f5);
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        const { state, value } = advanceMulberry32(this.rngState);
+        this.rngState = state;
+        return value;
     }
 
     /** Stamp empty (0) or builder id (1-based compact player index). */

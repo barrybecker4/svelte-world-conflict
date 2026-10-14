@@ -1,3 +1,4 @@
+import { shuffleCopy } from 'multiplayer-framework/shared';
 import { LETTER_COUNTS, RACK_SIZE, PREMIUM_GRID, BOARD_SIZE } from '../constants';
 import type { BoardCell, Tile } from '../types';
 import { isBoardEmpty } from './geometry';
@@ -26,12 +27,7 @@ export function createFullBag(): Tile[] {
 }
 
 export function shuffle<T>(arr: T[], rng: () => number = Math.random): T[] {
-    const a = [...arr];
-    for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
+    return shuffleCopy(arr, rng);
 }
 
 export function createEmptyBoard(): BoardCell[][] {

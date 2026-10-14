@@ -1,16 +1,10 @@
+import { shuffleInPlace } from 'multiplayer-framework/shared';
 import type { QuantumTTTState } from '../types';
 import { applyCollapseChoice, applySpookyMove, listLegalCollapseChoices, listLegalSpookyMoves } from '../logic';
 import type { SearchContext } from './searchContext';
 import { evaluateState } from './evaluation';
 
-export function shuffleInPlace<T>(arr: T[], rng: () => number): void {
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        const t = arr[i]!;
-        arr[i] = arr[j]!;
-        arr[j] = t;
-    }
-}
+export { shuffleInPlace };
 
 export function orderedCollapseChoices(state: QuantumTTTState, perspective: 0 | 1): (0 | 1)[] {
     const choices = listLegalCollapseChoices(state);

@@ -1,13 +1,9 @@
+import { shuffleCopy } from 'multiplayer-framework/shared';
 import type { Piece, PieceType, CSCState, CastlingRights } from '$lib/game/types';
 import { BOARD_ROWS, BOARD_COLS, WHITE, BLACK } from '$lib/game/constants';
 
 function shuffle<T>(arr: T[], rng: () => number): T[] {
-    const a = [...arr];
-    for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
+    return shuffleCopy(arr, rng);
 }
 
 /**
