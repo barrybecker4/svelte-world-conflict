@@ -59,7 +59,7 @@
     },
     "dependencies": {
         "@cloudflare/workers-types": "^5.20260816.1",
-        "@sveltejs/adapter-cloudflare": "^7.2.9",
+        "@sveltejs/adapter-cloudflare": "^7.2.10",
         "@types/seedrandom": "^3.0.8",
         "@types/uuid": "^10.0.0",
         "multiplayer-framework": "*",
