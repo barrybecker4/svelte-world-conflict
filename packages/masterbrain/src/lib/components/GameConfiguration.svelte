@@ -1,0 +1,278 @@
+<script lang="ts">
+    import { Button } from 'shared-ui';
+    import type { CreateGameSeat } from '$lib/GameApiClient';
+    import type { AiDifficulty, GameOptions, ScoringMode } from '$lib/game/types';
+    import {
+        DEFAULT_AI_THINK_DELAY_SECONDS,
+        DEFAULT_AUTO_SCORE_SECONDS,
+        DEFAULT_COLORS,
+        DEFAULT_MAX_GUESSES,
+        DEFAULT_MAX_PLAYERS,
+        DEFAULT_POSITIONS,
+        MAX_AI_THINK_DELAY_SECONDS,
+        MAX_AUTO_SCORE_SECONDS,
+        MAX_COLORS,
+        MAX_MAX_GUESSES,
+        MAX_PLAYERS,
+        MAX_POSITIONS,
+        MIN_AI_THINK_DELAY_SECONDS,
+        MIN_AUTO_SCORE_SECONDS,
+        MIN_COLORS,
+        MIN_MAX_GUESSES,
+        MIN_PLAYERS,
+        MIN_POSITIONS
+    } from '$lib/game/constants';
+
+    type SeatKind = 'human' | 'open' | 'ai';
+
+    interface LocalSeat {
+        kind: SeatKind;
+        difficulty: AiDifficulty;
+    }
+
+    interface Props {
+        playerName: string;
+        busy?: boolean;
+        error?: string | null;
+        onBack: () => void;
+        onCreate: (
+            seats: CreateGameSeat[],
+            masterSlotIndex: number,
+            options: GameOptions
+        ) => void | Promise<void>;
+    }
+
+    let { playerName, busy = false, error = null, onBack, onCreate }: Props = $props();
+
+    let seatCount = $state(DEFAULT_MAX_PLAYERS);
+    let masterSlotIndex = $state(0);
+    let seats = $state<LocalSeat[]>([
+        { kind: 'human', difficulty: 'medium' },
+        { kind: 'ai', difficulty: 'medium' }
+    ]);
+    let positions = $state(DEFAULT_POSITIONS);
+    let numColors = $state(DEFAULT_COLORS);
+    let scoringMode = $state<ScoringMode>('traditional');
+    let maxGuesses = $state(DEFAULT_MAX_GUESSES);
+    let autoScoreSeconds = $state(DEFAULT_AUTO_SCORE_SECONDS);
+    let aiThinkDelaySeconds = $state(DEFAULT_AI_THINK_DELAY_SECONDS);
+
+    function resizeSeats(n: number) {
+        const next = [...seats];
+        while (next.length < n) next.push({ kind: 'open', difficulty: 'medium' });
+        const trimmed = next.slice(0, n);
+        if (trimmed[0]) trimmed[0] = { ...trimmed[0], kind: 'human' };
+        seats = trimmed;
+        if (masterSlotIndex >= n) masterSlotIndex = 0;
+        seatCount = n;
+    }
+
+    function setKind(i: number, kind: SeatKind) {
+        if (i === 0 && kind !== 'human') return; // creator stays human for create flow
+        seats = seats.map((s, idx) => (idx === i ? { ...s, kind } : s));
+    }
+
+    function setDiff(i: number, difficulty: AiDifficulty) {
+        seats = seats.map((s, idx) => (idx === i ? { ...s, difficulty } : s));
+    }
+
+    function buildSeats(): CreateGameSeat[] {
+        return seats.map((s, i) => {
+            if (i === 0 || s.kind === 'human') {
+                // Only seat 0 is the named creator human at create time
+                if (i === 0) return { kind: 'human', name: playerName.trim() };
+                return { kind: 'open' };
+            }
+            if (s.kind === 'open') return { kind: 'open' };
+            return { kind: 'ai', difficulty: s.difficulty };
+        });
+    }
+
+    function handleSubmit() {
+        if (!playerName.trim()) return;
+        const options: GameOptions = {
+            positions,
+            numColors,
+            scoringMode,
+            maxGuesses,
+            autoScoreSeconds,
+            aiThinkDelaySeconds
+        };
+        onCreate(buildSeats(), masterSlotIndex, options);
+    }
+</script>
+
+<div class="configure" data-testid="game-configuration">
+    <header>
+        <h1>New Masterbrain</h1>
+        <p>Configure Master, guessers, and rules.</p>
+    </header>
+
+    {#if error}
+        <p class="err">{error}</p>
+    {/if}
+
+    <label>
+        Players ({MIN_PLAYERS}–{MAX_PLAYERS})
+        <input
+            type="number"
+            min={MIN_PLAYERS}
+            max={MAX_PLAYERS}
+            value={seatCount}
+            onchange={e => {
+                const n = Number((e.currentTarget as HTMLInputElement).value);
+                if (Number.isFinite(n)) resizeSeats(Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, n)));
+            }}
+            data-testid="seat-count"
+        />
+    </label>
+
+    <div class="seats">
+        {#each seats as seat, i (i)}
+            <div class="seat" class:master={masterSlotIndex === i}>
+                <label class="master-pick">
+                    <input
+                        type="radio"
+                        name="master"
+                        checked={masterSlotIndex === i}
+                        onchange={() => (masterSlotIndex = i)}
+                    />
+                    Master
+                </label>
+                <div class="seat-title">Seat {i + 1}{i === 0 ? ' (you)' : ''}</div>
+                {#if i === 0}
+                    <div class="you">{playerName.trim() || 'You'}</div>
+                {:else}
+                    <select
+                        value={seat.kind}
+                        onchange={e => setKind(i, (e.currentTarget as HTMLSelectElement).value as SeatKind)}
+                        data-testid={`seat-kind-${i}`}
+                    >
+                        <option value="open">Open</option>
+                        <option value="ai">AI</option>
+                    </select>
+                    {#if seat.kind === 'ai'}
+                        <select
+                            value={seat.difficulty}
+                            onchange={e =>
+                                setDiff(i, (e.currentTarget as HTMLSelectElement).value as AiDifficulty)}
+                        >
+                            <option value="easy">Easy</option>
+                            <option value="medium">Medium</option>
+                            <option value="hard">Hard</option>
+                        </select>
+                    {/if}
+                {/if}
+            </div>
+        {/each}
+    </div>
+
+    <div class="opts">
+        <label>
+            Positions
+            <input type="number" min={MIN_POSITIONS} max={MAX_POSITIONS} bind:value={positions} />
+        </label>
+        <label>
+            Colors
+            <input type="number" min={MIN_COLORS} max={MAX_COLORS} bind:value={numColors} />
+        </label>
+        <label>
+            Max guesses
+            <input type="number" min={MIN_MAX_GUESSES} max={MAX_MAX_GUESSES} bind:value={maxGuesses} />
+        </label>
+        <label>
+            Scoring
+            <select bind:value={scoringMode} data-testid="scoring-mode">
+                <option value="traditional">Traditional</option>
+                <option value="easy">Easy scoring</option>
+            </select>
+        </label>
+        <label>
+            Auto-score timer (s)
+            <input
+                type="number"
+                min={MIN_AUTO_SCORE_SECONDS}
+                max={MAX_AUTO_SCORE_SECONDS}
+                bind:value={autoScoreSeconds}
+            />
+        </label>
+        <label>
+            AI think delay (s)
+            <input
+                type="number"
+                min={MIN_AI_THINK_DELAY_SECONDS}
+                max={MAX_AI_THINK_DELAY_SECONDS}
+                bind:value={aiThinkDelaySeconds}
+            />
+        </label>
+    </div>
+
+    <div class="actions">
+        <Button variant="ghost" onclick={onBack} disabled={busy}>Back</Button>
+        <Button variant="primary" onclick={handleSubmit} disabled={busy || !playerName.trim()} data-testid="create-game">
+            Create
+        </Button>
+    </div>
+</div>
+
+<style>
+    .configure {
+        max-width: 52rem;
+        margin: 0 auto;
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    .err {
+        color: #f87171;
+    }
+    .seats {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+        gap: 0.75rem;
+    }
+    .seat {
+        border: 1px solid rgb(148 163 184 / 0.3);
+        border-radius: 0.5rem;
+        padding: 0.65rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        background: rgb(15 23 42 / 0.5);
+    }
+    .seat.master {
+        border-color: var(--game-accent-500, #38bdf8);
+    }
+    .opts {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+        gap: 0.75rem;
+    }
+    label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        font-size: 0.85rem;
+        color: #cbd5e1;
+    }
+    input,
+    select {
+        background: rgb(15 23 42);
+        border: 1px solid rgb(148 163 184 / 0.35);
+        border-radius: 0.35rem;
+        padding: 0.35rem 0.5rem;
+        color: inherit;
+    }
+    .actions {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: flex-end;
+    }
+    .master-pick {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.75rem;
+    }
+</style>

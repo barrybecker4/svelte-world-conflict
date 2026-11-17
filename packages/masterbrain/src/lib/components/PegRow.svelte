@@ -1,0 +1,52 @@
+<script lang="ts">
+    import { PALETTE } from '$lib/game/constants';
+    import type { ColorIndex, PegMark, ScoringMode } from '$lib/game/types';
+
+    interface Props {
+        pegs: ColorIndex[];
+        pegMarks?: PegMark[] | null;
+        scoringMode?: ScoringMode;
+        size?: 'sm' | 'md';
+    }
+
+    let { pegs, pegMarks = null, scoringMode = 'traditional', size = 'md' }: Props = $props();
+</script>
+
+<div class="row" class:sm={size === 'sm'} data-testid="peg-row">
+    {#each pegs as color, i (i)}
+        {@const mark = scoringMode === 'easy' && pegMarks ? pegMarks[i] : 'none'}
+        <span
+            class="peg"
+            class:black={mark === 'black'}
+            class:white={mark === 'white'}
+            style={`background:${PALETTE[color] ?? '#666'}`}
+            title={`Color ${color}`}
+        ></span>
+    {/each}
+</div>
+
+<style>
+    .row {
+        display: flex;
+        gap: 0.35rem;
+        align-items: center;
+    }
+    .peg {
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 999px;
+        border: 3px solid transparent;
+        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35);
+    }
+    .sm .peg {
+        width: 1.15rem;
+        height: 1.15rem;
+        border-width: 2px;
+    }
+    .peg.black {
+        border-color: #0a0a0a;
+    }
+    .peg.white {
+        border-color: #f8fafc;
+    }
+</style>

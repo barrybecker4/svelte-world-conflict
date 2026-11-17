@@ -1,0 +1,29 @@
+name = "masterbrain"
+compatibility_date = "2024-05-15"
+pages_build_output_dir = "dist"
+compatibility_flags = ["nodejs_compat"]
+
+[[kv_namespaces]]
+binding = "MASTERBRAIN_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
+[env.preview]
+# Placeholder until a production MASTERBRAIN_KV namespace is created.
+kv_namespaces = [
+    { binding = "MASTERBRAIN_KV", id = "00000000000000000000000000000000" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
+]
+vars = { AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://masterbrain.barrybecker4.org" }
+
+[env.production]
+kv_namespaces = [
+    { binding = "MASTERBRAIN_KV", id = "00000000000000000000000000000000" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
+]
+vars = { AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://masterbrain.barrybecker4.org" }
