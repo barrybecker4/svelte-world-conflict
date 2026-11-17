@@ -1,0 +1,29 @@
+import {
+    createNamedSeatPartyRouteKit,
+    namedSeatPlayerFromColors
+} from 'multiplayer-framework/server';
+import { GameStorage } from '$lib/server/GameStorage';
+import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { PLAYER_COLORS } from '$lib/game/constants';
+import type { GameRecord, Player } from '$lib/game/types';
+import { redactGameForSlot } from '$lib/game/redact';
+
+function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Player {
+    const existing = game.players.find(p => p.slotIndex === joinSlot);
+    const base = namedSeatPlayerFromColors(PLAYER_COLORS, joinSlot, playerName) as Player;
+    const newPlayer: Player = {
+        ...base,
+        role: existing?.role ?? (joinSlot === game.masterSlotIndex ? 'master' : 'guesser')
+    };
+    game.players = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
+    // Host must call /start — do not auto-start when the roster fills.
+    return newPlayer;
+}
+
+export const namedSeatRoutes = createNamedSeatPartyRouteKit({
+    createStorage: platform => GameStorage.create(platform as App.Platform),
+    applyJoin,
+    includePlayerEvent: false,
+    redactForResponse: (game, joinSlot) => redactGameForSlot(game, joinSlot),
+    notifyRosterChange: (game, started) => WebSocketNotifications.notifyLobbyRosterChange(game, started)
+});

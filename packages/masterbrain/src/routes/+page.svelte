@@ -1,0 +1,161 @@
+<script lang="ts">
+    import { goto } from '$app/navigation';
+    import {
+        Lobby,
+        Home,
+        GameInstructionsModal,
+        Button,
+        useLobbyHomePage,
+        NameGateScreen,
+        PlatformAuthChip
+    } from 'shared-ui';
+    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { GameApiClient, type CreateGameSeat } from '$lib/GameApiClient';
+    import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
+    import GameConfiguration from '$lib/components/GameConfiguration.svelte';
+    import type { GameOptions } from '$lib/game/types';
+
+    let { data } = $props();
+
+    const GAME_IDENTIFIER = 'masterbrain';
+    const storage = createClientStorage({ prefix: 'mb_' });
+
+    const lobby = useLobbyHomePage<OpenGameDisplay>({
+        storage,
+        gameIdentifier: GAME_IDENTIFIER,
+        websocketConfig: WEBSOCKET_CONFIG,
+        createGamesManager: () => new OpenGamesManager(),
+        platformDisplayName: data.user?.displayName
+    });
+
+    let showInstructionsModal = $state(false);
+    let configuring = $state(false);
+    let createBusy = $state(false);
+    let createError = $state<string | null>(null);
+
+    async function handleCreate(
+        seats: CreateGameSeat[],
+        masterSlotIndex: number,
+        options: GameOptions
+    ) {
+        createBusy = true;
+        createError = null;
+        try {
+            const result = await GameApiClient.createGame(seats, masterSlotIndex, options);
+            storage.saveGameCreator(result.gameId, {
+                playerId: String(result.playerSlotIndex),
+                playerSlotIndex: result.playerSlotIndex,
+                playerName: result.player.name
+            });
+            await goto(`/game/${result.gameId}`);
+        } catch (e) {
+            createError = e instanceof Error ? e.message : 'Failed to create game';
+        } finally {
+            createBusy = false;
+        }
+    }
+
+    async function handleJoinByGameId(gameId: string) {
+        if (!lobby.playerName.trim() || !gameId.trim()) return;
+        lobby.error = null;
+        try {
+            const result = await GameApiClient.joinGame(gameId.trim(), lobby.playerName);
+            storage.saveGameCreator(gameId.trim(), {
+                playerId: String(result.player.slotIndex),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name
+            });
+            await goto(`/game/${gameId.trim()}`);
+        } catch (e) {
+            lobby.error = e instanceof Error ? e.message : 'Failed to join game';
+        }
+    }
+</script>
+
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Masterbrain"
+        subtitle="Multiplayer Mastermind"
+        userName={lobby.playerName || undefined}
+        version={VERSION}
+        oncomplete={() => (showInstructionsModal = false)}
+        onclose={() => (showInstructionsModal = false)}
+    />
+{/if}
+
+{#if lobby.view === 'name'}
+    <div class="name-screen">
+        <NameGateScreen
+            gameTitle="Masterbrain"
+            bind:playerName={lobby.playerName}
+            onsubmit={lobby.handleNameSubmit}
+        />
+    </div>
+{:else if configuring}
+    <GameConfiguration
+        playerName={lobby.playerName}
+        busy={createBusy}
+        error={createError}
+        onBack={() => (configuring = false)}
+        onCreate={handleCreate}
+    />
+{:else if lobby.view === 'home'}
+    <PlatformAuthChip
+        user={data.user}
+        signInUrl={data.signInUrl}
+        accountProfileUrl={data.accountProfileUrl}
+    />
+    <Home
+        gameTitle="Masterbrain"
+        tagline="Crack the pattern. Race the room."
+        titleGradient={['#06b6d4', '#a5f3fc']}
+        openGamesCount={lobby.games.length}
+        onPlayLobby={lobby.goToLobby}
+        onConfigureNewGame={() => (configuring = true)}
+        onHowToPlay={() => (showInstructionsModal = true)}
+        onJoin={handleJoinByGameId}
+    />
+{:else}
+    <div class="lobby-page">
+        <div class="lobby-header">
+            <h1>Masterbrain Lobby</h1>
+            <Button variant="primary" onclick={() => (configuring = true)}>Create Game</Button>
+            <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
+        </div>
+        <Lobby
+            gameTitle="Masterbrain"
+            maxPlayers={12}
+            playerName={lobby.playerName}
+            showNameInput={lobby.showNameInput}
+            games={lobby.games}
+            loading={lobby.loading}
+            error={lobby.error}
+            wsConnected={lobby.wsConnected}
+            gamesManager={lobby.gamesManager ?? undefined}
+            joinMode="single"
+            onNameSubmit={lobby.handleNameSubmit}
+            onNameChange={lobby.handleNameChange}
+            onRetry={() => lobby.gamesManager?.loadOpenGames()}
+            onbackHome={lobby.goHome}
+        />
+    </div>
+{/if}
+
+<style>
+    .name-screen,
+    .lobby-page {
+        min-height: 100vh;
+        padding: 1rem;
+    }
+    .lobby-header {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+    }
+</style>
