@@ -81,16 +81,24 @@ packages/depths-and-dragons/scripts/srd-vectorize.*.ndjson
 # --- Repo root reports ---
 reports/
 
-# --- Optional: narrow indexing to one game (uncomment one block while working) ---
+# --- Optional: narrow indexing to Masterbrain (uncomment while working on that game) ---
+# Prefer opening masterbrain.code-workspace; enable this block only if you still open the
+# full monorepo folder and want Cursor indexing limited to Masterbrain + shared deps.
 # /*
 # !/.gitignore
 # !/.cursorignore
+# !/.cursor/
 # !/package.json
 # !/AGENTS.md
+# !/CLAUDE.md
 # !/ARCHITECTURE.md
 # !/CONTEXT-MAP.md
+# !/DEPLOYMENT.md
 # !/docs/
 # !/scripts/
+# !/masterbrain.code-workspace
+# !/few-games.code-workspace
 # !/packages/multiplayer-framework/
 # !/packages/shared-ui/
-# !/packages/world-conflict/
+# !/packages/e2e-shared/
+# !/packages/masterbrain/
