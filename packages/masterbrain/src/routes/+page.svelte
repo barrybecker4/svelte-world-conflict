@@ -113,6 +113,8 @@
         gameTitle="Masterbrain"
         tagline="Crack the pattern. Race the room."
         titleGradient={['#06b6d4', '#a5f3fc']}
+        backgroundImageSrc="/images/masterbrain-home-bg.png"
+        backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.72), rgba(8, 51, 68, 0.45))"
         openGamesCount={lobby.games.length}
         onPlayLobby={lobby.goToLobby}
         onConfigureNewGame={() => (configuring = true)}
