@@ -143,6 +143,7 @@
             onNameChange={lobby.handleNameChange}
             onRetry={() => lobby.gamesManager?.loadOpenGames()}
             onbackHome={lobby.goHome}
+            onhowToPlay={() => (showInstructionsModal = true)}
         />
     </div>
 {/if}
