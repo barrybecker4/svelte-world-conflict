@@ -19,21 +19,21 @@
         "@sveltejs/adapter-cloudflare": "^7.2.10",
         "@sveltejs/kit": "^3.1.1",
         "@sveltejs/vite-plugin-svelte": "^7.3.1",
-        "@tailwindcss/vite": "^4.3.3",
+        "@tailwindcss/vite": "^4.3.5",
         "@types/node": "^24.13.6",
         "svelte": "^5.56.10",
-        "svelte-check": "^4.7.6",
+        "svelte-check": "^4.7.8",
         "tailwindcss": "^4.3.3",
         "typescript": "6.0.3",
-        "vite": "8.2.4",
-        "vitest": "4.1.11"
+        "vite": "8.2.6",
+        "vitest": "4.1.12"
     },
     "dependencies": {
         "@cloudflare/workers-types": "^5.20260816.1",
         "game-search": "*",
         "multiplayer-framework": "*",
         "shared-ui": "*",
-        "wrangler": "^4.156.0"
+        "wrangler": "^4.156.2"
     },
     "license": "AGPL-3.0-only"
 }
