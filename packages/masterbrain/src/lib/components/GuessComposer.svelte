@@ -6,25 +6,30 @@
     interface Props {
         positions: number;
         numColors: number;
+        pegs: (ColorIndex | null)[];
         disabled?: boolean;
         busy?: boolean;
+        onPegsChange: (pegs: (ColorIndex | null)[]) => void;
         onSubmit: (pegs: ColorIndex[]) => void | Promise<void>;
     }
 
-    let { positions, numColors, disabled = false, busy = false, onSubmit }: Props = $props();
+    let {
+        positions,
+        numColors,
+        pegs,
+        disabled = false,
+        busy = false,
+        onPegsChange,
+        onSubmit
+    }: Props = $props();
 
-    let pegs = $state<(ColorIndex | null)[]>([]);
-
-    $effect(() => {
-        pegs = Array.from({ length: positions }, () => null);
-    });
-
-    const complete = $derived(pegs.length === positions && pegs.every(p => p !== null));
+    const complete = $derived(
+        pegs.length === positions && pegs.every(p => p !== null)
+    );
 
     async function submit() {
         if (!complete || disabled || busy) return;
         await onSubmit(pegs as ColorIndex[]);
-        pegs = Array.from({ length: positions }, () => null);
     }
 </script>
 
@@ -36,7 +41,7 @@
         {disabled}
         {busy}
         testidPrefix="compose"
-        onChange={v => (pegs = v)}
+        onChange={onPegsChange}
     />
     <Button
         variant="primary"
