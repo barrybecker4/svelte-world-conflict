@@ -2,6 +2,8 @@
     import { onDestroy, onMount, untrack } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
+    import { solveResult } from '$lib/client/matchResult';
+    import ResultDialog from '$lib/components/ResultDialog.svelte';
     import {
         LoadingState,
         Button,
@@ -39,8 +41,27 @@
     let tickTimer: ReturnType<typeof setInterval> | null = null;
     let clockTimer: ReturnType<typeof setInterval> | null = null;
     let prevLocked = $state(false);
+    let dismissedGameId = $state<string | null>(null);
 
     const gameId = $derived($page.params.gameId as string);
+
+    const outcome = $derived(
+        solveResult({
+            status: game?.status ?? '',
+            winnerSlotIndex: game?.masterbrain.winnerSlotIndex ?? null,
+            noWinner: game?.masterbrain.noWinner ?? false,
+            mySlotIndex,
+            dismissed: dismissedGameId === gameId
+        })
+    );
+    const winnerName = $derived.by(() => {
+        const current = game;
+        if (!current || current.masterbrain.winnerSlotIndex === null) return 'A guesser';
+        return (
+            current.players.find(p => p.slotIndex === current.masterbrain.winnerSlotIndex)?.name ||
+            'A guesser'
+        );
+    });
 
     const me = $derived(game?.players.find(p => p.slotIndex === mySlotIndex) ?? null);
     const isMaster = $derived(me?.role === 'master');
@@ -419,7 +440,11 @@
                         {:else if myBoard.status === 'eliminated'}
                             <p class="hint">Eliminated — out of guesses.</p>
                         {:else if myBoard.status === 'solved'}
-                            <p class="hint">You cracked it!</p>
+                            <p class="hint">You cracked the secret.</p>
+                        {:else if phase === 'completed' && game.masterbrain.winnerSlotIndex !== null}
+                            <p class="hint" data-testid="result-hint">
+                                {winnerName} cracked the secret.
+                            </p>
                         {/if}
                     {:else}
                         <p class="hint">Spectating…</p>
@@ -428,13 +453,23 @@
             {/if}
         </div>
 
-        {#if phase === 'completed'}
+        {#if phase === 'completed' && !outcome.show}
             <div class="footer">
                 <Button variant="primary" onclick={handleRematch} disabled={busy} data-testid="rematch">
                     Rematch
                 </Button>
                 <Button variant="ghost" onclick={() => goto('/')}>Home</Button>
             </div>
+        {/if}
+        {#if outcome.show}
+            <ResultDialog
+                localWon={outcome.localWon}
+                {winnerName}
+                {busy}
+                onRematch={handleRematch}
+                onHome={() => goto('/')}
+                onClose={() => (dismissedGameId = gameId)}
+            />
         {/if}
         {#if error}<p class="err">{error}</p>{/if}
     </div>

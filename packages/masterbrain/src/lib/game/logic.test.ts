@@ -65,6 +65,49 @@ describe('lock and guess flow', () => {
         expect(() => submitGuess(game, 1, [3, 3, 3, 3], 1_000_002)).toThrow(/Duplicate/);
     });
 
+    it('ends the match for every seat when one guesser solves', () => {
+        const rival: Player = {
+            slotIndex: 2,
+            name: 'G2',
+            color: '#22c55e',
+            isAI: false,
+            role: 'guesser'
+        };
+        let game = makeGame({
+            players: [
+                {
+                    slotIndex: 0,
+                    name: 'Master',
+                    color: '#ef4444',
+                    isAI: false,
+                    role: 'master'
+                },
+                {
+                    slotIndex: 1,
+                    name: 'G1',
+                    color: '#3b82f6',
+                    isAI: false,
+                    role: 'guesser'
+                },
+                rival
+            ],
+            masterbrain: createInitialMasterbrain(
+                { positions: 4, numColors: 4, maxGuesses: 8, autoScoreSeconds: 10 },
+                [1, 2]
+            )
+        });
+        game = {
+            ...game,
+            masterbrain: lockSecret(setSecretDraft(game.masterbrain, [0, 1, 2, 3]), 1_000_000)
+        };
+        game = submitGuess(game, 2, [0, 1, 2, 3], 1_000_000);
+        game = applyScoreForBoard(game, 2, 1_000_001);
+        expect(game.status).toBe('COMPLETED');
+        expect(game.masterbrain.winnerSlotIndex).toBe(2);
+        expect(game.masterbrain.boards.find(b => b.slotIndex === 1)?.status).toBe('active');
+        expect(() => submitGuess(game, 1, [3, 2, 1, 0], 1_000_002)).toThrow(/not active/i);
+    });
+
     it('wins on perfect guess', () => {
         let game = makeGame();
         game = {
