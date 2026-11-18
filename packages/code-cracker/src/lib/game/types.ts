@@ -1,0 +1,96 @@
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
+export type PlayerRole = 'master' | 'guesser';
+export type ScoringMode = 'traditional' | 'easy';
+export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
+export type PegMark = 'black' | 'white' | 'none';
+
+export type ColorIndex = number;
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI: boolean;
+    role: PlayerRole;
+    aiDifficulty?: AiDifficulty;
+    userId?: string | null;
+}
+
+export interface GameOptions {
+    positions: number;
+    numColors: number;
+    scoringMode: ScoringMode;
+    maxGuesses: number;
+    autoScoreSeconds: number;
+    aiThinkDelaySeconds: number;
+}
+
+export interface ScoreCounts {
+    black: number;
+    white: number;
+}
+
+export interface ScoredGuess {
+    pegs: ColorIndex[];
+    counts: ScoreCounts;
+    /** Present when scoringMode is easy (and always stored server-side for consistency). */
+    pegMarks: PegMark[];
+    scoredAt: number;
+}
+
+export interface PendingGuess {
+    pegs: ColorIndex[];
+    submittedAt: number;
+    scoreDeadlineAt: number;
+}
+
+export type GuesserStatus = 'active' | 'waiting_score' | 'eliminated' | 'solved';
+
+export interface GuesserBoard {
+    slotIndex: number;
+    guesses: ScoredGuess[];
+    pending: PendingGuess | null;
+    status: GuesserStatus;
+}
+
+export interface CodeCrackerState {
+    options: GameOptions;
+    /** Color indices; length === positions. Empty until Master sets it. */
+    secret: ColorIndex[];
+    secretLocked: boolean;
+    boards: GuesserBoard[];
+    /** Guesser slot that won; null if ongoing or no-winner. */
+    winnerSlotIndex: number | null;
+    /** True when game completed with no solver. */
+    noWinner: boolean;
+    secretLockedAt: number | null;
+}
+
+export interface GameRecord {
+    gameId: string;
+    status: GameStatus;
+    players: Player[];
+    codeCracker: CodeCrackerState;
+    createdAt: number;
+    lastMoveAt: number;
+    lastUpdateAt: number;
+    /** Host / creator seat (usually Master at create). */
+    hostSlotIndex: number;
+    /** Master seat index (exactly one). */
+    masterSlotIndex: number;
+    rematchArrivedSlots?: number[];
+}
+
+export interface OpenGameInfo {
+    gameId: string;
+    status: string;
+    createdAt: number;
+    playerCount: number;
+    maxPlayers: number;
+    players?: Player[];
+}
+
+export interface OpenGamesList {
+    games: OpenGameInfo[];
+    lastUpdated: number;
+}
