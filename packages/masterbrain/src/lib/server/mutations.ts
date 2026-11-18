@@ -34,13 +34,11 @@ export function mutationLockRandomSecret(game: GameRecord, now = Date.now()): Ga
     };
 }
 
-export function mutationGuess(
-    game: GameRecord,
-    slot: number,
-    pegs: ColorIndex[],
-    now = Date.now()
-): GameRecord {
+export function mutationGuess(game: GameRecord, slot: number, pegs: ColorIndex[], now = Date.now()): GameRecord {
     let g = enforceScoreDeadlines(game, now);
+    // A guess can arrive as the match ends: the game was already finished, or
+    // scoring an overdue guess just finished it. Keep the finished record.
+    if (g.status === 'COMPLETED') return g;
     g = submitGuess(g, slot, pegs, now);
     const master = g.players.find(p => p.slotIndex === g.masterSlotIndex);
     if (master?.isAI) {

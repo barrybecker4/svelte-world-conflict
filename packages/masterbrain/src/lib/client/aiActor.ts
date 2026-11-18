@@ -12,8 +12,10 @@ export function scheduleAiGuesses(
     hostSlot: number | null,
     timers: Map<number, ReturnType<typeof setTimeout>>
 ): void {
-    if (game.status !== 'ACTIVE') return;
-    if (!game.masterbrain.secretLocked) return;
+    if (game.status !== 'ACTIVE' || !game.masterbrain.secretLocked) {
+        clearAiTimers(timers);
+        return;
+    }
     if (hostSlot === null) return;
     // Only the host client drives AI guessers to avoid duplicate submits
     if (hostSlot !== game.hostSlotIndex) return;
