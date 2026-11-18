@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import {
+    countActivePlayers,
+    countOpenSlots,
+    countTotalActiveSlots
+} from '../../../../shared-ui/src/utils/slotUtils';
+import { createInitialCodeCracker } from '$lib/game/logic';
+import type { GameRecord, Player } from '$lib/game/types';
+import {
+    codeCrackerSlotLabel,
+    creatorRecordWithHostFlag,
+    releaseNamedSeat,
+    toWaitingRoomPending
+} from './pendingView';
+
+function makePending(players: Player[], hostSlotIndex = 0): GameRecord {
+    const now = 1_000_000;
+    return {
+        gameId: 'g1',
+        status: 'PENDING',
+        players,
+        codeCracker: createInitialCodeCracker(
+            { positions: 4, numColors: 6, scoringMode: 'easy', maxGuesses: 10 },
+            players.filter(p => p.role === 'guesser').map(p => p.slotIndex)
+        ),
+        createdAt: now,
+        lastMoveAt: now,
+        lastUpdateAt: now,
+        hostSlotIndex,
+        masterSlotIndex: hostSlotIndex
+    };
+}
+
+const host: Player = {
+    slotIndex: 0,
+    name: 'Host',
+    color: '#ef4444',
+    isAI: false,
+    role: 'master'
+};
+
+const openGuesser: Player = {
+    slotIndex: 1,
+    name: '',
+    color: '#3b82f6',
+    isAI: false,
+    role: 'guesser'
+};
+
+describe('toWaitingRoomPending', () => {
+    it('exposes empty seats as open slots for the shared Start Anyway button', () => {
+        const view = toWaitingRoomPending(makePending([host, openGuesser]));
+
+        expect(countOpenSlots(view)).toBe(1);
+        expect(countActivePlayers(view)).toBe(1);
+        expect(countTotalActiveSlots(view)).toBe(2);
+        expect(view.pendingConfiguration.playerSlots.map(slot => slot.type)).toEqual(['Set', 'Open']);
+        expect(view.players.map(player => player.slotIndex)).toEqual([0]);
+        expect(view.pendingConfiguration.settings).toMatchObject({
+            positions: 4,
+            numColors: 6,
+            scoringMode: 'easy',
+            maxGuesses: 10
+        });
+    });
+
+    it('keeps seated humans and AI out of the open-slot count', () => {
+        const view = toWaitingRoomPending(
+            makePending([
+                host,
+                { ...openGuesser, name: 'G1' },
+                {
+                    slotIndex: 2,
+                    name: 'AI (Medium)',
+                    color: '#22c55e',
+                    isAI: true,
+                    aiDifficulty: 'medium',
+                    role: 'guesser'
+                }
+            ])
+        );
+
+        expect(countOpenSlots(view)).toBe(0);
+        expect(countActivePlayers(view)).toBe(3);
+        expect(view.pendingConfiguration.playerSlots.map(slot => slot.type)).toEqual([
+            'Set',
+            'Human',
+            'AI'
+        ]);
+    });
+});
+
+describe('codeCrackerSlotLabel', () => {
+    it('names the master seat and guesser seats', () => {
+        const game = { masterSlotIndex: 0 };
+        expect(codeCrackerSlotLabel(0, game)).toBe('Master');
+        expect(codeCrackerSlotLabel(1, game)).toBe('Guesser 1');
+    });
+});
+
+describe('creatorRecordWithHostFlag', () => {
+    it('marks the host so the shared shell shows Start Anyway', () => {
+        const record = creatorRecordWithHostFlag(
+            { playerId: '0', playerSlotIndex: 0, playerName: 'Host' },
+            0
+        );
+        expect(record).toMatchObject({ isCreator: true, playerSlotIndex: 0 });
+    });
+
+    it('does not mark a joiner as the host', () => {
+        const record = creatorRecordWithHostFlag(
+            { playerId: '1', playerSlotIndex: 1, playerName: 'G1' },
+            0
+        );
+        expect(record).toMatchObject({ playerSlotIndex: 1 });
+        expect(record && 'isCreator' in record ? record.isCreator : undefined).not.toBe(true);
+    });
+});
+
+describe('releaseNamedSeat', () => {
+    it('clears a seated human and leaves the slot in the roster', () => {
+        const game = makePending([host, { ...openGuesser, name: 'G1' }]);
+        const next = releaseNamedSeat(game, 1, 2_000_000);
+        expect(next?.players).toHaveLength(2);
+        expect(next?.players[1]).toMatchObject({ slotIndex: 1, name: '', isAI: false, role: 'guesser' });
+        expect(next?.lastUpdateAt).toBe(2_000_000);
+        expect(game.players[1].name).toBe('G1');
+    });
+
+    it('refuses to clear an empty seat or a started game', () => {
+        const pending = makePending([host, openGuesser]);
+        expect(releaseNamedSeat(pending, 1, 2_000_000)).toBeNull();
+        expect(releaseNamedSeat({ ...pending, status: 'ACTIVE' }, 0, 2_000_000)).toBeNull();
+    });
+});

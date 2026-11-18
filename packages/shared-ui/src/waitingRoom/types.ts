@@ -85,6 +85,8 @@ export interface WaitingRoomAdapter<TPending extends PendingGameLike> {
     buildSlotInfo: WaitingRoomSlotBuilder<TPending>;
     settingsLine: WaitingRoomSettingsLine<TPending>;
     copy: WaitingRoomCopy;
+    /** Per-slot header. Defaults to "Player {n}" in the shell. */
+    slotLabel?: (slotIndex: number, game: TPending | null) => string;
     /** Default true — Host can start with open slots (AI fill). */
     hostCanStartWithOpenSlots?: boolean;
 }

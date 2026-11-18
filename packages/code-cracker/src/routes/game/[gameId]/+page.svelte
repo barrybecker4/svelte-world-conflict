@@ -4,14 +4,9 @@
     import { goto } from '$app/navigation';
     import { solveResult } from '$lib/client/matchResult';
     import ResultDialog from '$lib/components/ResultDialog.svelte';
-    import {
-        LoadingState,
-        Button,
-        GameInfoHeader,
-        PlayerSlotCard,
-        WaitingRoomStatusMessage,
-        useWaitingRoomSync
-    } from 'shared-ui';
+    import { LoadingState, Button, GameInfoHeader, useWaitingRoomSync } from 'shared-ui';
+    import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
+    import { creatorRecordWithHostFlag } from '$lib/waitingRoom/pendingView';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -100,8 +95,10 @@
             const pending = data.codeCracker.boards.find(b => b.status === 'waiting_score');
             focusedSlot = pending?.slotIndex ?? data.codeCracker.boards[0]?.slotIndex ?? null;
         }
-        if (data.status === 'PENDING') phase = 'waiting';
-        else if (data.status === 'ACTIVE') phase = 'playing';
+        if (data.status === 'PENDING') {
+            rememberHost(data.hostSlotIndex);
+            phase = 'waiting';
+        } else if (data.status === 'ACTIVE') phase = 'playing';
         else if (data.status === 'COMPLETED') phase = 'completed';
 
         scheduleAiGuesses(data, gameId, mySlotIndex, aiTimers);
@@ -126,7 +123,7 @@
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => phase === 'waiting' || phase === 'playing',
+        enabled: () => phase === 'playing',
         pollMode: syncPollMode,
         fetchState: () => loadGame({ silent: true }),
         onGameUpdate: handleWsGameUpdate,
@@ -158,42 +155,11 @@
         }
     }
 
-    async function handleStartAnyway() {
-        if (mySlotIndex === null) return;
-        busy = true;
-        try {
-            const api = new GameApiClient(gameId);
-            const res = await api.start(mySlotIndex, { startAnyway: true });
-            applyGame(res.game);
-        } catch (e) {
-            error = e instanceof Error ? e.message : 'Start failed';
-        } finally {
-            busy = false;
-        }
-    }
-
-    async function handleJoinOpenSeat() {
-        const name =
-            storage.loadGameCreator(gameId)?.playerName || storage.loadPlayerName()?.trim();
-        if (!name) {
-            error = 'Set your name from the home page first';
-            return;
-        }
-        busy = true;
-        try {
-            const result = await GameApiClient.joinGame(gameId, name);
-            storage.saveGameCreator(gameId, {
-                playerId: String(result.player.slotIndex),
-                playerSlotIndex: result.player.slotIndex,
-                playerName: result.player.name
-            });
-            mySlotIndex = result.player.slotIndex;
-            applyGame(result.game);
-        } catch (e) {
-            error = e instanceof Error ? e.message : 'Join failed';
-        } finally {
-            busy = false;
-        }
+    function rememberHost(hostSlotIndex: number) {
+        const current = storage.loadGameCreator(gameId);
+        const flagged = creatorRecordWithHostFlag(current, hostSlotIndex);
+        if (!flagged || flagged === current || flagged.isCreator !== true) return;
+        storage.saveGameCreator(gameId, flagged);
     }
 
     async function handleLock(pegs: ColorIndex[]) {
@@ -285,39 +251,6 @@
         if (clockTimer) clearInterval(clockTimer);
     });
 
-    function getSlotInfo(slotIndex: number) {
-        if (!game) {
-            return {
-                type: 'disabled' as const,
-                name: '',
-                color: '#6b7280',
-                isCurrentPlayer: false
-            };
-        }
-        const p = game.players.find(x => x.slotIndex === slotIndex);
-        if (!p?.name) {
-            return {
-                type: 'open' as const,
-                name: '',
-                color: '#10b981',
-                isCurrentPlayer: false
-            };
-        }
-        if (p.isAI) {
-            return {
-                type: 'ai' as const,
-                name: p.name,
-                color: p.color,
-                isCurrentPlayer: false
-            };
-        }
-        return {
-            type: slotIndex === game.hostSlotIndex ? ('creator' as const) : ('taken' as const),
-            name: p.name,
-            color: p.color,
-            isCurrentPlayer: mySlotIndex === slotIndex
-        };
-    }
 </script>
 
 {#if phase === 'loading'}
@@ -330,50 +263,12 @@
         <Button onclick={() => goto('/')}>Home</Button>
     </div>
 {:else if phase === 'waiting' && game}
-    {@const filledCount = game.players.filter(p => p.name).length}
-    {@const maxPlayers = game.players.length}
-    <div class="wrap waiting" data-testid="waiting-room">
-        <GameInfoHeader
-            {gameId}
-            playerCount={filledCount}
-            {maxPlayers}
-            isConnected={wsConnected}
-            headline="Code Cracker waiting room"
-        />
-        <WaitingRoomStatusMessage
-            openSlotsCount={maxPlayers - filledCount}
-            {gameId}
-            waitingText="Waiting for players to join — or start anyway with AI."
-        />
-        <div class="slots">
-            {#each game.players as p (p.slotIndex)}
-                <PlayerSlotCard
-                    slotIndex={p.slotIndex}
-                    slotInfo={getSlotInfo(p.slotIndex)}
-                    slotLabel={i =>
-                        game!.players.find(x => x.slotIndex === i)?.role === 'master'
-                            ? 'Master'
-                            : `Guesser ${i}`}
-                />
-            {/each}
-        </div>
-        {#if mySlotIndex === null && game.players.some(p => !p.name)}
-            <Button variant="primary" disabled={busy} onclick={handleJoinOpenSeat} data-testid="join-seat">
-                Join open seat
-            </Button>
-        {/if}
-        {#if mySlotIndex === game.hostSlotIndex && maxPlayers - filledCount > 0}
-            <Button
-                variant="primary"
-                disabled={busy}
-                onclick={handleStartAnyway}
-                data-testid="start-game"
-            >
-                Start anyway
-            </Button>
-        {/if}
-        {#if error}<p class="err">{error}</p>{/if}
-    </div>
+    <WaitingRoom
+        {gameId}
+        initialGame={game}
+        onGameStarted={() => loadGame({ silent: true })}
+        onGameLeft={() => goto('/')}
+    />
 {:else if (phase === 'playing' || phase === 'completed') && game}
     <div class="play" data-testid="game-play">
         <GameInfoHeader
@@ -483,11 +378,6 @@
         flex-direction: column;
         gap: 0.75rem;
         padding: 0.75rem;
-    }
-    .slots {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-        gap: 0.75rem;
     }
     .body {
         display: flex;

@@ -15,7 +15,7 @@ test.describe('Smoke @smoke', () => {
         });
         await navigateToGame(page, gameId);
         await expect(page.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
-        await expect(page.getByTestId('start-game')).toBeVisible();
+        await expect(page.getByTestId('start-game-btn')).toBeVisible();
     });
 
     test('host+AI create auto-starts into play view', async ({ page }) => {
@@ -39,7 +39,7 @@ test.describe('Smoke @smoke', () => {
         });
         await navigateToGame(page, gameId);
         await expect(page.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
-        await page.getByTestId('start-game').click();
+        await page.getByTestId('start-game-btn').click();
         await expect(page.getByTestId('game-play')).toBeVisible({ timeout: 30000 });
         await expect(page.getByTestId('secret-bar')).toBeVisible();
     });

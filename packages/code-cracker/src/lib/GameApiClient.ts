@@ -42,6 +42,10 @@ export class GameApiClient {
         return postNamedSeatJoin(gameId, playerName);
     }
 
+    async leave(playerSlotIndex: number): Promise<{ success: boolean }> {
+        return postJson(`/api/game/${this.gameId}/leave`, { slotIndex: playerSlotIndex }, 'leave game');
+    }
+
     async start(
         playerSlotIndex: number,
         options?: { startAnyway?: boolean }

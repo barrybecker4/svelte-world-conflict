@@ -222,7 +222,12 @@
                     <h2>Players</h2>
                     <div class="player-slots">
                         {#each configuredSlots as slot (slot.slotIndex)}
-                            <PlayerSlotCard slotIndex={slot.slotIndex} slotInfo={slotInfoFor(slot.slotIndex)} />
+                            <PlayerSlotCard
+                                slotIndex={slot.slotIndex}
+                                slotInfo={slotInfoFor(slot.slotIndex)}
+                                slotLabel={(index) =>
+                                    adapter.slotLabel?.(index, game) ?? `Player ${index + 1}`}
+                            />
                         {/each}
                     </div>
                 </div>
