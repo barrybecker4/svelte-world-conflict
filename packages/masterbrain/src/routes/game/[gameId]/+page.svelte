@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onDestroy, onMount } from 'svelte';
+    import { onDestroy, onMount, untrack } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import {
@@ -32,6 +32,8 @@
     let lockNotice = $state<string | null>(null);
     let now = $state(Date.now());
     let busy = $state(false);
+    /** Survives GuessComposer remounts when AI/WS game sync refreshes the tree. */
+    let guessDraft = $state<(ColorIndex | null)[]>([]);
 
     const aiTimers = new Map<number, ReturnType<typeof setTimeout>>();
     let tickTimer: ReturnType<typeof setInterval> | null = null;
@@ -47,6 +49,15 @@
             ? game.masterbrain.boards.find(b => b.slotIndex === mySlotIndex) ?? null
             : null
     );
+
+    $effect(() => {
+        const n = game?.masterbrain.options.positions ?? 0;
+        if (n <= 0) return;
+        const len = untrack(() => guessDraft.length);
+        if (len !== n) {
+            guessDraft = Array.from({ length: n }, () => null);
+        }
+    });
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (phase === 'waiting') return 'waiting';
@@ -185,6 +196,8 @@
             const api = new GameApiClient(gameId);
             const res = await api.guess(mySlotIndex, pegs);
             applyGame(res.game);
+            const n = res.game.masterbrain.options.positions;
+            guessDraft = Array.from({ length: n }, () => null);
         } catch (e) {
             error = e instanceof Error ? e.message : 'Guess failed';
         } finally {
@@ -393,8 +406,10 @@
                             <GuessComposer
                                 positions={game.masterbrain.options.positions}
                                 numColors={game.masterbrain.options.numColors}
+                                pegs={guessDraft}
                                 disabled={!game.masterbrain.secretLocked}
                                 {busy}
+                                onPegsChange={v => (guessDraft = v)}
                                 onSubmit={handleGuess}
                             />
                         {:else if !game.masterbrain.secretLocked}
