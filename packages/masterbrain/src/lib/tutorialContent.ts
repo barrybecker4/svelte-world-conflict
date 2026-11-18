@@ -11,7 +11,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
     {
         title: 'Guessing',
         content: [
-            'Fill every position, then <strong>Submit</strong>. The Master (or auto-score timer) scores the row.',
+            'Click each position and pick a color from the menu. Fill every position, then <strong>Submit</strong> (Guessers) or <strong>Lock secret</strong> (Master). The Master (or auto-score timer) scores each guess row.',
             '<strong>Traditional</strong> scoring shows black/white counts. <strong>Easy scoring</strong> borders each peg.'
         ]
     },

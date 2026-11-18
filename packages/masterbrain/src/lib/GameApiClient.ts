@@ -42,8 +42,18 @@ export class GameApiClient {
         return postNamedSeatJoin(gameId, playerName);
     }
 
-    async start(playerSlotIndex: number): Promise<{ game: GameRecord }> {
-        return postJson(`/api/game/${this.gameId}/start`, { playerSlotIndex }, 'start game');
+    async start(
+        playerSlotIndex: number,
+        options?: { startAnyway?: boolean }
+    ): Promise<{ game: GameRecord }> {
+        return postJson(
+            `/api/game/${this.gameId}/start`,
+            {
+                playerSlotIndex,
+                ...(options?.startAnyway === true ? { startAnyway: true } : {})
+            },
+            'start game'
+        );
     }
 
     async lock(playerSlotIndex: number, pegs: ColorIndex[]): Promise<{ game: GameRecord }> {

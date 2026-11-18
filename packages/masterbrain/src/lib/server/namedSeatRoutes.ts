@@ -7,6 +7,7 @@ import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import type { GameRecord, Player } from '$lib/game/types';
 import { redactGameForSlot } from '$lib/game/redact';
+import { tryActivateWhenFull } from '$lib/game/startFromLobby';
 
 function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Player {
     const existing = game.players.find(p => p.slotIndex === joinSlot);
@@ -16,7 +17,7 @@ function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Play
         role: existing?.role ?? (joinSlot === game.masterSlotIndex ? 'master' : 'guesser')
     };
     game.players = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
-    // Host must call /start — do not auto-start when the roster fills.
+    tryActivateWhenFull(game, Date.now());
     return newPlayer;
 }
 

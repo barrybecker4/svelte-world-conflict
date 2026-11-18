@@ -15,14 +15,27 @@ test.describe('Smoke @smoke', () => {
         });
         await navigateToGame(page, gameId);
         await expect(page.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
+        await expect(page.getByTestId('start-game')).toBeVisible();
     });
 
-    test('host starts human+AI game and reaches play view', async ({ page }) => {
+    test('host+AI create auto-starts into play view', async ({ page }) => {
         await page.goto('/');
         await skipInstructions(page);
 
         const { gameId } = await createMasterbrainGame(page, TEST_PLAYERS.PLAYER1, {
             withAiGuesser: true
+        });
+        await navigateToGame(page, gameId);
+        await expect(page.getByTestId('game-play')).toBeVisible({ timeout: 30000 });
+        await expect(page.getByTestId('secret-bar')).toBeVisible();
+    });
+
+    test('host start anyway fills open seat with AI', async ({ page }) => {
+        await page.goto('/');
+        await skipInstructions(page);
+
+        const { gameId } = await createMasterbrainGame(page, TEST_PLAYERS.PLAYER1, {
+            withAiGuesser: false
         });
         await navigateToGame(page, gameId);
         await expect(page.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
@@ -31,7 +44,7 @@ test.describe('Smoke @smoke', () => {
         await expect(page.getByTestId('secret-bar')).toBeVisible();
     });
 
-    test('two humans join waiting room', async ({ browser }) => {
+    test('two humans fill lobby and auto-start', async ({ browser }) => {
         const context1 = await browser.newContext();
         const context2 = await browser.newContext();
         const page1 = await context1.newPage();
@@ -44,10 +57,12 @@ test.describe('Smoke @smoke', () => {
                 withAiGuesser: false
             });
             await navigateToGame(page1, gameId);
+            await expect(page1.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
+
             await joinMasterbrainGame(page2, gameId, TEST_PLAYERS.PLAYER2);
 
-            await expect(page1.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
-            await expect(page2.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
+            await expect(page1.getByTestId('game-play')).toBeVisible({ timeout: 30000 });
+            await expect(page2.getByTestId('game-play')).toBeVisible({ timeout: 30000 });
         } finally {
             await context1.close();
             await context2.close();
