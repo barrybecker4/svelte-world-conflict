@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialCodeCracker, lockSecret, setSecretDraft, submitGuess } from '$lib/game/logic';
 import type { GameRecord, Player } from '$lib/game/types';
-import { mutationGuess } from './mutations';
+import { mutationGuess, mutationResign } from './mutations';
 
 function makeGame(guesserSlots: number[]): GameRecord {
     const players: Player[] = [
@@ -70,5 +70,18 @@ describe('mutationGuess when the match ends', () => {
         expect(next.codeCracker.winnerSlotIndex).toBe(2);
         expect(next.codeCracker.boards.find(b => b.slotIndex === 1)?.pending).toBeNull();
         expect(next.codeCracker.boards.find(b => b.slotIndex === 1)?.guesses).toHaveLength(0);
+    });
+});
+
+describe('mutationResign', () => {
+    it('leaves a finished match unchanged', () => {
+        let game = withSecret(makeGame([1]));
+        game = {
+            ...game,
+            status: 'COMPLETED',
+            codeCracker: { ...game.codeCracker, winnerSlotIndex: 1, noWinner: false }
+        };
+        const next = mutationResign(game, 1, 1_000_200);
+        expect(next).toBe(game);
     });
 });

@@ -4,6 +4,7 @@ import {
     createInitialCodeCracker,
     enforceScoreDeadlines,
     lockSecret,
+    resignSeat,
     setSecretDraft,
     submitGuess
 } from './logic';
@@ -163,5 +164,50 @@ describe('lock and guess flow', () => {
         game = enforceScoreDeadlines(game, 1_000_000 + 10_000);
         expect(game.codeCracker.boards[0].pending).toBeNull();
         expect(game.codeCracker.boards[0].guesses).toHaveLength(1);
+    });
+});
+
+describe('resignSeat', () => {
+    it('eliminates a guesser and drops a pending guess', () => {
+        let game = makeGame();
+        game = {
+            ...game,
+            codeCracker: lockSecret(setSecretDraft(game.codeCracker, [0, 1, 2, 3]), 1_000_000)
+        };
+        game = submitGuess(game, 1, [1, 1, 1, 1], 1_000_000);
+        game = resignSeat(game, 1, 1_000_100);
+        expect(game.status).toBe('COMPLETED');
+        expect(game.codeCracker.noWinner).toBe(true);
+        expect(game.codeCracker.boards[0].status).toBe('eliminated');
+        expect(game.codeCracker.boards[0].pending).toBeNull();
+    });
+
+    it('leaves other guessers playing', () => {
+        const players: Player[] = [
+            { slotIndex: 0, name: 'Master', color: '#ef4444', isAI: false, role: 'master' },
+            { slotIndex: 1, name: 'G1', color: '#3b82f6', isAI: false, role: 'guesser' },
+            { slotIndex: 2, name: 'G2', color: '#22c55e', isAI: false, role: 'guesser' }
+        ];
+        let game = makeGame({
+            players,
+            codeCracker: createInitialCodeCracker({ positions: 4, numColors: 4, maxGuesses: 8 }, [1, 2])
+        });
+        game = resignSeat(game, 1, 1_000_100);
+        expect(game.status).toBe('ACTIVE');
+        expect(game.codeCracker.boards.find(b => b.slotIndex === 1)?.status).toBe('eliminated');
+        expect(game.codeCracker.boards.find(b => b.slotIndex === 2)?.status).toBe('active');
+    });
+
+    it('ends the match when the master resigns', () => {
+        const game = resignSeat(makeGame(), 0, 1_000_100);
+        expect(game.status).toBe('COMPLETED');
+        expect(game.codeCracker.noWinner).toBe(true);
+        expect(game.codeCracker.winnerSlotIndex).toBeNull();
+    });
+
+    it('rejects an AI seat', () => {
+        const game = makeGame();
+        game.players = game.players.map(p => (p.slotIndex === 1 ? { ...p, isAI: true } : p));
+        expect(() => resignSeat(game, 1)).toThrow(/AI cannot resign/);
     });
 });

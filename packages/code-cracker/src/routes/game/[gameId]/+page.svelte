@@ -5,7 +5,16 @@
     import { solveResult } from '$lib/client/matchResult';
     import { rematchDestinationId } from '$lib/client/rematchEntry';
     import ResultDialog from '$lib/components/ResultDialog.svelte';
-    import { LoadingState, Button, GameInfoHeader, useWaitingRoomSync } from 'shared-ui';
+    import {
+        LoadingState,
+        Button,
+        GameInfoHeader,
+        GameInstructionsModal,
+        ConfirmationModal,
+        useWaitingRoomSync
+    } from 'shared-ui';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import { creatorRecordWithHostFlag } from '$lib/waitingRoom/pendingView';
     import { createClientStorage } from 'multiplayer-framework/shared';
@@ -38,6 +47,8 @@
     let clockTimer: ReturnType<typeof setInterval> | null = null;
     let prevLocked = $state(false);
     let dismissedGameId = $state<string | null>(null);
+    let showInstructions = $state(false);
+    let showResignConfirm = $state(false);
 
     const gameId = $derived(page.params.gameId as string);
 
@@ -60,6 +71,12 @@
     });
 
     const me = $derived(game?.players.find(p => p.slotIndex === mySlotIndex) ?? null);
+    const canResign = $derived.by(() => {
+        if (phase !== 'playing' || !game || mySlotIndex === null || !me || me.isAI) return false;
+        if (me.role === 'master') return true;
+        const board = game.codeCracker.boards.find(b => b.slotIndex === mySlotIndex);
+        return board?.status === 'active' || board?.status === 'waiting_score';
+    });
     const isMaster = $derived(me?.role === 'master');
     const myBoard = $derived(
         game && mySlotIndex !== null
@@ -209,6 +226,25 @@
         }
     }
 
+    async function handleConfirmResign() {
+        if (mySlotIndex === null) {
+            showResignConfirm = false;
+            return;
+        }
+        busy = true;
+        error = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const res = await api.resign(mySlotIndex);
+            applyGame(res.game);
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Resign failed';
+        } finally {
+            busy = false;
+            showResignConfirm = false;
+        }
+    }
+
     async function handleRematch() {
         if (mySlotIndex === null) return;
         busy = true;
@@ -316,7 +352,10 @@
                 {game}
                 focusedSlot={focusedSlot}
                 clickable={!!isMaster}
+                playerName={me?.name ?? ''}
                 onFocus={slot => (focusedSlot = slot)}
+                onShowInstructions={() => (showInstructions = true)}
+                onResign={canResign ? () => (showResignConfirm = true) : undefined}
             />
 
             {#if isMaster}
@@ -346,7 +385,7 @@
                         {:else if myBoard.status === 'waiting_score'}
                             <p class="hint">Waiting for score…</p>
                         {:else if myBoard.status === 'eliminated'}
-                            <p class="hint">Eliminated — out of guesses.</p>
+                            <p class="hint">Eliminated.</p>
                         {:else if myBoard.status === 'solved'}
                             <p class="hint">You cracked the secret.</p>
                         {:else if phase === 'completed' && game.codeCracker.winnerSlotIndex !== null}
@@ -381,6 +420,31 @@
         {/if}
         {#if error}<p class="err">{error}</p>{/if}
     </div>
+
+    {#if showInstructions}
+        <GameInstructionsModal
+            tutorialCards={TUTORIAL_CARDS}
+            gameTitle="Code Cracker"
+            subtitle="One Master. Many Guessers."
+            userName={me?.name}
+            version={VERSION}
+            oncomplete={() => (showInstructions = false)}
+            onclose={() => (showInstructions = false)}
+        />
+    {/if}
+
+    <ConfirmationModal
+        isOpen={showResignConfirm}
+        title="Resign?"
+        message={isMaster
+            ? 'Are you sure you want to resign? The match will end with no winner.'
+            : 'Are you sure you want to resign? You will be eliminated from this match.'}
+        confirmText="Resign"
+        cancelText="Cancel"
+        variant="danger"
+        onconfirm={handleConfirmResign}
+        oncancel={() => (showResignConfirm = false)}
+    />
 {/if}
 
 <style>

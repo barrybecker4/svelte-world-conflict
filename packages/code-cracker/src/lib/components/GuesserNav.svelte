@@ -1,15 +1,31 @@
 <script lang="ts">
     import type { GameRecord } from '$lib/game/types';
     import { guesserNavSummary } from '$lib/game/redact';
+    import { AudioButton, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { VERSION } from '$lib/version';
 
     interface Props {
         game: GameRecord;
         focusedSlot?: number | null;
         onFocus?: (slot: number) => void;
         clickable?: boolean;
+        playerName?: string;
+        onShowInstructions?: () => void;
+        onResign?: () => void;
     }
 
-    let { game, focusedSlot = null, onFocus, clickable = false }: Props = $props();
+    let {
+        game,
+        focusedSlot = null,
+        onFocus,
+        clickable = false,
+        playerName = '',
+        onShowInstructions,
+        onResign
+    }: Props = $props();
+
+    let showFeedbackDialog = $state(false);
 
     const rows = $derived(guesserNavSummary(game));
 </script>
@@ -41,12 +57,32 @@
             </li>
         {/each}
     </ul>
+
+    <div class="icon-buttons" data-testid="nav-actions">
+        <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+        <IconButton title="Instructions" onclick={onShowInstructions} data-testid="instructions-btn">❓</IconButton>
+        {#if onResign}
+            <IconButton title="Resign" onclick={onResign} data-testid="resign-btn">🏳️</IconButton>
+        {/if}
+        <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
+    </div>
 </nav>
+
+<FeedbackDialog
+    isOpen={showFeedbackDialog}
+    gameName="Code Cracker"
+    gameVersion={VERSION}
+    {playerName}
+    onclose={() => (showFeedbackDialog = false)}
+/>
 
 <style>
     .nav {
-        width: 11rem;
+        width: 13.25rem;
         flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
         border-right: 1px solid rgb(148 163 184 / 0.25);
         padding: 0.75rem 0.5rem;
         background: rgb(15 23 42 / 0.55);
@@ -65,6 +101,18 @@
         display: flex;
         flex-direction: column;
         gap: 0.25rem;
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+    .icon-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: auto;
+        padding-top: 0.75rem;
+        border-top: 1px solid rgb(148 163 184 / 0.25);
+        flex-shrink: 0;
     }
     .row {
         width: 100%;

@@ -84,6 +84,10 @@ export class GameApiClient {
         );
     }
 
+    async resign(playerSlotIndex: number): Promise<{ success: boolean; game: GameRecord }> {
+        return postJson(`/api/game/${this.gameId}/resign`, { playerSlotIndex }, 'resign');
+    }
+
     async rematch(playerSlotIndex: number): Promise<{
         rematchGameId: string;
         game: GameRecord;

@@ -4,6 +4,7 @@ import {
     enforceScoreDeadlines,
     lockRandomSecret,
     lockSecret,
+    resignSeat,
     setSecretDraft,
     submitGuess
 } from '$lib/game/logic';
@@ -57,4 +58,15 @@ export function mutationScore(game: GameRecord, guesserSlot: number, now = Date.
 
 export function mutationTick(game: GameRecord, now = Date.now()): GameRecord {
     return enforceScoreDeadlines(game, now);
+}
+
+export function mutationResign(game: GameRecord, slot: number, now = Date.now()): GameRecord {
+    const g = enforceScoreDeadlines(game, now);
+    if (g.status === 'COMPLETED') return g;
+    const player = g.players.find(p => p.slotIndex === slot);
+    if (player?.role === 'guesser') {
+        const board = g.codeCracker.boards.find(b => b.slotIndex === slot);
+        if (board && (board.status === 'eliminated' || board.status === 'solved')) return g;
+    }
+    return resignSeat(g, slot, now);
 }
