@@ -16,7 +16,7 @@
         "build:ci": "VERIFY_BUILD=1 npm run build"
     },
     "devDependencies": {
-        "@sveltejs/adapter-cloudflare": "^7.2.9",
+        "@sveltejs/adapter-cloudflare": "^7.2.10",
         "@sveltejs/kit": "^2.70.2",
         "@sveltejs/vite-plugin-svelte": "^7.3.1",
         "@tailwindcss/vite": "^4.3.3",
