@@ -8,7 +8,7 @@ import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { MAX_PLAYERS, MIN_PLAYERS, PLAYER_COLORS } from '$lib/game/constants';
 import { normalizeOptions } from '$lib/game/options';
-import { activateGameFromLobby, canHostStart } from '$lib/game/startFromLobby';
+import { activateGameFromLobby, aiDisplayName, canHostStart } from '$lib/game/startFromLobby';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 import { redactGameForSlot } from '$lib/game/redact';
 
@@ -33,11 +33,6 @@ function normalizeSeat(raw: unknown): SeatBody | null {
         return null;
     }
     return null;
-}
-
-function aiDisplayName(difficulty: AiDifficulty): string {
-    const label = difficulty === 'easy' ? 'Easy' : difficulty === 'hard' ? 'Hard' : 'Medium';
-    return `AI (${label})`;
 }
 
 function seatToPlayer(seat: SeatBody, slotIndex: number, role: PlayerRole): Player {
@@ -118,9 +113,8 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             masterSlotIndex
         };
 
-        // Solo filled (all AI+human named) — still PENDING until start so Master can set secret
-        // unless canHostStart and body.autoStart
-        if (body.autoStart === true && canHostStart(game)) {
+        // Full roster (humans + AIs already named) starts immediately.
+        if (canHostStart(game)) {
             activateGameFromLobby(game, now);
         }
 

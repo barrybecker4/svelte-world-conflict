@@ -105,7 +105,10 @@ export async function joinMasterbrainGame(page: Page, gameId: string, playerName
 
     await setPlayerStorage(page, gameId, joinJson.player.slotIndex, joinJson.player.name);
     await navigateToGame(page, gameId);
-    await expect(page.getByTestId('waiting-room')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+    // Last human join auto-starts; earlier joins stay in the waiting room.
+    await expect(
+        page.getByTestId('game-play').or(page.getByTestId('waiting-room'))
+    ).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
 }
 
 export { navigateToGame };

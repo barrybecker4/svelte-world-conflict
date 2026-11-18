@@ -126,12 +126,12 @@
         }
     }
 
-    async function handleStart() {
+    async function handleStartAnyway() {
         if (mySlotIndex === null) return;
         busy = true;
         try {
             const api = new GameApiClient(gameId);
-            const res = await api.start(mySlotIndex);
+            const res = await api.start(mySlotIndex, { startAnyway: true });
             applyGame(res.game);
         } catch (e) {
             error = e instanceof Error ? e.message : 'Start failed';
@@ -309,7 +309,7 @@
         <WaitingRoomStatusMessage
             openSlotsCount={maxPlayers - filledCount}
             {gameId}
-            waitingText="Fill every seat, then the host starts the match."
+            waitingText="Waiting for players to join — or start anyway with AI."
         />
         <div class="slots">
             {#each game.players as p (p.slotIndex)}
@@ -328,14 +328,14 @@
                 Join open seat
             </Button>
         {/if}
-        {#if mySlotIndex === game.hostSlotIndex}
+        {#if mySlotIndex === game.hostSlotIndex && maxPlayers - filledCount > 0}
             <Button
                 variant="primary"
-                disabled={busy || !game.players.every(p => p.name)}
-                onclick={handleStart}
+                disabled={busy}
+                onclick={handleStartAnyway}
                 data-testid="start-game"
             >
-                Start
+                Start anyway
             </Button>
         {/if}
         {#if error}<p class="err">{error}</p>{/if}

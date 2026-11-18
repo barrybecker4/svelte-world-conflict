@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import { PALETTE } from '$lib/game/constants';
     import type { ColorIndex, GameOptions } from '$lib/game/types';
+    import ColorSlotPicker from './ColorSlotPicker.svelte';
     import PegRow from './PegRow.svelte';
 
     interface Props {
@@ -17,7 +17,6 @@
 
     let hidden = $state(true);
     let draft = $state<(ColorIndex | null)[]>([]);
-    let selected = $state(0);
 
     $effect(() => {
         if (locked && secret.length === options.positions) {
@@ -28,12 +27,6 @@
     });
 
     const complete = $derived(draft.every(p => p !== null));
-
-    function paint(i: number, c: ColorIndex) {
-        if (!canEdit || locked || busy) return;
-        draft = draft.map((p, idx) => (idx === i ? c : p));
-        selected = Math.min(i + 1, options.positions - 1);
-    }
 </script>
 
 <div class="secret-bar" data-testid="secret-bar">
@@ -60,29 +53,15 @@
             {hidden ? 'Show' : 'Hide'}
         </Button>
     {:else if canEdit}
-        <div class="draft">
-            {#each draft as peg, i (i)}
-                <button
-                    type="button"
-                    class="slot"
-                    class:active={selected === i}
-                    style={peg === null ? undefined : `background:${PALETTE[peg]}`}
-                    onclick={() => (selected = i)}
-                    aria-label={`Secret position ${i + 1}`}
-                ></button>
-            {/each}
-        </div>
-        <div class="palette">
-            {#each Array.from({ length: options.numColors }, (_, i) => i) as c (c)}
-                <button
-                    type="button"
-                    class="swatch"
-                    style={`background:${PALETTE[c]}`}
-                    onclick={() => paint(selected, c)}
-                    aria-label={`Color ${c}`}
-                ></button>
-            {/each}
-        </div>
+        <ColorSlotPicker
+            positions={options.positions}
+            numColors={options.numColors}
+            value={draft}
+            disabled={!canEdit || locked}
+            {busy}
+            testidPrefix="secret"
+            onChange={v => (draft = v)}
+        />
         <Button
             variant="primary"
             disabled={!complete || busy}
@@ -122,24 +101,15 @@
         font-size: 0.75rem;
         font-weight: 600;
     }
-    .draft,
-    .palette,
     .hidden-row {
         display: flex;
         gap: 0.35rem;
     }
-    .slot,
-    .swatch,
     .dot {
         width: 1.75rem;
         height: 1.75rem;
         border-radius: 999px;
         border: 2px solid rgb(148 163 184 / 0.4);
-    }
-    .slot.active {
-        outline: 2px solid var(--game-accent-500, #38bdf8);
-    }
-    .dot {
         display: inline-flex;
         align-items: center;
         justify-content: center;
