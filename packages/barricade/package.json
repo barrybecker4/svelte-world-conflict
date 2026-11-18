@@ -33,7 +33,7 @@
         "game-search": "*",
         "multiplayer-framework": "*",
         "shared-ui": "*",
-        "wrangler": "^4.120.1"
+        "wrangler": "^4.156.0"
     },
     "license": "AGPL-3.0-only"
 }
