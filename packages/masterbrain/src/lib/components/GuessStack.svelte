@@ -68,6 +68,7 @@
         flex: 1;
         min-height: 0;
         padding: 0.5rem;
+        background: #e8dcc4;
     }
     .guess {
         display: flex;
@@ -83,7 +84,7 @@
     .num {
         width: 1.5rem;
         font-size: 0.75rem;
-        color: #94a3b8;
+        color: #5c4a32;
         text-align: right;
     }
 </style>
