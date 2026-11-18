@@ -3,6 +3,7 @@
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import { solveResult } from '$lib/client/matchResult';
+    import { rematchDestinationId } from '$lib/client/rematchEntry';
     import ResultDialog from '$lib/components/ResultDialog.svelte';
     import { LoadingState, Button, GameInfoHeader, useWaitingRoomSync } from 'shared-ui';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
@@ -96,12 +97,12 @@
             focusedSlot = pending?.slotIndex ?? data.codeCracker.boards[0]?.slotIndex ?? null;
         }
         if (data.status === 'PENDING') {
-            rememberHost(data.hostSlotIndex);
+            rememberHost(data.hostSlotIndex, data.gameId);
             phase = 'waiting';
         } else if (data.status === 'ACTIVE') phase = 'playing';
         else if (data.status === 'COMPLETED') phase = 'completed';
 
-        scheduleAiGuesses(data, gameId, mySlotIndex, aiTimers);
+        scheduleAiGuesses(data, data.gameId, mySlotIndex, aiTimers);
     }
 
     function handleWsGameUpdate(state: CodeCrackerState & { status?: string }) {
@@ -135,16 +136,17 @@
         }
     });
 
-    async function loadGame(opts?: { silent?: boolean }) {
+    async function loadGame(opts?: { silent?: boolean; id?: string }) {
         const silent = opts?.silent === true;
+        const id = opts?.id ?? gameId;
         if (!silent) {
             phase = 'loading';
             error = null;
         }
         try {
-            const creator = storage.loadGameCreator(gameId);
+            const creator = storage.loadGameCreator(id);
             mySlotIndex = creator?.playerSlotIndex ?? mySlotIndex;
-            const api = new GameApiClient(gameId);
+            const api = new GameApiClient(id);
             const data = await api.getGameState(mySlotIndex);
             applyGame(data);
         } catch (e) {
@@ -155,11 +157,11 @@
         }
     }
 
-    function rememberHost(hostSlotIndex: number) {
-        const current = storage.loadGameCreator(gameId);
+    function rememberHost(hostSlotIndex: number, id = gameId) {
+        const current = storage.loadGameCreator(id);
         const flagged = creatorRecordWithHostFlag(current, hostSlotIndex);
         if (!flagged || flagged === current || flagged.isCreator !== true) return;
-        storage.saveGameCreator(gameId, flagged);
+        storage.saveGameCreator(id, flagged);
     }
 
     async function handleLock(pegs: ColorIndex[]) {
@@ -210,17 +212,28 @@
     async function handleRematch() {
         if (mySlotIndex === null) return;
         busy = true;
+        error = null;
         try {
             const api = new GameApiClient(gameId);
             const res = await api.rematch(mySlotIndex);
-            if (res.gameId) {
-                storage.saveGameCreator(res.gameId, {
-                    playerId: String(mySlotIndex),
-                    playerSlotIndex: mySlotIndex,
-                    playerName: me?.name ?? 'Player'
-                });
-                await goto(`/game/${res.gameId}`);
+            const nextId = rematchDestinationId(res);
+            if (!nextId) {
+                error = 'Rematch failed';
+                return;
             }
+            storage.saveGameCreator(nextId, {
+                playerId: String(mySlotIndex),
+                playerSlotIndex: mySlotIndex,
+                playerName: me?.name ?? 'Player',
+                ...(game && mySlotIndex === game.hostSlotIndex ? { isCreator: true } : {})
+            });
+            dismissedGameId = null;
+            prevLocked = false;
+            focusedSlot = null;
+            lockNotice = null;
+            guessDraft = [];
+            await goto(`/game/${nextId}`);
+            await loadGame({ id: nextId });
         } catch (e) {
             error = e instanceof Error ? e.message : 'Rematch failed';
         } finally {

@@ -1,5 +1,5 @@
 import type { ColorIndex, GameOptions, GameRecord, OpenGameInfo, AiDifficulty } from '$lib/game/types';
-import { fetchOpenGames, postNamedSeatJoin, postJson } from 'multiplayer-framework/shared';
+import { fetchOpenGames, postNamedSeatJoin, postJson, postRematch } from 'multiplayer-framework/shared';
 
 export type CreateGameSeat =
     | { kind: 'human'; name: string }
@@ -84,7 +84,11 @@ export class GameApiClient {
         );
     }
 
-    async rematch(playerSlotIndex: number): Promise<{ gameId: string; game?: GameRecord }> {
-        return postJson(`/api/game/${this.gameId}/rematch`, { playerSlotIndex }, 'rematch');
+    async rematch(playerSlotIndex: number): Promise<{
+        rematchGameId: string;
+        game: GameRecord;
+        created: boolean;
+    }> {
+        return postRematch<GameRecord>(this.gameId, playerSlotIndex);
     }
 }
