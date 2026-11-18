@@ -11,7 +11,7 @@ Some tools load `AGENTS.md` hierarchically. This repo uses **package-scoped** in
 | [AGENTS.md](./AGENTS.md) (this file) | Repo root / cross-package work |
 | [packages/depths-and-dragons/AGENTS.md](packages/depths-and-dragons/AGENTS.md) | Depths & Dragons (and `@dnd/game-core` rules called out there) |
 | [packages/mastery-quest/AGENTS.md](packages/mastery-quest/AGENTS.md) | Mastery Quest |
-| [packages/masterbrain/AGENTS.md](packages/masterbrain/AGENTS.md) | Masterbrain |
+| [packages/code-cracker/AGENTS.md](packages/code-cracker/AGENTS.md) | Code Cracker |
 
 **Rules:**
 

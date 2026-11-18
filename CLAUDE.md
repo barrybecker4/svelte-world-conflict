@@ -23,7 +23,7 @@ npm run dev -w into-the-singularity                 # WebSocket worker + Vite + 
 npm run dev:wrangler -w into-the-singularity        # Singularity stack only (no WebSocket worker on 8787)
 npm run dev -w fermi-showdown
 npm run dev -w sudoku-race                           # Multiplayer sudoku (port 5183)
-npm run dev:wrangler -w masterbrain                  # Multiplayer Mastermind (port 5193)
+npm run dev:wrangler -w code-cracker                  # Code Cracker (port 5193)
 npm run dev:wrangler -w matchwise                     # Pattern-matching card race (port 5184)
 npm run dev:wrangler -w babble                        # Scrabble-inspired word placement (port 5185)
 npm run dev -w depths-and-dragons
@@ -68,7 +68,7 @@ npm run deploy:depths-session                        # Session worker (LLM + gam
 npm run deploy -w mastery-quest                       # Mastery Quest Pages app
 npm run deploy:mastery-quest-session                  # Mastery Quest session worker
 npm run deploy -w sudoku-race
-npm run deploy -w masterbrain
+npm run deploy -w code-cracker
 npm run deploy -w matchwise
 npm run deploy -w barricade
 npm run deploy -w babble
@@ -174,7 +174,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **depths-and-dragons/**: Depths & Dragons — unofficial 5e SRD multiplayer with AI game master (LLM session worker + SRD RAG). Production rules RAG requires local `packages/dnd-game-core/data/srd/raw/srd-5.2.md` plus `npm run ingest:srd`, `embed:srd`, and `upload:srd -w depths-and-dragons`. **State updates are LLM-only:** see [packages/depths-and-dragons/AGENTS.md](packages/depths-and-dragons/AGENTS.md) — do not infer HP, XP, map, or entity state from narrative with regex or string heuristics; improve bookkeeping prompts instead.
 - **quantum-tic-tac-toe/**: Quantum marks and collapse (smoke E2E)
 - **barricade/**: Two-player pawn race (walls and homes, port 5192)
-- **masterbrain/**: Multiplayer Mastermind — Master + Guessers race (port 5193)
+- **code-cracker/**: Code Cracker — Master + Guessers race (port 5193)
 - **tic-tac-toe/**: Minimal grid template game
 - **dnd-game-core/**: Pure rules, maps, and validated diff schemas for Depths & Dragons
 - **e2e-shared/**: Shared Playwright config, fixtures, and helpers
