@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { FeedbackDialog } from 'shared-ui';
     import GameLoadingView from '$lib/components/session/GameLoadingView.svelte';
     import GameErrorView from '$lib/components/session/GameErrorView.svelte';
@@ -10,7 +10,7 @@
     import { GAME_TITLE } from '$lib/config/gameBranding';
     import { VERSION } from '$lib/version';
 
-    const gameId = $derived($page.params.gameId as string);
+    const gameId = $derived(page.params.gameId as string);
     const session = useGamePageSession(() => gameId);
 </script>
 

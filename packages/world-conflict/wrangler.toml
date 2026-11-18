@@ -3,7 +3,7 @@ compatibility_date = "2024-05-15"
 pages_build_output_dir = "dist"
 
 # Add nodejs compatibility for SvelteKit
-compatibility_flags = ["nodejs_compat"]
+compatibility_flags = ["nodejs_compat", "nodejs_compat_v2"]
 
 # Local: omit AUTH_COOKIE_DOMAIN (host-only cookies). SESSION_SIGNING_SECRET from root `.dev.vars`.
 [vars]

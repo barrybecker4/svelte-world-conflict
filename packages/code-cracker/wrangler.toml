@@ -1,7 +1,7 @@
 name = "code-cracker"
 compatibility_date = "2024-05-15"
 pages_build_output_dir = "dist"
-compatibility_flags = ["nodejs_compat"]
+compatibility_flags = ["nodejs_compat", "nodejs_compat_v2"]
 
 [[kv_namespaces]]
 binding = "CODE_CRACKER_KV"

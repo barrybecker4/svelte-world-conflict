@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { onMount } from 'svelte';
     import { Button, Panel, HostSignInPrompt, BackToGamesLink, Modal } from 'shared-ui';
     import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
@@ -58,7 +58,7 @@
     onMount(() => {
         const claims = loadClaimedGameIds();
         claimedGameIds = claims;
-        const joinParam = $page.url.searchParams.get('join');
+        const joinParam = page.url.searchParams.get('join');
         if (joinParam) {
             pendingJoinGameId = joinParam;
             if (nameConfirmed) {

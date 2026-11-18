@@ -1,13 +1,37 @@
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import tailwindcss from '@tailwindcss/vite';
+import adapter from '@sveltejs/adapter-cloudflare';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-    plugins: [tailwindcss(), sveltekit()],
+    plugins: [
+        tailwindcss(),
+        sveltekit({
+            preprocess: vitePreprocess(),
+            adapter: adapter({
+                routes: {
+                    include: ['/*'],
+                    exclude: ['<all>']
+                },
+                platformProxy: {
+                    configPath: 'wrangler.toml',
+                    persist: { path: '.wrangler/mq-state' }
+                }
+            }),
+            alias: {
+                $lib: './src/lib',
+                'shared-ui': '../shared-ui/src',
+                'shared-ui/*': '../shared-ui/src/*',
+                '@mastery-quest/game-core': '../mastery-quest-core/src/index.ts',
+                '@mastery-quest/game-core/*': '../mastery-quest-core/src/*'
+            }
+        })
+    ],
     resolve: {
         alias: {
             'multiplayer-framework/shared': resolve(__dirname, '../multiplayer-framework/dist/shared/index.js'),

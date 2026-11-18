@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount, untrack } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import { solveResult } from '$lib/client/matchResult';
     import ResultDialog from '$lib/components/ResultDialog.svelte';
@@ -38,7 +38,7 @@
     let prevLocked = $state(false);
     let dismissedGameId = $state<string | null>(null);
 
-    const gameId = $derived($page.params.gameId as string);
+    const gameId = $derived(page.params.gameId as string);
 
     const outcome = $derived(
         solveResult({

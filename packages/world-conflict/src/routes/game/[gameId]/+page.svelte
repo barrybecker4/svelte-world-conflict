@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { LoadingState, Button } from 'shared-ui';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import WorldConflictGame from '$lib/components/WorldConflictGame.svelte';
@@ -16,7 +16,7 @@
     let prevGameId: string | null = null;
     let mounted = false;
 
-    $: gameIdParam = $page.params.gameId as string;
+    $: gameIdParam = page.params.gameId as string;
 
     // Reload when gameId param changes after mount (e.g. new game after resign + create).
     // Initial load is in onMount to avoid fetch during SSR.
@@ -39,7 +39,7 @@
     });
 
     async function loadGameData() {
-        const gameId = $page.params.gameId as string;
+        const gameId = page.params.gameId as string;
         loading = true;
         error = null;
         gameState = 'loading';
@@ -51,7 +51,7 @@
             const data = await apiClient.getGameState();
 
             // Only apply if we're still on the same game (avoid stale load overwriting new game)
-            if ($page.params.gameId !== gameId) {
+            if (page.params.gameId !== gameId) {
                 return;
             }
 
@@ -74,11 +74,11 @@
                 throw new Error(`Unexpected game status: ${game.status}`);
             }
         } catch (err) {
-            if ($page.params.gameId !== gameId) return;
+            if (page.params.gameId !== gameId) return;
             error = err instanceof Error ? err.message : String(err);
             gameState = 'error';
         } finally {
-            if ($page.params.gameId === gameId) {
+            if (page.params.gameId === gameId) {
                 loading = false;
             }
         }

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import { createGamePageSession } from '$lib/client/composables/useGamePageSession.svelte';
     import GamePlayingView from '$lib/components/game/GamePlayingView.svelte';
@@ -9,7 +9,7 @@
 
     let { data } = $props();
 
-    const gameId = $page.params.gameId;
+    const gameId = $derived(page.params.gameId);
 
     let slotIndex = $state<number | null>(null);
     let claimId = $state<string | null>(null);

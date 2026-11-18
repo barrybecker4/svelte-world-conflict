@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import { LoadingState, Button } from 'shared-ui';
     import { useFermiGameSession } from '$lib/client/fermi/useFermiGameSession.svelte';
     import FermiWaitingView from '$lib/components/fermi/FermiWaitingView.svelte';
     import FermiActiveGameView from '$lib/components/fermi/FermiActiveGameView.svelte';
 
-    const gameId = $derived($page.params.gameId as string);
+    const gameId = $derived(page.params.gameId as string);
     const session = useFermiGameSession(() => gameId);
 </script>
 

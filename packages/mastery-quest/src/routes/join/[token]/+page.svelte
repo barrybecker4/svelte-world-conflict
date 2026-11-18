@@ -1,12 +1,12 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { Button, Panel } from 'shared-ui';
     import { GAME_TITLE } from '$lib/config/gameBranding';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
     import { onMount } from 'svelte';
 
-    let token = $derived($page.params.token ?? '');
+    let token = $derived(page.params.token ?? '');
     let playerName = $state('');
     let loading = $state(true);
     let joining = $state(false);

@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import { getAuthContext } from 'multiplayer-framework/server';
 import { getAuthKv, getMergedServerEnv, getCodeCrackerAuthConfig } from '$lib/server/auth/authConfig';
 
