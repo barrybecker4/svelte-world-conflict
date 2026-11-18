@@ -3,7 +3,7 @@ import { ConfigDrivenAudioSystem } from 'multiplayer-framework/shared';
 
 export class AudioSystem extends ConfigDrivenAudioSystem<SoundType> {
     constructor() {
-        super(SOUND_CONFIGS);
+        super(SOUND_CONFIGS, { resumeIfSuspended: true });
     }
 }
 
