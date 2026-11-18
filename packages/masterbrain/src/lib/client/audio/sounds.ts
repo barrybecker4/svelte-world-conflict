@@ -1,5 +1,5 @@
 /**
- * Sound definitions for Tic-tac-toe
+ * Sound definitions for Masterbrain
  * Win and defeat synthesized sounds
  */
 
