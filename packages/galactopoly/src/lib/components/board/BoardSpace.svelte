@@ -1,16 +1,16 @@
 <script lang="ts">
-    import type { BoardSpace, Player, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import type { BoardSpace, Player, GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
     import PlayerTokens from './PlayerTokens.svelte';
     import PlayerBadge from './PlayerBadge.svelte';
     import PropertyBanner from './PropertyBanner.svelte';
     import SpaceIcons from './SpaceIcons.svelte';
     import PrisonPlayers from './PrisonPlayers.svelte';
-    import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-    import { isPropertyMortgaged } from '$lib/game/mechanics/MortgageManager';
-    import { isPropertyInCompletedSet } from '$lib/game/mechanics/propertyUtils';
-    import { getLotteryLandingPayout } from '$lib/game/utils/landingProcessing';
-    import { formatCredits } from '$lib/utils/formatUtils';
-    import { getPropertyHoverTransformOrigin } from '$lib/utils/boardLayoutUtils';
+    import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+    import { isPropertyMortgaged } from '#lib/game/mechanics/MortgageManager.js';
+    import { isPropertyInCompletedSet } from '#lib/game/mechanics/propertyUtils.js';
+    import { getLotteryLandingPayout } from '#lib/game/utils/landingProcessing.js';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
+    import { getPropertyHoverTransformOrigin } from '#lib/utils/boardLayoutUtils.js';
 
     interface Props {
         space: BoardSpace;

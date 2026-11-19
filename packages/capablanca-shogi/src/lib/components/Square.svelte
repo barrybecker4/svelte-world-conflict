@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Piece } from '$lib/game/types';
+    import type { Piece } from '#lib/game/types.js';
     import PieceIcon from './PieceIcon.svelte';
 
     interface Props {

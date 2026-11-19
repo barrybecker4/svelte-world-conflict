@@ -1,4 +1,4 @@
-import type { HyperspacePhase } from '$lib/game/entities/gameTypes';
+import type { HyperspacePhase } from '#lib/game/entities/gameTypes.js';
 
 const PARTICLE_COUNT = 40;
 

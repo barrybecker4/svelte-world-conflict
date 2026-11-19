@@ -1,4 +1,4 @@
-import type { PlayerRecord } from '$lib/game/types';
+import type { PlayerRecord } from '#lib/game/types.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface GameFetchData {

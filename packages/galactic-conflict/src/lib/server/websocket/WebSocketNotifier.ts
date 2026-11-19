@@ -4,17 +4,17 @@
  * (gameId, state) signatures and action-sync extras via createGameNotifier.
  */
 
-import type { GalacticGameStateData, Player } from '$lib/game/entities/gameTypes';
-import type { GalacticConflictAction } from '$lib/game/actions/types';
+import type { GalacticGameStateData, Player } from '#lib/game/entities/gameTypes.js';
+import type { GalacticConflictAction } from '#lib/game/actions/types.js';
 import {
     createGameNotifier,
     createRedactedGameWebSocketNotifier,
     logger,
     type BaseMessage
 } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import type { GameRecord } from '$lib/server/storage/types';
-import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import { gameRecordToLobbySummary } from '#lib/server/lobby/lobbySummary.js';
 
 const GAME_IDENTIFIER = 'galactic-conflict';
 

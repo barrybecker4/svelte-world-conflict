@@ -1,4 +1,4 @@
-import type { DmPhase } from '$lib/client/dmPhase';
+import type { DmPhase } from '#lib/client/dmPhase.js';
 import type { GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
 
 export type GameUiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';

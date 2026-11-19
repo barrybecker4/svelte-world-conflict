@@ -1,7 +1,7 @@
-import type { Company, MacroState, WeeklyBudget } from '$lib/game/types';
-import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
+import type { Company, MacroState, WeeklyBudget } from '#lib/game/types.js';
+import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '#lib/game/constants/gameConstants.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+import { getEffectiveHumanSalary } from '#lib/game/company/formulas.js';
 
 export interface ProjectedWorkforce {
     humanCount: number;

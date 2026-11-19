@@ -1,9 +1,9 @@
-import type { MacroHistoryEntry } from '$lib/game/types';
-import type { TimePeriod } from '$lib/game/macro/macroHistory';
+import type { MacroHistoryEntry } from '#lib/game/types.js';
+import type { TimePeriod } from '#lib/game/macro/macroHistory.js';
 import {
     MACRO_HISTORY_REFRESH_MS_WEEK_MONTH_YEAR,
     MACRO_HISTORY_REFRESH_MS_5YEARS
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface MacroHistoryFetchResult {

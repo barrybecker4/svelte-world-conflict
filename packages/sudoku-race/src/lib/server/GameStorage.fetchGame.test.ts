@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { GameStorage } from './GameStorage';
-import { createNewGameRecord } from '$lib/game/lifecycle/createGameRecord';
-import { activateGameFromLobby } from '$lib/game/lifecycle/startFromLobby';
-import { PLAYER_COLORS } from '$lib/game/constants';
-import type { GameRecord } from '$lib/game/types';
+import { createNewGameRecord } from '#lib/game/lifecycle/createGameRecord.js';
+import { activateGameFromLobby } from '#lib/game/lifecycle/startFromLobby.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
+import type { GameRecord } from '#lib/game/types.js';
 
 const GAME_ID = 'sudoku-test-fetch';
 

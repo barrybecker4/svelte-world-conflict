@@ -2,41 +2,41 @@ import { onDestroy, onMount } from 'svelte';
 import { goto } from '$app/navigation';
 import { WebSocketClient } from 'multiplayer-framework/client';
 import { createClientStorage } from 'multiplayer-framework/shared';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { useDndSession } from '$lib/client/composables/useDndSession';
-import { createDmSessionCallbacks, type GameUiPhase } from '$lib/client/composables/createDmSessionCallbacks';
-import type { DmPhase } from '$lib/client/dmPhase';
-import { applyIncomingGameState, filterIncomingGame } from '$lib/client/game/applyIncomingGameState';
-import { resolveDisplayedSceneUrl } from '$lib/client/game/displayedSceneUrl';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import { useDndSession } from '#lib/client/composables/useDndSession.js';
+import { createDmSessionCallbacks, type GameUiPhase } from '#lib/client/composables/createDmSessionCallbacks.js';
+import type { DmPhase } from '#lib/client/dmPhase.js';
+import { applyIncomingGameState, filterIncomingGame } from '#lib/client/game/applyIncomingGameState.js';
+import { resolveDisplayedSceneUrl } from '#lib/client/game/displayedSceneUrl.js';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { scenarioCoverImageUrl } from '@dnd/game-core/scenario/scenarioAssets';
 import { pendingSceneImageForThread } from '@dnd/game-core/sceneImage/state';
 import { getSlotDisplayInfo } from '@dnd/game-core/player/slotDisplay';
 import { activeThreadIdForSlot, MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';
 import { visibleChatForSlot } from '@dnd/game-core/chat/chatVisibility';
-import { notifyPlayerPresence, registerPlayerTab, releasePlayerPresenceIfAlone } from '$lib/client/playerPresence';
+import { notifyPlayerPresence, registerPlayerTab, releasePlayerPresenceIfAlone } from '#lib/client/playerPresence.js';
 import { characterLabelForSlot } from '@dnd/game-core/player/playerReclaim';
 import type { GameRecord, Spell, TheaterRollBatch } from '@dnd/game-core/types';
 import type { AbilityKey } from '@dnd/game-core/sheet/progression/levelUpTypes';
 import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
-import { initializeDndAudio } from '$lib/client/audio/playTheaterRollSound';
-import { dndAudioSystem } from '$lib/client/audio/DndAudioSystem';
+import { initializeDndAudio } from '#lib/client/audio/playTheaterRollSound.js';
+import { dndAudioSystem } from '#lib/client/audio/DndAudioSystem.js';
 import { hasIncompletePendingLevelUp, reconcilePendingLevelUps } from '@dnd/game-core/sheet/progression/pendingLevelUp';
-import { LOAD_TIMEOUT_MS, PRESENCE_HEARTBEAT_MS, SESSION_CONNECT_TIMEOUT_MS } from '$lib/client/gamePage/constants';
-import { withTimeout } from '$lib/client/gamePage/timeouts';
-import { formatClientError, reportClientError } from '$lib/client/gamePage/reportClientError';
-import { fetchFullGameIfNeeded, resolveLoadGameAction } from '$lib/client/gamePage/loadGameFlow';
-import { claimPlayerSlot, resolveStartedGameRejoin } from '$lib/client/gamePage/slotClaimFlow';
+import { LOAD_TIMEOUT_MS, PRESENCE_HEARTBEAT_MS, SESSION_CONNECT_TIMEOUT_MS } from '#lib/client/gamePage/constants.js';
+import { withTimeout } from '#lib/client/gamePage/timeouts.js';
+import { formatClientError, reportClientError } from '#lib/client/gamePage/reportClientError.js';
+import { fetchFullGameIfNeeded, resolveLoadGameAction } from '#lib/client/gamePage/loadGameFlow.js';
+import { claimPlayerSlot, resolveStartedGameRejoin } from '#lib/client/gamePage/slotClaimFlow.js';
 import {
     applySceneUrlsPatch,
     rememberSceneImagePatch,
     syncLastSceneUrlsFromGame
-} from '$lib/client/gamePage/sceneUrlState';
-import { createTheaterRevealController } from '$lib/client/gamePage/theaterReveal';
-import { createDmWatchdog } from '$lib/client/gamePage/dmWatchdog';
-import { createSyncPoll } from '$lib/client/gamePage/syncPoll';
-import { decidePendingLevelUpResync } from '$lib/client/gamePage/pendingLevelUpResync';
+} from '#lib/client/gamePage/sceneUrlState.js';
+import { createTheaterRevealController } from '#lib/client/gamePage/theaterReveal.js';
+import { createDmWatchdog } from '#lib/client/gamePage/dmWatchdog.js';
+import { createSyncPoll } from '#lib/client/gamePage/syncPoll.js';
+import { decidePendingLevelUpResync } from '#lib/client/gamePage/pendingLevelUpResync.js';
 
 const storage = createClientStorage({ prefix: 'dnd_' });
 

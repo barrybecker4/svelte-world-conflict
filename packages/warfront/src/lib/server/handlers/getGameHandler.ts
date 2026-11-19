@@ -1,6 +1,6 @@
-import type { GameStorage } from '$lib/server/storage/GameStorage';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { WarfrontPlayMode } from '$lib/game/playMode';
+import type { GameStorage } from '#lib/server/storage/GameStorage.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { WarfrontPlayMode } from '#lib/game/playMode.js';
 
 export type GetGamePayload =
     | {

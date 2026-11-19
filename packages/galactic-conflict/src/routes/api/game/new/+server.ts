@@ -4,17 +4,17 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
-import { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import type { Player, PlayerSlot, GameSettings, AiDifficulty } from '$lib/game/entities/gameTypes';
-import { generateGameId, createPlayer, handleApiError } from '$lib/server/api-utils';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
+import { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
+import type { Player, PlayerSlot, GameSettings, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+import { generateGameId, createPlayer, handleApiError } from '#lib/server/api-utils.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     isRegisteredOnlyDifficulty,
     normalizeAiDifficulty
-} from '$lib/game/ai/aiDifficulty';
+} from '#lib/game/ai/aiDifficulty.js';
 import { logger, findDuplicatePlayerName, type PlayerLike } from 'multiplayer-framework/shared';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 import { recordPlatformPlayForUsers, requirePlatform } from 'multiplayer-framework/server';
 
 interface CreateGameRequest {
@@ -57,7 +57,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         const plat = requirePlatform(platform);
         await saveGame(gameRecord, plat);
 
-        const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
+        const { GameStatsService } = await import('#lib/server/storage/GameStatsService.js');
         await GameStatsService.create(plat).recordGameStarted(gameRecord);
 
         void recordPlatformPlayForUsers(

@@ -1,12 +1,12 @@
 <script lang="ts">
-    import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
-    import type { WarfrontState } from '$lib/game/entities/gameTypes';
-    import { hasCompletedResearchPlant } from '$lib/game/research/researchPlant';
-    import { techNodeState } from '$lib/game/ui/research/techNodeState';
-    import { calculateTechTreeLayout } from '$lib/game/ui/research/techTreeLayout';
-    import { techTreeEdges } from '$lib/game/ui/research/techTreeEdges';
-    import { researchTooltipContent } from '$lib/game/ui/research/researchTooltip';
-    import { projectProgressPercent } from '$lib/game/ui/commandPanelModel';
+    import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
+    import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+    import { hasCompletedResearchPlant } from '#lib/game/research/researchPlant.js';
+    import { techNodeState } from '#lib/game/ui/research/techNodeState.js';
+    import { calculateTechTreeLayout } from '#lib/game/ui/research/techTreeLayout.js';
+    import { techTreeEdges } from '#lib/game/ui/research/techTreeEdges.js';
+    import { researchTooltipContent } from '#lib/game/ui/research/researchTooltip.js';
+    import { projectProgressPercent } from '#lib/game/ui/commandPanelModel.js';
     import TechTreeNode from './TechTreeNode.svelte';
     import TechNodeTooltip from './TechNodeTooltip.svelte';
 

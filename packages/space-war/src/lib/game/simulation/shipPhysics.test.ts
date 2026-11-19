@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
-import type { Player, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
+import type { Player, ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
 import {
     applyShipThrust,
     clampShipSpeed,
     migrateSpaceWarState,
     resolveShipMaxSpeed
-} from '$lib/game/simulation/shipPhysics';
-import { simulateTick } from '$lib/game/simulation/tick';
+} from '#lib/game/simulation/shipPhysics.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
 
 function makeState(ship: ShipState, gameplayOverrides: Partial<SpaceWarState['gameplaySettings']> = {}): SpaceWarState {
     const player: Player = { slotIndex: 0, name: 'A', color: '#f00', isAI: false, kills: 0, deaths: 0 };

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { processRecurringAssetBuyWeekly, normalizeCompanyRecurringFields } from '../recurringAssetBuyWeekly';
-import { createInitialGameState } from '$lib/game/state/gameStateFactory';
-import type { Company, GameConfiguration, PlayerSetup } from '$lib/game/types';
+import { createInitialGameState } from '#lib/game/state/gameStateFactory.js';
+import type { Company, GameConfiguration, PlayerSetup } from '#lib/game/types.js';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {

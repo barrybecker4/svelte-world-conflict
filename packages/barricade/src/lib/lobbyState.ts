@@ -1,6 +1,6 @@
-import type { OpenGameDisplay } from '$lib/OpenGamesManager';
-import type { OpenGameInfo } from '$lib/game/types';
-import { lobbyCreatorName } from '$lib/lobby/creatorName';
+import type { OpenGameDisplay } from '#lib/OpenGamesManager.js';
+import type { OpenGameInfo } from '#lib/game/types.js';
+import { lobbyCreatorName } from '#lib/lobby/creatorName.js';
 import {
     defaultIsPendingLobby,
     defaultPreserveLobbySummaryFields,

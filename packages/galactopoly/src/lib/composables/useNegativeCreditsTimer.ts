@@ -2,8 +2,8 @@
  * Composable for negative credits timer logic
  * Note: This composable returns derived values that should be used in a component with $derived
  */
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
 
 export interface UseNegativeCreditsTimerReturn {
     hasNegativeCredits: boolean;

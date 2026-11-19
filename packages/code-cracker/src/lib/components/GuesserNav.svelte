@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { GameRecord } from '$lib/game/types';
-    import { guesserNavSummary } from '$lib/game/redact';
+    import type { GameRecord } from '#lib/game/types.js';
+    import { guesserNavSummary } from '#lib/game/redact.js';
     import { AudioButton, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { VERSION } from '$lib/version';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { VERSION } from '#lib/version.js';
 
     interface Props {
         game: GameRecord;

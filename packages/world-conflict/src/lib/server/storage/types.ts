@@ -1,8 +1,8 @@
 /**
  * Storage types for World Conflict game persistence
  */
-import type { Player, GameStateData } from '$lib/game/state/GameState';
-import type { PlayerSlotType } from '$lib/game/entities/PlayerSlot';
+import type { Player, GameStateData } from '#lib/game/state/GameState.js';
+import type { PlayerSlotType } from '#lib/game/entities/PlayerSlot.js';
 
 /** Metadata about a move for client animation */
 export interface MoveMetadata {

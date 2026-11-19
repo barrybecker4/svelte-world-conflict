@@ -1,4 +1,4 @@
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
 
 /** One sentence on what the unit is good for. Shown on produce-button tooltips. */
 const UNIT_ROLE_HINTS: Record<UnitTypeId, string> = {

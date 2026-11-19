@@ -1,8 +1,8 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import { RESEARCH_PROJECTS, type ResearchProjectId } from '$lib/game/constants/researchProjects';
-import type { CommandKind, WarfrontAction } from '$lib/game/actions/types';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import { STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import { RESEARCH_PROJECTS, type ResearchProjectId } from '#lib/game/constants/researchProjects.js';
+import type { CommandKind, WarfrontAction } from '#lib/game/actions/types.js';
 
 const COMMAND_KINDS: CommandKind[] = ['move', 'attackMove', 'attack', 'build', 'assist'];
 

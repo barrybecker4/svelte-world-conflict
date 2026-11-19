@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { serializeGameState, serializeGameStateForBroadcast } from '../gameStateSerializer';
 import { minimalGameState, minimalMacro, minimalCompany } from '../../ai/__tests__/aiTestHelpers';
-import type { PendingPolicyQuestion } from '$lib/game/types';
+import type { PendingPolicyQuestion } from '#lib/game/types.js';
 import { TimeControlImpl } from '../../time/TimeControl';
-import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestonesData';
+import { TECH_MILESTONES } from '#lib/game/techTree/techTreeMilestonesData.js';
 
 describe('serializeGameState', () => {
     it('converts companies Map to object and currentDate to ISO string', () => {

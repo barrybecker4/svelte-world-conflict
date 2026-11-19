@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { CSCState, Player_ } from '$lib/game/types';
-    import { sortPlayersByCaptured } from '$lib/game/ui/leaderboard';
+    import type { CSCState, Player_ } from '#lib/game/types.js';
+    import { sortPlayersByCaptured } from '#lib/game/ui/leaderboard.js';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { VERSION } from '$lib/version';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { VERSION } from '#lib/version.js';
     import PlayerLeaderboard from './info-panel/PlayerLeaderboard.svelte';
 
     interface Props {

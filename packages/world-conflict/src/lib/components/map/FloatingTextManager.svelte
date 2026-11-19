@@ -1,6 +1,6 @@
 <script lang="ts">
     import { FloatingTextMessage } from 'shared-ui';
-    import type { Region } from '$lib/game/entities/gameTypes';
+    import type { Region } from '#lib/game/entities/gameTypes.js';
 
     export let mapContainer: HTMLElement | null = null;
     export let regions: Region[] = [];

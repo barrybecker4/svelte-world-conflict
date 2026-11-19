@@ -1,4 +1,4 @@
-import { GameWebSocketClient } from '$lib/client/GameWebSocketClient';
+import { GameWebSocketClient } from '#lib/client/GameWebSocketClient.js';
 import type { ChatMessage, GameRecord, PendingLevelUp, TheaterRollBatch } from '@dnd/game-core/types';
 import type { LevelUpChange } from '@dnd/game-core/sheet/progression/levelAdvancement';
 import type { SheetDelta } from '@dnd/game-core/bookkeeping/schema';

@@ -1,6 +1,6 @@
-import type { GameState } from '$lib/game/types';
-import { daysBetween } from '$lib/game/utils/dateUtils';
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
+import type { GameState } from '#lib/game/types.js';
+import { daysBetween } from '#lib/game/utils/dateUtils.js';
+import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
 
 /**
  * Monotonic "how far into the save" index for pacing (Bitcoin adoption bursts, wealth anchor ramp).

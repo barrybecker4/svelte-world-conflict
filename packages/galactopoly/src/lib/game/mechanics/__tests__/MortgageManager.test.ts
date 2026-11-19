@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
 import { isPropertyMortgaged, toMortgagedPropertyIds } from '../MortgageManager';
-import { deserializeGameState } from '$lib/game/state/GameStateSerialization';
+import { deserializeGameState } from '#lib/game/state/GameStateSerialization.js';
 
 describe('MortgageManager', () => {
     it('reads mortgaged ids from arrays and sets', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
 import { collectNewShipExplosionSpawns, collectPhotonImpactSpawns } from './effectSpawns';
 
 function minimalState(overrides: Partial<SpaceWarState> = {}): SpaceWarState {

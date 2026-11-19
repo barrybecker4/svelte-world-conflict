@@ -2,7 +2,7 @@
  * Social Admin Cards (Community Chest equivalent)
  * Space-themed cards focused on credits and community welfare
  */
-import type { Card } from '$lib/game/entities/gameTypes';
+import type { Card } from '#lib/game/entities/gameTypes.js';
 import { shuffleCards } from './cardShuffler';
 
 export const SOCIAL_ADMIN_CARDS: Card[] = [

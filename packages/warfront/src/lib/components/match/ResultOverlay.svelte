@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { WarfrontState } from '$lib/game/entities/gameTypes';
-    import { resultHeadline } from '$lib/game/ui/battleResults';
+    import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+    import { resultHeadline } from '#lib/game/ui/battleResults.js';
     import BattleResultsTable from './BattleResultsTable.svelte';
     import { RematchActions } from 'shared-ui';
 

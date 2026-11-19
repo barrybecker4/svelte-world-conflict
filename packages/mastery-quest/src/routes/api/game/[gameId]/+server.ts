@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireVerifiedHost } from '$lib/server/auth/hostAuth';
-import { deleteGame, loadGame } from '$lib/server/storage/GameStorage';
+import { requireVerifiedHost } from '#lib/server/auth/hostAuth.js';
+import { deleteGame, loadGame } from '#lib/server/storage/GameStorage.js';
 
 export const DELETE: RequestHandler = async ({ request, platform, params }) => {
     const hostAuth = await requireVerifiedHost(request, platform);

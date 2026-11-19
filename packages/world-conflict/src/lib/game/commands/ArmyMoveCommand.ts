@@ -1,8 +1,8 @@
 import { Command, type CommandValidationResult } from './Command';
-import { AttackSequenceGenerator, type AttackEvent } from '$lib/game/mechanics/AttackSequenceGenerator';
-import type { GameState, Player, Region, Soldier } from '$lib/game/state/GameState';
-import { PlayerEliminationService } from '$lib/game/mechanics/PlayerEliminationService';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { AttackSequenceGenerator, type AttackEvent } from '#lib/game/mechanics/AttackSequenceGenerator.js';
+import type { GameState, Player, Region, Soldier } from '#lib/game/state/GameState.js';
+import { PlayerEliminationService } from '#lib/game/mechanics/PlayerEliminationService.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 export class ArmyMoveCommand extends Command {
     public source: number;

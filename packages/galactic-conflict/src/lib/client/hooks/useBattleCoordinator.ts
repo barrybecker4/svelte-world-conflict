@@ -1,10 +1,10 @@
-import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
-import type { AdvanceSimulationPresentation } from '$lib/game/actions/types';
-import type { BattleAnimationState } from '$lib/client/stores/battleAnimationStore';
-import { battleAnimations, processNewBattleReplays } from '$lib/client/stores/battleAnimationStore';
-import { ingestPresentationUi, resetPresentationUi } from '$lib/client/stores/presentationUiStore';
-import { extractReplayIds, hasNewReplays } from '$lib/client/utils/eventProcessing';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { GalacticGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { AdvanceSimulationPresentation } from '#lib/game/actions/types.js';
+import type { BattleAnimationState } from '#lib/client/stores/battleAnimationStore.js';
+import { battleAnimations, processNewBattleReplays } from '#lib/client/stores/battleAnimationStore.js';
+import { ingestPresentationUi, resetPresentationUi } from '#lib/client/stores/presentationUiStore.js';
+import { extractReplayIds, hasNewReplays } from '#lib/client/utils/eventProcessing.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 let lastReplayIds: string[] = [];
 

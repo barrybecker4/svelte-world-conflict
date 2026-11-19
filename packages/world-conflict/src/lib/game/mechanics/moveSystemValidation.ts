@@ -3,7 +3,7 @@
  * Used to check source/target region selection and move validity.
  */
 import type { MoveState } from './moveTypes';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 
 export function canSelectSourceRegion(gameState: GameStateData, regionIndex: number): boolean {
     const currentPlayerSlot = gameState.currentPlayerSlot;

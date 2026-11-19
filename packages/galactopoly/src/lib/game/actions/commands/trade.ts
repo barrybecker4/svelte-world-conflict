@@ -1,10 +1,10 @@
-import type { Player } from '$lib/game/entities/gameTypes';
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { TradeManager } from '$lib/game/mechanics/TradeManager';
-import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
-import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
-import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
-import { formatCredits } from '$lib/utils/formatUtils';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { TradeManager } from '#lib/game/mechanics/TradeManager.js';
+import { getPropertyName } from '#lib/game/mechanics/propertyUtils.js';
+import { createPlayerEvent, type PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
+import { formatPlayerNameForLog } from '#lib/utils/logMessageUtils.js';
+import { formatCredits } from '#lib/utils/formatUtils.js';
 import type { ApplyGalactopolyResult } from '../types';
 import { emptyPresentation, formatTradeMessage, requireCurrentTurn, requirePlayer } from './helpers';
 

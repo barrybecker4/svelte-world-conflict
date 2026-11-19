@@ -1,6 +1,6 @@
 <script lang="ts">
     import { LineChart } from 'shared-ui';
-    import type { GameUsageSeries, UsageStatsResponse } from '$lib/types';
+    import type { GameUsageSeries, UsageStatsResponse } from '#lib/types.js';
 
     interface Props {
         data: UsageStatsResponse;

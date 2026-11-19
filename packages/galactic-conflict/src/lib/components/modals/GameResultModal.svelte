@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button, Modal, RematchActions } from 'shared-ui';
     import { useDraggableModal } from 'shared-ui';
-    import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
+    import type { GalacticGameStateData } from '#lib/game/entities/gameTypes.js';
 
     interface Props {
         isOpen: boolean;

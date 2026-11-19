@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { generateSubSkillsFromWorker } from '$lib/server/notify';
+import { generateSubSkillsFromWorker } from '#lib/server/notify.js';
 import { findCuratedTopic } from '@mastery-quest/game-core/topics';
 
 export const POST: RequestHandler = async ({ request, platform }) => {

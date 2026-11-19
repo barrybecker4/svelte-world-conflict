@@ -1,4 +1,4 @@
-import type { BarricadeState, GameRecord } from '$lib/game/types';
+import type { BarricadeState, GameRecord } from '#lib/game/types.js';
 
 export function formatTurnStatus(
     state: BarricadeState,

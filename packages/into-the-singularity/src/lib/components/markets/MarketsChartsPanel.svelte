@@ -1,23 +1,23 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { LineChart } from 'shared-ui';
-    import { getHistoryForPeriod, type TimePeriod, type AggregatedDataPoint } from '$lib/game/macro/macroHistory';
-    import { buildSyntheticMacroHistorySeries } from '$lib/game/macro/syntheticMacroHistoryPoint';
+    import { getHistoryForPeriod, type TimePeriod, type AggregatedDataPoint } from '#lib/game/macro/macroHistory.js';
+    import { buildSyntheticMacroHistorySeries } from '#lib/game/macro/syntheticMacroHistoryPoint.js';
     import {
         buildAllMarketChartDatas,
         getChartLabelsWithNow,
         MARKET_TIME_SERIES_CHART_HEIGHT_PX
-    } from '$lib/game/macro/marketsChartData';
-    import { deserializeDate } from '$lib/game/utils/serializationUtils';
-    import { formatChartBitcoin } from '$lib/game/utils/currencyDisplay';
-    import { formatChartCurrency } from '$lib/utils/compactNumberFormatting';
+    } from '#lib/game/macro/marketsChartData.js';
+    import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
+    import { formatChartBitcoin } from '#lib/game/utils/currencyDisplay.js';
+    import { formatChartCurrency } from '#lib/utils/compactNumberFormatting.js';
     import {
         getChartCurrentDate,
         getChartMacroHistory,
         useMacroHistoryPageSync
-    } from '$lib/composables/useMacroHistory';
-    import { buildChartVerticalMarkers } from '$lib/game/charts/chartVerticalMarkers';
-    import type { GameState, MacroState } from '$lib/game/types';
+    } from '#lib/composables/useMacroHistory.js';
+    import { buildChartVerticalMarkers } from '#lib/game/charts/chartVerticalMarkers.js';
+    import type { GameState, MacroState } from '#lib/game/types.js';
     import MarketCurrentPricesGrid from './MarketCurrentPricesGrid.svelte';
 
     interface Props {
@@ -32,7 +32,7 @@
     let timePeriod = $state<TimePeriod>('year');
 
     let macroHistoryForCharts = $state<{
-        macroHistory: import('$lib/game/types').MacroHistoryEntry[];
+        macroHistory: import('#lib/game/types.js').MacroHistoryEntry[];
         currentDate: Date | string;
     } | null>(null);
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;

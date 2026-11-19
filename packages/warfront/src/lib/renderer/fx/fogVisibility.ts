@@ -1,4 +1,4 @@
-import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
+import { isPointVisible, type VisionGrid } from '#lib/game/simulation/map/vision.js';
 
 /** True when either endpoint is visible (or fog is off). */
 export function isSegmentVisibleUnderFog(

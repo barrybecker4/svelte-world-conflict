@@ -1,4 +1,4 @@
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 
 export function getPortfolioBitcoinExcludedFromInGameSupply(company: Company): number {
     const raw = company.portfolioBtcExcludedFromInGameSupply;

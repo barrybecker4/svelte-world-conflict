@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
-import type { ShipControl } from '$lib/game/entities/gameTypes';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
+import type { ShipControl } from '#lib/game/entities/gameTypes.js';
 import { diffShipControl, shouldApplyControlWhileDisabled } from './controlSubmit';
 
 /**

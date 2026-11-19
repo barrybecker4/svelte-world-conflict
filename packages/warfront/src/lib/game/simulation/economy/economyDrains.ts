@@ -1,9 +1,9 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { queueResearchDrain } from '$lib/game/research/researchPlant';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { appendEngineerWorkDrains } from '$lib/game/simulation/construction/constructionWork';
-import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
-import { queueFactoryWork, type DrainRequest } from '$lib/game/simulation/economy/factorySpawn';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { queueResearchDrain } from '#lib/game/research/researchPlant.js';
+import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { appendEngineerWorkDrains } from '#lib/game/simulation/construction/constructionWork.js';
+import { isStructureComplete } from '#lib/game/simulation/entityHelpers.js';
+import { queueFactoryWork, type DrainRequest } from '#lib/game/simulation/economy/factorySpawn.js';
 
 export function collectDrainRequests(
     state: WarfrontState,

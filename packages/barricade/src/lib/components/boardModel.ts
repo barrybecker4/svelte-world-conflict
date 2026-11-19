@@ -1,5 +1,5 @@
-import { COLS, HOMES, ROWS, sameCell } from '$lib/game/layout';
-import type { BarricadeState, Cell, Wall } from '$lib/game/types';
+import { COLS, HOMES, ROWS, sameCell } from '#lib/game/layout.js';
+import type { BarricadeState, Cell, Wall } from '#lib/game/types.js';
 
 export type PawnRef = { seat: 0 | 1; index: 0 | 1 };
 

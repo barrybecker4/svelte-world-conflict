@@ -1,4 +1,4 @@
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
+import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
 
 export function readOptionalNumber(raw: Record<string, unknown>, key: string, defaultValue: number): number {
     const value = raw[key];

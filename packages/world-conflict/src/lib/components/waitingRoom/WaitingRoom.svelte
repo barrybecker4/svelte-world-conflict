@@ -16,14 +16,14 @@
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
     import { WaitingRoomManager } from './WaitingRoomManager';
     import { useAdContainerCleanup } from './useAdContainerCleanup';
-    import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
-    import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { findFreeOpenSlot } from '$lib/client/slots/slotUtils';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
+    import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { findFreeOpenSlot } from '#lib/client/slots/slotUtils.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import { logger } from 'multiplayer-framework/shared';
-    import type { PendingGameData } from '$lib/game/entities/gameTypes';
+    import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
 
     const dispatch = createEventDispatcher();
 

@@ -1,5 +1,5 @@
-import type { Company, WeeklyBudget } from '$lib/game/types';
-import { MIN_SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
+import type { Company, WeeklyBudget } from '#lib/game/types.js';
+import { MIN_SHARES_OUTSTANDING } from '#lib/game/constants/gameConstants.js';
 
 export { MIN_SHARES_OUTSTANDING };
 

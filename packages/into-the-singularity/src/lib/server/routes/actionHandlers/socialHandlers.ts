@@ -1,4 +1,4 @@
-import type { Company, GameRecord } from '$lib/game/types';
+import type { Company, GameRecord } from '#lib/game/types.js';
 import { declareCompanyBankrupt } from './shared';
 
 export function handleDeclareBankruptcy(company: Company, game: GameRecord): string | null {

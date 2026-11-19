@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
-import { NEUTRAL_STEER, NEUTRAL_THRUST } from '$lib/game/constants/tankControl';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
+import { NEUTRAL_STEER, NEUTRAL_THRUST } from '#lib/game/constants/tankControl.js';
 import { renderArenaFrame } from './arenaFrame';
 import { drawBullet } from './drawBullet';
 import { drawTank } from './drawTank';

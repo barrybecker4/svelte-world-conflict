@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { SpaceWarState } from '$lib/game/entities/gameTypes';
-    import { countAliveShips, sortPlayersByScore } from '$lib/game/ui/leaderboard';
+    import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
+    import { countAliveShips, sortPlayersByScore } from '#lib/game/ui/leaderboard.js';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { VERSION } from '$lib/version';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { VERSION } from '#lib/version.js';
     import PlayerLeaderboard from './info-panel/PlayerLeaderboard.svelte';
 
     interface Props {

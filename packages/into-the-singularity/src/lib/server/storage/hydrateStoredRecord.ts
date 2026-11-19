@@ -1,5 +1,5 @@
-import type { GameRecord, GameState, GameStateData } from '$lib/game/types';
-import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
+import type { GameRecord, GameState, GameStateData } from '#lib/game/types.js';
+import { deserializeGameState } from '#lib/game/state/gameStateDeserializer.js';
 
 export function hydrateStoredRecord<R extends { gameState?: unknown; playerSetups?: unknown }>(record: R): GameRecord {
     const rec = record as {

@@ -7,8 +7,8 @@ import {
     type PositionSnapshot,
     type TimedPositionSnapshot
 } from './snapshotInterpolation';
-import type { BulletState, TankBattleState } from '$lib/game/entities/gameTypes';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { BulletState, TankBattleState } from '#lib/game/entities/gameTypes.js';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 function makeState(bullets: BulletState[], tick = 0): TankBattleState {
     return {

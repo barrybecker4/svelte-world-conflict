@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { CollapseOptionPreview, PlayerMark } from '$lib/game/types';
-    import QuantumMarkGraphic from '$lib/components/QuantumMarkGraphic.svelte';
+    import type { CollapseOptionPreview, PlayerMark } from '#lib/game/types.js';
+    import QuantumMarkGraphic from '#lib/components/QuantumMarkGraphic.svelte';
 
     interface Props {
         options: CollapseOptionPreview[];

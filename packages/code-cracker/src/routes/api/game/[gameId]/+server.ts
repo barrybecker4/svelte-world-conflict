@@ -1,11 +1,11 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { handleApiError } from '$lib/server/api-utils';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
-import { redactGameForSlot } from '$lib/game/redact';
-import { mutationTick } from '$lib/server/mutations';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { redactGameForSlot } from '#lib/game/redact.js';
+import { mutationTick } from '#lib/server/mutations.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
 
 export const GET: RequestHandler = async ({ params, url, platform }) => {
     try {

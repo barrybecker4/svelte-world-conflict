@@ -1,8 +1,8 @@
-import type { GameRecord } from '$lib/game/types';
-import { redactGameForApi } from '$lib/game/redact';
+import type { GameRecord } from '#lib/game/types.js';
+import { redactGameForApi } from '#lib/game/redact.js';
 import { createRedactedGameWebSocketNotifier } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import { gameRecordToLobbySummary } from '#lib/server/lobby/lobbySummary.js';
 
 const GAME_IDENTIFIER = 'fermi-showdown';
 

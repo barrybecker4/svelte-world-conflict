@@ -1,6 +1,6 @@
-import type { GameEvent } from '$lib/game/types';
-import { getPolicyImagePath } from '$lib/game/policy/policyImages';
-import { getStaticImagePath } from '$lib/game/utils/imagePaths';
+import type { GameEvent } from '#lib/game/types.js';
+import { getPolicyImagePath } from '#lib/game/policy/policyImages.js';
+import { getStaticImagePath } from '#lib/game/utils/imagePaths.js';
 
 export function getBlackSwanEventImagePath(eventId: string): string {
     return getStaticImagePath('events', eventId);

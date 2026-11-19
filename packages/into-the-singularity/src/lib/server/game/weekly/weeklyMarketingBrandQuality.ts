@@ -1,2 +1,2 @@
-/** @deprecated Use `$lib/game/simulation/weekly/weeklyMarketingBrandQuality` directly. */
-export { applyWeeklyMarketingBrandEngineeringManufacturing } from '$lib/game/simulation/weekly/weeklyMarketingBrandQuality';
+/** @deprecated Use `#lib/game/simulation/weekly/weeklyMarketingBrandQuality.js` directly. */
+export { applyWeeklyMarketingBrandEngineeringManufacturing } from '#lib/game/simulation/weekly/weeklyMarketingBrandQuality.js';

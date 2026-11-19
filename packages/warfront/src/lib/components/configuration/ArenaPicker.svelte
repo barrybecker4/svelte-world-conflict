@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { ARENAS, ARENA_IDS, type ArenaId } from '$lib/game/maps/arenaDefs';
-    import { drawArenaPreview } from '$lib/renderer/overview/arenaPreview';
+    import { ARENAS, ARENA_IDS, type ArenaId } from '#lib/game/maps/arenaDefs.js';
+    import { drawArenaPreview } from '#lib/renderer/overview/arenaPreview.js';
 
     interface Props {
         arenaId: ArenaId;

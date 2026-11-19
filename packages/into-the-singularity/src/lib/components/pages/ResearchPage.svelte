@@ -1,15 +1,15 @@
 <script lang="ts">
     import { get } from 'svelte/store';
     import { page } from '$app/stores';
-    import { gameState, currentCompany, macroState } from '$lib/stores/gameState';
-    import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { gameState, currentCompany, macroState } from '#lib/stores/gameState.js';
+    import { currencyMode } from '#lib/stores/currencyDisplay.js';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
     import TechTreeVisualization from '../TechTreeVisualization.svelte';
-    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil } from '#lib/utils/currencyFormatting.js';
     import { CurrencyAmount } from 'shared-ui';
-    import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
-    import { getPatent, type Patent } from '$lib/game/patents/patents';
-    import { INDUSTRIES } from '$lib/game/constants';
+    import { getMilestone } from '#lib/game/techTree/techTreeMilestones.js';
+    import { getPatent, type Patent } from '#lib/game/patents/patents.js';
+    import { INDUSTRIES } from '#lib/game/constants/index.js';
     let company = $derived($currentCompany);
 
     const unlockedPatentDetails = $derived(

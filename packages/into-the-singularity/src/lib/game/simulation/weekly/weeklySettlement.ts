@@ -1,8 +1,8 @@
-import type { Company, GameState } from '$lib/game/types';
-import { processInvestmentOrders, calculatePortfolioValue } from '$lib/game/market/investments';
-import { processRecurringAssetBuyWeekly } from '$lib/game/market/recurringAssetBuyWeekly';
-import { updateCreditLine } from '$lib/game/market/loans';
-import { MIN_SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
+import type { Company, GameState } from '#lib/game/types.js';
+import { processInvestmentOrders, calculatePortfolioValue } from '#lib/game/market/investments.js';
+import { processRecurringAssetBuyWeekly } from '#lib/game/market/recurringAssetBuyWeekly.js';
+import { updateCreditLine } from '#lib/game/market/loans.js';
+import { MIN_SHARES_OUTSTANDING } from '#lib/game/constants/gameConstants.js';
 import { processWeeklyLoans } from './weeklyLoans';
 import { processDividendPayout } from './weeklyDividends';
 import { rollAiSafetyIncident } from './aiSafetyIncidents';

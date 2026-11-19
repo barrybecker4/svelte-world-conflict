@@ -1,5 +1,5 @@
-import type { AiCompanyPreset, AiDifficulty, PlayerSlot } from '$lib/game/types';
-import { AI_COMPANY_PRESET_LABELS, DEFAULT_AI_DIFFICULTY, isAiCompanyPreset } from '$lib/game/constants';
+import type { AiCompanyPreset, AiDifficulty, PlayerSlot } from '#lib/game/types.js';
+import { AI_COMPANY_PRESET_LABELS, DEFAULT_AI_DIFFICULTY, isAiCompanyPreset } from '#lib/game/constants/index.js';
 
 export function getAiTypeSelectionValue(slot: PlayerSlot): string {
     if (slot.type !== 'AI') return `standard:${DEFAULT_AI_DIFFICULTY}`;

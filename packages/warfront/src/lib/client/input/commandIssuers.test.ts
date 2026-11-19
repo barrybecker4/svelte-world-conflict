@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { panDeltaFromKeys, PAN_SPEED } from '$lib/client/input/camera/cameraPan';
+import { panDeltaFromKeys, PAN_SPEED } from '#lib/client/input/camera/cameraPan.js';
 import {
     buildAttackMoveCommand,
     buildContextCommand,
     buildGroundCommand,
     buildPlaceStructureAction,
     buildRallyActions
-} from '$lib/client/input/commands/commandIssuers';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+} from '#lib/client/input/commands/commandIssuers.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function firstUnit(state: WarfrontState, owner: number): UnitState {
     return Object.values(state.units).find(u => u.owner === owner)!;

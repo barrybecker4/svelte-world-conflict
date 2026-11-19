@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { isGameStale, filterValidatedOpenGame } from './openGamesListing';
 import type { GameRecord } from './types';
-import type { GameSettings } from '$lib/game/entities/gameTypes';
+import type { GameSettings } from '#lib/game/entities/gameTypes.js';
 
 const settings = { boardPreset: 'medium', speed: 1 } as GameSettings;
 

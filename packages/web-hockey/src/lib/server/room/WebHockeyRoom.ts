@@ -1,13 +1,13 @@
 import { defineTickRoomDurableObject } from 'multiplayer-framework/worker/tickRoomHost';
-import type { WebHockeyRoomEnv } from '$lib/server/room/roomEnv';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { reduceWebHockey } from '$lib/game/actions/reduce';
-import type { WebHockeyAction } from '$lib/game/actions/types';
-import { isWebHockeyQuiescent } from '$lib/game/simulation/quiescence';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { projectWebHockeyTickSnapshot } from '$lib/game/sync/projectTickSnapshot';
+import type { WebHockeyRoomEnv } from '#lib/server/room/roomEnv.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { reduceWebHockey } from '#lib/game/actions/reduce.js';
+import type { WebHockeyAction } from '#lib/game/actions/types.js';
+import { isWebHockeyQuiescent } from '#lib/game/simulation/quiescence.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { projectWebHockeyTickSnapshot } from '#lib/game/sync/projectTickSnapshot.js';
 
 export const WebHockeyRoom = defineTickRoomDurableObject<
     WebHockeyRoomEnv,

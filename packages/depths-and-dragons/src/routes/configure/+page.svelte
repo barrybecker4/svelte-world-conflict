@@ -6,14 +6,14 @@
     import { MIN_PLAYERS } from '@dnd/game-core/player/limits';
     import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';
     import { allowedClassesForRace } from '@dnd/game-core/character/raceClassRestrictions';
-    import CharacterImagesModal from '$lib/components/configure/CharacterImagesModal.svelte';
-    import ConfigureBasicTab from '$lib/components/configure/ConfigureBasicTab.svelte';
-    import ConfigureAdvancedTab from '$lib/components/configure/ConfigureAdvancedTab.svelte';
+    import CharacterImagesModal from '#lib/components/configure/CharacterImagesModal.svelte';
+    import ConfigureBasicTab from '#lib/components/configure/ConfigureBasicTab.svelte';
+    import ConfigureAdvancedTab from '#lib/components/configure/ConfigureAdvancedTab.svelte';
     import { DEFAULT_GAME_DIFFICULTY } from '@dnd/game-core/game/difficulty';
     import { DEFAULT_NARRATIVE_VERBOSITY } from '@dnd/game-core/game/narrativeVerbosity';
     import type { GameDifficulty, NarrativeVerbosity } from '@dnd/game-core/types';
     import { DEFAULT_CONFIGURABLE_NARRATIVE_MODEL } from '@dnd/game-core/display/chat/configureNarrativeModels';
-    import { createGameAndNavigate, getCreateGameErrorMessage } from '$lib/client/configure/createGameAndNavigate';
+    import { createGameAndNavigate, getCreateGameErrorMessage } from '#lib/client/configure/createGameAndNavigate.js';
 
     let { data } = $props();
 

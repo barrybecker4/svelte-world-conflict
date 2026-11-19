@@ -1,9 +1,9 @@
 <script lang="ts">
     import GameModal from './GameModal.svelte';
     import { Button } from 'shared-ui';
-    import type { Card } from '$lib/game/entities/gameTypes';
-    import { getBoardSpaceAtPosition } from '$lib/game/constants/boardLayout';
-    import { formatCredits } from '$lib/utils/formatUtils';
+    import type { Card } from '#lib/game/entities/gameTypes.js';
+    import { getBoardSpaceAtPosition } from '#lib/game/constants/boardLayout.js';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
 
     let {
         isOpen = false,

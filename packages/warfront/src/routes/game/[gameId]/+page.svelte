@@ -2,11 +2,11 @@
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import { Button, LoadingState } from 'shared-ui';
-    import WarfrontGame from '$lib/components/match/WarfrontGame.svelte';
-    import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
-    import { useGamePageLoad } from '$lib/routes/game/useGamePageLoad.svelte';
-    import { GameApiClient } from '$lib/client/net/GameApiClient';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import WarfrontGame from '#lib/components/match/WarfrontGame.svelte';
+    import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
+    import { useGamePageLoad } from '#lib/routes/game/useGamePageLoad.svelte';
+    import { GameApiClient } from '#lib/client/net/GameApiClient.js';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
 
     let gameId = $derived(page.params.gameId);
     const load = useGamePageLoad(() => gameId);

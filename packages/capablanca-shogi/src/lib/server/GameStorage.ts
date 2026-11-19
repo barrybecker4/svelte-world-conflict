@@ -1,5 +1,5 @@
 import { KVStorage } from './KVStorage';
-import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
+import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
 import { GameStatsService } from './storage/GameStatsService';
 import {
     assertPendingVersionUnchanged,
@@ -8,7 +8,7 @@ import {
     persistPendingLobbyRecord,
     type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 const OPEN_GAMES_KEY = 'csc_open_games';
 const GAME_KEY_PREFIX = 'csc_game:';

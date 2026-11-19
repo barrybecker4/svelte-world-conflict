@@ -15,7 +15,7 @@
  * incidents.
  */
 
-import type { GameState, Industry } from '$lib/game/types';
+import type { GameState, Industry } from '#lib/game/types.js';
 
 /** Center of the safety distribution where drift = 0. */
 export const INDUSTRY_SAFETY_REGULATORY_DRIFT_CENTER = 35;

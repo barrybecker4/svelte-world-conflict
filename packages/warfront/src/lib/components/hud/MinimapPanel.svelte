@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { worldFromMinimapEvent } from '$lib/renderer/overview/minimapCoords';
+    import { worldFromMinimapEvent } from '#lib/renderer/overview/minimapCoords.js';
 
     interface Props {
         size?: number;

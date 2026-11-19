@@ -1,14 +1,14 @@
 import { OpenGamesManager as BaseOpenGamesManager, getLobbySlotInfo } from 'shared-ui';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import type { PlayerSetup } from '@dnd/game-core/types';
-import { getClientErrorMessage, persistSlotClaimAndNavigate } from '$lib/client/game/slotClaimNavigation';
+import { getClientErrorMessage, persistSlotClaimAndNavigate } from '#lib/client/game/slotClaimNavigation.js';
 import {
     createDndLobbyMergeOptions,
     mergeFetchedOpenGamesWithExisting,
     toOpenGameDisplay,
     type OpenGameDisplay
-} from '$lib/client/lobby/lobbyState';
+} from '#lib/client/lobby/lobbyState.js';
 
 export type { OpenGameDisplay };
 

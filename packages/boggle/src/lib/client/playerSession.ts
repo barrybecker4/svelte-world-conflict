@@ -1,8 +1,8 @@
 import { joinNamedSeatGame, saveNamedSeatPlayerSession } from 'multiplayer-framework/shared';
-import type { GameRecord } from '$lib/game/types';
-import { secsUntilPhaseEnd } from '$lib/game/timer';
+import type { GameRecord } from '#lib/game/types.js';
+import { secsUntilPhaseEnd } from '#lib/game/timer.js';
 import type { createClientStorage } from 'multiplayer-framework/shared';
-import { GameApiClient } from '$lib/GameApiClient';
+import { GameApiClient } from '#lib/GameApiClient.js';
 
 type ClientStorage = ReturnType<typeof createClientStorage>;
 

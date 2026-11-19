@@ -1,13 +1,13 @@
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import type {
     MalletState,
     PuckState,
     TableGeometry,
     WebHockeyState
-} from '$lib/game/entities/gameTypes';
-import { clampToVoronoiZone } from '$lib/game/table/malletZone';
-import { pointInPolygon } from '$lib/game/physics/puckPhysics';
-import { clampSpeed } from '$lib/game/physics/clampSpeed';
+} from '#lib/game/entities/gameTypes.js';
+import { clampToVoronoiZone } from '#lib/game/table/malletZone.js';
+import { pointInPolygon } from '#lib/game/physics/puckPhysics.js';
+import { clampSpeed } from '#lib/game/physics/clampSpeed.js';
 
 export interface MalletHit {
     slotIndex: number;

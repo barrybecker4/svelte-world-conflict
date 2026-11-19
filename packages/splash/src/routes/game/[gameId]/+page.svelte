@@ -3,12 +3,12 @@
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import { Button, LoadingState } from 'shared-ui';
-    import SplashGame from '$lib/components/SplashGame.svelte';
-    import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
-    import type { SplashState, PendingGameData } from '$lib/game/entities/gameTypes';
-    import type { SplashPlayMode } from '$lib/game/playMode';
-    import { GameApiClient } from '$lib/client/api/GameApiClient';
-    import { loadGameCreator } from '$lib/client/storage/clientStorage';
+    import SplashGame from '#lib/components/SplashGame.svelte';
+    import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
+    import type { SplashState, PendingGameData } from '#lib/game/entities/gameTypes.js';
+    import type { SplashPlayMode } from '#lib/game/playMode.js';
+    import { GameApiClient } from '#lib/client/api/GameApiClient.js';
+    import { loadGameCreator } from '#lib/client/storage/clientStorage.js';
 
     type GameApiResponse =
         | PendingGameData

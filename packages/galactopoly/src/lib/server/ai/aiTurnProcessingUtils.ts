@@ -2,16 +2,16 @@
  * AI Turn Processing Utilities
  * Shared utilities for processing AI turns across different endpoints
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { TurnManager } from '$lib/game/mechanics/TurnManager';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { TurnManager } from '#lib/game/mechanics/TurnManager.js';
 import { AiTurnProcessor } from './AiTurnProcessor';
 import { logger } from 'multiplayer-framework/shared';
-import type { MovementReplay } from '$lib/game/entities/gameTypes';
+import type { MovementReplay } from '#lib/game/entities/gameTypes.js';
 import type { GameStorage } from '../storage/GameStorage';
 import { persistAndBroadcastSnapshot } from '../api-utils';
-import type { ReduceGalactopolyResult } from '$lib/game/actions/reduce';
-import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
-import { aiActionsToPlayerEvents } from '$lib/game/utils/aiActionPlayerEvents';
+import type { ReduceGalactopolyResult } from '#lib/game/actions/reduce.js';
+import type { GalactopolyActionPresentation } from '#lib/game/actions/types.js';
+import { aiActionsToPlayerEvents } from '#lib/game/utils/aiActionPlayerEvents.js';
 
 /**
  * Animation duration constants matching the client-side animation timings

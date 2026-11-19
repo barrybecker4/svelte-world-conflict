@@ -1,16 +1,16 @@
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import { hasResearch } from '$lib/game/constants/researchEligibility';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { assignUnitOrder } from '$lib/game/actions/commanderOrders';
-import { makeStructureState } from '$lib/game/actions/makeStructureState';
-import { isPlaying } from '$lib/game/actions/ownership';
-import { distSq, nextEntityId } from '$lib/game/simulation/entityHelpers';
+import { STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import { hasResearch } from '#lib/game/constants/researchEligibility.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { assignUnitOrder } from '#lib/game/actions/commanderOrders.js';
+import { makeStructureState } from '#lib/game/actions/makeStructureState.js';
+import { isPlaying } from '#lib/game/actions/ownership.js';
+import { distSq, nextEntityId } from '#lib/game/simulation/entityHelpers.js';
 import {
     blockStructureCells,
     type PlacementResult,
     validatePlacement
-} from '$lib/game/simulation/map/placement';
+} from '#lib/game/simulation/map/placement.js';
 
 /**
  * Builders for a place/build order: selected engineers when any are selected,

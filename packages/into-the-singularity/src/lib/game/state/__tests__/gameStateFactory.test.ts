@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialGameState, createInitialGameStateFromSlots } from '../gameStateFactory';
-import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord } from '$lib/game/types';
-import { DEFAULT_AI_STANCE } from '$lib/game/constants';
+import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord } from '#lib/game/types.js';
+import { DEFAULT_AI_STANCE } from '#lib/game/constants/index.js';
 import { normalizeGameConfiguration } from '../normalizeGameConfiguration';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {

@@ -1,5 +1,5 @@
 import type { Company, GameState, ProposalTerms } from '../../types';
-import { getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
+import { getMaxHumanEmployeesPerCompany } from '#lib/game/constants/gameConstants.js';
 
 function applyRevenueShareReduction(seller: Company, revenueSharePercent: number): void {
     if (revenueSharePercent <= 0) return;

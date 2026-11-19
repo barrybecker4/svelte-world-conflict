@@ -4,10 +4,10 @@ import {
     getPolicyProbabilityMultiplier,
     prerequisiteMet,
     type PrerequisiteMacro
-} from '$lib/game/events/eventCatalog';
-import { findBlackSwanEvent } from '$lib/game/events/processor/core';
-import type { MonetaryStandard } from '$lib/game/types/core';
-import type { BlackSwanEvent } from '$lib/game/types';
+} from '#lib/game/events/eventCatalog.js';
+import { findBlackSwanEvent } from '#lib/game/events/processor/core.js';
+import type { MonetaryStandard } from '#lib/game/types/core.js';
+import type { BlackSwanEvent } from '#lib/game/types.js';
 
 const macro = (
     overrides: {

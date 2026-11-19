@@ -3,20 +3,20 @@
  * (https://github.com/barrybecker4/mls-mpm.js/blob/master/js/demos/particle-renderers.js).
  */
 
-import type { RenderMethod } from '$lib/game/constants/gameConstants';
+import type { RenderMethod } from '#lib/game/constants/gameConstants.js';
 import {
     ensureRenderBuffers,
     type RenderBuffers
-} from '$lib/game/rendering/renderBuffers';
+} from '#lib/game/rendering/renderBuffers.js';
 import {
     depositColoredKernels,
     fillSplatImageData,
     parseCssColor,
     splatRadiusForCanvas,
     type SoupView
-} from '$lib/game/rendering/splatKernels';
+} from '#lib/game/rendering/splatKernels.js';
 
-export { createRenderBuffers, type RenderBuffers } from '$lib/game/rendering/renderBuffers';
+export { createRenderBuffers, type RenderBuffers } from '#lib/game/rendering/renderBuffers.js';
 export {
     SPLAT_THRESHOLD,
     splatRadiusForCanvas,
@@ -25,7 +25,7 @@ export {
     fillSplatImageData,
     type SoupView,
     type Rgb
-} from '$lib/game/rendering/splatKernels';
+} from '#lib/game/rendering/splatKernels.js';
 
 const PARTICLE_SIZE = 4;
 

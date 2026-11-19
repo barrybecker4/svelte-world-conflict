@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ActiveEvent, GameEvent } from '$lib/game/types';
-import { BITCOIN_EVENTS } from '$lib/game/events/definitions/bitcoinEvents';
+import type { ActiveEvent, GameEvent } from '#lib/game/types.js';
+import { BITCOIN_EVENTS } from '#lib/game/events/definitions/bitcoinEvents.js';
 import {
     resolveWorldEventDescription,
     appendWorldEventDialogsFromLog,

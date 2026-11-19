@@ -1,7 +1,7 @@
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
 import type {
     EconomyState,
     GameSettings,
@@ -9,14 +9,14 @@ import type {
     ResearchState,
     UnitState,
     WarfrontState
-} from '$lib/game/entities/gameTypes';
-import { makeStructureState } from '$lib/game/actions/makeStructureState';
-import { ARENAS, DEFAULT_ARENA_ID } from '$lib/game/maps/arenaDefs';
-import { buildArena } from '$lib/game/maps/arenaFactory';
-import { createInitialEconomy } from '$lib/game/simulation/economy/economy';
-import { blockStructureCells } from '$lib/game/simulation/map/placement';
-import { resolveManualSpawns } from '$lib/game/maps/spawnAssignments';
-import { assignTeamSpawns, resolveMatchMode } from '$lib/game/teams/teams';
+} from '#lib/game/entities/gameTypes.js';
+import { makeStructureState } from '#lib/game/actions/makeStructureState.js';
+import { ARENAS, DEFAULT_ARENA_ID } from '#lib/game/maps/arenaDefs.js';
+import { buildArena } from '#lib/game/maps/arenaFactory.js';
+import { createInitialEconomy } from '#lib/game/simulation/economy/economy.js';
+import { blockStructureCells } from '#lib/game/simulation/map/placement.js';
+import { resolveManualSpawns } from '#lib/game/maps/spawnAssignments.js';
+import { assignTeamSpawns, resolveMatchMode } from '#lib/game/teams/teams.js';
 
 const STARTING_ENGINEERS = 3;
 

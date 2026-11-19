@@ -1,6 +1,6 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { glowSprite } from '$lib/renderer/fx/glowSprite';
-import { phaseOffset } from '$lib/renderer/fx/phaseOffset';
+import { glowSprite } from '#lib/renderer/fx/glowSprite.js';
+import { phaseOffset } from '#lib/renderer/fx/phaseOffset.js';
 
 /** Mass mote / suction accent — matches desert mine glow family. */
 export const MASS_IDLE_TINT = 0x5eead4;

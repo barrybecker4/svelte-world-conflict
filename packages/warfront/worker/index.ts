@@ -1,4 +1,4 @@
-import { WarfrontRoom } from '$lib/server/room/WarfrontRoom';
+import { WarfrontRoom } from '#lib/server/room/WarfrontRoom.js';
 import type { WarfrontRoomEnv } from './env';
 
 export { WarfrontRoom };

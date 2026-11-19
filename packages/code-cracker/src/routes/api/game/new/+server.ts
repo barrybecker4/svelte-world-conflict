@@ -1,16 +1,16 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { createInitialCodeCracker, guesserSlots } from '$lib/game/logic';
-import type { AiDifficulty, GameOptions, GameRecord, Player, PlayerRole } from '$lib/game/types';
-import { generateGameId, handleApiError } from '$lib/server/api-utils';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { MAX_PLAYERS, MIN_PLAYERS, PLAYER_COLORS } from '$lib/game/constants';
-import { normalizeOptions } from '$lib/game/options';
-import { activateGameFromLobby, aiDisplayName, canHostStart } from '$lib/game/startFromLobby';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { createInitialCodeCracker, guesserSlots } from '#lib/game/logic.js';
+import type { AiDifficulty, GameOptions, GameRecord, Player, PlayerRole } from '#lib/game/types.js';
+import { generateGameId, handleApiError } from '#lib/server/api-utils.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { MAX_PLAYERS, MIN_PLAYERS, PLAYER_COLORS } from '#lib/game/constants.js';
+import { normalizeOptions } from '#lib/game/options.js';
+import { activateGameFromLobby, aiDisplayName, canHostStart } from '#lib/game/startFromLobby.js';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
-import { redactGameForSlot } from '$lib/game/redact';
+import { redactGameForSlot } from '#lib/game/redact.js';
 
 type SeatBody =
     | { kind: 'human'; name: string }

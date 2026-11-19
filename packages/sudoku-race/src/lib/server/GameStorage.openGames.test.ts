@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GameStorage } from './GameStorage';
-import { createNewGameRecord } from '$lib/game/lifecycle/createGameRecord';
-import { activateGameFromLobby } from '$lib/game/lifecycle/startFromLobby';
-import { PLAYER_COLORS, STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
-import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
+import { createNewGameRecord } from '#lib/game/lifecycle/createGameRecord.js';
+import { activateGameFromLobby } from '#lib/game/lifecycle/startFromLobby.js';
+import { PLAYER_COLORS, STALE_GAME_TIMEOUT_MS } from '#lib/game/constants.js';
+import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
 
 const OPEN_GAMES_KEY = 'sudoku_race_open_games';
 const GAME_PREFIX = 'sudoku_race_game:';

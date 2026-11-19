@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { PieceType, Player } from '$lib/game/types';
-    import { PROMOTABLE_PIECES } from '$lib/game/constants';
+    import type { PieceType, Player } from '#lib/game/types.js';
+    import { PROMOTABLE_PIECES } from '#lib/game/constants.js';
     import PieceIcon from './PieceIcon.svelte';
 
     interface Props {

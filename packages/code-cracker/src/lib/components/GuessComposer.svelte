@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import type { ColorIndex } from '$lib/game/types';
+    import type { ColorIndex } from '#lib/game/types.js';
     import ColorSlotPicker from './ColorSlotPicker.svelte';
 
     interface Props {

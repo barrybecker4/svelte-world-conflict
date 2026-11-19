@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { cleanupOldGames, getGameStats } from '$lib/server/storage/GameCleanup';
+import { cleanupOldGames, getGameStats } from '#lib/server/storage/GameCleanup.js';
 import { logger } from 'multiplayer-framework/shared';
 import { requirePlatform } from 'multiplayer-framework/server';
 

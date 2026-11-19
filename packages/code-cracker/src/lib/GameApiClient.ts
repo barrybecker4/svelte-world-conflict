@@ -1,4 +1,4 @@
-import type { ColorIndex, GameOptions, GameRecord, OpenGameInfo, AiDifficulty } from '$lib/game/types';
+import type { ColorIndex, GameOptions, GameRecord, OpenGameInfo, AiDifficulty } from '#lib/game/types.js';
 import { fetchOpenGames, postNamedSeatJoin, postJson, postRematch } from 'multiplayer-framework/shared';
 
 export type CreateGameSeat =

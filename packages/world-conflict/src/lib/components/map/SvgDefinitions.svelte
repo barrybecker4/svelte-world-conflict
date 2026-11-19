@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { getPlayerMapColor } from '$lib/game/constants/playerConfigs';
-    import type { GameStateData } from '$lib/game/entities/gameTypes';
+    import { getPlayerMapColor } from '#lib/game/constants/playerConfigs.js';
+    import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 
     export let gameState: GameStateData | null = null;
     export let battlesInProgress: Set<number>;

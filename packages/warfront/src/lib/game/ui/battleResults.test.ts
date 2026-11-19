@@ -5,8 +5,8 @@ import {
     ordinal,
     resultHeadline,
     sortedResultsPlayers
-} from '$lib/game/ui/battleResults';
-import { makeTestPlayer, makeTestState } from '$lib/game/state/testStateFactory';
+} from '#lib/game/ui/battleResults.js';
+import { makeTestPlayer, makeTestState } from '#lib/game/state/testStateFactory.js';
 
 describe('battleResults', () => {
     it('builds result overlay headlines', () => {

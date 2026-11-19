@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { forwardActiveMutation } from '$lib/server/game/room/gameRoomClient';
-import type { PlayerEventBody } from '$lib/server/game/room/activeGameMutations/applyPlayerEvent';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { forwardActiveMutation } from '#lib/server/game/room/gameRoomClient.js';
+import type { PlayerEventBody } from '#lib/server/game/room/activeGameMutations/applyPlayerEvent.js';
 
 export async function handlePlayerEventPost(params: {
     gameId: string;

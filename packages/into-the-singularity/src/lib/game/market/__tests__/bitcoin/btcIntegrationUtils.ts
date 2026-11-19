@@ -1,6 +1,6 @@
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 import { createEmptyPortfolio } from '../../investments/portfolio';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
 
 export function makeCompany(overrides: Partial<Company>): Company {
     const portfolio = createEmptyPortfolio();

@@ -1,13 +1,13 @@
 import { describe, expect, it, afterEach } from 'vitest';
-import { createInitialState } from '$lib/game/state/SplashStateFactory';
-import { processSplashAI, colorIndexForSlot, selectStealTarget } from '$lib/game/ai/SplashAI';
-import { DIFFICULTY } from '$lib/game/ai/aiDifficultyConfig';
-import { clearHostSim, ensureHostSim } from '$lib/game/simulation/simHost';
-import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { cellIndex, isSolid } from '$lib/mpm/occupancy';
-import { canPaintSplashCell } from '$lib/game/simulation/paintOccupancy';
-import type { Player } from '$lib/game/entities/gameTypes';
+import { createInitialState } from '#lib/game/state/SplashStateFactory.js';
+import { processSplashAI, colorIndexForSlot, selectStealTarget } from '#lib/game/ai/SplashAI.js';
+import { DIFFICULTY } from '#lib/game/ai/aiDifficultyConfig.js';
+import { clearHostSim, ensureHostSim } from '#lib/game/simulation/simHost.js';
+import { holeCentersForPlayers } from '#lib/game/simulation/arenaLayout.js';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { cellIndex, isSolid } from '#lib/mpm/occupancy/index.js';
+import { canPaintSplashCell } from '#lib/game/simulation/paintOccupancy.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 const hardBaseline = { ...DIFFICULTY.hard };
 const mediumBaseline = { ...DIFFICULTY.medium };

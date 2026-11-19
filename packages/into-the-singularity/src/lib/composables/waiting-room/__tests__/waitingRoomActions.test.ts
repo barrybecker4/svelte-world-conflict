@@ -6,12 +6,12 @@ const mocks = vi.hoisted(() => ({
     clearWaitingRoomCreator: vi.fn()
 }));
 
-vi.mock('$lib/composables/waitingRoomApi', () => ({
+vi.mock('#lib/composables/waitingRoomApi.js', () => ({
     startWaitingRoomGame: mocks.startWaitingRoomGame,
     leaveWaitingRoomGame: mocks.leaveWaitingRoomGame
 }));
 
-vi.mock('$lib/composables/waiting-room/waitingRoomCreator', () => ({
+vi.mock('#lib/composables/waiting-room/waitingRoomCreator.js', () => ({
     clearWaitingRoomCreator: mocks.clearWaitingRoomCreator,
     loadWaitingRoomCreator: vi.fn()
 }));

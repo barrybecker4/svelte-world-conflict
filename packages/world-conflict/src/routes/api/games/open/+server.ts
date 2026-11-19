@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
 import { createStaleOpenGamesHandler } from 'multiplayer-framework/server';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 function getCreatorName(game: GameRecord): string {
     const humanPlayer = game.players.find(p => !p.isAI);

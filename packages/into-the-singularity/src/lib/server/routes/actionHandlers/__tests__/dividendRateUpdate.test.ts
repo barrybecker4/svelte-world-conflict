@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { handleDividendRateUpdate, isCompanyInDistressForDividends, MAX_DIVIDEND_RATE_PERCENT } from '../basicHandlers';
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
     return {

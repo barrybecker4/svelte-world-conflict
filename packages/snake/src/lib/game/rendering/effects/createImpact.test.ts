@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createImpact } from '$lib/game/rendering/effects/createImpact';
+import { createImpact } from '#lib/game/rendering/effects/createImpact.js';
 import {
     IMPACT_DURATION_MS,
     SPARK_COUNT,
     impactStillAlive
-} from '$lib/game/rendering/effects/impactTypes';
+} from '#lib/game/rendering/effects/impactTypes.js';
 
 describe('createImpact', () => {
     it('seeds a fixed particle count and floors thickness', () => {

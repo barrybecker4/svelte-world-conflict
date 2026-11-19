@@ -1,5 +1,5 @@
 import { logger } from 'multiplayer-framework/shared';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 import type { StoredGameRecord } from './gameRecordSerialization';
 import { toStoredGameRecord } from './gameRecordSerialization';
 import type { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';

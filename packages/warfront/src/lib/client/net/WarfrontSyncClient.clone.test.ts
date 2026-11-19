@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cloneGameState } from './WarfrontSyncClient';
-import { makeTestState } from '$lib/game/state/testStateFactory';
-import { normalizeWarfrontState } from '$lib/game/maps/normalizeArena';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
+import { normalizeWarfrontState } from '#lib/game/maps/normalizeArena.js';
 
 describe('cloneGameState', () => {
     it('copies runtime grids instead of sharing or re-decoding', () => {

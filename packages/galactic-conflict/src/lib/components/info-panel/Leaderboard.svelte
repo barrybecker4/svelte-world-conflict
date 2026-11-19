@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { Player } from '$lib/game/entities/gameTypes';
-    import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+    import type { Player } from '#lib/game/entities/gameTypes.js';
+    import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
 
     export let sortedPlayers: Array<Player & { planets: number; ships: number }>;
     export let currentPlayerId: number | null;

@@ -7,16 +7,16 @@
         CircleMarker as LeafletCircleMarker,
         Marker as LeafletMarker
     } from 'leaflet';
-    import { gameState, macroState } from '$lib/stores/gameState';
-    import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
+    import { gameState, macroState } from '#lib/stores/gameState.js';
+    import { currencyMode } from '#lib/stores/currencyDisplay.js';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { INDUSTRIES, LOCATIONS } from '#lib/game/constants/index.js';
     import {
         buildCompanyMapMarkers,
         formatIndustryBonusLine,
         MAP_MARKER_R_MIN_PX,
         type CompanyMapMarkerModel
-    } from '$lib/game/map/buildCompanyMapMarkers';
+    } from '#lib/game/map/buildCompanyMapMarkers.js';
     import {
         DONUT_PADDING_PX,
         LOCATION_ATTRIBUTES,
@@ -25,11 +25,11 @@
         formatAttributeValue,
         goodness01,
         type LocationAttributeId
-    } from '$lib/game/map/locationAttributeViz';
-    import type { Company } from '$lib/game/types/company/interfaces';
-    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
-    import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
-    import { getCompanyList } from '$lib/game/utils/companyUtils';
+    } from '#lib/game/map/locationAttributeViz.js';
+    import type { Company } from '#lib/game/types/company/interfaces.js';
+    import { formatCurrency as formatCurrencyUtil } from '#lib/utils/currencyFormatting.js';
+    import { formatBitcoinAmountOrThrow } from '#lib/game/utils/currencyDisplay.js';
+    import { getCompanyList } from '#lib/game/utils/companyUtils.js';
 
     let gameStateData = $derived($gameState);
     let macro = $derived($macroState);

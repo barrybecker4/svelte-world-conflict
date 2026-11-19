@@ -1,6 +1,6 @@
 import type { BaseMessage, GameActionMessage, GameSnapshotMessage } from 'multiplayer-framework/shared';
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
-import type { WebHockeyAction } from '$lib/game/actions/types';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import type { WebHockeyAction } from '#lib/game/actions/types.js';
 
 export interface WebHockeySubmitActionMessage extends BaseMessage {
     type: 'submitAction';

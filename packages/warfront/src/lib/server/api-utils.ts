@@ -1,12 +1,12 @@
 import { json } from '@sveltejs/kit';
-import type { Player, AiDifficulty, WarfrontState } from '$lib/game/entities/gameTypes';
-import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+import type { Player, AiDifficulty, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { getPlayerColor, getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 import { logger, isPendingVersionConflict } from 'multiplayer-framework/shared';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
+import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
 import { generateShortGameId } from 'shared-ui';
-import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
-import { resolveSlotTeamId } from '$lib/game/teams/teams';
-import { resolvePlayMode } from '$lib/game/playMode';
+import { createInitialState } from '#lib/game/state/WarfrontStateFactory.js';
+import { resolveSlotTeamId } from '#lib/game/teams/teams.js';
+import { resolvePlayMode } from '#lib/game/playMode.js';
 
 export function generateGameId(): string {
     return generateShortGameId('wf');

@@ -1,6 +1,6 @@
-import type { OpenGameDisplay } from '$lib/OpenGamesManager';
-import type { OpenGameInfo } from '$lib/game/types';
-import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
+import type { OpenGameDisplay } from '#lib/OpenGamesManager.js';
+import type { OpenGameInfo } from '#lib/game/types.js';
+import { STALE_GAME_TIMEOUT_MS } from '#lib/game/constants.js';
 import {
     createDefaultPendingLobbyMergeOptions,
     mergeFetchedNamedSeatOpenGamesWithExisting,

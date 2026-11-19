@@ -1,16 +1,16 @@
 <script lang="ts">
     import { CurrencyAmount, MetricTooltip } from 'shared-ui';
-    import type { GameState, Company, MacroState } from '$lib/game/types';
-    import { DEFAULT_MAX_TIME_RATE, INDUSTRIES, AI_STANCE_LABELS, normalizeAiStance } from '$lib/game/constants';
-    import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
-    import { getIndustryRaceRows, getNearestRivalSummary } from '$lib/client/industryCompetition';
+    import type { GameState, Company, MacroState } from '#lib/game/types.js';
+    import { DEFAULT_MAX_TIME_RATE, INDUSTRIES, AI_STANCE_LABELS, normalizeAiStance } from '#lib/game/constants/index.js';
+    import { formatBitcoinAmountOrThrow } from '#lib/game/utils/currencyDisplay.js';
+    import { getIndustryRaceRows, getNearestRivalSummary } from '#lib/client/industryCompetition.js';
     import {
         NET_WORTH_MOMENTUM_DISPLAY_CAP,
         clampNetWorthMomentumPercent,
         formatSignedNetWorthMomentumPercent
-    } from '$lib/game/utils/formatNetWorthMomentumPercent';
-    import { bumpEngagementMetric } from '$lib/client/engagementMetrics';
-    import { findCompanyById, getCompanyList } from '$lib/game/utils/companyUtils';
+    } from '#lib/game/utils/formatNetWorthMomentumPercent.js';
+    import { bumpEngagementMetric } from '#lib/client/engagementMetrics.js';
+    import { findCompanyById, getCompanyList } from '#lib/game/utils/companyUtils.js';
 
     function formatOrdinal(n: number): string {
         const v = n % 100;

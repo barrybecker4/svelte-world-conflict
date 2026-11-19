@@ -5,7 +5,7 @@ import {
     getAuthKv,
     getMergedServerEnv,
     getWorldConflictAuthConfig
-} from '$lib/server/auth/authConfig';
+} from '#lib/server/auth/authConfig.js';
 
 function platformFromWorkers(): App.Platform {
     return {

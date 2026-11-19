@@ -1,7 +1,7 @@
 import { goto } from '$app/navigation';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
 import { buildCreateGameRequest, type CreateGameFormState } from './createGameRequest';
-import { getClientErrorMessage, persistSlotClaim } from '$lib/client/game/slotClaimNavigation';
+import { getClientErrorMessage, persistSlotClaim } from '#lib/client/game/slotClaimNavigation.js';
 
 export async function createGameAndNavigate(form: CreateGameFormState, claimId: string): Promise<void> {
     const request = buildCreateGameRequest(form, claimId);

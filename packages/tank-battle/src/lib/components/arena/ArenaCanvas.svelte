@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { TankBattleState } from '$lib/game/entities/gameTypes';
-    import type { RenderPositionsRef } from '$lib/client/interpolation/snapshotInterpolation';
-    import { createExplosion, type ExplosionEffect, type ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
-    import { createImpact, type ImpactEffect, type ImpactSpawn } from '$lib/game/rendering/drawImpact';
-    import { renderArenaFrame } from '$lib/game/rendering/arenaFrame';
+    import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
+    import type { RenderPositionsRef } from '#lib/client/interpolation/snapshotInterpolation.js';
+    import { createExplosion, type ExplosionEffect, type ExplosionSpawn } from '#lib/game/rendering/drawExplosion.js';
+    import { createImpact, type ImpactEffect, type ImpactSpawn } from '#lib/game/rendering/drawImpact.js';
+    import { renderArenaFrame } from '#lib/game/rendering/arenaFrame.js';
 
     interface Props {
         gameState: TankBattleState;

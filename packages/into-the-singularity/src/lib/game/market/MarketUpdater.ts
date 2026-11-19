@@ -1,8 +1,8 @@
 // Market price simulation and updates
 
-import type { GameState, MacroState } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
-import { getEffectiveSimulationPacingDays } from '$lib/game/utils/simulationPacingDays';
+import type { GameState, MacroState } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
+import { getEffectiveSimulationPacingDays } from '#lib/game/utils/simulationPacingDays.js';
 import { TRADABLE_ASSETS } from './assetKeys';
 import { normalRandom, updateCorrelationState } from './correlations';
 import { ASSET_CONFIGS } from './config';

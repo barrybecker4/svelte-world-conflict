@@ -1,5 +1,5 @@
 import type { LobbyGameSummary } from 'multiplayer-framework/shared';
-import type { GameRecord } from '$lib/server/storage/types';
+import type { GameRecord } from '#lib/server/storage/types.js';
 
 function maxPlayersFromConfiguredSlots(
     playerSlots: Array<{ slotIndex: number; type: string }> | undefined

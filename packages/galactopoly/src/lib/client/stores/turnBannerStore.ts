@@ -3,7 +3,7 @@
  * Local "your turn to roll" stays in GalactopolyGame; this covers everyone else.
  */
 import { writable } from 'svelte/store';
-import type { TokenType } from '$lib/game/entities/gameTypes';
+import type { TokenType } from '#lib/game/entities/gameTypes.js';
 
 export type TurnBannerPlayer = {
     name: string;

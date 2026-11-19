@@ -5,7 +5,7 @@ import {
     getAuthKv,
     getMergedServerEnv,
     getSudokuRaceAuthConfig
-} from '$lib/server/auth/authConfig';
+} from '#lib/server/auth/authConfig.js';
 
 /**
  * Safe SSO diagnostics (no secret values, no email).

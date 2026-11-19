@@ -2,10 +2,10 @@
  * AI Building Strategy
  * Handles AI decision logic for building colonies and cities on property sets
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { BuildingManager } from '$lib/game/mechanics/BuildingManager';
-import { getPropertyById } from '$lib/game/constants/properties';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { BuildingManager } from '#lib/game/mechanics/BuildingManager.js';
+import { getPropertyById } from '#lib/game/constants/properties.js';
+import { PropertyManager } from '#lib/game/mechanics/PropertyManager.js';
 import type { AiAction, AiDifficulty } from './AiDecisionMaker';
 
 export class AiBuildingStrategy {

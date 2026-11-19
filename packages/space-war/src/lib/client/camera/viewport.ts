@@ -1,5 +1,5 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { toroidalDelta1D } from '$lib/game/simulation/toroidal';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { toroidalDelta1D } from '#lib/game/simulation/toroidal.js';
 
 export interface CameraState {
     x: number;

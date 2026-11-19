@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cellFromPointer, findPawnAt, homeOwnerAt } from './boardModel';
-import { createInitialState } from '$lib/game/state';
+import { createInitialState } from '#lib/game/state.js';
 
 describe('boardModel', () => {
     it('finds pawns on the grid', () => {

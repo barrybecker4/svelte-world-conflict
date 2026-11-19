@@ -2,9 +2,9 @@
  * AI Decision Maker
  * Handles AI decision logic for property purchases based on difficulty
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
 import { getAdjustedPropertyPrice, getCompletedSetValue } from './aiPropertyUtils';
-import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '#lib/utils/logMessageUtils.js';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
@@ -243,7 +243,7 @@ export class AiDecisionMaker {
     static evaluateTradeOffer(
         state: GalactopolyGameState,
         aiPlayerSlot: number,
-        tradeOffer: import('$lib/game/entities/gameTypes').TradeOffer
+        tradeOffer: import('#lib/game/entities/gameTypes.js').TradeOffer
     ): number {
         // Calculate value of what AI is giving up
         let givingUpValue = 0;
@@ -285,7 +285,7 @@ export class AiDecisionMaker {
     static getTradeRejectionReason(
         state: GalactopolyGameState,
         aiPlayerSlot: number,
-        tradeOffer: import('$lib/game/entities/gameTypes').TradeOffer
+        tradeOffer: import('#lib/game/entities/gameTypes.js').TradeOffer
     ): string {
         const player = state.getPlayerBySlot(aiPlayerSlot);
         if (!player) return 'Player not found';
@@ -377,7 +377,7 @@ export class AiDecisionMaker {
     static shouldAcceptTrade(
         state: GalactopolyGameState,
         aiPlayerSlot: number,
-        tradeOffer: import('$lib/game/entities/gameTypes').TradeOffer
+        tradeOffer: import('#lib/game/entities/gameTypes.js').TradeOffer
     ): boolean {
         const player = state.getPlayerBySlot(aiPlayerSlot);
         if (!player) return false;

@@ -1,4 +1,4 @@
-import type { ColorIndex, GameRecord } from '$lib/game/types';
+import type { ColorIndex, GameRecord } from '#lib/game/types.js';
 import {
     applyScoreForBoard,
     enforceScoreDeadlines,
@@ -7,7 +7,7 @@ import {
     resignSeat,
     setSecretDraft,
     submitGuess
-} from '$lib/game/logic';
+} from '#lib/game/logic.js';
 
 export function mutationSetSecret(game: GameRecord, pegs: ColorIndex[]): GameRecord {
     return {

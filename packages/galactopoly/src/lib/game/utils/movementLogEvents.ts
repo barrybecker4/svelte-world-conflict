@@ -1,10 +1,10 @@
-import type { Player } from '$lib/game/entities/gameTypes';
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
-import { getPropertyByAnyType, getPropertyName } from '$lib/game/mechanics/propertyUtils';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-import { formatCredits } from '$lib/utils/formatUtils';
-import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import type { LandingAction } from '#lib/game/mechanics/LandingHandler.js';
+import { getPropertyByAnyType, getPropertyName } from '#lib/game/mechanics/propertyUtils.js';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
+import { formatCredits } from '#lib/utils/formatUtils.js';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '#lib/utils/logMessageUtils.js';
 import { createPlayerEvent, type PlayerEventPayload } from './playerEventFactory';
 import type { DiceRoll } from './movementReplayUtils';
 

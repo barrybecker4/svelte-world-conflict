@@ -1,4 +1,4 @@
-import type { SnakeState } from '$lib/game/entities/gameTypes';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
 import { decideAiTurn } from './decideTurn';
 import { getStateRng, persistRngState } from './stateRng';
 

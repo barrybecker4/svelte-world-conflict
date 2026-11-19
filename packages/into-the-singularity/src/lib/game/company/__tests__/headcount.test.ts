@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { calculateAIEquivalent, calculateTotalHeadcount } from '$lib/game/company/workforce/headcount';
-import { makeCompany } from '$lib/game/company/testUtils/factories';
+import { calculateAIEquivalent, calculateTotalHeadcount } from '#lib/game/company/workforce/headcount.js';
+import { makeCompany } from '#lib/game/company/testUtils/factories.js';
 
 describe('workforce headcount', () => {
     it('calculateAIEquivalent is zero for empty AI staff', () => {

@@ -1,5 +1,5 @@
-import type { AiCompanyPreset, AiDifficulty, Industry, PlayerSetup, StartingTier } from '$lib/game/types';
-import { INDUSTRY_IDS, LOCATION_IDS, STARTING_TIER_IDS } from '$lib/game/constants';
+import type { AiCompanyPreset, AiDifficulty, Industry, PlayerSetup, StartingTier } from '#lib/game/types.js';
+import { INDUSTRY_IDS, LOCATION_IDS, STARTING_TIER_IDS } from '#lib/game/constants/index.js';
 import { AI_COMPANY_PRESET_INITIALIZATION } from './shared/companyPresetInitialization';
 
 const HARD_PREFERRED_INDUSTRIES: Industry[] = ['ai_ml', 'semiconductors', 'biotech'];

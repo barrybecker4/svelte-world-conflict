@@ -1,6 +1,6 @@
-import type { Industry, MacroState } from '$lib/game/types';
-import { INDUSTRIES, INDUSTRY_IDS, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants';
-import { applyBitcoinStandardAmount } from '$lib/game/company/monetary/monetaryStandard';
+import type { Industry, MacroState } from '#lib/game/types.js';
+import { INDUSTRIES, INDUSTRY_IDS, BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/index.js';
+import { applyBitcoinStandardAmount } from '#lib/game/company/monetary/monetaryStandard.js';
 
 const FINANCE_TAM_AT_FULL_BTC_STANDARD = 0.1;
 

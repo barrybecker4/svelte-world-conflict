@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { resolveStalemateWhenNoLegalSpooky } from '$lib/game/logic';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { resolveStalemateWhenNoLegalSpooky } from '#lib/game/logic/index.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const GET: RequestHandler = async ({ params, platform }) => {

@@ -1,4 +1,4 @@
-import type { Region } from '$lib/game/entities/gameTypes';
+import type { Region } from '#lib/game/entities/gameTypes.js';
 
 /**
  * Convert screen coordinates to SVG coordinates

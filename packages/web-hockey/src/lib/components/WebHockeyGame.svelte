@@ -17,11 +17,11 @@
         createTickRoomMatchSession,
         type TickRoomMatchSession
     } from 'multiplayer-framework/client';
-    import type { WebHockeyState } from '$lib/game/entities/gameTypes';
-    import type { WebHockeyAction } from '$lib/game/actions/types';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { WebHockeyRoomWebSocketClient } from '$lib/client/websocket/WebHockeyRoomWebSocketClient';
-    import { WebHockeySyncClient, cloneGameState } from '$lib/client/sync/WebHockeySyncClient';
+    import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+    import type { WebHockeyAction } from '#lib/game/actions/types.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { WebHockeyRoomWebSocketClient } from '#lib/client/websocket/WebHockeyRoomWebSocketClient.js';
+    import { WebHockeySyncClient, cloneGameState } from '#lib/client/sync/WebHockeySyncClient.js';
     import {
         resolveLocalSlotIndex,
         scheduleLocalGameCheckpoint,
@@ -29,28 +29,28 @@
         clearLocalGameCheckpoint,
         loadGameCreator,
         saveGameCreator
-    } from '$lib/client/stores/clientStorage';
-    import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    } from '#lib/client/stores/clientStorage.js';
+    import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import {
         computeStateUpdateEffects,
         formatCountdownText,
         isPlayerSpectating,
         isStaleStateUpdate,
         reconcileSpeculativePuck
-    } from '$lib/client/gameSession/webHockeySession';
+    } from '#lib/client/gameSession/webHockeySession.js';
     import {
         createLocalWebHockeySession,
         type LocalWebHockeySession
-    } from '$lib/client/gameSession/localWebHockeySession';
-    import type { WebHockeyPlayMode } from '$lib/game/playMode';
-    import { speculateMalletHit } from '$lib/game/physics/malletContact';
-    import { GOAL_FLASH_MS } from '$lib/game/rendering/arenaFrame';
-    import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
-    import GameHUD from '$lib/components/arena/GameHUD.svelte';
-    import type { HudScoreView } from '$lib/components/arena/hudTypes';
+    } from '#lib/client/gameSession/localWebHockeySession.js';
+    import type { WebHockeyPlayMode } from '#lib/game/playMode.js';
+    import { speculateMalletHit } from '#lib/game/physics/malletContact.js';
+    import { GOAL_FLASH_MS } from '#lib/game/rendering/arenaFrame.js';
+    import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
+    import GameHUD from '#lib/components/arena/GameHUD.svelte';
+    import type { HudScoreView } from '#lib/components/arena/hudTypes.js';
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the Web Hockey room worker, run from the repo root:\nnpm run dev -w web-hockey\nThen refresh this page.';
@@ -212,7 +212,7 @@
         }, RESULT_OVERLAY_DELAY_MS);
     }
 
-    function playSfxEvents(events: import('$lib/game/entities/gameTypes').SfxEvent[]) {
+    function playSfxEvents(events: import('#lib/game/entities/gameTypes.js').SfxEvent[]) {
         for (const ev of events) {
             if (ev.kind === 'wall') {
                 audioSystem.playScaled(SOUNDS.WALL_HIT, ev.intensity);

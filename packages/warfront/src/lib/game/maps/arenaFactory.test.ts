@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { buildArena } from '$lib/game/maps/arenaFactory';
-import { isCellLand, isCellWater, worldToCol, worldToRow } from '$lib/game/maps/grid';
-import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
-import { packWalkable, unpackWalkable } from '$lib/game/maps/walkablePack';
+import { buildArena } from '#lib/game/maps/arenaFactory.js';
+import { isCellLand, isCellWater, worldToCol, worldToRow } from '#lib/game/maps/grid.js';
+import { normalizeArenaWater } from '#lib/game/maps/normalizeArena.js';
+import { packWalkable, unpackWalkable } from '#lib/game/maps/walkablePack.js';
 
 describe('buildArena rivergate', () => {
     it('builds with six spawns, water, and dry bridges', () => {

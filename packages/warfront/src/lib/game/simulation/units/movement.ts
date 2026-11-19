@@ -9,21 +9,21 @@
  * Budget wraps both AI and simulateTick via runWithPathfindBudget (player orders
  * outside a tick are uncapped).
  */
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import { effectiveUnitStats } from '$lib/game/research/researchEffects';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import { effectiveUnitStats } from '#lib/game/research/researchEffects.js';
+import type { UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
 import {
     clampToArena,
     findNearestClearance,
     hasWorldClearance,
     isWorldWater
-} from '$lib/game/maps/grid';
-import { findPath } from '$lib/game/simulation/map/pathfinding';
-import type { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { isUnit } from '$lib/game/simulation/spatialHash';
-import { dist } from '$lib/game/simulation/entityHelpers';
+} from '#lib/game/maps/grid.js';
+import { findPath } from '#lib/game/simulation/map/pathfinding.js';
+import type { SpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { isUnit } from '#lib/game/simulation/spatialHash.js';
+import { dist } from '#lib/game/simulation/entityHelpers.js';
 
 const C = WARFRONT_CONSTANTS;
 /** Full A* expansion cap for normal moves. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectilePose } from 'multiplayer-framework/client';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { WallSegment } from '$lib/game/entities/gameTypes';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { WallSegment } from '#lib/game/entities/gameTypes.js';
 import { createBulletCoastSmoother } from './bulletCoastSmoother';
 
 const tickMs = TANK_BATTLE_CONSTANTS.TICK_MS;

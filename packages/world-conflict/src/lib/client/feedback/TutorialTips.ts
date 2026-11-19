@@ -1,5 +1,5 @@
-import type { GameStateData, Region } from '$lib/game/entities/gameTypes';
-import { hasInstructionBeenShown, markInstructionAsShown } from '$lib/client/stores/clientStorage';
+import type { GameStateData, Region } from '#lib/game/entities/gameTypes.js';
+import { hasInstructionBeenShown, markInstructionAsShown } from '#lib/client/stores/clientStorage.js';
 
 export interface TooltipData {
     id: string;

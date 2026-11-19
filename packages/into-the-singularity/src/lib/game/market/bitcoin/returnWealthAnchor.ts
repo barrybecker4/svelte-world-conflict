@@ -1,5 +1,5 @@
-import type { MacroState } from '$lib/game/types';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import type { MacroState } from '#lib/game/types.js';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
 import {
     RETURN_DEFAULT_GLOBAL_GDP,
     RETURN_WEALTH_TO_GDP_MULTIPLIER,

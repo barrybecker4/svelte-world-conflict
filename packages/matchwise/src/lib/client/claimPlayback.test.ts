@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { MatchwiseClaimEvent } from '$lib/game/types';
+import type { MatchwiseClaimEvent } from '#lib/game/types.js';
 import { createIdleAnimationState } from './claimAnimation';
 import { createClaimPlayback, resolveRegisteredFlyTargetRect } from './claimPlayback';
 import { claimsToAnimate } from './claimsToAnimate';

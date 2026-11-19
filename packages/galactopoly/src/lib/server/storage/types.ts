@@ -1,7 +1,7 @@
 /**
  * Storage types for Galactopoly game persistence
  */
-export type { GameRecord } from '$lib/game/entities/gameTypes';
+export type { GameRecord } from '#lib/game/entities/gameTypes.js';
 
 /** Error entry for daily statistics */
 export interface StatsError {

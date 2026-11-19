@@ -4,7 +4,7 @@ import {
     buildAccountPlatformLoginUrl,
     getAccountPlatformBaseUrl
 } from 'multiplayer-framework/server';
-import { getAuthKv, getMergedServerEnv, isHostAuthReady } from '$lib/server/auth/authConfig';
+import { getAuthKv, getMergedServerEnv, isHostAuthReady } from '#lib/server/auth/authConfig.js';
 
 export const load: LayoutServerLoad = async ({ locals, platform, url }) => {
     const env = await getMergedServerEnv(platform);

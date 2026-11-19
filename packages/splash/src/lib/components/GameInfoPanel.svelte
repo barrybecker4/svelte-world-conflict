@@ -1,12 +1,12 @@
 <script lang="ts">
-    import type { PaintMode } from '$lib/game/constants/gameConstants';
-    import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import type { SplashState } from '$lib/game/entities/gameTypes';
-    import { sortPlayersByScore } from '$lib/game/ui/leaderboard';
+    import type { PaintMode } from '#lib/game/constants/gameConstants.js';
+    import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import type { SplashState } from '#lib/game/entities/gameTypes.js';
+    import { sortPlayersByScore } from '#lib/game/ui/leaderboard.js';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { VERSION } from '$lib/version';
-    import { SPLASH_COPY } from '$lib/game/constants/splashCopy';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { VERSION } from '#lib/version.js';
+    import { SPLASH_COPY } from '#lib/game/constants/splashCopy.js';
     import PlayerLeaderboard from './info-panel/PlayerLeaderboard.svelte';
 
     interface Props {

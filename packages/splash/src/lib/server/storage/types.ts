@@ -1,5 +1,5 @@
-import type { Player, SplashState, PendingGameConfiguration } from '$lib/game/entities/gameTypes';
-import type { SplashPlayMode } from '$lib/game/playMode';
+import type { Player, SplashState, PendingGameConfiguration } from '#lib/game/entities/gameTypes.js';
+import type { SplashPlayMode } from '#lib/game/playMode.js';
 
 export interface GameRecord {
     gameId: string;

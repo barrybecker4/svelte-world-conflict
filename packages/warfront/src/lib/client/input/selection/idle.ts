@@ -1,6 +1,6 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 function sortById<T extends { id: string }>(items: T[]): T[] {
     items.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

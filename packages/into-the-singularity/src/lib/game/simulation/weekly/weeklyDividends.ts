@@ -13,11 +13,11 @@
  */
 
 import { v4 as uuidv4 } from 'uuid';
-import type { Company, GameState } from '$lib/game/types';
-import { appendEvent } from '$lib/game/utils/eventLogUtils';
-import { computeDividendHolders, distributeDividend, type DividendDistribution } from '$lib/game/company/dividends';
-import { computeWeeklyNetIncome } from '$lib/game/company/dividendRules';
-import { roundMoney } from '$lib/game/utils/moneyRounding';
+import type { Company, GameState } from '#lib/game/types.js';
+import { appendEvent } from '#lib/game/utils/eventLogUtils.js';
+import { computeDividendHolders, distributeDividend, type DividendDistribution } from '#lib/game/company/dividends.js';
+import { computeWeeklyNetIncome } from '#lib/game/company/dividendRules.js';
+import { roundMoney } from '#lib/game/utils/moneyRounding.js';
 
 export { computeWeeklyNetIncome };
 

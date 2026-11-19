@@ -1,4 +1,4 @@
-import type { InvestmentOrder, WeeklyBudget } from '$lib/game/types';
+import type { InvestmentOrder, WeeklyBudget } from '#lib/game/types.js';
 
 export type SupportedPortfolioAsset = 'bitcoin' | 'stock_index' | 'bond_index' | 'gold' | 'real_estate';
 

@@ -10,11 +10,11 @@ import type {
     CompanyTechState,
     HumanityMetrics,
     Industry
-} from '$lib/game/types';
-import { createEmptyHiringPlan } from '$lib/game/types';
-import { STARTING_TIERS, LOCATIONS, type StartingTierConfig } from '$lib/game/constants';
-import { INDUSTRY_BUDGET_PREFERENCES, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
-import { createEmptyPortfolio } from '$lib/game/market/investments';
+} from '#lib/game/types.js';
+import { createEmptyHiringPlan } from '#lib/game/types.js';
+import { STARTING_TIERS, LOCATIONS, type StartingTierConfig } from '#lib/game/constants/index.js';
+import { INDUSTRY_BUDGET_PREFERENCES, getMinAdvisable } from '#lib/game/constants/industryBudgetPreferences.js';
+import { createEmptyPortfolio } from '#lib/game/market/investments.js';
 import {
     BASE_ANNUAL_SALARY,
     HUMAN_INFRASTRUCTURE_PERCENT,
@@ -22,8 +22,8 @@ import {
     INITIAL_PRODUCT_QUALITY_BY_TIER,
     INITIAL_BRAND_STRENGTH_BY_TIER,
     SHARES_OUTSTANDING
-} from '$lib/game/constants/gameConstants';
-import { getPatentsForIndustry } from '$lib/game/patents/patents';
+} from '#lib/game/constants/gameConstants.js';
+import { getPatentsForIndustry } from '#lib/game/patents/patents.js';
 
 export function drawStartingCapital(tier: StartingTierConfig): number {
     return tier.capitalRange[0] + Math.random() * (tier.capitalRange[1] - tier.capitalRange[0]);

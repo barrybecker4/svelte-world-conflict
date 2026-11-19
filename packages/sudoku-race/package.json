@@ -3,6 +3,10 @@
     "private": true,
     "version": "1.0.4",
     "type": "module",
+    "imports": {
+        "#lib": "./src/lib",
+        "#lib/*": "./src/lib/*"
+    },
     "scripts": {
         "dev": "vite dev --port 5183",
         "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5183\" \"wrangler pages dev --local --kv SUDOKU_RACE_KV --proxy 5183\"",

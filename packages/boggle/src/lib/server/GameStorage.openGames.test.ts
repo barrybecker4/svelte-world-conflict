@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GameStorage } from './GameStorage';
-import { createNewGameRecord } from '$lib/game/initialState';
-import { activateGameFromLobby } from '$lib/game/startFromLobby';
-import { PLAYER_COLORS } from '$lib/game/constants';
-import type { GameRecord, OpenGamesList } from '$lib/game/types';
+import { createNewGameRecord } from '#lib/game/initialState.js';
+import { activateGameFromLobby } from '#lib/game/startFromLobby.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
+import type { GameRecord, OpenGamesList } from '#lib/game/types.js';
 
 const GAME_PREFIX = 'boggle_game:';
 const OPEN_GAMES_KEY = 'boggle_open_games';

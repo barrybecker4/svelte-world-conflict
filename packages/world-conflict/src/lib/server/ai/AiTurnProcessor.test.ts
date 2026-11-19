@@ -5,9 +5,9 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { processAiTurns } from './AiTurnProcessor';
-import { GameState } from '$lib/game/state/GameState';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { AiDifficulty } from '$lib/game/entities/aiPersonalities';
+import { GameState } from '#lib/game/state/GameState.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { AiDifficulty } from '#lib/game/entities/aiPersonalities.js';
 import {
     createMockGameState,
     createMockPlayer,
@@ -17,14 +17,14 @@ import {
 } from './AiTestUtils';
 
 // Mock WebSocketNotifications
-vi.mock('$lib/server/websocket/WebSocketNotifier', () => ({
+vi.mock('#lib/server/websocket/WebSocketNotifier.js', () => ({
     WebSocketNotifications: {
         gameAction: vi.fn(async () => {}),
         gameSnapshot: vi.fn(async () => {})
     }
 }));
 
-vi.mock('$lib/server/websocket/gameBroadcast', () => ({
+vi.mock('#lib/server/websocket/gameBroadcast.js', () => ({
     broadcastGameAction: vi.fn(async () => {}),
     broadcastGameSnapshot: vi.fn(async () => {})
 }));

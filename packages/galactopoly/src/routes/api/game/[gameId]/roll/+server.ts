@@ -3,9 +3,9 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { validateAndLoadGame, handleApiError } from '$lib/server/api-utils';
-import { executeGameAction } from '$lib/server/executeGameAction';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { validateAndLoadGame, handleApiError } from '#lib/server/api-utils.js';
+import { executeGameAction } from '#lib/server/executeGameAction.js';
 
 function validateDiceRoll(gameState: GalactopolyGameState, playerSlot: number): Response | null {
     const canRollAgain =

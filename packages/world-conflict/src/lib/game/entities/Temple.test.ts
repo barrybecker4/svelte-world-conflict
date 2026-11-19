@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { Temple } from './Temple';
-import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
+import { TEMPLE_UPGRADES_BY_NAME } from '#lib/game/constants/templeUpgradeDefinitions.js';
 
 describe('Temple', () => {
     describe('constructor', () => {

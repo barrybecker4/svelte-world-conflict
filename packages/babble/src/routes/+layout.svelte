@@ -1,7 +1,7 @@
 <script lang="ts">
     import '../app.css';
     import { AppRootLayout } from 'shared-ui';
-    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
+    import { audioSystem, SOUNDS, playSoundSafe } from '#lib/client/audio/index.js';
 
     let { children } = $props();
 

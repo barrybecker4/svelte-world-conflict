@@ -1,4 +1,4 @@
-import type { GameStateData, Soldier } from '$lib/game/entities/gameTypes';
+import type { GameStateData, Soldier } from '#lib/game/entities/gameTypes.js';
 
 /**
  * Utility functions for game state manipulation

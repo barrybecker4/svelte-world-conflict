@@ -4,8 +4,8 @@ import {
     formatResourceStock,
     formatSignedRate,
     resourceBarMetrics
-} from '$lib/game/ui/economyDisplay';
-import type { EconomyState } from '$lib/game/entities/gameTypes';
+} from '#lib/game/ui/economyDisplay.js';
+import type { EconomyState } from '#lib/game/entities/gameTypes.js';
 
 function economy(partial: Partial<EconomyState>): EconomyState {
     return {

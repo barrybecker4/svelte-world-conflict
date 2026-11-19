@@ -1,6 +1,6 @@
 <script lang="ts">
     import CityIconSvg from './CityIcon.svg?raw';
-    import { extractSvgContent } from '$lib/utils/svgUtils';
+    import { extractSvgContent } from '#lib/utils/svgUtils.js';
 
     interface Props {
         size?: string;

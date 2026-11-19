@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 import {
     getTotalBitcoinHeld,
     getBtcSupplyInfo,
@@ -8,7 +8,7 @@ import {
     computeBtcTradeImpact,
     getBtcEffectiveBasePriceForBuy
 } from '../bitcoinTrading';
-import { LARGE_BTC_TRADE_THRESHOLD } from '$lib/game/constants/gameConstants';
+import { LARGE_BTC_TRADE_THRESHOLD } from '#lib/game/constants/gameConstants.js';
 import { createEmptyPortfolio } from '../../investments';
 import {
     BTC_AVAILABLE_SUPPLY,
@@ -16,7 +16,7 @@ import {
     BTC_LIQUIDITY_FLOOR,
     BTC_MIN_FILL_WHEN_EXHAUSTED,
     BTC_MAX_TRADE_IMPACT
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 import { makeBtcTradingCompany, makeBtcTradingMacro } from './fixtures';
 
 function makeCompany(overrides: Partial<Company>): Company {

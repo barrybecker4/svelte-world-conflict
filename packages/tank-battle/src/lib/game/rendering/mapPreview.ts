@@ -1,5 +1,5 @@
-import type { MapDefinition } from '$lib/game/maps/types';
-import { MAP_PREVIEW_WALL_FILL } from '$lib/game/rendering/wallStyles';
+import type { MapDefinition } from '#lib/game/maps/types.js';
+import { MAP_PREVIEW_WALL_FILL } from '#lib/game/rendering/wallStyles.js';
 
 export function drawMapPreview(ctx: CanvasRenderingContext2D, map: MapDefinition, size: number): void {
     const rows = map.grid.length;

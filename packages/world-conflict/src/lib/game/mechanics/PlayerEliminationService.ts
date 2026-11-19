@@ -1,6 +1,6 @@
-import type { GameStateData, Player } from '$lib/game/entities/gameTypes';
+import type { GameStateData, Player } from '#lib/game/entities/gameTypes.js';
 import { logger } from 'multiplayer-framework/shared';
-import { ScoreCalculator } from '$lib/game/mechanics/ScoreCalculator';
+import { ScoreCalculator } from '#lib/game/mechanics/ScoreCalculator.js';
 
 /**
  * Shared service for player elimination detection

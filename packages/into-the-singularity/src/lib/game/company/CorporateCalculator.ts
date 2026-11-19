@@ -1,31 +1,31 @@
-import type { Company, MacroState, Industry, AIEmployeeCounts } from '$lib/game/types';
-import { calculateBudgetAllocationEfficiency } from '$lib/game/constants/industryBudgetPreferences';
-import { getIndustryPriceSalesRatio } from '$lib/game/constants/gameConstants';
-import { clampRevenueGrowthRate, computeRawRevenueGrowthRate } from '$lib/game/company/formulas/revenueGrowth';
-import { calculateAIEquivalent, calculateTotalHeadcount } from '$lib/game/company/workforce/headcount';
-import { redistributeMarketShareByIndustry as doRedistributeMarketShare } from '$lib/game/company/marketShareRedistribution';
-import { calculateCurrentTAM } from '$lib/game/company/market/tam';
+import type { Company, MacroState, Industry, AIEmployeeCounts } from '#lib/game/types.js';
+import { calculateBudgetAllocationEfficiency } from '#lib/game/constants/industryBudgetPreferences.js';
+import { getIndustryPriceSalesRatio } from '#lib/game/constants/gameConstants.js';
+import { clampRevenueGrowthRate, computeRawRevenueGrowthRate } from '#lib/game/company/formulas/revenueGrowth.js';
+import { calculateAIEquivalent, calculateTotalHeadcount } from '#lib/game/company/workforce/headcount.js';
+import { redistributeMarketShareByIndustry as doRedistributeMarketShare } from '#lib/game/company/marketShareRedistribution.js';
+import { calculateCurrentTAM } from '#lib/game/company/market/tam.js';
 import {
     calculateAICosts,
     calculateAIProductivityMultiplier,
     calculateEffectiveAICostPerHumanEquivalent
-} from '$lib/game/company/ai/aiEconomics';
+} from '#lib/game/company/ai/aiEconomics.js';
 import {
     calculateDiscretionaryBudget,
     calculateSmoothedWeeklyDiscretionary
-} from '$lib/game/company/budget/discretionaryBudget';
+} from '#lib/game/company/budget/discretionaryBudget.js';
 import {
     getEffectiveMilestoneCount,
     hasEffectiveMilestone,
     calculateTechAdvantage
-} from '$lib/game/company/tech/techAdvantage';
+} from '#lib/game/company/tech/techAdvantage.js';
 import {
     effectiveQualityGain,
     effectiveBrandGain,
     updateProductQuality,
     updateBrandStrength
-} from '$lib/game/company/market/productProgression';
-import { computeCompetitivenessScore } from '$lib/game/company/market/competitiveness';
+} from '#lib/game/company/market/productProgression.js';
+import { computeCompetitivenessScore } from '#lib/game/company/market/competitiveness.js';
 
 /** Façade for company financials; prefer adding logic in leaf modules (formulas/, market/, etc.). */
 export class CorporateCalculator {

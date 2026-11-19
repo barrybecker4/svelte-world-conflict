@@ -2,7 +2,7 @@
  * Shared lobby types (used by lobbyApi and lobbyApiParsers).
  */
 
-import type { GameConfiguration, PlayerSetup, PlayerSlot } from '$lib/game/types';
+import type { GameConfiguration, PlayerSetup, PlayerSlot } from '#lib/game/types.js';
 
 export interface LobbyGame {
     gameId: string;

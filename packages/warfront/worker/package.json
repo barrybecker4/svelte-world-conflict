@@ -3,5 +3,9 @@
     "private": true,
     "version": "0.1.0",
     "type": "module",
+    "imports": {
+        "#lib": "../src/lib",
+        "#lib/*": "../src/lib/*"
+    },
     "description": "Warfront Tick Room Durable Object worker"
 }

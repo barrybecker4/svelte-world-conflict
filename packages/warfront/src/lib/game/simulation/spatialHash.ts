@@ -1,4 +1,4 @@
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 const BUCKET_SIZE = 128;
 

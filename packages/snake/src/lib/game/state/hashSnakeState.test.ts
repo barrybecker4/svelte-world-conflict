@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
-import { reduceSnake } from '$lib/game/actions/reduce';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
+import { reduceSnake } from '#lib/game/actions/reduce.js';
 import { hashSnakeState } from './hashSnakeState';
-import { cloneGameState } from '$lib/client/sync/SnakeSyncClient';
+import { cloneGameState } from '#lib/client/sync/SnakeSyncClient.js';
 
 describe('hashSnakeState', () => {
     it('is stable for identical states', () => {

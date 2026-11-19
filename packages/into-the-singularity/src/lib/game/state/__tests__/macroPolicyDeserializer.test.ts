@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { deserializeMacroPolicyState } from '../macroPolicyDeserializer';
 import { deserializeMacroState } from '../gameStateDeserializerMacro';
-import type { PolicyDecision } from '$lib/game/types';
+import type { PolicyDecision } from '#lib/game/types.js';
 
 function minimalMacroPayload(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {

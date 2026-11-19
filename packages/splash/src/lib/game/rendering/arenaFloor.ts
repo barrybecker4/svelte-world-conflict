@@ -1,6 +1,6 @@
 /**
  * Arena floor geometry + Hole mouth presentation facade.
- * Warp/drain math lives in `$lib/mpm/holeMouth`; this module composes floor
+ * Warp/drain math lives in `#lib/mpm/holeMouth.js`; this module composes floor
  * bands and re-exports the display-facing Hole mouth surface so canvas code
  * does not import mpm drain constants.
  */
@@ -9,7 +9,7 @@ export {
     isHoleColumnX,
     soupCanvasY,
     warpSoupYForHoleDisplay
-} from '$lib/mpm/holeMouth';
+} from '#lib/mpm/holeMouth.js';
 
 export function floorBand(
     arenaHeight: number,

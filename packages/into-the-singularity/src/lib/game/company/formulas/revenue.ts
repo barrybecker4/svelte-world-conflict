@@ -1,8 +1,8 @@
-import type { Company, MacroState, WeeklyBudget } from '$lib/game/types';
-import { getReservePercent } from '$lib/game/types';
-import { LOCATIONS, INDUSTRIES } from '$lib/game/constants';
-import type { LocationConfig } from '$lib/game/constants/gameConfig';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import type { Company, MacroState, WeeklyBudget } from '#lib/game/types.js';
+import { getReservePercent } from '#lib/game/types.js';
+import { LOCATIONS, INDUSTRIES } from '#lib/game/constants/index.js';
+import type { LocationConfig } from '#lib/game/constants/gameConfig.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
 import {
     DAYS_PER_YEAR,
     REFERENCE_HEADCOUNT_FOR_REVENUE,
@@ -11,13 +11,13 @@ import {
     TAM_REVENUE_SCALE_BASE,
     TAM_REVENUE_SCALE_TIME_CAP,
     TAM_REVENUE_SCALE_ANNUAL_GROWTH
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 import {
     getManufacturingEfficiencyMultiplier,
     getEngineeringEfficiencyMultiplier,
     calculateBudgetAllocationEfficiency
-} from '$lib/game/constants/industryBudgetPreferences';
-import { getBitcoinDeflationMultiplier } from '$lib/game/company/monetary/monetaryStandard';
+} from '#lib/game/constants/industryBudgetPreferences.js';
+import { getBitcoinDeflationMultiplier } from '#lib/game/company/monetary/monetaryStandard.js';
 
 /**
  * Annual revenue for valuation and licensing. Uses the greater of smoothed trailing revenue and

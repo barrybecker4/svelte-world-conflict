@@ -1,7 +1,7 @@
 import {
     RESEARCH_PROJECTS,
     type ResearchProjectId
-} from '$lib/game/constants/researchProjects';
+} from '#lib/game/constants/researchProjects.js';
 
 /** Normalize unlocked research to a Set for O(1) membership checks. */
 export function toUnlockedSet(

@@ -1,28 +1,28 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-    import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
-    import { playerEvents } from '$lib/client/stores/playerEventStore';
+    import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+    import type { LandingAction } from '#lib/game/mechanics/LandingHandler.js';
+    import { playerEvents } from '#lib/client/stores/playerEventStore.js';
     import { get } from 'svelte/store';
-    import { useAudio } from '$lib/client/audio';
-    import { mergeVisibleEliminatedPlayers } from '$lib/client/utils/gameStateUtils';
-    import { createVictoryHandler, createEliminationHandler } from '$lib/client/handlers/gameStateEffectHandlers';
-    import { useGameLoad } from '$lib/composables/useGameLoad';
-    import { useLandingActions } from '$lib/composables/useLandingActions';
-    import { useGameModals } from '$lib/composables/useGameModals';
-    import { useGameWebSocket } from '$lib/composables/useGameWebSocket';
-    import { GalactopolySyncClient } from '$lib/client/sync/GalactopolySyncClient';
-    import { processActionPresentation, processPresentation } from '$lib/client/sync/processActionPresentation';
-    import { takeOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
-    import { resetClientSessionState } from '$lib/client/resetClientSessionState';
-    import { normalizeGameState, GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { usePropertyActions } from '$lib/composables/usePropertyActions';
-    import { useGameActions } from '$lib/composables/useGameActions';
-    import { useTradeActions } from '$lib/composables/useTradeActions';
-    import { useAuctionActions } from '$lib/composables/useAuctionActions';
-    import { useGameStateEffects } from '$lib/composables/useGameStateEffects';
-    import { useGameDerivedState } from '$lib/composables/useGameDerivedState';
-    import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
+    import { useAudio } from '#lib/client/audio/index.js';
+    import { mergeVisibleEliminatedPlayers } from '#lib/client/utils/gameStateUtils.js';
+    import { createVictoryHandler, createEliminationHandler } from '#lib/client/handlers/gameStateEffectHandlers.js';
+    import { useGameLoad } from '#lib/composables/useGameLoad.js';
+    import { useLandingActions } from '#lib/composables/useLandingActions.js';
+    import { useGameModals } from '#lib/composables/useGameModals.js';
+    import { useGameWebSocket } from '#lib/composables/useGameWebSocket.js';
+    import { GalactopolySyncClient } from '#lib/client/sync/GalactopolySyncClient.js';
+    import { processActionPresentation, processPresentation } from '#lib/client/sync/processActionPresentation.js';
+    import { takeOpeningPresentation } from '#lib/client/stores/pendingOpeningPresentation.js';
+    import { resetClientSessionState } from '#lib/client/resetClientSessionState.js';
+    import { normalizeGameState, GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { usePropertyActions } from '#lib/composables/usePropertyActions.js';
+    import { useGameActions } from '#lib/composables/useGameActions.js';
+    import { useTradeActions } from '#lib/composables/useTradeActions.js';
+    import { useAuctionActions } from '#lib/composables/useAuctionActions.js';
+    import { useGameStateEffects } from '#lib/composables/useGameStateEffects.js';
+    import { useGameDerivedState } from '#lib/composables/useGameDerivedState.js';
+    import { waitForPlayerAnimations } from '#lib/client/utils/gameStateUtils.js';
     import { logger } from 'multiplayer-framework/shared';
     import { TurnBanner, CollapsibleSidePanel, FeedbackDialog, GameInstructionsModal } from 'shared-ui';
     import GameBoard from './board/GameBoard.svelte';
@@ -30,20 +30,20 @@
     import GameModals from './GameModals.svelte';
     import BankruptcyConfirmModal from './modals/BankruptcyConfirmModal.svelte';
     import TokenIcon from './board/TokenIcon.svelte';
-    import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import type { TradeOffer } from '$lib/game/entities/gameTypes';
-    import type { GalactopolyWireAction } from '$lib/game/actions/types';
-    import { syncTradeModalFromAction, syncTradeModalFromState } from '$lib/client/sync/tradeModalSync';
-    import type { AuctionState } from '$lib/game/entities/gameTypes';
-    import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
+    import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import type { TradeOffer } from '#lib/game/entities/gameTypes.js';
+    import type { GalactopolyWireAction } from '#lib/game/actions/types.js';
+    import { syncTradeModalFromAction, syncTradeModalFromState } from '#lib/client/sync/tradeModalSync.js';
+    import type { AuctionState } from '#lib/game/entities/gameTypes.js';
+    import { movementAnimations } from '#lib/client/stores/movementAnimationStore.js';
     import {
         configureTurnBanners,
         clearOtherPlayerTurnBannerTracking,
         completeOtherPlayerTurnBanner,
         otherPlayerTurnBanner
-    } from '$lib/client/stores/turnBannerStore';
+    } from '#lib/client/stores/turnBannerStore.js';
 
     let {
         gameId,

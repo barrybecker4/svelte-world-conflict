@@ -1,16 +1,16 @@
 import type { Writable } from 'svelte/store';
-import type { ITurnManager } from '$lib/client/stores/TurnManager';
-import type { MoveSystem } from '$lib/game/mechanics/MoveSystem';
-import { MoveReplayer } from '$lib/client/feedback/MoveReplayer';
-import { waitForNextFrame } from '$lib/client/feedback/utils';
-import type { GameStateData, Player, Region } from '$lib/game/entities/gameTypes';
-import type { WorldConflictAction } from '$lib/game/actions/types';
-import type { MoveMetadata } from '$lib/server/storage/types';
-import { PlayerEliminationService } from '$lib/game/mechanics/PlayerEliminationService';
-import { clearBattleState, cloneGameState } from '$lib/game/utils/GameStateUtils';
-import { stripAnimationFlagsFromState } from '$lib/client/feedback/moveStateApplier';
-import { dispatchGameEvent } from '$lib/client/feedback/utils';
-import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
+import type { ITurnManager } from '#lib/client/stores/TurnManager.js';
+import type { MoveSystem } from '#lib/game/mechanics/MoveSystem.js';
+import { MoveReplayer } from '#lib/client/feedback/MoveReplayer.js';
+import { waitForNextFrame } from '#lib/client/feedback/utils.js';
+import type { GameStateData, Player, Region } from '#lib/game/entities/gameTypes.js';
+import type { WorldConflictAction } from '#lib/game/actions/types.js';
+import type { MoveMetadata } from '#lib/server/storage/types.js';
+import { PlayerEliminationService } from '#lib/game/mechanics/PlayerEliminationService.js';
+import { clearBattleState, cloneGameState } from '#lib/game/utils/GameStateUtils.js';
+import { stripAnimationFlagsFromState } from '#lib/client/feedback/moveStateApplier.js';
+import { dispatchGameEvent } from '#lib/client/feedback/utils.js';
+import { checkGameEnd } from '#lib/game/mechanics/endGameLogic.js';
 import { getUpdateContext, findIntermediateAiSlots } from './updateContext';
 import { TurnTransitionHandler } from './TurnTransitionHandler';
 

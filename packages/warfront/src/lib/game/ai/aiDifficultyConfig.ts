@@ -1,4 +1,4 @@
-import type { AiDifficulty } from '$lib/game/entities/gameTypes';
+import type { AiDifficulty } from '#lib/game/entities/gameTypes.js';
 
 export interface AiDifficultyConfig {
     /** Seconds on the match clock before the AI may launch attack waves. */

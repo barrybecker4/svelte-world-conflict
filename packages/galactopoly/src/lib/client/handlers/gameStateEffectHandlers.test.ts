@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createEliminationHandler, createVictoryHandler } from './gameStateEffectHandlers';
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
 
 describe('gameStateEffectHandlers', () => {
     it('waits for eliminated player animations before showing victory', async () => {

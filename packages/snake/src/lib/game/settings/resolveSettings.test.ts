@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clampGameSettings, resolveGameplaySettings } from './resolveSettings';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
 
 describe('resolveSettings', () => {
     it('resolves default speed from thickness', () => {

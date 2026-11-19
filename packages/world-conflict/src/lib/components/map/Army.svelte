@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import type { Region, GameStateData, Soldier } from '$lib/game/entities/gameTypes';
-    import { smokeStore } from '$lib/client/stores/smokeStore';
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import type { Region, GameStateData, Soldier } from '#lib/game/entities/gameTypes.js';
+    import { smokeStore } from '#lib/client/stores/smokeStore.js';
+    import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
     export let x: number;
     export let y: number;

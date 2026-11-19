@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
 import { handleVerifyMagicLink, normalizeVerifyRedirectLocation } from 'multiplayer-framework/server';
-import { getMqAuthConfig, getMergedServerEnv } from '$lib/server/auth/authConfig';
+import { getMqAuthConfig, getMergedServerEnv } from '#lib/server/auth/authConfig.js';
 
 export const GET: RequestHandler = async ({ request, platform, url }) => {
     const env = await getMergedServerEnv(platform);

@@ -1,7 +1,7 @@
-import type { SnakeState } from '$lib/game/entities/gameTypes';
-import { arenaSize } from '$lib/game/rendering/arena/arenaSize';
-import { drawSnakes } from '$lib/game/rendering/arena/drawSnakes';
-import { drawFood } from '$lib/game/rendering/food/drawFood';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
+import { arenaSize } from '#lib/game/rendering/arena/arenaSize.js';
+import { drawSnakes } from '#lib/game/rendering/arena/drawSnakes.js';
+import { drawFood } from '#lib/game/rendering/food/drawFood.js';
 
 function drawBackground(ctx: CanvasRenderingContext2D, w: number, h: number): void {
     const grad = ctx.createLinearGradient(0, 0, w, h);

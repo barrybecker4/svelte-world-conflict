@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { PieceType, Player } from '$lib/game/types';
+    import type { PieceType, Player } from '#lib/game/types.js';
 
     interface Props {
         type: PieceType;

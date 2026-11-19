@@ -1,20 +1,20 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
-import type { BattleReplay, Planet } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { BattleReplay, Planet } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     battleAnimations,
     clearAllBattleAnimations,
     queueBattleReplay,
     removeBattleAnimation
-} from '$lib/client/stores/battleAnimationStore';
+} from '#lib/client/stores/battleAnimationStore.js';
 import {
     processSimulationPresentation,
     resetSimulationPresentationTracking,
     useBattleCoordinator
 } from './useBattleCoordinator';
 
-vi.mock('$lib/client/audio', () => ({
+vi.mock('#lib/client/audio/index.js', () => ({
     audioSystem: {
         playSound: vi.fn()
     },

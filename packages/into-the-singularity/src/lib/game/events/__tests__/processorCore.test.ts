@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { pruneOccurredEventIds } from '$lib/game/events/processor/core';
-import { MAX_OCCURRED_EVENT_IDS } from '$lib/game/constants/gameConstants';
+import { pruneOccurredEventIds } from '#lib/game/events/processor/core.js';
+import { MAX_OCCURRED_EVENT_IDS } from '#lib/game/constants/gameConstants.js';
 
 describe('pruneOccurredEventIds', () => {
     it('keeps recent ids and preserves blocker ids that would otherwise be trimmed', () => {

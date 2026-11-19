@@ -1,8 +1,8 @@
-import { researchCompleteToast } from '$lib/game/constants/researchEligibility';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { SOUNDS, type SoundType } from '$lib/client/audio/sounds';
-import { computeStateUpdateEffects } from '$lib/client/gameSession/stateUpdateEffects';
-import { localPlayerWon, ordinal } from '$lib/game/ui/battleResults';
+import { researchCompleteToast } from '#lib/game/constants/researchEligibility.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { SOUNDS, type SoundType } from '#lib/client/audio/sounds.js';
+import { computeStateUpdateEffects } from '#lib/client/gameSession/stateUpdateEffects.js';
+import { localPlayerWon, ordinal } from '#lib/game/ui/battleResults.js';
 
 export const FIRE_SOUND_THROTTLE_MS = 180;
 /** One HQ-under-attack alert per this window, not on every hit. */

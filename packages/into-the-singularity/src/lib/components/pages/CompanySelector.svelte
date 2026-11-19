@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { Company } from '$lib/game/types';
-    import { AI_STANCE_LABELS, normalizeAiStance } from '$lib/game/constants';
-    import { getAiDifficultyDisplayValue } from '$lib/game/ai/shared/aiDifficultyDisplay';
+    import type { Company } from '#lib/game/types.js';
+    import { AI_STANCE_LABELS, normalizeAiStance } from '#lib/game/constants/index.js';
+    import { getAiDifficultyDisplayValue } from '#lib/game/ai/shared/aiDifficultyDisplay.js';
 
     interface Props {
         allCompanies: Company[];

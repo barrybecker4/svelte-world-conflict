@@ -1,6 +1,6 @@
-import { isTradableIndexAsset } from '$lib/game/constants/gameConstants';
-import type { InvestmentOrder } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
+import { isTradableIndexAsset } from '#lib/game/constants/gameConstants.js';
+import type { InvestmentOrder } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
 
 function isFiniteNumber(n: unknown): n is number {
     return typeof n === 'number' && Number.isFinite(n);

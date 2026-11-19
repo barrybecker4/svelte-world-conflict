@@ -1,9 +1,9 @@
-import type { GalactopolyAction } from '$lib/game/actions/types';
-import type { ReduceGalactopolyResult } from '$lib/game/actions/reduce';
-import type { GalactopolyGameStateData, GameRecord } from '$lib/game/entities/gameTypes';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { persistAndBroadcastAction } from '$lib/server/api-utils';
+import type { GalactopolyAction } from '#lib/game/actions/types.js';
+import type { ReduceGalactopolyResult } from '#lib/game/actions/reduce.js';
+import type { GalactopolyGameStateData, GameRecord } from '#lib/game/entities/gameTypes.js';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { persistAndBroadcastAction } from '#lib/server/api-utils.js';
 
 export async function executeGameAction(params: {
     gameId: string;

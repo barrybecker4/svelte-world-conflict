@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Player, TankState } from '$lib/game/entities/gameTypes';
+import type { Player, TankState } from '#lib/game/entities/gameTypes.js';
 import { countAliveTanks, sortPlayersByHealth, tankHealthPercent } from './leaderboard';
 
-import { NEUTRAL_TANK_CONTROL } from '$lib/game/constants/tankControl';
+import { NEUTRAL_TANK_CONTROL } from '#lib/game/constants/tankControl.js';
 
 function tank(overrides: Partial<TankState> & Pick<TankState, 'slotIndex'>): TankState {
     return {

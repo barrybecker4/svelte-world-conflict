@@ -1,9 +1,9 @@
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { DiceRoller, type DiceRoll } from '$lib/game/mechanics/DiceRoller';
-import type { PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
-import { collectMovementLogEvents } from '$lib/game/utils/movementLogEvents';
-import { addReplayToState } from '$lib/game/utils/movementReplayUtils';
-import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessing';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { DiceRoller, type DiceRoll } from '#lib/game/mechanics/DiceRoller.js';
+import type { PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
+import { collectMovementLogEvents } from '#lib/game/utils/movementLogEvents.js';
+import { addReplayToState } from '#lib/game/utils/movementReplayUtils.js';
+import { processAutomaticLandingActions } from '#lib/game/utils/landingProcessing.js';
 import type { ApplyGalactopolyResult } from '../types';
 import { createJailSentEvent, requireCurrentTurn, requirePlayer } from './helpers';
 import { buildMovementReplays, resolvePlayerMovement, type PlayerMovementResult } from './movement';

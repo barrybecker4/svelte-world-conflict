@@ -1,5 +1,5 @@
-import type { Company } from '$lib/game/types';
-import { findCompanyById, type CompanyCollection } from '$lib/game/utils/companyUtils';
+import type { Company } from '#lib/game/types.js';
+import { findCompanyById, type CompanyCollection } from '#lib/game/utils/companyUtils.js';
 
 export interface PlayerForWinner {
     companyId?: string;

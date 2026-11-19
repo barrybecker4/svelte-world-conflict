@@ -10,11 +10,11 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { get } from 'svelte/store';
-import { GalacticGameStateFactory } from '$lib/game/state/GalacticGameStateFactory';
-import type { PlayerSlot } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GalacticGameStateFactory } from '#lib/game/state/GalacticGameStateFactory.js';
+import type { PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { clearGameStores, gameState, updateGameState } from './gameStateStore';
-import { GalacticConflictSyncClient } from '$lib/client/sync/GalacticConflictSyncClient';
+import { GalacticConflictSyncClient } from '#lib/client/sync/GalacticConflictSyncClient.js';
 
 function minimalState(gameId = 'gc-transition') {
     const playerSlots: PlayerSlot[] = [

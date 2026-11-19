@@ -3,7 +3,7 @@
  * Extracted from CompanyUpdater for single responsibility and ~50 line target.
  */
 
-import type { GameState, Company, BankruptcyCause, DailyCosts } from '$lib/game/types';
+import type { GameState, Company, BankruptcyCause, DailyCosts } from '#lib/game/types.js';
 
 function isEventWithinDays(eventTimestamp: Date | string, currentDate: Date, days: number): boolean {
     const eventDate = new Date(eventTimestamp);

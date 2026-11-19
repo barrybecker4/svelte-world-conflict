@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { updateGlobalAIPopulation } from '../aiPopulation';
 import { createMacroState } from '../../__tests__/helpers/macroTestUtils';
-import { TECH_CATEGORIES } from '$lib/game/techTree/techTreeMilestonesTypes';
+import { TECH_CATEGORIES } from '#lib/game/techTree/techTreeMilestonesTypes.js';
 
 /**
  * The AI population curve (`1M × 10^(yearsSince2024/5)`) is a deterministic, player-independent

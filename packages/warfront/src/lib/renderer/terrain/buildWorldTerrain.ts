@@ -1,16 +1,16 @@
 import { Container, Graphics, RenderTexture, Sprite, TilingSprite, type Texture } from 'pixi.js';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
-import { blockedCellRuns, hashString, terrainObstacleWalkable, waterCellRuns } from '$lib/renderer/helpers/renderHelpers';
-import { mulberry32 } from '$lib/renderer/terrain/noise';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { normalizeArenaWater } from '#lib/game/maps/normalizeArena.js';
+import { blockedCellRuns, hashString, terrainObstacleWalkable, waterCellRuns } from '#lib/renderer/helpers/renderHelpers.js';
+import { mulberry32 } from '#lib/renderer/terrain/noise.js';
 import {
     generateBlockedTexture,
     generateBridgeTexture,
     generateGroundTexture,
     generateWaterTexture
-} from '$lib/renderer/terrain/textures';
-import type { ThemePalette } from '$lib/renderer/terrain/themes';
+} from '#lib/renderer/terrain/textures.js';
+import type { ThemePalette } from '#lib/renderer/terrain/themes.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 

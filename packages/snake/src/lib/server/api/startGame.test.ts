@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { buildPlayersForStart, startGame } from './startGame';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { GameSettings } from '$lib/game/entities/gameTypes';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { GameSettings } from '#lib/game/entities/gameTypes.js';
 
 const settings = {
     boardPreset: 'medium',

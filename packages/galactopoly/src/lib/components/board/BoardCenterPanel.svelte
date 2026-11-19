@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
     import { DiceDisplay } from 'shared-ui';
-    import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
+    import { movementAnimations } from '#lib/client/stores/movementAnimationStore.js';
     import { get } from 'svelte/store';
     import PlayerEventLog from '../ui/PlayerEventLog.svelte';
     import PlayerList from '../ui/PlayerList.svelte';
@@ -9,8 +9,8 @@
     import NegativeCreditsWarning from '../ui/NegativeCreditsWarning.svelte';
     import { goto } from '$app/navigation';
     import CreditChangeFloatingText from '../ui/CreditChangeFloatingText.svelte';
-    import { useNegativeCreditsTimer } from '$lib/composables/useNegativeCreditsTimer';
-    import { canRollAgainThisTurn, shouldShowRollDiceButton } from '$lib/composables/rollTurnActions';
+    import { useNegativeCreditsTimer } from '#lib/composables/useNegativeCreditsTimer.js';
+    import { canRollAgainThisTurn, shouldShowRollDiceButton } from '#lib/composables/rollTurnActions.js';
 
     interface Props {
         gameState: GalactopolyGameStateData;

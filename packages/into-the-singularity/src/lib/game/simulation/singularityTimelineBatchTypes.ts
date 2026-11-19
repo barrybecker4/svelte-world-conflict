@@ -1,9 +1,9 @@
-import type { PolicyScenarioId } from '$lib/game/types/policy';
-import type { Industry } from '$lib/game/types/core';
-import type { MacroState } from '$lib/game/types/macro/state';
-import { POLICY_SCENARIO_IDS } from '$lib/game/policy/policyScenarios';
-import type { BtcTransitionReasonId } from '$lib/game/macro/bitcoinTransitionPath';
-export type { BtcTransitionReasonId } from '$lib/game/macro/bitcoinTransitionPath';
+import type { PolicyScenarioId } from '#lib/game/types/policy.js';
+import type { Industry } from '#lib/game/types/core.js';
+import type { MacroState } from '#lib/game/types/macro/state.js';
+import { POLICY_SCENARIO_IDS } from '#lib/game/policy/policyScenarios/index.js';
+import type { BtcTransitionReasonId } from '#lib/game/macro/bitcoinTransitionPath.js';
+export type { BtcTransitionReasonId } from '#lib/game/macro/bitcoinTransitionPath.js';
 
 /** Subset of macro passed to currency formatters for batch-report display. */
 export type SingularityBatchMacroCurrencyContext = Pick<

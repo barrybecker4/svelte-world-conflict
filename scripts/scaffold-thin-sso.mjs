@@ -58,7 +58,7 @@ export function getAuthKv(platform: App.Platform | undefined): AuthKV | undefine
 function hooksTs(g) {
     return `import type { Handle } from '@sveltejs/kit';
 import { getAuthContext } from 'multiplayer-framework/server';
-import { getAuthKv, getMergedServerEnv, ${g.configFn} } from '$lib/server/auth/authConfig';
+import { getAuthKv, getMergedServerEnv, ${g.configFn} } from '#lib/server/auth/authConfig.js';
 
 export const handle: Handle = async ({ event, resolve }) => {
     const kv = getAuthKv(event.platform);
@@ -74,7 +74,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 function layoutServerTs() {
     return `import type { LayoutServerLoad } from './$types';
 import { buildPlatformSsoLayoutData } from 'multiplayer-framework/server';
-import { getMergedServerEnv } from '$lib/server/auth/authConfig';
+import { getMergedServerEnv } from '#lib/server/auth/authConfig.js';
 
 export const load: LayoutServerLoad = async ({ locals, platform, url }) => {
     const env = await getMergedServerEnv(platform);

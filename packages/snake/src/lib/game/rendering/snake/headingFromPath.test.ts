@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createPathBreak } from '$lib/game/simulation/geometry';
-import { headingFromPath } from '$lib/game/rendering/snake/headingFromPath';
+import { createPathBreak } from '#lib/game/simulation/geometry.js';
+import { headingFromPath } from '#lib/game/rendering/snake/headingFromPath.js';
 
 describe('headingFromPath', () => {
     it('returns atan2 from head toward the next body point', () => {

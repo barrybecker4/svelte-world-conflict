@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { BlackSwanRiskDeckResult } from '$lib/game/events/blackSwanRiskDeck';
+    import type { BlackSwanRiskDeckResult } from '#lib/game/events/blackSwanRiskDeck.js';
     import { MetricTooltip } from 'shared-ui';
 
     let { deck }: { deck: BlackSwanRiskDeckResult | null } = $props();

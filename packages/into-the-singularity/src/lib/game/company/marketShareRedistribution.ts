@@ -3,14 +3,14 @@
  * Active companies compete with a synthetic "rest of market"; shares are floored and capped.
  */
 
-import type { Company, MacroState, Industry } from '$lib/game/types';
+import type { Company, MacroState, Industry } from '#lib/game/types.js';
 import {
     MARKET_SHARE_FLOOR_PERCENT,
     MARKET_SHARE_BASE_CAP_PERCENT,
     MARKET_SHARE_CAP_REDUCTION_BY_REGULATION,
     MARKET_SHARE_SMOOTHING_ALPHA,
     REST_OF_MARKET_COMPETITIVENESS
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 
 export type ComputeCompetitivenessScore = (company: Company, macro?: MacroState) => number;
 

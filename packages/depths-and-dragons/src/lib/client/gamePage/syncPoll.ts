@@ -1,4 +1,4 @@
-import { needsSyncPoll, syncPollIntervalMs, type SyncPollContext } from '$lib/client/game/gamePhaseResolver';
+import { needsSyncPoll, syncPollIntervalMs, type SyncPollContext } from '#lib/client/game/gamePhaseResolver.js';
 import { SILENT_LOAD_FAILURE_THRESHOLD } from './constants';
 
 export type SyncPollCallbacks = {

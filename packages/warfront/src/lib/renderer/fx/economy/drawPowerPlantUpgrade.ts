@@ -3,7 +3,7 @@ import {
     ENERGY_UPGRADE_CORE,
     ENERGY_UPGRADE_HOT,
     ENERGY_UPGRADE_TOWER
-} from '$lib/renderer/fx/economy/upgradeColors';
+} from '#lib/renderer/fx/economy/upgradeColors.js';
 
 /** Reactor cage braces + energy conduits out to cooling towers / side banks. */
 export function drawPowerPlantUpgradeStructure(g: Graphics, r: number): void {

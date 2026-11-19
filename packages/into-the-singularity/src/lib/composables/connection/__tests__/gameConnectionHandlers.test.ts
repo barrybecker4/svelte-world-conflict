@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { GameStateData } from '$lib/game/types';
-import type { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
+import type { GameStateData } from '#lib/game/types.js';
+import type { GameWebSocketClient } from '#lib/client/websocket/GameWebSocketClient.js';
 import {
     registerGameEndHandler,
     registerGameUpdateHandler,

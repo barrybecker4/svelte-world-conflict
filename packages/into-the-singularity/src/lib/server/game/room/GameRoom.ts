@@ -4,22 +4,22 @@
  */
 
 import type { DurableObjectState } from '@cloudflare/workers-types';
-import type { GameRecord, GameState } from '$lib/game/types';
-import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import { serializeGameState } from '$lib/game/state/gameStateSerializer';
+import type { GameRecord, GameState } from '#lib/game/types.js';
+import { deserializeGameState } from '#lib/game/state/gameStateDeserializer.js';
+import { serializeGameState } from '#lib/game/state/gameStateSerializer.js';
 import { GameStorage } from '../../storage/GameStorage';
 import type { StoredGameRecord } from '../../storage/gameRecordSerialization';
 import { hydrateStoredRecord } from '../../storage/hydrateStoredRecord';
 import { notifyGameEndedFromRoom, notifyGameSnapshotFromRoom } from './roomNotifier';
 import { logger } from 'multiplayer-framework/shared';
-import { logIfMemoryPressure } from '$lib/server/game';
+import { logIfMemoryPressure } from '#lib/server/game/index.js';
 import { isStorageRecordNewerThan } from './gameRoomFreshness';
-import { hydrateGameState, createSharePriceSidecar } from '$lib/game/simulation/hydrateGameState';
+import { hydrateGameState, createSharePriceSidecar } from '#lib/game/simulation/hydrateGameState.js';
 import { getWinnerCompanyName } from '../lifecycle/getWinnerCompanyName';
-import type { SharePriceBroadcastState } from '$lib/game/simulation/companyDaily';
-import { reduceSingularity } from '$lib/game/actions/reduce';
-import { createSingularityServerContext } from '$lib/server/actions/serverContext';
-import type { SingularityWireAction } from '$lib/game/actions/types';
+import type { SharePriceBroadcastState } from '#lib/game/simulation/companyDaily.js';
+import { reduceSingularity } from '#lib/game/actions/reduce.js';
+import { createSingularityServerContext } from '#lib/server/actions/serverContext.js';
+import type { SingularityWireAction } from '#lib/game/actions/types.js';
 import type { ActiveLoopEntry } from '../loop/gameLoopMerge';
 import { shouldSkipPagesTickAfterSimulation } from '../loop/tickPipeline';
 import { persistTickState } from '../loop/persistTickState';

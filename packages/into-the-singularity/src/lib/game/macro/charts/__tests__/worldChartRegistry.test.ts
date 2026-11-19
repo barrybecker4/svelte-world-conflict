@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AggregatedDataPoint } from '../../macroHistory';
 import { buildWorldChartRecord } from '../worldChartRegistry';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 function makePoint(
     label: string,

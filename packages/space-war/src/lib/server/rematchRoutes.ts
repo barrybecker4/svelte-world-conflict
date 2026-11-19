@@ -1,9 +1,9 @@
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { handleApiError, generateGameId, startGame } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { createRematchRecord } from '$lib/game/rematch';
-import type { GameRecord } from '$lib/server/storage/types';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { handleApiError, generateGameId, startGame } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
+import { createRematchRecord } from '#lib/game/rematch.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
 import { createRematchRouteKit } from 'multiplayer-framework/server';
 
 export const spaceWarRematchRoutes = createRematchRouteKit<App.Platform, GameRecord>({

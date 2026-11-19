@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { getPropertyById } from '$lib/game/constants/properties';
-    import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+    import { getPropertyById } from '#lib/game/constants/properties.js';
+    import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
     import SpaceportIcon from './icons/SpaceportIcon.svg?raw';
     import FusionPowerIcon from './icons/FusionPowerIcon.svg?raw';
     import WasteDisposalIcon from './icons/WasteDisposalIcon.svg?raw';
-    import { extractSvgContent } from '$lib/utils/svgUtils';
+    import { extractSvgContent } from '#lib/utils/svgUtils.js';
 
     interface Props {
         propertyId?: number;

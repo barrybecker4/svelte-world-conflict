@@ -1,16 +1,16 @@
-import type { GameEvent } from '$lib/game/types';
-    import { getMilestone, descriptionWithMilestoneRamifications } from '$lib/game/techTree/techTree';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/definitions';
-import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';
+import type { GameEvent } from '#lib/game/types.js';
+    import { getMilestone, descriptionWithMilestoneRamifications } from '#lib/game/techTree/techTree.js';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/definitions/index.js';
+import { POLICY_QUESTIONS } from '#lib/game/policy/policyQuestions.js';
 import {
     buildMultiplierEventLinesFromEventEffects,
     buildMultiplierEventLinesFromTechEffects,
     buildPolicyDeclaredMultiplierLines
-} from '$lib/game/macro/multiplierFeedback';
+} from '#lib/game/macro/multiplierFeedback.js';
 import {
     getPolicyResolvedAftermathCardFields,
     type PolicyResolvedAftermathCardFields
-} from '$lib/game/policy/policyAftermath';
+} from '#lib/game/policy/policyAftermath.js';
 
 /**
  * Shared display title for event log rows (Events page, game recap timeline, etc.).

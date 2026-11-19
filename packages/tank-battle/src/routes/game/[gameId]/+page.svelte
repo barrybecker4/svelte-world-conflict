@@ -3,12 +3,12 @@
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import { Button, LoadingState } from 'shared-ui';
-    import TankBattleGame from '$lib/components/TankBattleGame.svelte';
-    import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
-    import type { TankBattleState, PendingGameData } from '$lib/game/entities/gameTypes';
-    import type { TankBattlePlayMode } from '$lib/game/playMode';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import TankBattleGame from '#lib/components/TankBattleGame.svelte';
+    import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
+    import type { TankBattleState, PendingGameData } from '#lib/game/entities/gameTypes.js';
+    import type { TankBattlePlayMode } from '#lib/game/playMode.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
 
     type GameApiResponse =
         | PendingGameData

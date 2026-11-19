@@ -3,11 +3,11 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { TurnManager } from '$lib/game/mechanics/TurnManager';
-import { validateAndLoadGame, handleApiError, persistAndBroadcastSnapshot } from '$lib/server/api-utils';
-import { executeGameAction } from '$lib/server/executeGameAction';
-import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { TurnManager } from '#lib/game/mechanics/TurnManager.js';
+import { validateAndLoadGame, handleApiError, persistAndBroadcastSnapshot } from '#lib/server/api-utils.js';
+import { executeGameAction } from '#lib/server/executeGameAction.js';
+import { processAiTurns } from '#lib/server/ai/aiTurnProcessingUtils.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

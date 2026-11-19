@@ -1,10 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
-import { createNewGameRecord } from '$lib/game/initialState';
-import { activateGameFromLobby } from '$lib/game/startFromLobby';
-import { PLAYER_COLORS } from '$lib/game/constants';
-import { setDictionaryForTests } from '$lib/game/dictionary';
-import type { GameRecord } from '$lib/game/types';
+import { createNewGameRecord } from '#lib/game/initialState.js';
+import { activateGameFromLobby } from '#lib/game/startFromLobby.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
+import { setDictionaryForTests } from '#lib/game/dictionary.js';
+import type { GameRecord } from '#lib/game/types.js';
 import { applyAddWordMutation } from './addWordMutation';
 import { VersionConflictError } from './GameStorage';
 

@@ -1,10 +1,10 @@
 <script lang="ts">
     import GameModal from './GameModal.svelte';
     import { Button } from 'shared-ui';
-    import { getPropertyById } from '$lib/game/constants/properties';
-    import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-    import PropertyIcon from '$lib/components/property/PropertyIcon.svelte';
-    import { formatCredits } from '$lib/utils/formatUtils';
+    import { getPropertyById } from '#lib/game/constants/properties.js';
+    import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
+    import PropertyIcon from '#lib/components/property/PropertyIcon.svelte';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
 
     interface Props {
         isOpen?: boolean;

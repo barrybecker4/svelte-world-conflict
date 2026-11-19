@@ -1,15 +1,15 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { handleApiError } from '$lib/server/api-utils';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 import {
     applyPawnReplaceMutation,
     type PawnReplaceRequestBody
-} from '$lib/server/pawnReplaceMutation';
+} from '#lib/server/pawnReplaceMutation.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

@@ -3,9 +3,9 @@ import {
     computeAdjustedDailyBlackSwanProbability,
     getBlackSwanRiskDeck,
     getAvailableEventsForCurrentState
-} from '$lib/game/events/blackSwanRiskDeck';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
-import type { ActiveEvent, GameState, MacroState } from '$lib/game/types';
+} from '#lib/game/events/blackSwanRiskDeck.js';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/eventCatalog.js';
+import type { ActiveEvent, GameState, MacroState } from '#lib/game/types.js';
 
 function minimalGameState(overrides: Partial<GameState> = {}): GameState {
     const now = new Date('2030-06-15');

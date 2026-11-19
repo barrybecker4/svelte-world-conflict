@@ -1,8 +1,8 @@
 import { Container, MeshRope, Point, Sprite, Texture } from 'pixi.js';
-import { legRopeUrl, plasmaRailRopeUrl } from '$lib/renderer/assets/assetManifest';
-import { isExperimentalUnitType } from '$lib/renderer/core/experimentalUnits';
-import { phaseOffset } from '$lib/renderer/fx/phaseOffset';
-import { tex } from '$lib/renderer/assets/spriteAssets';
+import { legRopeUrl, plasmaRailRopeUrl } from '#lib/renderer/assets/assetManifest.js';
+import { isExperimentalUnitType } from '#lib/renderer/core/experimentalUnits.js';
+import { phaseOffset } from '#lib/renderer/fx/phaseOffset.js';
+import { tex } from '#lib/renderer/assets/spriteAssets.js';
 
 export interface ExperimentalBodyFxVisual {
     type: string;

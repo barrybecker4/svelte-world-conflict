@@ -1,6 +1,6 @@
 import type { Handle } from '@sveltejs/kit';
 import { getAuthContext } from 'multiplayer-framework/server';
-import { getAuthKv, getMergedServerEnv, getGalactopolyAuthConfig } from '$lib/server/auth/authConfig';
+import { getAuthKv, getMergedServerEnv, getGalactopolyAuthConfig } from '#lib/server/auth/authConfig.js';
 
 export const handle: Handle = async ({ event, resolve }) => {
     const kv = getAuthKv(event.platform);

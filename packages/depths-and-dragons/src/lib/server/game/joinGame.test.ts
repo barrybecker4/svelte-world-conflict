@@ -23,19 +23,19 @@ const gameState = vi.hoisted(() => {
     };
 });
 
-vi.mock('$lib/server/storage/GameStorage', () => ({
+vi.mock('#lib/server/storage/GameStorage.js', () => ({
     GameStorage: {
         create: vi.fn(() => gameState.storageMock)
     }
 }));
 
-vi.mock('$lib/server/storage/GameStatsService', () => ({
+vi.mock('#lib/server/storage/GameStatsService.js', () => ({
     GameStatsService: {
         create: vi.fn(() => ({ recordLobbyUpdate: vi.fn(async () => undefined) }))
     }
 }));
 
-vi.mock('$lib/server/websocket/WebSocketNotifier', () => ({
+vi.mock('#lib/server/websocket/WebSocketNotifier.js', () => ({
     wsNotifyEnv: vi.fn(() => undefined),
     WebSocketNotifications: {
         lobbyGameRemoved: vi.fn(async () => undefined),

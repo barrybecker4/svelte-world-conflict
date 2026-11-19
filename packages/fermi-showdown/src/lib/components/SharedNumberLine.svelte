@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { Player, Submission } from '$lib/game/types';
-    import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
-    import { valueToStep } from '$lib/client/logSliderMap';
-    import { compareRoundScores, pickRoundLeaderSlot } from '$lib/game/scoring';
-    import { INTERVAL_ALPHA, INTERVAL_LOSS_SCALE, INTERVAL_MAX } from '$lib/game/scoringSpec';
+    import type { Player, Submission } from '#lib/game/types.js';
+    import { describeFermiNumber, formatFermiNumber } from '#lib/game/formatNumber.js';
+    import { valueToStep } from '#lib/client/logSliderMap.js';
+    import { compareRoundScores, pickRoundLeaderSlot } from '#lib/game/scoring.js';
+    import { INTERVAL_ALPHA, INTERVAL_LOSS_SCALE, INTERVAL_MAX } from '#lib/game/scoringSpec.js';
 
     type RoundRow = {
         accuracy: number;

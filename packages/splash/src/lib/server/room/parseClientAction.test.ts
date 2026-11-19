@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseClientAction } from './parseClientAction';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 describe('parseClientAction', () => {
     it('accepts paint with in-range cells', () => {

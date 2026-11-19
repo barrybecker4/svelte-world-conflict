@@ -8,8 +8,8 @@ import type {
     Industry,
     MacroState,
     WeeklyBudget
-} from '$lib/game/types';
-import { createEmptyPortfolio } from '$lib/game/market/investments';
+} from '#lib/game/types.js';
+import { createEmptyPortfolio } from '#lib/game/market/investments.js';
 
 export function makeDailyCosts(overrides: Partial<DailyCosts> = {}): DailyCosts {
     return {

@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { forwardActiveMutation } from '$lib/server/game/room/gameRoomClient';
-import type { ProposalType, ProposalTerms } from '$lib/game/types';
-import { requireGameRecordWithState } from '$lib/server/routes/gameLoadResponses';
-import type { ProposalPostBody } from '$lib/server/game/room/activeGameMutations/applyProposal';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { forwardActiveMutation } from '#lib/server/game/room/gameRoomClient.js';
+import type { ProposalType, ProposalTerms } from '#lib/game/types.js';
+import { requireGameRecordWithState } from '#lib/server/routes/gameLoadResponses.js';
+import type { ProposalPostBody } from '#lib/server/game/room/activeGameMutations/applyProposal.js';
 
 type ProposalPostRouteBody = {
     action: 'create' | 'respond';

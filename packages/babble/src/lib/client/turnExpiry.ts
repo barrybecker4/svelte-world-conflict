@@ -1,5 +1,5 @@
-import type { GameRecord } from '$lib/game/types';
-import { secsUntilTurnEnd } from '$lib/game/timer';
+import type { GameRecord } from '#lib/game/types.js';
+import { secsUntilTurnEnd } from '#lib/game/timer.js';
 
 export type TurnExpiryFlags = {
     /** Session key (`slot:turnEndsAt`) for which we already scheduled a reload. */

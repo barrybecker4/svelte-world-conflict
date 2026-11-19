@@ -1,6 +1,6 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { ArenaState } from '$lib/game/entities/gameTypes';
-import { normalizeArenaWalkable, normalizeArenaWater } from '$lib/game/maps/normalizeArena';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { ArenaState } from '#lib/game/entities/gameTypes.js';
+import { normalizeArenaWalkable, normalizeArenaWater } from '#lib/game/maps/normalizeArena.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 

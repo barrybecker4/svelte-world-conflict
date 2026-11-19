@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
-    import { getPolicyImagePath } from '$lib/game/policy/policyImages';
+    import { getPolicyImagePath } from '#lib/game/policy/policyImages.js';
 
     interface Props {
         isOpen: boolean;

@@ -1,5 +1,5 @@
-import type { OpenGameDisplay } from '$lib/OpenGamesManager';
-import type { OpenGameInfo } from '$lib/game/types';
+import type { OpenGameDisplay } from '#lib/OpenGamesManager.js';
+import type { OpenGameInfo } from '#lib/game/types.js';
 import {
     createDefaultPendingLobbyMergeOptions,
     mergeFetchedNamedSeatOpenGamesWithExisting,

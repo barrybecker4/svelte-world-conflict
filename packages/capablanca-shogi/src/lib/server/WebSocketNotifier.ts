@@ -1,6 +1,6 @@
-import type { CSCState, GameRecord } from '$lib/game/types';
+import type { CSCState, GameRecord } from '#lib/game/types.js';
 import { createRedactedGameWebSocketNotifier } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 const GAME_IDENTIFIER = 'capablanca-shogi';
 

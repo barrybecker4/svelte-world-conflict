@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { MatchwiseCard as CardType } from '$lib/game/types';
+    import type { MatchwiseCard as CardType } from '#lib/game/types.js';
     import MatchwiseCard from './MatchwiseCard.svelte';
 
     interface FlyCard {

@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { getUpdateContext, findIntermediateAiSlots } from './updateContext';
-import type { GameStateData, Player } from '$lib/game/entities/gameTypes';
+import type { GameStateData, Player } from '#lib/game/entities/gameTypes.js';
 
 function createPlayer(slotIndex: number, name: string, isAI = false): Player {
     return {

@@ -1,13 +1,13 @@
-import type { Company, DailyCosts, MacroState } from '$lib/game/types';
+import type { Company, DailyCosts, MacroState } from '#lib/game/types.js';
 import {
     DAYS_PER_YEAR,
     AI_INFRASTRUCTURE_PERCENT,
     DAYS_PER_WEEK,
     HUMAN_INFRASTRUCTURE_PERCENT
-} from '$lib/game/constants/gameConstants';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { applyBitcoinStandardAmount } from '$lib/game/company/monetary/monetaryStandard';
-import { getEffectiveHumanSalary } from '$lib/game/company/formulas/salary';
+} from '#lib/game/constants/gameConstants.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+import { applyBitcoinStandardAmount } from '#lib/game/company/monetary/monetaryStandard.js';
+import { getEffectiveHumanSalary } from '#lib/game/company/formulas/salary.js';
 
 /**
  * Smooth amortizing loan cash outflow: each loan's fixed weekly payment spread evenly across days.

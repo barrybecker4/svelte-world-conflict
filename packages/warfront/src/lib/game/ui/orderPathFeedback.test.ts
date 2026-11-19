@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { applyCommand } from '$lib/game/actions/commanderOrders';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { ArenaState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { isCellLand, isWorldWater, worldToCol, worldToRow } from '$lib/game/maps/grid';
-import { findPath } from '$lib/game/simulation/map/pathfinding';
-import { computeVision, isPointVisible } from '$lib/game/simulation/map/vision';
-import { makeTestState } from '$lib/game/state/testStateFactory';
-import { committedOrderPaths, previewOrderPath } from '$lib/game/ui/orderPathFeedback';
+import { applyCommand } from '#lib/game/actions/commanderOrders.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { ArenaState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { isCellLand, isWorldWater, worldToCol, worldToRow } from '#lib/game/maps/grid.js';
+import { findPath } from '#lib/game/simulation/map/pathfinding.js';
+import { computeVision, isPointVisible } from '#lib/game/simulation/map/vision.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
+import { committedOrderPaths, previewOrderPath } from '#lib/game/ui/orderPathFeedback.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 

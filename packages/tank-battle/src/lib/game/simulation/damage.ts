@@ -1,4 +1,4 @@
-import type { TankState, WallSegment } from '$lib/game/entities/gameTypes';
+import type { TankState, WallSegment } from '#lib/game/entities/gameTypes.js';
 
 export function damageWall(wall: WallSegment, damage: number): void {
     wall.health -= damage;

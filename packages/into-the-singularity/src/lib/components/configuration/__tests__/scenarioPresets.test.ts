@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { INDUSTRY_IDS, LOCATION_IDS } from '$lib/game/constants';
-import type { Industry, Location } from '$lib/game/types';
+import { INDUSTRY_IDS, LOCATION_IDS } from '#lib/game/constants/index.js';
+import type { Industry, Location } from '#lib/game/types.js';
 import { applyScenarioPreset, SCENARIO_OPTIONS } from '../scenarioPresets';
 
 /** Matches `randomChoice` in `scenarioPresets.ts`; keeps expectations stable when `LOCATION_IDS` / `INDUSTRY_IDS` order changes */

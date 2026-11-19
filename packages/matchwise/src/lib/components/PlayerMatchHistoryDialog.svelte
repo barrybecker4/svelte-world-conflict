@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Modal } from 'shared-ui';
-    import type { MatchwiseCard as CardType, MatchwiseFoundMatch } from '$lib/game/types';
+    import type { MatchwiseCard as CardType, MatchwiseFoundMatch } from '#lib/game/types.js';
     import PlayerMatchHistoryList from './PlayerMatchHistoryList.svelte';
 
     interface Props {

@@ -1,7 +1,7 @@
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GameSettings, Player, SnakeState } from '$lib/game/entities/gameTypes';
-import { clampGameSettings, resolveGameplaySettings } from '$lib/game/settings/resolveSettings';
-import { resetRoundSnakes } from '$lib/game/simulation/rounds';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GameSettings, Player, SnakeState } from '#lib/game/entities/gameTypes.js';
+import { clampGameSettings, resolveGameplaySettings } from '#lib/game/settings/resolveSettings.js';
+import { resetRoundSnakes } from '#lib/game/simulation/rounds.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 
 export function createInitialState(

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { guardImmediateTradableAssetTrade } from '../investments/immediateTradeGuards';
-import type { MacroState } from '$lib/game/types';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import type { MacroState } from '#lib/game/types.js';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
     return {

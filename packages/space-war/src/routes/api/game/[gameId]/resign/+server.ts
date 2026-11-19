@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { SpaceWarRoomClient } from '$lib/server/room/SpaceWarRoomClient';
-import { handleApiError } from '$lib/server/api-utils';
+import { SpaceWarRoomClient } from '#lib/server/room/SpaceWarRoomClient.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

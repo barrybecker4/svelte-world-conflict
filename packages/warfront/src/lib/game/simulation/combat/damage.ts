@@ -1,15 +1,15 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
 import {
     dist,
     isConstructionBegun,
     isStructureComplete,
     nextEntityId,
     sortedIds
-} from '$lib/game/simulation/entityHelpers';
-import { unblockCells } from '$lib/game/simulation/map/placement';
-import { checkWinCondition } from '$lib/game/simulation/winCondition';
-import { alivePlayers, areAllied, isHostile } from '$lib/game/teams/teams';
+} from '#lib/game/simulation/entityHelpers.js';
+import { unblockCells } from '#lib/game/simulation/map/placement.js';
+import { checkWinCondition } from '#lib/game/simulation/winCondition.js';
+import { alivePlayers, areAllied, isHostile } from '#lib/game/teams/teams.js';
 
 /** Live blast duration (~10Hz). Large lasts 3× for HQ / big shells. */
 const EXPLOSION_TICKS = 10;

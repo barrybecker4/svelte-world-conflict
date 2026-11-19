@@ -1,11 +1,11 @@
 import { describe, expect, it, afterEach } from 'vitest';
-import { createInitialState } from '$lib/game/state/SplashStateFactory';
-import { reduceSplash, decorateSplashTickAction } from '$lib/game/actions/reduce';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { cellIndex, unpackOccupancyBase64 } from '$lib/mpm/occupancy';
-import { ensureHostSim, clearHostSim, getHostSim } from '$lib/game/simulation/simHost';
-import { resolveWinners } from '$lib/game/simulation/winCondition';
-import type { Player } from '$lib/game/entities/gameTypes';
+import { createInitialState } from '#lib/game/state/SplashStateFactory.js';
+import { reduceSplash, decorateSplashTickAction } from '#lib/game/actions/reduce.js';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { cellIndex, unpackOccupancyBase64 } from '#lib/mpm/occupancy/index.js';
+import { ensureHostSim, clearHostSim, getHostSim } from '#lib/game/simulation/simHost.js';
+import { resolveWinners } from '#lib/game/simulation/winCondition.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 function players(): Player[] {
     return [

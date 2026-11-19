@@ -1,6 +1,6 @@
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 import { logger } from 'multiplayer-framework/shared';
-import { getById, keysOf } from '$lib/game/utils/mapOrRecord';
+import { getById, keysOf } from '#lib/game/utils/mapOrRecord.js';
 
 /**
  * Returns the winning company's name when the game has ended.

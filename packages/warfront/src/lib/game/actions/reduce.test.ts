@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { reduceWarfront } from '$lib/game/actions/reduce';
-import { validatePlacement } from '$lib/game/simulation/map/placement';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { reduceWarfront } from '#lib/game/actions/reduce.js';
+import { validatePlacement } from '#lib/game/simulation/map/placement.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function makePlayingState(playerCount = 2): WarfrontState {
     const state = makeTestState(playerCount);

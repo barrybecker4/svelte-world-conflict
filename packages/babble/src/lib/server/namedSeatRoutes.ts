@@ -1,11 +1,11 @@
 import { createNamedSeatPartyRouteKit } from 'multiplayer-framework/server';
-import { GameStorage } from '$lib/server/GameStorage';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { redactGameForSlot } from '$lib/game/redact';
-import { PLAYER_COLORS } from '$lib/game/constants';
-import { applyJoin } from '$lib/server/lobby/applyJoin';
-import { handleApiError } from '$lib/server/api-utils';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { redactGameForSlot } from '#lib/game/redact.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
+import { applyJoin } from '#lib/server/lobby/applyJoin.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 
 export const namedSeatRoutes = createNamedSeatPartyRouteKit({
     createStorage: platform => GameStorage.create(platform as App.Platform),

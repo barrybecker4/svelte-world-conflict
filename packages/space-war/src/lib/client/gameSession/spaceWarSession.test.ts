@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { respawnProgressPercent } from '$lib/client/gameSession/spaceWarSession';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { respawnProgressPercent } from '#lib/client/gameSession/spaceWarSession.js';
 
 describe('respawnProgressPercent', () => {
     const delaySec = 3;

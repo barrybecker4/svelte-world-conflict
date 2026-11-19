@@ -1,13 +1,13 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { AiActionExecutor } from './AiActionExecutor';
 import { AiMovementReplayHandler } from './AiMovementReplayHandler';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
-import { CardManager } from '$lib/game/mechanics/CardManager';
-import { TaxManager } from '$lib/game/mechanics/TaxManager';
-import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
-import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import { PropertyManager } from '#lib/game/mechanics/PropertyManager.js';
+import { CardManager } from '#lib/game/mechanics/CardManager.js';
+import { TaxManager } from '#lib/game/mechanics/TaxManager.js';
+import { LandingHandler } from '#lib/game/mechanics/LandingHandler.js';
+import { AuctionManager } from '#lib/game/mechanics/AuctionManager.js';
+import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 import type { AiAction } from './AiDecisionMaker';
 
 function createFakeGameStorage(gameStateJson: any) {

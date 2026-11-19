@@ -1,6 +1,6 @@
-import type { GameEvent } from '$lib/game/types';
-import { BITCOIN_EVENTS } from '$lib/game/events/definitions/bitcoinEvents';
-import { getBitcoinStandardTriggerDate } from '$lib/game/utils/bitcoinStandardSchedule';
+import type { GameEvent } from '#lib/game/types.js';
+import { BITCOIN_EVENTS } from '#lib/game/events/definitions/bitcoinEvents.js';
+import { getBitcoinStandardTriggerDate } from '#lib/game/utils/bitcoinStandardSchedule.js';
 import type { MacroForWorldEvent } from './types';
 
 const TRANSITION_DATE_PLACEHOLDER = '{TRANSITION_DATE}';

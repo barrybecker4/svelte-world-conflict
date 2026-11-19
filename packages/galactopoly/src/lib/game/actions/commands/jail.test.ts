@@ -1,10 +1,10 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 import { applyJailAction } from './jail';
 import { reduceGalactopoly } from '../reduce';
-import { TurnManager } from '$lib/game/mechanics/TurnManager';
-import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
+import { TurnManager } from '#lib/game/mechanics/TurnManager.js';
+import { DiceRoller } from '#lib/game/mechanics/DiceRoller.js';
 
 const defaultSettings: GameSettings = {
     planetsCostMultiple: 1,

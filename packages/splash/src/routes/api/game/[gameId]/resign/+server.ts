@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { SplashRoomClient } from '$lib/server/room/SplashRoomClient';
-import { handleApiError } from '$lib/server/api';
+import { SplashRoomClient } from '#lib/server/room/SplashRoomClient.js';
+import { handleApiError } from '#lib/server/api/index.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

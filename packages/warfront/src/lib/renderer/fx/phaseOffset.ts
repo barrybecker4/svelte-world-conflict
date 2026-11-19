@@ -1,4 +1,4 @@
-import { hashString } from '$lib/renderer/helpers/renderHelpers';
+import { hashString } from '#lib/renderer/helpers/renderHelpers.js';
 
 /** Deterministic 0…2π phase from an entity id (cosmetic animation seed). */
 export function phaseOffset(id: string): number {

@@ -1,9 +1,9 @@
-import type { ITurnManager } from '$lib/client/stores/TurnManager';
-import type { MoveReplayer } from '$lib/client/feedback/MoveReplayer';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { audioSystem } from '$lib/client/audio/AudioSystem';
-import { SOUNDS } from '$lib/client/audio/sounds';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import type { ITurnManager } from '#lib/client/stores/TurnManager.js';
+import type { MoveReplayer } from '#lib/client/feedback/MoveReplayer.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { audioSystem } from '#lib/client/audio/AudioSystem.js';
+import { SOUNDS } from '#lib/client/audio/sounds.js';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface TurnTransitionHandlerDeps {

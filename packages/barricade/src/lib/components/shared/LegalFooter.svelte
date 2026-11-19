@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { HOME_FOOTER_NOTICE, UNOFFICIAL_DISCLAIMER } from '$lib/config/gameBranding';
+    import { HOME_FOOTER_NOTICE, UNOFFICIAL_DISCLAIMER } from '#lib/config/gameBranding.js';
 
     let { compact = false }: { compact?: boolean } = $props();
 </script>

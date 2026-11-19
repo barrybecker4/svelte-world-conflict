@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 import { convertBondsWithRevaluedBitcoin, getBondConversionEntries } from '../bondConversion';
 
 function makeCompany(id: string, bondIndex: number): Company {

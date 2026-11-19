@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
     import { AudioButton, FeedbackButton, IconButton } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import OwnedPropertiesList from './info-panel/OwnedPropertiesList.svelte';
     import BankruptcyIcon from './board/icons/BankruptcyIcon.svg?raw';
-    import { extractSvgContent } from '$lib/utils/svgUtils';
-    import { useNegativeCreditsTimer } from '$lib/composables/useNegativeCreditsTimer';
+    import { extractSvgContent } from '#lib/utils/svgUtils.js';
+    import { useNegativeCreditsTimer } from '#lib/composables/useNegativeCreditsTimer.js';
 
     interface Props {
         gameState: GalactopolyGameStateData;

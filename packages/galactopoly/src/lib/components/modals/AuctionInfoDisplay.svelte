@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { AuctionState, Player } from '$lib/game/entities/gameTypes';
-    import { formatCredits } from '$lib/utils/formatUtils';
+    import type { AuctionState, Player } from '#lib/game/entities/gameTypes.js';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
     import PropertyIcon from '../property/PropertyIcon.svelte';
     import TokenIcon from '../board/TokenIcon.svelte';
 

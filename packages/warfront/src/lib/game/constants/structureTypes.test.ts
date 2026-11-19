@@ -3,7 +3,7 @@ import {
     STRUCTURE_TYPES,
     isStationaryArtillery,
     structureHasAimingTurret
-} from '$lib/game/constants/structureTypes';
+} from '#lib/game/constants/structureTypes.js';
 
 describe('stationary defense balance', () => {
     it('pins tower combat strength', () => {

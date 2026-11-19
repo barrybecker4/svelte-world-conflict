@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { GalacticGameStateFactory } from '$lib/game/state/GalacticGameStateFactory';
-import { GalacticGameState } from '$lib/game/state/GalacticGameState';
+import { GalacticGameStateFactory } from '#lib/game/state/GalacticGameStateFactory.js';
+import { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
 import { processGameState } from './GameLoop';
-import type { Armada, PlayerSlot } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { Armada, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 function createTestGameState(seed: string, neutralPlanetCount = 2): GalacticGameState {
     const playerSlots: PlayerSlot[] = [

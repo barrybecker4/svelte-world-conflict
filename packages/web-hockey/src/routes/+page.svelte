@@ -2,17 +2,17 @@
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
     import { GameInstructionsModal, Lobby, NameInput, PlatformAuthChip, resolveLobbyPlayerName, useLobbyPolling, useLobbyWebSocket } from 'shared-ui';
-    import Home from '$lib/components/home/Home.svelte';
-    import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
-    import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import Home from '#lib/components/home/Home.svelte';
+    import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
+    import { OpenGamesManager, type OpenGame } from '#lib/components/lobby/OpenGamesManager.js';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { saveGameCreator, loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import { logger } from 'multiplayer-framework/shared';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { playWindows } from '$lib/config/playWindows';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { playWindows } from '#lib/config/playWindows.js';
 
     type View = 'home' | 'lobby' | 'configure';
 

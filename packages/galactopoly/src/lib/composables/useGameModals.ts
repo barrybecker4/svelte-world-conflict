@@ -1,13 +1,13 @@
 /**
  * Composable for managing game modals
  */
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
-import type { Card } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { LandingAction } from '#lib/game/mechanics/LandingHandler.js';
+import type { Card } from '#lib/game/entities/gameTypes.js';
 import { createApiClient, handleGameStateApiCall } from './utils/apiHelpers';
-import { useAudio, SOUNDS } from '$lib/client/audio';
-import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
-import { addEvent } from '$lib/client/stores/playerEventStore';
+import { useAudio, SOUNDS } from '#lib/client/audio/index.js';
+import { waitForPlayerAnimations } from '#lib/client/utils/gameStateUtils.js';
+import { addEvent } from '#lib/client/stores/playerEventStore.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface UseGameModalsState {

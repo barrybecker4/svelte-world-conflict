@@ -4,9 +4,9 @@
  * State (macroHistory, eventLog) at cap is expected in long games; we only warn on actual heap usage.
  */
 
-import type { GameState } from '$lib/game/types';
+import type { GameState } from '#lib/game/types.js';
 import { logger } from 'multiplayer-framework/shared';
-import { MAX_MACRO_HISTORY_ENTRIES, MAX_EVENT_LOG_SIZE } from '$lib/game/constants/gameConstants';
+import { MAX_MACRO_HISTORY_ENTRIES, MAX_EVENT_LOG_SIZE } from '#lib/game/constants/gameConstants.js';
 
 const MEMORY_CHECK_INTERVAL_MS = 60_000; // Run at most once per minute
 const HEAP_PRESSURE_RATIO = 0.8; // Log when heap used / heap total >= this

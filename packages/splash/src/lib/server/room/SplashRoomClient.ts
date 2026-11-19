@@ -1,5 +1,5 @@
 import { createTickRoomPagesClient, type TickRoomPagesClient } from 'multiplayer-framework/server';
-import type { GameRecord } from '$lib/server/storage/types';
+import type { GameRecord } from '#lib/server/storage/types.js';
 
 const SPLASH_ROOM_CLIENT_CONFIG = {
     internalOrigin: 'https://splash-room.internal',

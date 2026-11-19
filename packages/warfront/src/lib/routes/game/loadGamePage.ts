@@ -1,6 +1,6 @@
-import { GameApiClient, type GetGameResponse } from '$lib/client/net/GameApiClient';
-import type { PendingGameData, WarfrontState } from '$lib/game/entities/gameTypes';
-import type { WarfrontPlayMode } from '$lib/game/playMode';
+import { GameApiClient, type GetGameResponse } from '#lib/client/net/GameApiClient.js';
+import type { PendingGameData, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { WarfrontPlayMode } from '#lib/game/playMode.js';
 
 export type LoadGamePageResult =
     | { kind: 'pending'; pending: PendingGameData }

@@ -2,10 +2,10 @@
  * Lobby API helpers - fetch games, join, create (extracted from +page.svelte for testability)
  */
 
-import { readResponseJsonLoose } from '$lib/client/http/readResponseJson';
-import { getErrorMessageFromJson } from '$lib/utils/apiResponse';
-import { validateGameId } from '$lib/utils/gameId';
-import type { PlayerSetup } from '$lib/game/types';
+import { readResponseJsonLoose } from '#lib/client/http/readResponseJson.js';
+import { getErrorMessageFromJson } from '#lib/utils/apiResponse.js';
+import { validateGameId } from '#lib/utils/gameId.js';
+import type { PlayerSetup } from '#lib/game/types.js';
 import {
     parseGamesListResponse,
     mergeOptimisticGame,

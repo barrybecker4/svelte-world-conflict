@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { cellCenterX, cellCenterY, hasWorldClearance } from '$lib/game/maps/grid';
-import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
-import { blockStructureCells } from '$lib/game/simulation/map/placement';
-import { findPath } from '$lib/game/simulation/map/pathfinding';
-import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '$lib/game/simulation/units/movement';
-import { stepTravel } from '$lib/game/simulation/units/unitOrders';
-import { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { cellCenterX, cellCenterY, hasWorldClearance } from '#lib/game/maps/grid.js';
+import { normalizeArenaWalkable, syncWalkablePacked } from '#lib/game/maps/normalizeArena.js';
+import { blockStructureCells } from '#lib/game/simulation/map/placement.js';
+import { findPath } from '#lib/game/simulation/map/pathfinding.js';
+import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '#lib/game/simulation/units/movement.js';
+import { stepTravel } from '#lib/game/simulation/units/unitOrders.js';
+import { SpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 

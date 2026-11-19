@@ -1,10 +1,10 @@
 import { KVStorage } from '../KVStorage';
 import type { DailyGameStats } from './types';
-import type { GameRecord } from '$lib/game/types';
-import { isBoggleGameRecord } from '$lib/game/guards';
-import { occupiedSlots } from '$lib/game/phases';
-import { findAllWordsOnGrid } from '$lib/game/puzzleSolver';
-import { validateWordSubmission } from '$lib/game/pathValidation';
+import type { GameRecord } from '#lib/game/types.js';
+import { isBoggleGameRecord } from '#lib/game/guards.js';
+import { occupiedSlots } from '#lib/game/phases.js';
+import { findAllWordsOnGrid } from '#lib/game/puzzleSolver.js';
+import { validateWordSubmission } from '#lib/game/pathValidation.js';
 import {
     applyCompletionPlayerStats,
     createDailyGameStatsService,

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { portal } from '$lib/actions/portal';
+    import { portal } from '#lib/actions/portal.js';
     import { characterPortraitUrlsFromSheet } from '@dnd/game-core/character/visuals/characterPortraits';
     import { characterInitials } from '@dnd/game-core/character/visuals/characterInitials';
     import { positionPortraitPreview } from '@dnd/game-core/character/visuals/portraitPreviewPosition';

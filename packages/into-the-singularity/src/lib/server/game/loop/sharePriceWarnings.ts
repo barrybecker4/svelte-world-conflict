@@ -1,4 +1,4 @@
-/** @deprecated Use `$lib/game/simulation/sharePriceWarnings` directly. */
+/** @deprecated Use `#lib/game/simulation/sharePriceWarnings.js` directly. */
 export {
     isWithinPostBitcoinStandardSharePriceWarningGrace,
     SHARE_PRICE_WARNING_COOLDOWN_MS,
@@ -12,4 +12,4 @@ export {
     appendSummarySharePriceWarning,
     tryEmitStartOfDayWarning,
     tryEmitCrossingWarning
-} from '$lib/game/simulation/sharePriceWarnings';
+} from '#lib/game/simulation/sharePriceWarnings.js';

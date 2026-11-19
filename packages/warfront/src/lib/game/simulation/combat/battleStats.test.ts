@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyDamageToStructure, destroyStructure } from '$lib/game/simulation/combat/damage';
-import { runEconomy } from '$lib/game/simulation/economy/economy';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { applyDamageToStructure, destroyStructure } from '#lib/game/simulation/combat/damage.js';
+import { runEconomy } from '#lib/game/simulation/economy/economy.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function makePlayingState(playerCount = 2): WarfrontState {
     const state = makeTestState(playerCount);

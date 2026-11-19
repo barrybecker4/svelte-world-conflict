@@ -1,5 +1,5 @@
-import { isRenderMethod, SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+import { isRenderMethod, SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { getPlayerColor, getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 import type {
     AiDifficulty,
     GameplaySettings,
@@ -8,9 +8,9 @@ import type {
     Player,
     SeatRuntime,
     SplashState
-} from '$lib/game/entities/gameTypes';
-import { packOccupancyBase64, createEmptyOccupancy } from '$lib/mpm/occupancy';
-import { inactivePaintIndicator } from '$lib/game/rendering/paintIndicators';
+} from '#lib/game/entities/gameTypes.js';
+import { packOccupancyBase64, createEmptyOccupancy } from '#lib/mpm/occupancy/index.js';
+import { inactivePaintIndicator } from '#lib/game/rendering/paintIndicators.js';
 
 function clamp(v: number, min: number, max: number): number {
     return Math.max(min, Math.min(max, v));

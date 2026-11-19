@@ -1,21 +1,21 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
     import { CashAmountSlider } from 'shared-ui';
-    import type { Company, MacroState, ProposalTerms, ProposalType } from '$lib/game/types';
+    import type { Company, MacroState, ProposalTerms, ProposalType } from '#lib/game/types.js';
     import {
         calculateValuation,
         suggestedLicensableValue,
         suggestedBusinessUnitValue
-    } from '$lib/game/company/formulas';
-    import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
-    import { licensableName, getLicensables } from '$lib/game/deal/dealLicensableUtils';
+    } from '#lib/game/company/formulas.js';
+    import { SHARES_OUTSTANDING } from '#lib/game/constants/gameConstants.js';
+    import { licensableName, getLicensables } from '#lib/game/deal/dealLicensableUtils.js';
     import LicensableCheckboxes from '../LicensableCheckboxes.svelte';
     import CrossLicensePanel from './CrossLicensePanel.svelte';
     import {
         getCrossLicenseFeeFromInitiator,
         getCrossLicenseFeeFromRecipient,
         getSuggestedLicensableTotal
-    } from '$lib/client/deal/dealModalTermsUtils';
+    } from '#lib/client/deal/dealModalTermsUtils.js';
 
     interface Props {
         terms: ProposalTerms;

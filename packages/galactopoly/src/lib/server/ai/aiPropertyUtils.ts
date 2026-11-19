@@ -2,10 +2,10 @@
  * AI Property Utilities
  * Shared utilities for property calculations used across AI decision-making
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
-import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { PropertyManager } from '#lib/game/mechanics/PropertyManager.js';
+import { getPropertyByAnyType } from '#lib/game/mechanics/propertyUtils.js';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
 
 /**
  * Get the adjusted property price (base price * multiplier)

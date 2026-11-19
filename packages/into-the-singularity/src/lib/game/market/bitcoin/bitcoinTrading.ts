@@ -1,6 +1,6 @@
 // Bitcoin supply, scarcity pricing, and large-trade price impact
 
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 import {
     BTC_SCARCITY_BASE_MULTIPLIER,
     BTC_SCARCITY_EXPONENT,
@@ -16,12 +16,12 @@ import {
     BTC_LIQUIDITY_FLOOR,
     BTC_ORDER_SIZE_IMPACT_THRESHOLD,
     BTC_ORDER_SIZE_IMPACT_STRENGTH
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 import { getMaxGameBtcHoldings } from './btcAllocableSupply';
 import {
     aggregatePortfolioBtcExcludedFromInGameSupply,
     getPortfolioBitcoinBtcForSupplyAccounting
-} from '$lib/game/company/btcSupplyAccounting';
+} from '#lib/game/company/btcSupplyAccounting.js';
 
 /** Total BTC held by companies that counts against in-game allocable supply / utilization. */
 export function getTotalBitcoinHeld(companies: Map<string, Company>): number {

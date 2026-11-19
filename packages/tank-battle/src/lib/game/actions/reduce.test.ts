@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { NEUTRAL_TANK_CONTROL } from '$lib/game/constants/tankControl';
-import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
-import { reduceTankBattle } from '$lib/game/actions/reduce';
+import { NEUTRAL_TANK_CONTROL } from '#lib/game/constants/tankControl.js';
+import { createInitialState } from '#lib/game/state/TankBattleStateFactory.js';
+import { reduceTankBattle } from '#lib/game/actions/reduce.js';
 
 describe('reduceTankBattle', () => {
     it('steer updates tank control without advancing tick', () => {

@@ -1,4 +1,4 @@
-import type { MonetaryStandard } from '$lib/game/types/core';
+import type { MonetaryStandard } from '#lib/game/types/core.js';
 
 export interface RecapMacroFromState {
     achievedMilestones: string[];

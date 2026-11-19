@@ -10,7 +10,7 @@
  *
  * After take(), the gameId is marked consumed so remounts do not re-animate.
  */
-import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
+import type { GalactopolyActionPresentation } from '#lib/game/actions/types.js';
 
 const STORAGE_PREFIX = 'galactopoly-opening-presentation:';
 const CONSUMED_PREFIX = 'galactopoly-opening-consumed:';

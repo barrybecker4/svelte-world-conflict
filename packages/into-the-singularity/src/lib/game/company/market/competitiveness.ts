@@ -1,6 +1,6 @@
-import type { Company, MacroState } from '$lib/game/types';
-import { calculateBudgetAllocationEfficiency } from '$lib/game/constants/industryBudgetPreferences';
-import { calculateTechAdvantage } from '$lib/game/company/tech/techAdvantage';
+import type { Company, MacroState } from '#lib/game/types.js';
+import { calculateBudgetAllocationEfficiency } from '#lib/game/constants/industryBudgetPreferences.js';
+import { calculateTechAdvantage } from '#lib/game/company/tech/techAdvantage.js';
 
 export function computeCompetitivenessScore(company: Company, macro?: MacroState): number {
     const quality = Math.max(0.01, company.productQuality / 100);

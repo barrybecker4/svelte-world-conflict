@@ -1,6 +1,6 @@
-import { DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
-import { getStatutoryBracketRate } from '$lib/game/company/formulas';
-import type { Company, MacroState } from '$lib/game/types';
+import { DAYS_PER_YEAR } from '#lib/game/constants/gameConstants.js';
+import { getStatutoryBracketRate } from '#lib/game/company/formulas.js';
+import type { Company, MacroState } from '#lib/game/types.js';
 
 export function formatCorporateTaxRateDisplay(company: Company, macro: MacroState | null): string {
     if (macro?.corporateTaxPolicy === 'progressive') {

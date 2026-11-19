@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireVerifiedHost } from '$lib/server/auth/hostAuth';
-import { loadHostGames } from '$lib/server/storage/GameStorage';
+import { requireVerifiedHost } from '#lib/server/auth/hostAuth.js';
+import { loadHostGames } from '#lib/server/storage/GameStorage.js';
 
 export const GET: RequestHandler = async ({ request, platform }) => {
     const hostAuth = await requireVerifiedHost(request, platform);

@@ -5,7 +5,7 @@ import {
     buildAccountPlatformLoginUrl,
     getAccountPlatformBaseUrl
 } from 'multiplayer-framework/server';
-import { getMergedServerEnv } from '$lib/server/auth/authConfig';
+import { getMergedServerEnv } from '#lib/server/auth/authConfig.js';
 
 /** Host sign-in is owned by account.barrybecker4.org (SSO). Keep /login as a redirect. */
 export const load: PageServerLoad = async ({ url, platform }) => {

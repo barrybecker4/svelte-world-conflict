@@ -1,6 +1,6 @@
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GamePhase } from '$lib/game/constants/gameConstants';
-import type { SnakeEntity } from '$lib/game/entities/gameTypes';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GamePhase } from '#lib/game/constants/gameConstants.js';
+import type { SnakeEntity } from '#lib/game/entities/gameTypes.js';
 
 export function isPlayerSpectating(
     localSlotIndex: number | null,

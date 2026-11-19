@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { INDUSTRY_IDS, LOCATION_IDS, STARTING_TIER_IDS } from '$lib/game/constants';
+import { INDUSTRY_IDS, LOCATION_IDS, STARTING_TIER_IDS } from '#lib/game/constants/index.js';
 import { getRandomAISetup } from '../aiSetup';
 
 afterEach(() => {

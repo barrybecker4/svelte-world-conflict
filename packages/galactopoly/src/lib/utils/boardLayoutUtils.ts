@@ -1,9 +1,9 @@
 /**
  * Utility functions for board layout and space rendering
  */
-import type { BoardSpace } from '$lib/game/entities/gameTypes';
-import { getPropertyById } from '$lib/game/constants/properties';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import type { BoardSpace } from '#lib/game/entities/gameTypes.js';
+import { getPropertyById } from '#lib/game/constants/properties.js';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
 
 // Corner positions (square spaces)
 export const CORNER_POSITIONS = [0, 10, 20, 30];

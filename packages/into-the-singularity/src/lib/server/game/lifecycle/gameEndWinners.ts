@@ -3,8 +3,8 @@
  * Extracted from gameEndChecks to keep entities small.
  */
 
-import type { Company } from '$lib/game/types';
-import { getCompanyList, type CompanyCollection } from '$lib/game/utils/companyUtils';
+import type { Company } from '#lib/game/types.js';
+import { getCompanyList, type CompanyCollection } from '#lib/game/utils/companyUtils.js';
 
 /**
  * Current game year from state's simulated date (handles Date or ISO string after deserialization).

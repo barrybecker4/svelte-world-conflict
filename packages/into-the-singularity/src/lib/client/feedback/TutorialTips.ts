@@ -1,4 +1,4 @@
-import { hasInstructionBeenShown, markInstructionAsShown } from '$lib/client/stores/clientStorage';
+import { hasInstructionBeenShown, markInstructionAsShown } from '#lib/client/stores/clientStorage.js';
 
 export interface TutorialTipData {
     id: string;

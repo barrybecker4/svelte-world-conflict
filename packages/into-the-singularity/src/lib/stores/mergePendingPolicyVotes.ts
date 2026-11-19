@@ -1,5 +1,5 @@
-import type { GameState, PendingPolicyQuestion, PolicyVote } from '$lib/game/types';
-import { ensureVotesMap, getPlayerPolicyVote, questionIdHasRecordedDecision } from '$lib/game/utils/policyShape';
+import type { GameState, PendingPolicyQuestion, PolicyVote } from '#lib/game/types.js';
+import { ensureVotesMap, getPlayerPolicyVote, questionIdHasRecordedDecision } from '#lib/game/utils/policyShape.js';
 
 /** WebSocket/broadcast snapshots trim eventLog; policy_resolved often missing. Survives races until TTL. */
 const LOCAL_POLICY_VOTE_ACK_TTL_MS = 3 * 60 * 1000;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { RenderMethod } from '$lib/game/constants/gameConstants';
+import type { RenderMethod } from '#lib/game/constants/gameConstants.js';
 import { createInitialState, resolveGameplaySettings } from './SplashStateFactory';
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 describe('resolveGameplaySettings', () => {
     it('defaults match time, render, power regen, stream speed, and viscosity', () => {

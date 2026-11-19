@@ -1,8 +1,8 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
-import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { consumeLastAttacker } from '$lib/game/simulation/collisions';
-import { computePhaserBeam, isPhotonInBeam } from '$lib/game/simulation/phaserBeam';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
+import type { ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { consumeLastAttacker } from '#lib/game/simulation/collisions.js';
+import { computePhaserBeam, isPhotonInBeam } from '#lib/game/simulation/phaserBeam.js';
 
 export function tryFirePhaser(state: SpaceWarState, ship: ShipState): void {
     if (ship.isCloaked) return;

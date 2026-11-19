@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { MAX_ACTION_ENTITY_IDS, parseClientAction } from '$lib/server/room/parseClientAction';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { MAX_ACTION_ENTITY_IDS, parseClientAction } from '#lib/server/room/parseClientAction.js';
 
 function moveCommand(unitIds: string[]) {
     return {

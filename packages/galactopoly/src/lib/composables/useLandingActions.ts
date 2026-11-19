@@ -1,8 +1,8 @@
 /**
  * Composable for handling landing actions
  */
-import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
-import { useAudio, SOUNDS } from '$lib/client/audio';
+import type { LandingAction } from '#lib/game/mechanics/LandingHandler.js';
+import { useAudio, SOUNDS } from '#lib/client/audio/index.js';
 
 export interface UseLandingActionsState {
     pendingLandingAction: LandingAction | null;

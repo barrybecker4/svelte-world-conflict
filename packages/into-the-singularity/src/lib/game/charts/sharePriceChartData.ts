@@ -1,6 +1,6 @@
-import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
-import { collapseDualAxisDatasetsIfSingleUnit } from '$lib/game/charts/dualAxisCollapse';
-import type { Dataset } from '$lib/game/charts/chartViewTypes';
+import type { AggregatedDataPoint } from '#lib/game/macro/macroHistory.js';
+import { collapseDualAxisDatasetsIfSingleUnit } from '#lib/game/charts/dualAxisCollapse.js';
+import type { Dataset } from '#lib/game/charts/chartViewTypes.js';
 import { getStartOfYearSharePrice, getValidPositiveNumber } from './sharePriceChartNormalization';
 import {
     buildFallbackSharePricePoints,

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Graphics } from 'pixi.js';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { makeTestState } from '$lib/game/state/testStateFactory';
-import { drawBuildBeams } from '$lib/renderer/fx/combatFx';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
+import { drawBuildBeams } from '#lib/renderer/fx/combatFx.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
 
 function addUnit(
     state: WarfrontState,

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { ChartsGrid, LineChart, PlayerHistoryTable, StackedBarChart, whoPlayedNames } from 'shared-ui';
-    import type { DailyGameStats } from '$lib/server/storage/types';
+    import type { DailyGameStats } from '#lib/server/storage/types.js';
     import type { Dataset } from 'shared-ui';
 
     interface Props {

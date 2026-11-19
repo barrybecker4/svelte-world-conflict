@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getInflationBasedProbabilityMultiplier } from '../inflationProbabilityModifiers';
 import { findBlackSwanEvent } from '../processor/core';
-import type { GameState, MacroState } from '$lib/game/types';
+import type { GameState, MacroState } from '#lib/game/types.js';
 
 function makeState(macroOverrides: Partial<MacroState>): GameState {
     const macro = {

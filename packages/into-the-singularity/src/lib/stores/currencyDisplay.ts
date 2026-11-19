@@ -1,7 +1,7 @@
 // Currency display store - manages fiat/Bitcoin toggle
 
 import { writable, type Writable } from 'svelte/store';
-import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
+import type { CurrencyMode } from '#lib/game/utils/currencyDisplay.js';
 
 export const currencyMode: Writable<CurrencyMode> = writable('fiat');
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateResign } from './validateResign';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { SplashState } from '$lib/game/entities/gameTypes';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
 
 function record(phase: SplashState['phase'], withPlayer = true): GameRecord {
     return {

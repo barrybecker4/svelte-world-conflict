@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SOUNDS } from '$lib/client/audio/sounds';
-import { applyMatchUpdateEffects, HQ_ALERT_COOLDOWN_MS } from '$lib/client/gameSession/matchEffects';
-import { computeMatchVision } from '$lib/client/gameSession/MatchSession';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { SOUNDS } from '#lib/client/audio/sounds.js';
+import { applyMatchUpdateEffects, HQ_ALERT_COOLDOWN_MS } from '#lib/client/gameSession/matchEffects.js';
+import { computeMatchVision } from '#lib/client/gameSession/MatchSession.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function sinks() {
     return {

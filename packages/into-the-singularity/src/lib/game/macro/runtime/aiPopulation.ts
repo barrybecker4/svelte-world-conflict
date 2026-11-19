@@ -1,6 +1,6 @@
-import type { MacroState } from '$lib/game/types';
-import type { GlobalAIPopulation } from '$lib/game/types/macro';
-import { TECH_CATEGORIES } from '$lib/game/techTree/techTreeMilestonesTypes';
+import type { MacroState } from '#lib/game/types.js';
+import type { GlobalAIPopulation } from '#lib/game/types/macro/index.js';
+import { TECH_CATEGORIES } from '#lib/game/techTree/techTreeMilestonesTypes.js';
 
 const ONE_MILLION = 1_000_000;
 const GROWTH_YEARS = 5;

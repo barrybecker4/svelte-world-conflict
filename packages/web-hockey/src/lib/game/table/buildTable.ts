@@ -1,5 +1,5 @@
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GoalDef, TableGeometry, Vec2, WallSegment } from '$lib/game/entities/gameTypes';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GoalDef, TableGeometry, Vec2, WallSegment } from '#lib/game/entities/gameTypes.js';
 
 function regularPolygonVertices(sides: number, radius: number, cx: number, cy: number): Vec2[] {
     const verts: Vec2[] = [];

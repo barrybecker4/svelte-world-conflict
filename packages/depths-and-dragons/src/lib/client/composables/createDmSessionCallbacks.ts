@@ -1,4 +1,4 @@
-import type { DndSessionCallbacks } from '$lib/client/composables/useDndSession';
+import type { DndSessionCallbacks } from '#lib/client/composables/useDndSession.js';
 import type { DmSessionHandlerContext } from './dmSessionContext';
 import { onChatAppended, onChatRejected, onDmEnd, onGameUpdate, onMovementBlocked } from './dmSessionChatHandlers';
 import {

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { PlayerSlot } from '$lib/game/entities/gameTypes';
+    import type { PlayerSlot } from '#lib/game/entities/gameTypes.js';
     import PlayerSlotComponent from '../common/PlayerSlot.svelte';
 
     import { isCurrentPlayerForSlot } from 'multiplayer-framework/shared';

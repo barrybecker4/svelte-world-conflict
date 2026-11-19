@@ -1,4 +1,4 @@
-import type { StartingTier } from '$lib/game/types/core';
+import type { StartingTier } from '#lib/game/types/core.js';
 
 export const RD_BASE_COST_PER_PERCENT = 10_000_000;
 export const RD_BASE_COST_PER_PATENT = 10_000_000;

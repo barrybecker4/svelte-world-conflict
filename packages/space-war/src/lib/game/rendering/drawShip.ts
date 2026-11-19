@@ -1,4 +1,4 @@
-import type { ShipState } from '$lib/game/entities/gameTypes';
+import type { ShipState } from '#lib/game/entities/gameTypes.js';
 
 const THRUST_OUTER_NOZZLE_X = -10;
 const THRUST_INNER_NOZZLE_X = -8;

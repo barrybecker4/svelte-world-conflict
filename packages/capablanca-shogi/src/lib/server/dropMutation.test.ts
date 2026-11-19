@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { VersionConflictError, mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
-import { createInitialState } from '$lib/game/logic';
-import { legalDropSquares } from '$lib/game/logic/drops';
-import type { GameRecord } from '$lib/game/types';
+import { createInitialState } from '#lib/game/logic/index.js';
+import { legalDropSquares } from '#lib/game/logic/drops.js';
+import type { GameRecord } from '#lib/game/types.js';
 import { applyDropMutation } from './dropMutation';
 
 function fixedRng(): () => number {

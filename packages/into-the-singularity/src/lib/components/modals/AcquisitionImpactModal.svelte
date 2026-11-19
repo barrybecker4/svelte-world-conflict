@@ -1,8 +1,8 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
-    import type { AcquisitionImpactReport, MacroState } from '$lib/game/types';
-    import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
-    import { formatAcquisitionImpactRowAmount } from '$lib/client/acquisitionImpactFormatting';
+    import type { AcquisitionImpactReport, MacroState } from '#lib/game/types.js';
+    import type { CurrencyMode } from '#lib/game/utils/currencyDisplay.js';
+    import { formatAcquisitionImpactRowAmount } from '#lib/client/acquisitionImpactFormatting.js';
 
     interface Props {
         isOpen: boolean;

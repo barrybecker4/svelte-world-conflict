@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { clearError, handleApiCall, handleGameStateApiCall } from '../utils/apiHelpers';
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import { processNewMovementReplays } from '#lib/client/stores/movementAnimationStore.js';
 
-vi.mock('$lib/client/stores/movementAnimationStore', () => ({
+vi.mock('#lib/client/stores/movementAnimationStore.js', () => ({
     processNewMovementReplays: vi.fn()
 }));
 

@@ -3,10 +3,10 @@ import type {
     GameWebSocketClient,
     SingularityGameActionMessage,
     SingularityGameSnapshotMessage
-} from '$lib/client/websocket/GameWebSocketClient';
-import type { GameStateData } from '$lib/game/types';
-import type { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
-import { processActionPresentation } from '$lib/client/sync/processActionPresentation';
+} from '#lib/client/websocket/GameWebSocketClient.js';
+import type { GameStateData } from '#lib/game/types.js';
+import type { SingularitySyncClient } from '#lib/client/sync/SingularitySyncClient.js';
+import { processActionPresentation } from '#lib/client/sync/processActionPresentation.js';
 import { logger } from 'multiplayer-framework/shared';
 import {
     extractRecordFromMessage,
@@ -15,14 +15,14 @@ import {
     type GameUpdateCallback,
     type GameEndCallback,
     type GameUpdateSocketMessage
-} from '$lib/composables/connection/gameConnectionTypes';
+} from '#lib/composables/connection/gameConnectionTypes.js';
 
 export type {
     GameUpdateCallback,
     GameEndCallback,
     GameEndRecord,
     GameSyncMeta
-} from '$lib/composables/connection/gameConnectionTypes';
+} from '#lib/composables/connection/gameConnectionTypes.js';
 
 export type ActionSyncStateCallback = (gameStateData: GameStateData, seq: number) => void;
 

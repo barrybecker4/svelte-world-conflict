@@ -4,9 +4,9 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { createPlayer, handleApiError, startGame } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { createPlayer, handleApiError, startGame } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 import {
     findFirstOpenConfiguredSlot,
     joinPendingGameWithRetry,
@@ -15,7 +15,7 @@ import {
     isPendingVersionConflict,
     type PlayerLike
 } from 'multiplayer-framework/shared';
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 type JoinResult = {

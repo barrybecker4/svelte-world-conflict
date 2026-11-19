@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildWaitingRoomSlotInfo } from './slotInfo';
-import type { PendingGameData } from '$lib/game/entities/gameTypes';
+import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
 
 const getPlayerColor = (slotIndex: number) => `#color-${slotIndex}`;
 

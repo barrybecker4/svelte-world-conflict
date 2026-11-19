@@ -1,4 +1,4 @@
-import type { GameState } from '$lib/game/types';
+import type { GameState } from '#lib/game/types.js';
 
 /**
  * Scale a nominal (pre-Bitcoin-transition) dollar-denominated amount into game numeraire

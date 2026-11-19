@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { MacroState } from '$lib/game/types';
-import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
+import type { MacroState } from '#lib/game/types.js';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '#lib/game/constants/gameConstants.js';
 import { getMaxGameBtcHoldings, getCompanyBtcUtilization } from '../btcAllocableSupply';
 
 function macro(overrides: Partial<MacroState> = {}): MacroState {

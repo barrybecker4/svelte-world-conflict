@@ -1,5 +1,5 @@
 import type { GameState, MacroState } from '../../types';
-import { getEffectiveGlobalGdpBtc } from '$lib/game/company/market/tam';
+import { getEffectiveGlobalGdpBtc } from '#lib/game/company/market/tam.js';
 import { calculateEffectiveQuarterlyGrowthFactor, sumGdpChangeFromActiveEvents } from '../macroIndicatorsCalculations';
 import { calculateAIWorkforcePercentage } from './caps';
 import {

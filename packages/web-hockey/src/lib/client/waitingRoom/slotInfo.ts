@@ -1,5 +1,5 @@
 import { createPendingSlotInfoBuilder, type ShellPlayerSlotInfo } from 'shared-ui';
-import type { PendingGameData } from '$lib/game/entities/gameTypes';
+import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
 
 export type WaitingRoomSlotInfo = ShellPlayerSlotInfo;
 

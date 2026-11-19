@@ -1,9 +1,9 @@
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
-import { getPlayerColor } from '$lib/game/constants/playerConfigs';
-import { wrappedDelta } from '$lib/game/simulation/toroidal';
-import { computePhaserBeam, findShipsThatFiredPhaser } from '$lib/game/simulation/phaserBeam';
-import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
-import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
+import { wrappedDelta } from '#lib/game/simulation/toroidal.js';
+import { computePhaserBeam, findShipsThatFiredPhaser } from '#lib/game/simulation/phaserBeam.js';
+import type { ExplosionSpawn } from '#lib/game/rendering/drawExplosion.js';
+import type { ImpactSpawn } from '#lib/game/rendering/drawImpact.js';
 
 export interface PhaserFlashSpawn {
     slotIndex: number;

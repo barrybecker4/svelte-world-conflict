@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import type { PlayerSlot } from '$lib/game/entities/gameTypes';
-    import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import type { PlayerSlot } from '#lib/game/entities/gameTypes.js';
+    import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
     interface Props {
         playerSlots: PlayerSlot[];

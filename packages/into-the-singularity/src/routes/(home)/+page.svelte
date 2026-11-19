@@ -1,17 +1,17 @@
 <script lang="ts">
     import { GameInstructionsModal, Lobby, PlatformAuthChip, useLobbyWebSocket } from 'shared-ui';
-    import Home from '$lib/components/home/Home.svelte';
-    import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
-    import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
-    import NameInputDialog from '$lib/components/lobby/NameInputDialog.svelte';
-    import GameCard from '$lib/components/lobby/GameCard.svelte';
-    import { asLobbyGamesForSharedUi } from '$lib/routes/home/homeLobbyWebSocket';
-    import type { LobbyGame } from '$lib/routes/home/lobbyState';
-    import { targetViewAfterLeavingConfigure } from '$lib/routes/home/homePageNavigation';
-    import { useLobbyPage, type View } from '$lib/routes/home/useLobbyPage.svelte';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import Home from '#lib/components/home/Home.svelte';
+    import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
+    import JoinGameDialog from '#lib/components/lobby/JoinGameDialog.svelte';
+    import NameInputDialog from '#lib/components/lobby/NameInputDialog.svelte';
+    import GameCard from '#lib/components/lobby/GameCard.svelte';
+    import { asLobbyGamesForSharedUi } from '#lib/routes/home/homeLobbyWebSocket.js';
+    import type { LobbyGame } from '#lib/routes/home/lobbyState.js';
+    import { targetViewAfterLeavingConfigure } from '#lib/routes/home/homePageNavigation.js';
+    import { useLobbyPage, type View } from '#lib/routes/home/useLobbyPage.svelte';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import { logger } from 'multiplayer-framework/shared';
 
     let { data } = $props();

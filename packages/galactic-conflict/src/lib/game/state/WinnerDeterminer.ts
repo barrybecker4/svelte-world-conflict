@@ -2,8 +2,8 @@
  * WinnerDeterminer - Handles winner determination logic for Galactic Conflict
  */
 
-import type { Player } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import type { GalacticGameState } from './GalacticGameState';
 
 export class WinnerDeterminer {

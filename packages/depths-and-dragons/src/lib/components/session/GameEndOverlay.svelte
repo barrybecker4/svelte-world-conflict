@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { Button, useDraggableModal } from 'shared-ui';
-    import { dndAudioSystem } from '$lib/client/audio/DndAudioSystem';
-    import { SOUNDS } from '$lib/client/audio/sounds';
+    import { dndAudioSystem } from '#lib/client/audio/DndAudioSystem.js';
+    import { SOUNDS } from '#lib/client/audio/sounds.js';
 
     interface Props {
         outcome: 'success' | 'failure';

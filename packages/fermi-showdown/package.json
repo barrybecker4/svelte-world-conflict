@@ -3,6 +3,10 @@
     "private": true,
     "version": "1.0.3",
     "type": "module",
+    "imports": {
+        "#lib": "./src/lib",
+        "#lib/*": "./src/lib/*"
+    },
     "scripts": {
         "dev": "vite dev",
         "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5176\" \"wrangler pages dev --local --kv FERMI_SHOWDOWN_KV --proxy 5176\"",

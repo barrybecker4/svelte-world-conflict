@@ -1,5 +1,5 @@
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { SnakeState } from '$lib/game/entities/gameTypes';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
 import { resolveCollisions } from './collisions';
 import { tryEatFood } from './food';
 import { trimPolylineToLength } from './geometry';

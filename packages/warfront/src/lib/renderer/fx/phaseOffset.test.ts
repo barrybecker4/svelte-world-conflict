@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { phaseOffset } from '$lib/renderer/fx/phaseOffset';
+import { phaseOffset } from '#lib/renderer/fx/phaseOffset.js';
 
 describe('phaseOffset', () => {
     it('is deterministic and in 0…2π', () => {

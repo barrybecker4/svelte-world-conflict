@@ -5,14 +5,14 @@
 import { json } from '@sveltejs/kit';
 import { v4 as uuidv4 } from 'uuid';
 import { logger } from 'multiplayer-framework/shared';
-import type { GameState, GameStateData, GameRecord } from '$lib/game/types';
-import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
-import { serializeGameState } from '$lib/game/state/gameStateSerializer';
+import type { GameState, GameStateData, GameRecord } from '#lib/game/types.js';
+import { GameStorage, VersionConflictError } from '#lib/server/storage/GameStorage.js';
+import { serializeGameState } from '#lib/game/state/gameStateSerializer.js';
 import { generateShortGameId } from 'shared-ui/utils/gameId';
 import { isTimeoutError } from './networkUtils';
-import { validateGameId, GAME_ID_PREFIX } from '$lib/utils/gameId';
+import { validateGameId, GAME_ID_PREFIX } from '#lib/utils/gameId.js';
 
-export { getHumanPlayerIds } from '$lib/server/humanPlayerIds';
+export { getHumanPlayerIds } from '#lib/server/humanPlayerIds.js';
 export { validateGameId, GAME_ID_PREFIX };
 export { validateGameConfig, validatePlayerSetup } from './api-utilsValidate';
 

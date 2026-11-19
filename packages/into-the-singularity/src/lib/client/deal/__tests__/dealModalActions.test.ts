@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolvePendingCounterProposal, getCounterTermsPayload, nextStepAfterSendSuccess } from '../dealModalActions';
-import type { Proposal } from '$lib/game/types';
+import type { Proposal } from '#lib/game/types.js';
 
 describe('resolvePendingCounterProposal', () => {
     it('returns counter from result payload', () => {

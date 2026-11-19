@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '../proposalUtils';
-import type { Company, GameRecord } from '$lib/game/types';
+import type { Company, GameRecord } from '#lib/game/types.js';
 
 function makeCompany(id: string, founderId: string, name: string): Company {
     return {

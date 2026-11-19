@@ -1,4 +1,4 @@
-import type { CellState } from '$lib/game/types';
+import type { CellState } from '#lib/game/types.js';
 
 export type CollapseMarkMotion = 'recede' | 'resolve';
 

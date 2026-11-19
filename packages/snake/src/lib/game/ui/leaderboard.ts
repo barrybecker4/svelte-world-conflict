@@ -1,5 +1,5 @@
-import type { SnakeState } from '$lib/game/entities/gameTypes';
-import { lengthInWidths } from '$lib/game/settings/resolveSettings';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
+import { lengthInWidths } from '#lib/game/settings/resolveSettings.js';
 
 export interface LeaderboardRow {
     slotIndex: number;

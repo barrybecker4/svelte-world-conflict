@@ -2,8 +2,8 @@
     import { onMount, onDestroy } from 'svelte';
     import GameModal from './GameModal.svelte';
     import { Button } from 'shared-ui';
-    import { formatCredits } from '$lib/utils/formatUtils';
-    import type { GalactopolyGameStateData, AuctionState } from '$lib/game/entities/gameTypes';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
+    import type { GalactopolyGameStateData, AuctionState } from '#lib/game/entities/gameTypes.js';
     import AuctionInfoDisplay from './AuctionInfoDisplay.svelte';
     import AuctionBidControls from './AuctionBidControls.svelte';
     import {
@@ -13,7 +13,7 @@
         playWarningSound,
         handleAuctionExpiration,
         shouldResumeAuctionAfterLocalExpiry
-    } from '$lib/composables/useAuctionTimer';
+    } from '#lib/composables/useAuctionTimer.js';
 
     let {
         isOpen = false,

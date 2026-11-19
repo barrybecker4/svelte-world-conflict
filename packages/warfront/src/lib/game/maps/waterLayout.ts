@@ -1,6 +1,6 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { BridgeSpan, WaterLayout } from '$lib/game/maps/arenaDefs';
-import { paintCapsule, paintCircle, paintOrientedRect } from '$lib/game/maps/gridPaint';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { BridgeSpan, WaterLayout } from '#lib/game/maps/arenaDefs.js';
+import { paintCapsule, paintCircle, paintOrientedRect } from '#lib/game/maps/gridPaint.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 const RIVER_SEGMENTS = 28;

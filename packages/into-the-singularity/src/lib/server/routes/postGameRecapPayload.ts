@@ -1,10 +1,10 @@
-import { getEndGameStandings } from '$lib/composables/game-end/endGameSummary';
-import type { MacroRecapHistoryEntry } from '$lib/game/macro/buildMacroRecapHighlights';
-import { buildMacroRecapHighlights } from '$lib/game/macro/buildMacroRecapHighlights';
-import { buildMacroWhatIfOneLiner } from '$lib/game/macro/buildMacroWhatIfOneLiner';
-import { getMilestone } from '$lib/game/techTree/techTree';
-import type { GameEvent, GameRecord, GameState } from '$lib/game/types';
-import { getWinnerCompanyName } from '$lib/server/game/lifecycle/getWinnerCompanyName';
+import { getEndGameStandings } from '#lib/composables/game-end/endGameSummary.js';
+import type { MacroRecapHistoryEntry } from '#lib/game/macro/buildMacroRecapHighlights.js';
+import { buildMacroRecapHighlights } from '#lib/game/macro/buildMacroRecapHighlights.js';
+import { buildMacroWhatIfOneLiner } from '#lib/game/macro/buildMacroWhatIfOneLiner.js';
+import { getMilestone } from '#lib/game/techTree/techTree.js';
+import type { GameEvent, GameRecord, GameState } from '#lib/game/types.js';
+import { getWinnerCompanyName } from '#lib/server/game/lifecycle/getWinnerCompanyName.js';
 
 export interface PostGameRecapKeyMilestone {
     id: string;

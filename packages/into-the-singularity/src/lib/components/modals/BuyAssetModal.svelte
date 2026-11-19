@@ -1,18 +1,18 @@
 <script lang="ts">
     import { Modal, Button, CashAmountSlider, CurrencyAmount, MetricTooltip } from 'shared-ui';
-    import type { Company, MacroState } from '$lib/game/types';
-    import type { TradableAsset } from '$lib/game/types/events';
-    import { getAssetName } from '$lib/game/market/MarketUpdater';
+    import type { Company, MacroState } from '#lib/game/types.js';
+    import type { TradableAsset } from '#lib/game/types/events/index.js';
+    import { getAssetName } from '#lib/game/market/MarketUpdater.js';
     import {
         applyBtcScarcityPricing,
         getBtcEffectiveBasePriceForBuy,
         getBtcSupplyInfo
-    } from '$lib/game/market/bitcoin';
-    import { BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
-    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
-    import CompactNumber from '$lib/components/CompactNumber.svelte';
+    } from '#lib/game/market/bitcoin/index.js';
+    import { BTC_TRADE_FEE_RATE } from '#lib/game/constants/gameConstants.js';
+    import { formatBitcoinAmount } from '#lib/game/utils/currencyDisplay.js';
+    import CompactNumber from '#lib/components/CompactNumber.svelte';
     import { logger } from 'multiplayer-framework/shared';
-    import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
+    import { setOnboardingProgress } from '#lib/client/feedback/onboardingProgress.js';
 
     const ALL_TRADABLE_ASSETS: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
 

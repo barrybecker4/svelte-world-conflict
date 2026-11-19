@@ -1,8 +1,8 @@
-import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
+import { GameWebSocketClient } from '#lib/client/websocket/GameWebSocketClient.js';
 import type {
     WorldConflictGameActionMessage,
     WorldConflictGameSnapshotMessage
-} from '$lib/client/websocket/GameWebSocketClient';
+} from '#lib/client/websocket/GameWebSocketClient.js';
 import { logger } from 'multiplayer-framework/shared';
 import { writable, type Writable } from 'svelte/store';
 

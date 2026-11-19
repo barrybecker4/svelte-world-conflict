@@ -1,7 +1,7 @@
-import type { Company, MacroState } from '$lib/game/types';
-import { CHART_COLORS, MARKETS_PORTFOLIO_PIE_AUX_COLORS } from '$lib/game/macro/marketsChartAssets';
-import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
-import { toNumeraireForDisplay } from '$lib/game/utils/currencyDisplay';
+import type { Company, MacroState } from '#lib/game/types.js';
+import { CHART_COLORS, MARKETS_PORTFOLIO_PIE_AUX_COLORS } from '#lib/game/macro/marketsChartAssets.js';
+import { getCompanyByFounderId } from '#lib/game/utils/companyUtils.js';
+import { toNumeraireForDisplay } from '#lib/game/utils/currencyDisplay.js';
 
 /** Matches dust handling used for cost-breakdown pie (see CompanyPage). */
 export const PORTFOLIO_PIE_DUST = 1e-12;

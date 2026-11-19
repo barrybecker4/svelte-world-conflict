@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseMacroTransitionDate } from '../bitcoinStandardTransitionDate';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 describe('parseMacroTransitionDate', () => {
     it('returns null when macro is null or date missing', () => {

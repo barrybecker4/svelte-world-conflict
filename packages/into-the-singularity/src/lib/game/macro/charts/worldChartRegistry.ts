@@ -1,4 +1,4 @@
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 import type { AggregatedDataPoint } from '../macroHistory';
 import { calculateAIWorkforcePercentage } from '../macroIndicators';
 import { parseMacroTransitionDate } from '../bitcoinStandardTransitionDate';

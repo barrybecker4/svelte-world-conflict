@@ -1,12 +1,12 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
-    import type { Planet } from '$lib/game/entities/gameTypes';
-    import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import type { Planet } from '#lib/game/entities/gameTypes.js';
+    import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import {
         createBuildShipsPreviewSource,
         projectBuildShips
-    } from '$lib/game/ui/buildShipsPreview';
+    } from '#lib/game/ui/buildShipsPreview.js';
 
     export let planet: Planet;
     export let planets: Planet[] = [];

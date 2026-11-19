@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 import { computeNextBtcBuySlice } from '../investments/btcMarketBuySlice';
-import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '#lib/game/constants/gameConstants.js';
 
 function makeMacro(): MacroState {
     const supply = BTC_AVAILABLE_SUPPLY;

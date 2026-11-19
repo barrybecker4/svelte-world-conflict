@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAndEnterGame } from './createGameFlow';
-import type { CreateGameResponse } from '$lib/client/net/GameApiClient';
+import type { CreateGameResponse } from '#lib/client/net/GameApiClient.js';
 
 describe('createAndEnterGame', () => {
     const detail = {

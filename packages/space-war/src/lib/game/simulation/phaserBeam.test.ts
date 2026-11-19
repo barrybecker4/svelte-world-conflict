@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
-import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
+import type { ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
 import {
     computePhaserBeam,
     isPhotonInBeam,
     phaserBeamDisplayEndpoints
-} from '$lib/game/simulation/phaserBeam';
-import { unwrapNearReference } from '$lib/game/simulation/toroidal';
+} from '#lib/game/simulation/phaserBeam.js';
+import { unwrapNearReference } from '#lib/game/simulation/toroidal.js';
 
 function makeShip(overrides: Partial<ShipState> = {}): ShipState {
     const halfCapacity = SPACE_WAR_CONSTANTS.TOTAL_ENERGY_CAPACITY / 2;

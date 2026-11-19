@@ -10,7 +10,7 @@ import {
     sortGamesByCreatedAt,
     type GameCreatedPayload,
     type LobbyGame
-} from '$lib/client/lobby/lobbyApi';
+} from '#lib/client/lobby/lobbyApi.js';
 import {
     defaultIsPendingLobby,
     defaultPreserveLobbySummaryFields,
@@ -19,10 +19,10 @@ import {
     type LobbyGameSummary,
     type LobbyMergeOptions
 } from 'multiplayer-framework/shared';
-import { getCompanyNameFromPayload } from '$lib/client/lobby/lobbyApiParsers';
-import { saveGameCreator, savePlayerSetupDraft } from '$lib/client/stores/clientStorage';
-import { initializeGameState } from '$lib/stores/gameState';
-import type { GameStateData, PlayerSetup } from '$lib/game/types';
+import { getCompanyNameFromPayload } from '#lib/client/lobby/lobbyApiParsers.js';
+import { saveGameCreator, savePlayerSetupDraft } from '#lib/client/stores/clientStorage.js';
+import { initializeGameState } from '#lib/stores/gameState.js';
+import type { GameStateData, PlayerSetup } from '#lib/game/types.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export type { LobbyGame, GameCreatedPayload };

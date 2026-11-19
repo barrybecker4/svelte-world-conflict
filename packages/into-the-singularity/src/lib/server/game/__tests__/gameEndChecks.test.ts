@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, GameRecord, GameState } from '$lib/game/types';
+import type { Company, GameRecord, GameState } from '#lib/game/types.js';
 import {
     getCurrentGameYear,
     areAllCompaniesBankrupt,

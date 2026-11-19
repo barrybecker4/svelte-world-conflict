@@ -6,7 +6,7 @@
         MIN_PLAYERS,
         MIN_ROUND_DURATION_MINUTES,
         type BoardSize
-    } from '$lib/game/constants';
+    } from '#lib/game/constants.js';
 
     interface Props {
         maxPlayers: number;

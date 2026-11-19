@@ -1,10 +1,10 @@
-import type { Piece, Player, CSCState } from '$lib/game/types';
+import type { Piece, Player, CSCState } from '#lib/game/types.js';
 import {
     CASTLE_KING_KINGSIDE,
     CASTLE_KING_QUEENSIDE,
     CASTLE_ROOK_KINGSIDE,
     CASTLE_ROOK_QUEENSIDE
-} from '$lib/game/constants';
+} from '#lib/game/constants.js';
 import { allAttackedSquares } from './pieces';
 
 type Board = (Piece | null)[][];

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { GameRecord } from '$lib/game/types';
+    import type { GameRecord } from '#lib/game/types.js';
     import {
         AudioButton,
         Button,
@@ -9,10 +9,10 @@
         IconButton,
         RematchActions
     } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { VERSION } from '$lib/version';
-    import { PLAYER_COLORS } from '$lib/game/constants';
-    import PlayTurnInfo from '$lib/components/PlayTurnInfo.svelte';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { VERSION } from '#lib/version.js';
+    import { PLAYER_COLORS } from '#lib/game/constants.js';
+    import PlayTurnInfo from '#lib/components/PlayTurnInfo.svelte';
 
     interface Props {
         game: GameRecord;

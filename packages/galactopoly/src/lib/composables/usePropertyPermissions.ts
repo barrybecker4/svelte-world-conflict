@@ -1,11 +1,11 @@
 /**
  * Composable for calculating property action permissions
  */
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
-import { type AnyProperty } from '$lib/game/mechanics/propertyUtils';
-import type { Property } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { RentCalculator } from '#lib/game/mechanics/RentCalculator.js';
+import { type AnyProperty } from '#lib/game/mechanics/propertyUtils.js';
+import type { Property } from '#lib/game/entities/gameTypes.js';
 import type { PropertyTypeInfo } from './types';
 import { logger } from 'multiplayer-framework/shared';
 

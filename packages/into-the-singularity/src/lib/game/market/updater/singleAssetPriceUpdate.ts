@@ -1,8 +1,8 @@
-import type { MacroState } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
+import type { MacroState } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
 import { getAssetPriceKey, minTradableAssetQuoteBtc } from '../assetKeys';
 import { ASSET_CONFIGS } from '../config';
-import { BTC_FLOW_PREMIUM_DECAY_DAILY } from '$lib/game/constants/gameConstants';
+import { BTC_FLOW_PREMIUM_DECAY_DAILY } from '#lib/game/constants/gameConstants.js';
 import { getEffectiveDailyVolatility } from './dailyVolatility';
 import {
     blendBitcoinSpotAgainstNew,

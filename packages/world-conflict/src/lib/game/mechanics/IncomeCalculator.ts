@@ -1,6 +1,6 @@
-import type { Player } from '$lib/game/entities/gameTypes';
-import type { GameState } from '$lib/game/state/GameState';
-import { Temple } from '$lib/game/entities/Temple';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import type { GameState } from '#lib/game/state/GameState.js';
+import { Temple } from '#lib/game/entities/Temple.js';
 
 /**
  * Calculates end-of-turn faith income for a player based on their controlled regions and temples.

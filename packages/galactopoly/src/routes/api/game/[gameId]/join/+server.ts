@@ -3,13 +3,13 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
-import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { createPlayerWithConfig } from '#lib/game/constants/playerConfigs.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
+import { broadcastGameSnapshot } from '#lib/server/websocket/gameBroadcast.js';
+import { processAiTurns } from '#lib/server/ai/aiTurnProcessingUtils.js';
 import { logger, validatePlayerNameNotDuplicate, notifyLobbyRosterChange } from 'multiplayer-framework/shared';
-import { countUnfilledOpenSlots, findPendingSlot } from '$lib/server/pendingSlotUtils';
+import { countUnfilledOpenSlots, findPendingSlot } from '#lib/server/pendingSlotUtils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -72,7 +72,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             const openSlotsRemaining = countUnfilledOpenSlots(pendingConfig.playerSlots ?? [], game.players);
 
             if (openSlotsRemaining === 0) {
-                const { GalactopolyGameStateFactory } = await import('$lib/game/state/GalactopolyGameStateFactory');
+                const { GalactopolyGameStateFactory } = await import('#lib/game/state/GalactopolyGameStateFactory.js');
                 const gameStateObj = GalactopolyGameStateFactory.createInitialState(
                     gameId,
                     pendingConfig.playerSlots,
@@ -115,7 +115,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         if (shouldStart) {
             logger.info('All open slots filled - auto-starting game');
-            const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
+            const { GameStatsService } = await import('#lib/server/storage/GameStatsService.js');
             await GameStatsService.create(requirePlatform(platform)).recordGameStarted();
             await broadcastGameSnapshot(
                 gameId,

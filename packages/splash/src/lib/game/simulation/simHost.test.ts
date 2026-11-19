@@ -1,11 +1,11 @@
 import { describe, expect, it, afterEach } from 'vitest';
-import { createInitialState } from '$lib/game/state/SplashStateFactory';
+import { createInitialState } from '#lib/game/state/SplashStateFactory.js';
 import {
     clearHostSim,
     ensureHostSim,
     getHostSim
-} from '$lib/game/simulation/simHost';
-import type { Player } from '$lib/game/entities/gameTypes';
+} from '#lib/game/simulation/simHost.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 function twoPlayers(): Player[] {
     return [

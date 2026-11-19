@@ -1,6 +1,6 @@
-import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '$lib/game/constants/bitcoinConstants';
-import { getBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
-import type { Company, GameEvent, MacroState } from '$lib/game/types';
+import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '#lib/game/constants/bitcoinConstants.js';
+import { getBaselineSharePriceForWarning } from '#lib/game/company/purchasingPower.js';
+import type { Company, GameEvent, MacroState } from '#lib/game/types.js';
 
 const SHARE_PRICE_WARNING_THRESHOLD = 0.99;
 

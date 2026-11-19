@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData, Player } from '$lib/game/entities/gameTypes';
+    import type { GalactopolyGameStateData, Player } from '#lib/game/entities/gameTypes.js';
     import PlayerBadge from '../board/PlayerBadge.svelte';
-    import { formatCredits } from '$lib/utils/formatUtils';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
     import type { ActionReturn } from 'svelte/action';
-    import { getDisplayCredits, syncDisplayCredits, displayCreditsStore } from '$lib/client/stores/deferredPresentationStore';
+    import { getDisplayCredits, syncDisplayCredits, displayCreditsStore } from '#lib/client/stores/deferredPresentationStore.js';
     import { get } from 'svelte/store';
     import { TruncatedName } from 'shared-ui';
 

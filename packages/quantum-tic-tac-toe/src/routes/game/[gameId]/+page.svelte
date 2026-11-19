@@ -17,15 +17,15 @@
         REMATCH_WAITING_TEXT
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import QuantumBoard from '$lib/components/QuantumBoard.svelte';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { GameRecord, QuantumTTTState } from '$lib/game/types';
-    import { chooseAiMove } from '$lib/game/ai';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import QuantumBoard from '#lib/components/QuantumBoard.svelte';
+    import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import type { GameRecord, QuantumTTTState } from '#lib/game/types.js';
+    import { chooseAiMove } from '#lib/game/ai/index.js';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
 
     const storage = createClientStorage({ prefix: 'qttt_' });
 

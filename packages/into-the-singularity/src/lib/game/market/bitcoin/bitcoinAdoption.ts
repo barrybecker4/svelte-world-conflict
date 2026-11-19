@@ -1,14 +1,14 @@
 // Bitcoin adoption and circulating supply decay
 
-import type { MacroState, GameState, Company } from '$lib/game/types';
-import { BTC_AVAILABLE_SUPPLY, BITCOIN_ADOPTION_FLOOR } from '$lib/game/constants/gameConstants';
-import { DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K } from '$lib/game/constants';
-import { logisticStep } from '$lib/game/macro/dynamics/odeHelpers';
-import { getInflationAdjustedBaseline } from '$lib/game/market/baselines';
+import type { MacroState, GameState, Company } from '#lib/game/types.js';
+import { BTC_AVAILABLE_SUPPLY, BITCOIN_ADOPTION_FLOOR } from '#lib/game/constants/gameConstants.js';
+import { DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K } from '#lib/game/constants/index.js';
+import { logisticStep } from '#lib/game/macro/dynamics/odeHelpers.js';
+import { getInflationAdjustedBaseline } from '#lib/game/market/baselines.js';
 import { isFiatOrTransitional } from '../monetaryStandard';
 import { RETURN_BTC_BASELINE_PRICE, MEANINGFUL_BTC_BUYING_MIN_SIMULATION_DAYS } from './constants';
 import { getBtcSupplyInfo } from './bitcoinTrading';
-import { getEffectiveSimulationPacingDays } from '$lib/game/utils/simulationPacingDays';
+import { getEffectiveSimulationPacingDays } from '#lib/game/utils/simulationPacingDays.js';
 
 /** Annual decay rate for BTC circulating supply (lost keys, etc.) */
 const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year

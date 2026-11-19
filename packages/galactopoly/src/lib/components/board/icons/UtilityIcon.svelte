@@ -1,7 +1,7 @@
 <script lang="ts">
     import FusionPowerIcon from '../../property/icons/FusionPowerIcon.svg?raw';
     import WasteDisposalIcon from '../../property/icons/WasteDisposalIcon.svg?raw';
-    import { extractSvgContent } from '$lib/utils/svgUtils';
+    import { extractSvgContent } from '#lib/utils/svgUtils.js';
 
     interface Props {
         propertyId?: number;

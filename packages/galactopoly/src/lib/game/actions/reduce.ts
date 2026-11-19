@@ -1,5 +1,5 @@
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
 import { applyGalactopolyAction } from './commands/index';
 import type {
     ApplyGalactopolyResult,
@@ -9,7 +9,7 @@ import type {
 } from './types';
 import { stateForPersistence } from './stateForPersistence';
 
-import type { DiceRoll } from '$lib/game/mechanics/DiceRoller';
+import type { DiceRoll } from '#lib/game/mechanics/DiceRoller.js';
 
 export interface ReduceGalactopolyOptions {
     wirePresentation?: GalactopolyActionPresentation;

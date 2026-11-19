@@ -1,19 +1,19 @@
 <script lang="ts">
-    import type { PendingPolicyQuestion, MacroState, GameState } from '$lib/game/types';
+    import type { PendingPolicyQuestion, MacroState, GameState } from '#lib/game/types.js';
     import {
         getPolicyForecastMeterState,
         committedVotesExceptPlayer,
         getForecastProbabilityForVotes
-    } from '$lib/game/policy/policyForecast';
-    import { formatCompactCurrency, getCompactNumberTooltip } from '$lib/utils/compactNumberFormatting';
-    import { getPolicyImagePath } from '$lib/game/policy/policyImages';
-    import { getMaxLobbyDollars, getLobbySliderStep } from '$lib/game/policy/maxLobby';
+    } from '#lib/game/policy/policyForecast.js';
+    import { formatCompactCurrency, getCompactNumberTooltip } from '#lib/utils/compactNumberFormatting.js';
+    import { getPolicyImagePath } from '#lib/game/policy/policyImages.js';
+    import { getMaxLobbyDollars, getLobbySliderStep } from '#lib/game/policy/maxLobby.js';
     import { speak, cancel } from 'multiplayer-framework/shared';
-    import { audioSystem } from '$lib/client/audio';
+    import { audioSystem } from '#lib/client/audio/index.js';
     import { MetricTooltip } from 'shared-ui';
-    import { buildPolicyBranchPreview, type PolicyBranchPreview } from '$lib/game/policy/policyEffectPreview';
-    import { formatPolicyCountdown } from '$lib/composables/policy/policyBanner';
-    import { hasPlayerPolicyVote } from '$lib/game/utils/policyShape';
+    import { buildPolicyBranchPreview, type PolicyBranchPreview } from '#lib/game/policy/policyEffectPreview.js';
+    import { formatPolicyCountdown } from '#lib/composables/policy/policyBanner.js';
+    import { hasPlayerPolicyVote } from '#lib/game/utils/policyShape.js';
 
     let {
         pendingQuestion = null,

@@ -11,18 +11,18 @@
         useLobbyWebSocket,
         Button
     } from 'shared-ui';
-    import Home from '$lib/components/home/Home.svelte';
-    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
-    import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
-    import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/storage/clientStorage';
-    import { GameApiClient } from '$lib/client/api/GameApiClient';
+    import Home from '#lib/components/home/Home.svelte';
+    import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
+    import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
+    import { OpenGamesManager, type OpenGame } from '#lib/components/lobby/OpenGamesManager.js';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { saveGameCreator, loadPlayerName, savePlayerName } from '#lib/client/storage/clientStorage.js';
+    import { GameApiClient } from '#lib/client/api/GameApiClient.js';
     import { logger } from 'multiplayer-framework/shared';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { SPLASH_COPY } from '$lib/game/constants/splashCopy';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { SPLASH_COPY } from '#lib/game/constants/splashCopy.js';
 
     type View = 'home' | 'lobby' | 'configure';
 

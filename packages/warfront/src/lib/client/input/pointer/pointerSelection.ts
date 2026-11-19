@@ -1,13 +1,13 @@
-import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { UnitTypeId } from '$lib/game/constants/unitTypes';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
+import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
 import {
     pickAt,
     pickInRect,
     pickSameTypeInView,
     splitSelection
-} from '$lib/client/input/selection';
+} from '#lib/client/input/selection/index.js';
 
 export const DOUBLE_CLICK_MS = 500;
 

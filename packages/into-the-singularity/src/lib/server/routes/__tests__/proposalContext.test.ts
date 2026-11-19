@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveCreateProposalContext } from '../proposalContext';
-import type { Company, GameRecord, GameState } from '$lib/game/types';
+import type { Company, GameRecord, GameState } from '#lib/game/types.js';
 
 function company(id: string, founderId: string, name: string): Company {
     return {

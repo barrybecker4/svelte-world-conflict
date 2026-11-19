@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keysFirePressed, keysToTankControl } from '$lib/client/input/keysToTankControl';
+import { keysFirePressed, keysToTankControl } from '#lib/client/input/keysToTankControl.js';
 
 describe('keysToTankControl', () => {
     it('maps movement keys to steer and thrust directions', () => {

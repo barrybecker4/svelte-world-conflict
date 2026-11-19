@@ -4,7 +4,7 @@ import {
     resolveBtcGradualRegimeFromPolicyLedger
 } from '../btcGradualRegimeFromPolicyLedger';
 import { createMacroState } from './helpers/macroTestUtils';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 function withLedger(ledger: Record<string, 'yes' | 'no'>): MacroState {
     return createMacroState({

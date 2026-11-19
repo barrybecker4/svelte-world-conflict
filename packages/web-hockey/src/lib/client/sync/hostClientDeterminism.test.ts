@@ -4,11 +4,11 @@
  * explains two browsers showing different goals until a snapshot.
  */
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { reduceWebHockey } from '$lib/game/actions/reduce';
-import { cloneGameState } from '$lib/client/sync/WebHockeySyncClient';
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
-import type { WebHockeyAction } from '$lib/game/actions/types';
+import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
+import { reduceWebHockey } from '#lib/game/actions/reduce.js';
+import { cloneGameState } from '#lib/client/sync/WebHockeySyncClient.js';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import type { WebHockeyAction } from '#lib/game/actions/types.js';
 
 function bootPlaying(): WebHockeyState {
     const state = createInitialState(

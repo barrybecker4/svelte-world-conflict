@@ -5,7 +5,7 @@ import {
     policyBranchSingularitySlownessScoreDeltaForEffect,
     POLICY_ANTI_TECH_WEIGHTS
 } from '../policyAntiTechScoring';
-import type { PolicyEffectDescriptor } from '$lib/game/types/policy';
+import type { PolicyEffectDescriptor } from '#lib/game/types/policy.js';
 
 describe('defaultAntiTechDeltaForEffect', () => {
     it('scores negative techProgressMultiplier deltas', () => {

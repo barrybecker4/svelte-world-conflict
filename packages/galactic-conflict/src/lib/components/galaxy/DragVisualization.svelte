@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Planet } from '$lib/game/entities/gameTypes';
+    import type { Planet } from '#lib/game/entities/gameTypes.js';
 
     export let isDragging: boolean;
     export let sourcePlanet: Planet | null;

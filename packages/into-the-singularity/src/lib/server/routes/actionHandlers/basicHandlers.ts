@@ -1,6 +1,6 @@
-import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
-import type { Company, GameRecord, WeeklyBudget } from '$lib/game/types';
+import { deserializeGameState } from '#lib/game/state/gameStateDeserializer.js';
+import { getMaxLobbyDollars } from '#lib/game/policy/maxLobby.js';
+import type { Company, GameRecord, WeeklyBudget } from '#lib/game/types.js';
 import { validateAndMergeWeeklyBudget } from './weeklyBudgetPayload';
 import { parseInvestmentOrderItem } from './investmentOrderPayload';
 import {
@@ -51,9 +51,9 @@ export function handleInvestmentOrder(company: Company, data: unknown): string |
     return null;
 }
 
-export { MAX_DIVIDEND_RATE_PERCENT, isCompanyInDistressForDividends } from '$lib/game/company/dividendRules';
+export { MAX_DIVIDEND_RATE_PERCENT, isCompanyInDistressForDividends } from '#lib/game/company/dividendRules.js';
 
-import { MAX_DIVIDEND_RATE_PERCENT, isCompanyInDistressForDividends } from '$lib/game/company/dividendRules';
+import { MAX_DIVIDEND_RATE_PERCENT, isCompanyInDistressForDividends } from '#lib/game/company/dividendRules.js';
 
 export function handleDividendRateUpdate(company: Company, data: unknown): string | null {
     if (company.status !== 'active') return 'Company is not active';

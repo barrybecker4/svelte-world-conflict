@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { WebHockeyRoomClient } from '$lib/server/room/WebHockeyRoomClient';
-import { handleApiError } from '$lib/server/api-utils';
+import { WebHockeyRoomClient } from '#lib/server/room/WebHockeyRoomClient.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

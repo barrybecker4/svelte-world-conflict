@@ -1,4 +1,4 @@
-import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/types';
+import type { Company, MacroState, InvestmentOrder, Portfolio } from '#lib/game/types.js';
 import { isFiatOrTransitional } from '../monetaryStandard';
 import {
     BTC_PRE_TRADE_IMPACT_FRACTION,
@@ -9,13 +9,13 @@ import {
     BTC_FLOW_PREMIUM_BUY_FROM_IMPACT,
     BTC_FLOW_PREMIUM_SELL_FROM_IMPACT,
     BTC_FLOW_PREMIUM_MAX_ABS_ANNUAL
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 import { applyLargeBtcTradeImpact, computeBtcTradeImpact } from '../bitcoin';
 import { executeBtcMarketBuy } from './btcMarketBuy';
 import { executeBuy, executeSell } from './orderExecution';
 import { ensurePortfolio } from './portfolioInit';
 import { resolveTradableQuote } from './quotes';
-import { applyPortfolioBitcoinSellSupplyAccounting } from '$lib/game/company/btcSupplyAccounting';
+import { applyPortfolioBitcoinSellSupplyAccounting } from '#lib/game/company/btcSupplyAccounting.js';
 import {
     tradeFailureMessage,
     type ImmediateTradeResult,

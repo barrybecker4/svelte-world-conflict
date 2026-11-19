@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError } from '$lib/server/api-utils';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
-import { getGamePayload, getRematchLink } from '$lib/server/handlers/getGameHandler';
+import { getGamePayload, getRematchLink } from '#lib/server/handlers/getGameHandler.js';
 
 export const GET: RequestHandler = async ({ params, platform, url }) => {
     try {

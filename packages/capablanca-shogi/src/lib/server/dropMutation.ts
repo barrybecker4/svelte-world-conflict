@@ -1,6 +1,6 @@
-import { applyDrop } from '$lib/game/logic/gameState';
-import { legalDropSquares } from '$lib/game/logic/drops';
-import type { GameRecord, PieceType } from '$lib/game/types';
+import { applyDrop } from '#lib/game/logic/gameState.js';
+import { legalDropSquares } from '#lib/game/logic/drops.js';
+import type { GameRecord, PieceType } from '#lib/game/types.js';
 import type { MutateApplyResult } from 'multiplayer-framework/shared';
 
 export type DropRequestBody = {

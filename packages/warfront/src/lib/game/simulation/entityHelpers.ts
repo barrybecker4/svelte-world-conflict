@@ -1,6 +1,6 @@
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
 
 export function nextEntityId(state: WarfrontState, prefix: string): string {
     return `${prefix}_${state.nextEntityId++}`;

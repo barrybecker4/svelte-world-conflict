@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { Industry } from '$lib/game/types';
+import type { Industry } from '#lib/game/types.js';
 import {
     getAnnualRevenue,
     getEffectiveHumanSalary,
@@ -9,11 +9,11 @@ import {
     suggestedLicenseValue,
     suggestedPatentLicenseValue,
     suggestedBusinessUnitValue
-} from '$lib/game/company/formulas';
-import { calculateAnnualRevenue, getMonetaryStandardRevenueMultiplier } from '$lib/game/company/formulas/revenue';
-import { getEffectiveGlobalGdpBtc } from '$lib/game/company/market/tam';
-import { makeCompany, makeMacro } from '$lib/game/company/testUtils/factories';
-import { getPatentsForIndustry } from '$lib/game/patents/patents';
+} from '#lib/game/company/formulas.js';
+import { calculateAnnualRevenue, getMonetaryStandardRevenueMultiplier } from '#lib/game/company/formulas/revenue.js';
+import { getEffectiveGlobalGdpBtc } from '#lib/game/company/market/tam.js';
+import { makeCompany, makeMacro } from '#lib/game/company/testUtils/factories.js';
+import { getPatentsForIndustry } from '#lib/game/patents/patents.js';
 
 describe('getAnnualRevenue', () => {
     it('returns 0 when the TAM model and trailing are both zero', () => {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { floorBand, warpSoupYForHoleDisplay } from '$lib/game/rendering/arenaFloor';
-import { DEFAULT_SPLASH_SIM_PARAMS } from '$lib/mpm/SplashSim';
-import { holeFloorTopY } from '$lib/mpm/holeMouth';
-import { holeCentersForColors } from '$lib/mpm/occupancy';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { floorBand, warpSoupYForHoleDisplay } from '#lib/game/rendering/arenaFloor.js';
+import { DEFAULT_SPLASH_SIM_PARAMS } from '#lib/mpm/SplashSim.js';
+import { holeFloorTopY } from '#lib/mpm/holeMouth.js';
+import { holeCentersForColors } from '#lib/mpm/occupancy/index.js';
 import {
     createRenderBuffers,
     depositColoredKernels,

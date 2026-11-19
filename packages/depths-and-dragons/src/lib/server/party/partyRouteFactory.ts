@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
-import { wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { handleApiError, requirePlatform } from '#lib/server/api-utils.js';
+import { wsNotifyEnv } from '#lib/server/websocket/WebSocketNotifier.js';
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { executePartyAction } from './partyRouteHandler';
 

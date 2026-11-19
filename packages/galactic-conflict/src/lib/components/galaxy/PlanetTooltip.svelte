@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { Planet, Player } from '$lib/game/entities/gameTypes';
-    import { getPlanetProduction } from '$lib/game/entities/Planet';
+    import type { Planet, Player } from '#lib/game/entities/gameTypes.js';
+    import { getPlanetProduction } from '#lib/game/entities/Planet.js';
     import { TOOLTIP_WIDTH } from './tooltipConstants';
 
     const TOOLTIP_INNER_WIDTH = TOOLTIP_WIDTH - 10; // Account for padding

@@ -1,9 +1,9 @@
 import { OpenGamesManager as BaseOpenGamesManager, simpleHostSlotInfo } from 'shared-ui';
-import { GameApiClient } from '$lib/GameApiClient';
+import { GameApiClient } from '#lib/GameApiClient.js';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
-import type { OpenGameInfo } from '$lib/game/types';
-import { createFermiLobbyMergeOptions, mergeFetchedOpenGamesWithExisting, toOpenGameDisplay } from '$lib/lobbyState';
+import type { OpenGameInfo } from '#lib/game/types.js';
+import { createFermiLobbyMergeOptions, mergeFetchedOpenGamesWithExisting, toOpenGameDisplay } from '#lib/lobbyState.js';
 
 export interface OpenGameDisplay {
     gameId: string;

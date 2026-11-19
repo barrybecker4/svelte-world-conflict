@@ -1,8 +1,8 @@
 import { createLocalTickSession, type LocalTickSession } from 'multiplayer-framework/client';
-import type { SpaceWarAction } from '$lib/game/actions/types';
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { SpaceWarSyncClient } from '$lib/client/sync/SpaceWarSyncClient';
+import type { SpaceWarAction } from '#lib/game/actions/types.js';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { SpaceWarSyncClient } from '#lib/client/sync/SpaceWarSyncClient.js';
 
 export type LocalSpaceWarSession = LocalTickSession<SpaceWarAction>;
 

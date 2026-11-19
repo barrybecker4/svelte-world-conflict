@@ -2,7 +2,7 @@
  * Game Record Operations - Player management operations for game records
  */
 
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import type { GameRecord } from './GameStorage';
 import { logger } from 'multiplayer-framework/shared';
 

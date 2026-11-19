@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
     logger: { error: vi.fn() }
 }));
 
-vi.mock('$lib/client/lobby/lobbyApi', async importOriginal => {
+vi.mock('#lib/client/lobby/lobbyApi.js', async importOriginal => {
     const actual = (await importOriginal()) as object;
     return {
         ...actual,
@@ -19,7 +19,7 @@ vi.mock('$lib/client/lobby/lobbyApi', async importOriginal => {
     };
 });
 
-vi.mock('$lib/client/stores/clientStorage', () => ({
+vi.mock('#lib/client/stores/clientStorage.js', () => ({
     saveGameCreator: mocks.saveGameCreator,
     savePlayerSetupDraft: mocks.savePlayerSetupDraft
 }));

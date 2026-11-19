@@ -1,5 +1,5 @@
 import { KVStorage } from '../KVStorage';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 import { logger } from 'multiplayer-framework/shared';
 
 const STATS_KEY_PREFIX = 'csc_stats:';

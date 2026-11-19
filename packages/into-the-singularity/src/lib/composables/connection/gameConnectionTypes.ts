@@ -1,4 +1,4 @@
-import type { GameStateData, PlayerRecord } from '$lib/game/types';
+import type { GameStateData, PlayerRecord } from '#lib/game/types.js';
 
 export interface GameEndRecord {
     status?: string;

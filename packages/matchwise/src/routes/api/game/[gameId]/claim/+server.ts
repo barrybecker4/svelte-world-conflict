@@ -1,13 +1,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { redactGameForApi } from '$lib/game/redact';
-import { claimMatch, expireTimedGameIfNeeded, type ClaimResult } from '$lib/game/logic';
-import type { GameRecord } from '$lib/game/types';
-import { parseClaimBody } from '$lib/server/requestBodies';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { handleApiError } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { redactGameForApi } from '#lib/game/redact.js';
+import { claimMatch, expireTimedGameIfNeeded, type ClaimResult } from '#lib/game/logic.js';
+import type { GameRecord } from '#lib/game/types.js';
+import { parseClaimBody } from '#lib/server/requestBodies.js';
 import { requirePlatform, recordPlatformPlayForUsers } from 'multiplayer-framework/server';
 import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 

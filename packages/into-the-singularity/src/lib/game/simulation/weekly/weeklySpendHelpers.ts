@@ -1,5 +1,5 @@
-import type { Company, GameState } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import type { Company, GameState } from '#lib/game/types.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
 
 export type WeeklySpendCategory = 'rd' | 'marketing' | 'engineering' | 'manufacturing';
 

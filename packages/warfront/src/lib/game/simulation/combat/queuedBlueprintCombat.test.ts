@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { acquireTarget } from '$lib/game/simulation/combat/combat';
-import { applyDamageToStructure } from '$lib/game/simulation/combat/damage';
-import { buildSpatialHash } from '$lib/game/simulation/spatialHash';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { acquireTarget } from '#lib/game/simulation/combat/combat.js';
+import { applyDamageToStructure } from '#lib/game/simulation/combat/damage.js';
+import { buildSpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function makePlayingState(): WarfrontState {
     const state = makeTestState(2);

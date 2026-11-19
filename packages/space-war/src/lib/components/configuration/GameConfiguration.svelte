@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
-    import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import type { AiDifficulty, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+    import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import {
         addAISlot,
         addOpenSlot,
@@ -11,8 +11,8 @@
         removeSlot,
         setSlot0Name,
         setSlotDifficulty
-    } from '$lib/client/configuration/playerSlots';
-    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
+    } from '#lib/client/configuration/playerSlots.js';
+    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '#lib/client/stores/clientStorage.js';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
 

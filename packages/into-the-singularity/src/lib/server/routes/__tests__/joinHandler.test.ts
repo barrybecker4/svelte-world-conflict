@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleJoinGame } from '../joinHandler';
-import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+import type { GameConfiguration, PlayerSetup } from '#lib/game/types.js';
 
 const mocks = vi.hoisted(() => ({
     getGame: vi.fn(),
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     lobbyGameRemoved: vi.fn()
 }));
 
-vi.mock('$lib/server/storage/GameStorage', () => ({
+vi.mock('#lib/server/storage/GameStorage.js', () => ({
     GameStorage: {
         create: () => ({
             getGame: mocks.getGame,
@@ -21,11 +21,11 @@ vi.mock('$lib/server/storage/GameStorage', () => ({
     }
 }));
 
-vi.mock('$lib/server/game/room/gameRoomClient', () => ({
+vi.mock('#lib/server/game/room/gameRoomClient.js', () => ({
     tryStartGameRoom: (...args: unknown[]) => mocks.startGameRoom(...args)
 }));
 
-vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
+vi.mock('#lib/server/websocket/WebSocketNotifications.js', () => ({
     WebSocketNotifications: {
         playerJoined: (...args: unknown[]) => mocks.playerJoined(...args),
         gameStarted: (...args: unknown[]) => mocks.gameStarted(...args),

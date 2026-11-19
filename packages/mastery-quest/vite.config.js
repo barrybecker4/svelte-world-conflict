@@ -22,14 +22,7 @@ export default defineConfig({
                     configPath: 'wrangler.toml',
                     persist: { path: '.wrangler/mq-state' }
                 }
-            }),
-            alias: {
-                $lib: './src/lib',
-                'shared-ui': '../shared-ui/src',
-                'shared-ui/*': '../shared-ui/src/*',
-                '@mastery-quest/game-core': '../mastery-quest-core/src/index.ts',
-                '@mastery-quest/game-core/*': '../mastery-quest-core/src/*'
-            }
+            })
         })
     ],
     resolve: {

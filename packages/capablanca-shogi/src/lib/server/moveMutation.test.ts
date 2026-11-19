@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { VersionConflictError, mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
-import { createInitialState } from '$lib/game/logic';
-import { legalMovesForPlayer } from '$lib/game/logic/moves';
-import type { GameRecord } from '$lib/game/types';
-import type { NormalMove } from '$lib/game/logic';
+import { createInitialState } from '#lib/game/logic/index.js';
+import { legalMovesForPlayer } from '#lib/game/logic/moves.js';
+import type { GameRecord } from '#lib/game/types.js';
+import type { NormalMove } from '#lib/game/logic/index.js';
 import { applyBoardMoveMutation } from './moveMutation';
 
 /** Deterministic setup so OCC retry loads the same legal board. */

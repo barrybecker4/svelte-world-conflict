@@ -1,10 +1,10 @@
 <script lang="ts">
-    import type { CellState } from '$lib/game/types';
-    import type { CollapseMarkMotion } from '$lib/game/collapseAnimDiff';
-    import { collapseMotionKey } from '$lib/game/collapseAnimDiff';
-    import { COLLAPSE_MARK_MOTION_MS } from '$lib/game/collapseAnimTiming';
-    import QuantumMarkGraphic from '$lib/components/QuantumMarkGraphic.svelte';
-    import { cellDimmed, cellLinkTooltip, classicalBlocked } from '$lib/components/boardLinkGeometry';
+    import type { CellState } from '#lib/game/types.js';
+    import type { CollapseMarkMotion } from '#lib/game/collapseAnimDiff.js';
+    import { collapseMotionKey } from '#lib/game/collapseAnimDiff.js';
+    import { COLLAPSE_MARK_MOTION_MS } from '#lib/game/collapseAnimTiming.js';
+    import QuantumMarkGraphic from '#lib/components/QuantumMarkGraphic.svelte';
+    import { cellDimmed, cellLinkTooltip, classicalBlocked } from '#lib/components/boardLinkGeometry.js';
 
     interface Props {
         cells: CellState[];

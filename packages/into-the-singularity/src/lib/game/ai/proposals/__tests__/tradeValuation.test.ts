@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getTradeItemValue, getTradeItemsValue, isTradeFairForRecipient } from '../tradeValuation';
 import { minimalCompany, minimalGameState } from '../../__tests__/aiTestHelpers';
-import type { TradeItem } from '$lib/game/types';
+import type { TradeItem } from '#lib/game/types.js';
 
 function stateWithCompanies(...companies: ReturnType<typeof minimalCompany>[]) {
     const s = minimalGameState();

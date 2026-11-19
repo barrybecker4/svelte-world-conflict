@@ -2,10 +2,10 @@
  * AI Trade Proposal
  * Handles AI trade proposal logic for finding and proposing beneficial trades
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { TradeManager } from '$lib/game/mechanics/TradeManager';
-import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { TradeManager } from '#lib/game/mechanics/TradeManager.js';
+import { getPropertyByAnyType } from '#lib/game/mechanics/propertyUtils.js';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
 import type { AiDifficulty } from './AiDecisionMaker';
 import { logger } from 'multiplayer-framework/shared';
 import {

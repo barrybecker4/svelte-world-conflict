@@ -1,7 +1,7 @@
 // Company lookup utilities
 
 import type { Company } from '../types';
-import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+import { formatCompactNumber } from '#lib/utils/compactNumberFormatting.js';
 import { getById, valuesOf, type MapOrRecord } from './mapOrRecord';
 
 /**

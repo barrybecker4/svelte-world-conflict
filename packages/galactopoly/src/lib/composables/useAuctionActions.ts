@@ -1,10 +1,10 @@
 /**
  * Composable for managing auction actions
  */
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import { addEvent } from '$lib/client/stores/playerEventStore';
-import type { PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+import { addEvent } from '#lib/client/stores/playerEventStore.js';
+import type { PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
 import { logger } from 'multiplayer-framework/shared';
 
 function addPlayerEventsFromResponse(playerEvent: PlayerEventPayload | PlayerEventPayload[] | undefined): void {

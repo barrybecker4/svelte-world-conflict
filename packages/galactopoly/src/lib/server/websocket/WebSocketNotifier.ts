@@ -5,18 +5,18 @@
  * action-sync extras stay on createGameNotifier.
  */
 
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import type { GalactopolyWireAction } from '$lib/game/actions/types';
-import type { ReduceGalactopolyResult } from '$lib/game/actions/reduce';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { GalactopolyWireAction } from '#lib/game/actions/types.js';
+import type { ReduceGalactopolyResult } from '#lib/game/actions/reduce.js';
 import {
     createGameNotifier,
     createRedactedGameWebSocketNotifier,
     logger,
     type BaseMessage
 } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import type { GameRecord } from '$lib/server/storage/types';
-import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import { gameRecordToLobbySummary } from '#lib/server/lobby/lobbySummary.js';
 
 const GAME_IDENTIFIER = 'galactopoly';
 /** Lobby DO cold starts on Pages can exceed the default 3s */

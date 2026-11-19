@@ -8,9 +8,9 @@ import {
     submitCreateGame,
     type GameCreatedPayload,
     type LobbyGame
-} from '$lib/routes/home/lobbyState';
-import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-import type { PlayerSetup } from '$lib/game/types';
+} from '#lib/routes/home/lobbyState.js';
+import { loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
+import type { PlayerSetup } from '#lib/game/types.js';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
 import { resolveLobbyPlayerName } from 'shared-ui';

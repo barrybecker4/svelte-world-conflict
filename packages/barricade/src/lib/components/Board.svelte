@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import type { BarricadeState, Cell, Wall, WallIssue } from '$lib/game/types';
-    import { aimableWallSlots, legalPawnDestinations, sameCell, wallIssue, wallIssueMessage } from '$lib/game/rules';
+    import type { BarricadeState, Cell, Wall, WallIssue } from '#lib/game/types.js';
+    import { aimableWallSlots, legalPawnDestinations, sameCell, wallIssue, wallIssueMessage } from '#lib/game/rules.js';
     import {
         boardLayoutKey,
         cellFromPointer,

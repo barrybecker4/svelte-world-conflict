@@ -10,7 +10,7 @@ import {
     safetyIncidentSeverityMultiplier,
     safetyIncidentProbabilityMultiplier
 } from '../safetyResearch';
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
     return { id: 'c', safetyScore: 0, cumulativeSafetyResearch: 0, ...overrides } as unknown as Company;

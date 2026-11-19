@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { normalizeGameConfiguration } from '../normalizeGameConfiguration';
-import type { GameConfiguration } from '$lib/game/types';
+import type { GameConfiguration } from '#lib/game/types.js';
 import {
     BLACK_SWAN_MULTIPLIER_MAX,
     BLACK_SWAN_MULTIPLIER_MIN,
@@ -17,7 +17,7 @@ import {
     DEFAULT_MAX_TIME_RATE,
     DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY,
     DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION
-} from '$lib/game/constants';
+} from '#lib/game/constants/index.js';
 
 function baseConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {

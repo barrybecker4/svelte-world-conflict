@@ -1,15 +1,15 @@
 <script lang="ts">
     import { Button, IconButton, Panel, Section, AudioButton, FeedbackButton, FeedbackDialog } from 'shared-ui';
-    import type { GameStateData, Player } from '$lib/game/state/GameState';
-    import TurnTimer from '$lib/components/TurnTimer.svelte';
-    import { getPlayerConfig, getPlayerColor, getPlayerEndColor } from '$lib/game/constants/playerConfigs';
-    import { audioSystem } from '$lib/client/audio/AudioSystem';
-    import { SOUNDS, type SoundType } from '$lib/client/audio/sounds';
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { SYMBOLS } from '$lib/game/constants/symbols';
-    import { getRegionCount } from '$lib/game/utils/GameStateUtils';
-    import { IDLE, SELECT_SOURCE, ADJUST_SOLDIERS, SELECT_TARGET, BUILD } from '$lib/game/mechanics/moveConstants';
-    import { VERSION } from '$lib/version';
+    import type { GameStateData, Player } from '#lib/game/state/GameState.js';
+    import TurnTimer from '#lib/components/TurnTimer.svelte';
+    import { getPlayerConfig, getPlayerColor, getPlayerEndColor } from '#lib/game/constants/playerConfigs.js';
+    import { audioSystem } from '#lib/client/audio/AudioSystem.js';
+    import { SOUNDS, type SoundType } from '#lib/client/audio/sounds.js';
+    import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { SYMBOLS } from '#lib/game/constants/symbols.js';
+    import { getRegionCount } from '#lib/game/utils/GameStateUtils.js';
+    import { IDLE, SELECT_SOURCE, ADJUST_SOLDIERS, SELECT_TARGET, BUILD } from '#lib/game/mechanics/moveConstants.js';
+    import { VERSION } from '#lib/version.js';
 
     interface Props {
         gameState?: GameStateData | null;
@@ -282,7 +282,7 @@
 />
 
 <style>
-    /* Note: Main .game-info-panel styles are in $lib/styles/sidePanel.css */
+    /* Note: Main .game-info-panel styles are in #lib/styles/sidePanel.css */
 
     /* Turn section */
     :global(.turn-section) {

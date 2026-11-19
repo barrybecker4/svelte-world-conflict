@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state';
+import { createInitialState } from '#lib/game/state.js';
 import { isStaleWireUpdate, resignedBarricade, splitWireBarricadeUpdate } from './wireUpdate';
 
 describe('wireUpdate', () => {

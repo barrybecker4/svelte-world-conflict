@@ -1,5 +1,5 @@
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import type { DiceRoll } from '$lib/game/mechanics/DiceRoller';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import type { DiceRoll } from '#lib/game/mechanics/DiceRoller.js';
 import type { ApplyGalactopolyResult, GalactopolyAction } from '../types';
 import { applyAuctionBid, applyAuctionEnd, applyAuctionPass } from './auction';
 import { applyDrawCard, applyExecuteCardAction } from './card';

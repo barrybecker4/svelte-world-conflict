@@ -1,7 +1,7 @@
-import type { Company } from '$lib/game/types';
-import type { ProposalTerms } from '$lib/game/types';
-import { getPatent } from '$lib/game/patents/patents';
-import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestones';
+import type { Company } from '#lib/game/types.js';
+import type { ProposalTerms } from '#lib/game/types.js';
+import { getPatent } from '#lib/game/patents/patents.js';
+import { TECH_MILESTONES } from '#lib/game/techTree/techTreeMilestones.js';
 
 export function licensableName(id: string): string {
     const patent = getPatent(id);

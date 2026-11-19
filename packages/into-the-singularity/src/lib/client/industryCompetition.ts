@@ -1,6 +1,6 @@
-import type { Company, GameState } from '$lib/game/types';
-import { getCompanyList } from '$lib/game/utils/companyUtils';
-import { clampNetWorthMomentumPercent } from '$lib/game/utils/formatNetWorthMomentumPercent';
+import type { Company, GameState } from '#lib/game/types.js';
+import { getCompanyList } from '#lib/game/utils/companyUtils.js';
+import { clampNetWorthMomentumPercent } from '#lib/game/utils/formatNetWorthMomentumPercent.js';
 
 export interface RivalSummary {
     rival: Company;

@@ -3,9 +3,9 @@
  * Handles all attack-related decision logic
  */
 
-import type { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import type { Planet, Player, AiDifficulty } from '$lib/game/entities/gameTypes';
-import { getDistanceBetweenPlanets } from '$lib/game/entities/Planet';
+import type { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
+import type { Planet, Player, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+import { getDistanceBetweenPlanets } from '#lib/game/entities/Planet.js';
 import { getAIDifficultyConfig, type AIDifficultyConfig } from './aiDifficultyConfig';
 import type { AIDecision } from './RealTimeAI';
 import { logger } from 'multiplayer-framework/shared';

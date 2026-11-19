@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
-import { makeCompany } from '$lib/game/company/testUtils/factories';
+import { clearCompanyEmployees } from '#lib/game/company/clearCompanyEmployees.js';
+import { makeCompany } from '#lib/game/company/testUtils/factories.js';
 
 describe('clearCompanyEmployees', () => {
     it('clears human and AI workforce state', () => {

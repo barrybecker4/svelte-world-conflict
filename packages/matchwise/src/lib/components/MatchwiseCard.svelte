@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { MatchwiseCard as CardType } from '$lib/game/types';
-    import { GLASS_FILL_OPACITY, HUE_COLORS } from '$lib/game/constants';
+    import type { MatchwiseCard as CardType } from '#lib/game/types.js';
+    import { GLASS_FILL_OPACITY, HUE_COLORS } from '#lib/game/constants.js';
 
     interface Props {
         card: CardType;

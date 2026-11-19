@@ -6,7 +6,7 @@ import {
     phaseMetaTimerLabel,
     showStandaloneFooterQuit
 } from './fermiPhaseUi';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 
 function game(overrides: Partial<GameRecord> = {}): GameRecord {
     return {

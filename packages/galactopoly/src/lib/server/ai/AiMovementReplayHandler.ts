@@ -2,8 +2,8 @@
  * AI Movement Replay Handler
  * Handles creation and storage of movement replays for AI player actions
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { createMovementReplay, createGoToPrisonReplays, addReplayToState } from '$lib/game/utils/movementReplayUtils';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { createMovementReplay, createGoToPrisonReplays, addReplayToState } from '#lib/game/utils/movementReplayUtils.js';
 
 export class AiMovementReplayHandler {
     /**

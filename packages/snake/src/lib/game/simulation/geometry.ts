@@ -1,4 +1,4 @@
-import type { Point } from '$lib/game/entities/gameTypes';
+import type { Point } from '#lib/game/entities/gameTypes.js';
 
 export function dist(a: Point, b: Point): number {
     const dx = a.x - b.x;

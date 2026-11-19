@@ -1,4 +1,4 @@
-import type { ShipControl } from '$lib/game/entities/gameTypes';
+import type { ShipControl } from '#lib/game/entities/gameTypes.js';
 
 export const NEUTRAL_SHIP_CONTROL: ShipControl = {
     rotate: 'straight',

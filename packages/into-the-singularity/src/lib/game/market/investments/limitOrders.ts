@@ -1,4 +1,4 @@
-import type { Company, InvestmentOrder, MacroState } from '$lib/game/types';
+import type { Company, InvestmentOrder, MacroState } from '#lib/game/types.js';
 import { resolveTradableQuote } from './quotes';
 
 export function shouldExecuteLimitOrder(

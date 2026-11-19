@@ -1,13 +1,13 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { page } from '$app/stores';
-    import GalacticConflictGame from '$lib/components/GalacticConflictGame.svelte';
-    import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
+    import GalacticConflictGame from '#lib/components/GalacticConflictGame.svelte';
+    import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
     import { goto } from '$app/navigation';
-    import { clearGameStores } from '$lib/client/stores/gameStateStore';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import type { GalacticGameStateData, PendingGameData } from '$lib/game/entities/gameTypes';
+    import { clearGameStores } from '#lib/client/stores/gameStateStore.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
+    import type { GalacticGameStateData, PendingGameData } from '#lib/game/entities/gameTypes.js';
 
     type GameApiResponse =
         | {

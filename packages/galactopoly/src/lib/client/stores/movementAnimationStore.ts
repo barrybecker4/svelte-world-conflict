@@ -4,7 +4,7 @@
  */
 
 import { writable, get, type Writable } from 'svelte/store';
-import type { MovementReplay } from '$lib/game/entities/gameTypes';
+import type { MovementReplay } from '#lib/game/entities/gameTypes.js';
 import {
     queueMovementReplay as queueReplay,
     clearQueueState,

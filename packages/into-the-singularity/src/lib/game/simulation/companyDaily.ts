@@ -1,12 +1,12 @@
-import type { Company, GameState } from '$lib/game/types';
-import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
-import { updateCompany } from '$lib/game/simulation/companyUpdater';
+import type { Company, GameState } from '#lib/game/types.js';
+import { getDeflationAdjustedBaselineSharePriceForWarning } from '#lib/game/company/purchasingPower.js';
+import { updateCompany } from '#lib/game/simulation/companyUpdater.js';
 import {
     appendSummarySharePriceWarning,
     isSharePriceWarningOnCooldown,
     isWithinPostBitcoinStandardSharePriceWarningGrace,
     wouldCompanyEmitSharePriceWarning
-} from '$lib/game/simulation/sharePriceWarnings';
+} from '#lib/game/simulation/sharePriceWarnings.js';
 
 export interface SharePriceBroadcastState {
     previousSharePriceByCompany: Map<string, number>;

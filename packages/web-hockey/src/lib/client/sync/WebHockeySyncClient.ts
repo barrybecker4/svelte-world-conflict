@@ -1,6 +1,6 @@
-import type { MalletState, WebHockeyState } from '$lib/game/entities/gameTypes';
-import type { WebHockeyAction } from '$lib/game/actions/types';
-import { reduceWebHockey } from '$lib/game/actions/reduce';
+import type { MalletState, WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import type { WebHockeyAction } from '#lib/game/actions/types.js';
+import { reduceWebHockey } from '#lib/game/actions/reduce.js';
 import {
     createActionSyncClient,
     type ActionSyncApplyResult,
@@ -9,7 +9,7 @@ import {
 import {
     isSlimTickTable,
     mergeSlimTableOnto
-} from '$lib/game/sync/projectTickSnapshot';
+} from '#lib/game/sync/projectTickSnapshot.js';
 
 function cloneMallets(mallets: Record<number, MalletState>): Record<number, MalletState> {
     const out: Record<number, MalletState> = {};

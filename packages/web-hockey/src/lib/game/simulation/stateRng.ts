@@ -3,7 +3,7 @@ import {
     persistRngState,
     type RandomNumberGenerator
 } from 'multiplayer-framework/shared';
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
 
 export function getStateRng(state: WebHockeyState): RandomNumberGenerator {
     return getSharedStateRng(state, { missingSeed: { prefix: 'wh-' } });

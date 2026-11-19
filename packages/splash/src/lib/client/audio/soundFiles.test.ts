@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveSoundFileUrl } from '$lib/client/audio/soundFiles';
+import { resolveSoundFileUrl } from '#lib/client/audio/soundFiles.js';
 
 describe('resolveSoundFileUrl', () => {
     it('builds absolute URLs from origin + base', () => {

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { simulateTick } from '$lib/game/simulation/tick';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { moveMallet } from '$lib/game/physics/malletContact';
-import { pickShotTarget, processWebHockeyAI } from '$lib/game/ai/WebHockeyAI';
-import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { moveMallet } from '#lib/game/physics/malletContact.js';
+import { pickShotTarget, processWebHockeyAI } from '#lib/game/ai/WebHockeyAI.js';
+import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
 
 describe('simulateTick Goal attribution', () => {
     it('null lastTouch: no Face-off, no Goal SFX, stays playing', () => {

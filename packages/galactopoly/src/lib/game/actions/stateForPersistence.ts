@@ -1,4 +1,4 @@
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
 
 /** Strip wire-only ephemeral fields and ensure mortgagedProperties is JSON-serializable. */
 export function stateForPersistence(state: GalactopolyGameStateData): GalactopolyGameStateData {

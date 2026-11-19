@@ -1,4 +1,4 @@
-import type { GameRecord, TTTState, OpenGameInfo } from '$lib/game/types';
+import type { GameRecord, TTTState, OpenGameInfo } from '#lib/game/types.js';
 import {
     postNamedSeatCreate,
     fetchGameById,

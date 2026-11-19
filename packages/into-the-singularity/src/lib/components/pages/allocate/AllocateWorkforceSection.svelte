@@ -1,10 +1,10 @@
 <script lang="ts">
-    import type { Company, MacroState, WeeklyBudget } from '$lib/game/types';
-    import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-    import BudgetSlider from '$lib/components/pages/BudgetSlider.svelte';
+    import type { Company, MacroState, WeeklyBudget } from '#lib/game/types.js';
+    import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+    import BudgetSlider from '#lib/components/pages/BudgetSlider.svelte';
     import { CurrencyAmount } from 'shared-ui';
-    import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
-    import type { ProjectedWorkforce } from '$lib/game/company/budget/workforceAllocationProjection';
+    import { formatEmployeeCount } from '#lib/game/utils/companyUtils.js';
+    import type { ProjectedWorkforce } from '#lib/game/company/budget/workforceAllocationProjection.js';
 
     const TOOLTIP_AI_PAYROLL = `Share of payroll spent on AI vs. human employees, applied across all budget categories (Engineering, Manufacturing, etc.).
 

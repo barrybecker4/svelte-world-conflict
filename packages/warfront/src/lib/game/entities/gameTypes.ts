@@ -1,8 +1,8 @@
-import type { GamePhase } from '$lib/game/constants/gameConstants';
-import type { UnitTypeId } from '$lib/game/constants/unitTypes';
-import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
-import type { ArenaId, BridgeSpan } from '$lib/game/maps/arenaDefs';
+import type { GamePhase } from '#lib/game/constants/gameConstants.js';
+import type { UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
+import type { ArenaId, BridgeSpan } from '#lib/game/maps/arenaDefs.js';
 
 export type AiDifficulty = 'weak' | 'easy' | 'medium' | 'hard';
 

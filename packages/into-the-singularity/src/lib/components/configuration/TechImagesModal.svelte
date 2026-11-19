@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
-    import { getTechMilestoneEventImagePath } from '$lib/client/eventImages';
+    import { getTechMilestoneEventImagePath } from '#lib/client/eventImages.js';
 
     interface Props {
         isOpen: boolean;

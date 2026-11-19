@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
     convertAssetPricesToBitcoinAtTransition,
     triggerBitcoinStandardEvent
-} from '$lib/game/events/processor/bitcoinStandard';
-import type { GameState, MacroState } from '$lib/game/types';
-import { makeCompany } from '$lib/game/company/testUtils/factories';
+} from '#lib/game/events/processor/bitcoinStandard.js';
+import type { GameState, MacroState } from '#lib/game/types.js';
+import { makeCompany } from '#lib/game/company/testUtils/factories.js';
 
 describe('convertAssetPricesToBitcoinAtTransition', () => {
     it('throws when macro.assetPrices is missing', () => {

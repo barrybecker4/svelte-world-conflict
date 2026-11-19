@@ -5,9 +5,9 @@ import {
     processAutomaticLandingActions,
     getLotteryLandingPayout
 } from './landingProcessing';
-import { TaxManager } from '$lib/game/mechanics/TaxManager';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import { TaxManager } from '#lib/game/mechanics/TaxManager.js';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 afterEach(() => {
     vi.restoreAllMocks();

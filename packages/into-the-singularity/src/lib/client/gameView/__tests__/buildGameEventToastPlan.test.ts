@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildGameEventToastPlan } from '../buildGameEventToastPlan';
-import { SOUNDS } from '$lib/client/audio/sounds';
-import type { GameEvent } from '$lib/game/types';
+import { SOUNDS } from '#lib/client/audio/sounds.js';
+import type { GameEvent } from '#lib/game/types.js';
 
 function ev(partial: Partial<GameEvent> & Pick<GameEvent, 'id' | 'type' | 'title'>): GameEvent {
     return {

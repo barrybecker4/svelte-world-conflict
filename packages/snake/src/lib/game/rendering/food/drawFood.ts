@@ -1,6 +1,6 @@
-import type { FoodKind } from '$lib/game/constants/gameConstants';
-import { drawApple } from '$lib/game/rendering/food/drawApple';
-import { drawRat } from '$lib/game/rendering/food/drawRat';
+import type { FoodKind } from '#lib/game/constants/gameConstants.js';
+import { drawApple } from '#lib/game/rendering/food/drawApple.js';
+import { drawRat } from '#lib/game/rendering/food/drawRat.js';
 
 export function drawFood(
     ctx: CanvasRenderingContext2D,

@@ -12,10 +12,10 @@
         GameInstructionsModal
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient, type CreateGameSeat } from '$lib/GameApiClient';
-    import GameConfiguration from '$lib/components/GameConfiguration.svelte';
-    import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { GameApiClient, type CreateGameSeat } from '#lib/GameApiClient.js';
+    import GameConfiguration from '#lib/components/GameConfiguration.svelte';
+    import { OpenGamesManager, type OpenGameDisplay } from '#lib/OpenGamesManager.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import {
         GAME_HOME_TAGLINE,
         GAME_IDENTIFIER,
@@ -23,11 +23,11 @@
         GAME_TITLE,
         HOME_BACKGROUND_GRADIENT,
         HOME_BACKGROUND_IMAGE
-    } from '$lib/config/gameBranding';
-    import { PLAYER_COLORS } from '$lib/game/constants';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
+    } from '#lib/config/gameBranding.js';
+    import { PLAYER_COLORS } from '#lib/game/constants.js';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
 
     let { data } = $props();
 

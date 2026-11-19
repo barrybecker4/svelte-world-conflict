@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { formatTimer } from '$lib/game/timer';
-    import { TIMER_WARNING_SECONDS } from '$lib/game/constants';
+    import { formatTimer } from '#lib/game/timer.js';
+    import { TIMER_WARNING_SECONDS } from '#lib/game/constants.js';
 
     interface Props {
         turnStatusText?: string;

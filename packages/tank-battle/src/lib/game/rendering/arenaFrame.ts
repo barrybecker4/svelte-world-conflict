@@ -1,19 +1,19 @@
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
-import type { PositionSnapshot } from '$lib/client/interpolation/snapshotInterpolation';
-import { resolveBulletRenderPos, resolveTankRenderPose } from '$lib/client/interpolation/snapshotInterpolation';
-import { drawBullet } from '$lib/game/rendering/drawBullet';
-import { drawTank } from '$lib/game/rendering/drawTank';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { getPlayerGlow } from '#lib/game/constants/playerConfigs.js';
+import type { PositionSnapshot } from '#lib/client/interpolation/snapshotInterpolation.js';
+import { resolveBulletRenderPos, resolveTankRenderPose } from '#lib/client/interpolation/snapshotInterpolation.js';
+import { drawBullet } from '#lib/game/rendering/drawBullet.js';
+import { drawTank } from '#lib/game/rendering/drawTank.js';
 import {
     getExplosionShakeOffset,
     updateAndDrawExplosion,
     type ExplosionEffect
-} from '$lib/game/rendering/drawExplosion';
-import { updateAndDrawImpact, type ImpactEffect } from '$lib/game/rendering/drawImpact';
-import { getTankDamageLevel } from '$lib/game/rendering/tankDamageLevel';
-import { healthBarColor } from '$lib/game/rendering/healthBarColor';
-import { wallFillStyle, wallStrokeStyle } from '$lib/game/rendering/wallStyles';
+} from '#lib/game/rendering/drawExplosion.js';
+import { updateAndDrawImpact, type ImpactEffect } from '#lib/game/rendering/drawImpact.js';
+import { getTankDamageLevel } from '#lib/game/rendering/tankDamageLevel.js';
+import { healthBarColor } from '#lib/game/rendering/healthBarColor.js';
+import { wallFillStyle, wallStrokeStyle } from '#lib/game/rendering/wallStyles.js';
 
 function drawArenaGrid(ctx: CanvasRenderingContext2D, w: number, h: number): void {
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.06)';

@@ -1,7 +1,7 @@
-import type { AiDifficulty, Company, GameState } from '$lib/game/types';
-import { calculateCreditAvailability } from '$lib/game/market/loans';
-import { originateLoan, payoffLoanById } from '$lib/game/market/companyLoanLifecycle';
-import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
+import type { AiDifficulty, Company, GameState } from '#lib/game/types.js';
+import { calculateCreditAvailability } from '#lib/game/market/loans.js';
+import { originateLoan, payoffLoanById } from '#lib/game/market/companyLoanLifecycle.js';
+import { getDeflationAdjustedBaselineSharePriceForWarning } from '#lib/game/company/purchasingPower.js';
 import { calculateCashRatio, getDifficultyMultiplier } from './percentages';
 import type { AIDecisionContext } from '../shared/context';
 import { buildAIDecisionContext, isBitcoinTreasuryCompany } from '../shared/context';

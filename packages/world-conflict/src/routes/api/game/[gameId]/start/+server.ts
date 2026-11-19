@@ -1,15 +1,15 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GameState } from '$lib/game/state/GameState';
-import { Region } from '$lib/game/entities/Region';
-import { handleApiError } from '$lib/server/api-utils';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { validateAiDifficulty, defaultGameSettings } from '$lib/game/utils/gameConfigurationUtils';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { GameState } from '#lib/game/state/GameState.js';
+import { Region } from '#lib/game/entities/Region.js';
+import { handleApiError } from '#lib/server/api-utils.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
+import { validateAiDifficulty, defaultGameSettings } from '#lib/game/utils/gameConfigurationUtils.js';
 import { logger } from 'multiplayer-framework/shared';
 import { requirePlatform } from 'multiplayer-framework/server';
-import { fillRemainingSlotsWithAI } from '$lib/server/routes/pendingRoster';
+import { fillRemainingSlotsWithAI } from '#lib/server/routes/pendingRoster.js';
 
 /**
  * Start a pending multiplayer game

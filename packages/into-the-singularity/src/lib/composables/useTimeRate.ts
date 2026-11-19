@@ -1,10 +1,10 @@
-import { fetchWithConflictRetry } from '$lib/utils/fetchWithConflictRetry';
+import { fetchWithConflictRetry } from '#lib/utils/fetchWithConflictRetry.js';
 import { logger } from 'multiplayer-framework/shared';
-import type { GameState, PlayerRecord } from '$lib/game/types';
-import { DEFAULT_MAX_TIME_RATE } from '$lib/game/constants';
-import { clampTimeRate, getHumanPlayerIds, syncLocalVoteBeforeRetry } from '$lib/composables/timeRateHelpers';
-import { parseTimeRateValue } from '$lib/composables/time-rate/timeRateParsing';
-import { buildTimeRateVoteRequestBody } from '$lib/composables/time-rate/timeRateVoteRequest';
+import type { GameState, PlayerRecord } from '#lib/game/types.js';
+import { DEFAULT_MAX_TIME_RATE } from '#lib/game/constants/index.js';
+import { clampTimeRate, getHumanPlayerIds, syncLocalVoteBeforeRetry } from '#lib/composables/timeRateHelpers.js';
+import { parseTimeRateValue } from '#lib/composables/time-rate/timeRateParsing.js';
+import { buildTimeRateVoteRequestBody } from '#lib/composables/time-rate/timeRateVoteRequest.js';
 
 export interface UseTimeRateContext {
     getGameId: () => string | null;

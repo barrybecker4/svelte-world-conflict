@@ -1,5 +1,5 @@
-import type { GameEvent } from '$lib/game/types';
-import { SINGULARITY_LOG_EVENT_ID_SET } from '$lib/game/events/definitions/singularityLogEventIds';
+import type { GameEvent } from '#lib/game/types.js';
+import { SINGULARITY_LOG_EVENT_ID_SET } from '#lib/game/events/definitions/singularityLogEventIds.js';
 import { sortEventLogByTime } from '../eventLogTime';
 import { appendSortedLogEntriesAsDialogs } from './appendSortedLogEntriesAsDialogs';
 import type { BlackSwanResultMutable, BlackSwanStateRef } from './types';

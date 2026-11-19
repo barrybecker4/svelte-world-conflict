@@ -2,15 +2,15 @@
  * Galaxy Generator - Creates a galaxy with randomly placed planets
  */
 
-import type { Planet, Position, Player } from '$lib/game/entities/gameTypes';
+import type { Planet, Position, Player } from '#lib/game/entities/gameTypes.js';
 import {
     createPlanet,
     getPlanetRadius,
     getDistanceBetweenPositions,
     getPlanetProduction
-} from '$lib/game/entities/Planet';
-import { generatePlanetName } from '$lib/game/entities/PlanetNameGenerator';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+} from '#lib/game/entities/Planet.js';
+import { generatePlanetName } from '#lib/game/entities/PlanetNameGenerator.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
 

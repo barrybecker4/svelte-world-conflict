@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import { acquireTarget } from '$lib/game/simulation/combat/combat';
-import { buildSpatialHash } from '$lib/game/simulation/spatialHash';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import { acquireTarget } from '#lib/game/simulation/combat/combat.js';
+import { buildSpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 describe('acquireTarget teams', () => {
     it('does not target allied units', () => {

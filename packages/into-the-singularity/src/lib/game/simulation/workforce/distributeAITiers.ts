@@ -1,5 +1,5 @@
-import type { GameState } from '$lib/game/types';
-import { getAIMonthlyCost } from '$lib/game/constants';
+import type { GameState } from '#lib/game/types.js';
+import { getAIMonthlyCost } from '#lib/game/constants/index.js';
 import { applyBitcoinStandardToNominalAmount } from './bitcoinNumeraireMultiplier';
 
 /** Minimum weekly AI cost per unit (numeraire) so decayed costs do not explode headcount targets. */

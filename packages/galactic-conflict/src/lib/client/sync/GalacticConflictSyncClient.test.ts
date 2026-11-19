@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GalacticGameStateFactory } from '$lib/game/state/GalacticGameStateFactory';
-import type { GalacticGameStateData, PlayerSlot } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GalacticGameStateFactory } from '#lib/game/state/GalacticGameStateFactory.js';
+import type { GalacticGameStateData, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { GalacticConflictSyncClient } from './GalacticConflictSyncClient';
 
 function minimalState(): GalacticGameStateData {

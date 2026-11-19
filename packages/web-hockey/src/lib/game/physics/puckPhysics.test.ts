@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { buildTable } from '$lib/game/table/buildTable';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { buildTable } from '#lib/game/table/buildTable.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     containPuck,
     integratePuck,
     pointInPolygon
-} from '$lib/game/physics/puckPhysics';
-import { sweepMalletMove } from '$lib/game/physics/malletContact';
-import type { MalletState } from '$lib/game/entities/gameTypes';
-import { frictionValue } from '$lib/game/constants/gameConstants';
+} from '#lib/game/physics/puckPhysics.js';
+import { sweepMalletMove } from '#lib/game/physics/malletContact.js';
+import type { MalletState } from '#lib/game/entities/gameTypes.js';
+import { frictionValue } from '#lib/game/constants/gameConstants.js';
 
 describe('puck containment', () => {
     it('keeps a puck that escaped a hex corner inside the table', () => {

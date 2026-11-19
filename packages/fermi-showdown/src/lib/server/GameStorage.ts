@@ -11,12 +11,12 @@ import {
 } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
-import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
-import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
-import { isFermiGameRecord } from '$lib/game/guards';
-import { advanceFermiPhases } from '$lib/game/phases';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
+import { STALE_GAME_TIMEOUT_MS } from '#lib/game/constants.js';
+import { isFermiGameRecord } from '#lib/game/guards.js';
+import { advanceFermiPhases } from '#lib/game/phases.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 const OPEN_GAMES_KEY = 'fermi_open_games';
 const GAME_PREFIX = 'fermi_game:';

@@ -11,12 +11,12 @@ import {
 } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
-import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
-import { resolveBoardSize, STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
-import { isBoggleGameRecord } from '$lib/game/guards';
-import { advanceBogglePhases } from '$lib/game/phases';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
+import { resolveBoardSize, STALE_GAME_TIMEOUT_MS } from '#lib/game/constants.js';
+import { isBoggleGameRecord } from '#lib/game/guards.js';
+import { advanceBogglePhases } from '#lib/game/phases.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 const GAME_PREFIX = 'boggle_game:';
 const OPEN_GAMES_KEY = 'boggle_open_games';

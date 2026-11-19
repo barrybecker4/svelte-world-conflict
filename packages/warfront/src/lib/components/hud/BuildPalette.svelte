@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { BUILDABLE_STRUCTURES, STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-    import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
-    import { isStructureBuildable } from '$lib/game/ui/commandPanelModel';
+    import { BUILDABLE_STRUCTURES, STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+    import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
+    import { isStructureBuildable } from '#lib/game/ui/commandPanelModel.js';
 
     interface Props {
         unlocked: ReadonlySet<ResearchProjectId>;

@@ -1,19 +1,19 @@
 <script lang="ts">
     import { Button, FeedbackButton } from 'shared-ui';
-    import ChatPanel from '$lib/components/chat/ChatPanel.svelte';
-    import PartySheets from '$lib/components/party/PartySheets.svelte';
-    import SceneImage from '$lib/components/scene/SceneImage.svelte';
-    import DMStatus from '$lib/components/session/DMStatus.svelte';
-    import DismissibleAlert from '$lib/components/shared/DismissibleAlert.svelte';
-    import DndInstructionsModal from '$lib/components/modals/DndInstructionsModal.svelte';
-    import PauseControls from '$lib/components/session/PauseControls.svelte';
-    import PartyGroupStatus from '$lib/components/party/PartyGroupStatus.svelte';
-    import ScenarioObjectives from '$lib/components/scenario/ScenarioObjectives.svelte';
-    import GameEndOverlay from '$lib/components/session/GameEndOverlay.svelte';
-    import LevelUpCeremonyOverlay from '$lib/components/levelUp/LevelUpCeremonyOverlay.svelte';
-    import ExplorationMap from '$lib/components/exploration/ExplorationMap.svelte';
-    import PlaySplitPane from '$lib/components/session/PlaySplitPane.svelte';
-    import DiceTheater from '$lib/components/dice/DiceTheater.svelte';
+    import ChatPanel from '#lib/components/chat/ChatPanel.svelte';
+    import PartySheets from '#lib/components/party/PartySheets.svelte';
+    import SceneImage from '#lib/components/scene/SceneImage.svelte';
+    import DMStatus from '#lib/components/session/DMStatus.svelte';
+    import DismissibleAlert from '#lib/components/shared/DismissibleAlert.svelte';
+    import DndInstructionsModal from '#lib/components/modals/DndInstructionsModal.svelte';
+    import PauseControls from '#lib/components/session/PauseControls.svelte';
+    import PartyGroupStatus from '#lib/components/party/PartyGroupStatus.svelte';
+    import ScenarioObjectives from '#lib/components/scenario/ScenarioObjectives.svelte';
+    import GameEndOverlay from '#lib/components/session/GameEndOverlay.svelte';
+    import LevelUpCeremonyOverlay from '#lib/components/levelUp/LevelUpCeremonyOverlay.svelte';
+    import ExplorationMap from '#lib/components/exploration/ExplorationMap.svelte';
+    import PlaySplitPane from '#lib/components/session/PlaySplitPane.svelte';
+    import DiceTheater from '#lib/components/dice/DiceTheater.svelte';
     import {
         actionTextForRoomExit,
         movementIntentForLevelTransition,
@@ -25,7 +25,7 @@
     import type { ChatMessage, GameRecord, PendingLevelUp, TheaterRollBatch } from '@dnd/game-core/types';
     import type { AbilityKey } from '@dnd/game-core/sheet/progression/levelUpTypes';
     import type { Spell } from '@dnd/game-core/types';
-    import type { DmPhase } from '$lib/client/dmPhase';
+    import type { DmPhase } from '#lib/client/dmPhase.js';
     import { resolveSheetKey } from '@dnd/game-core/sheet/sheetKeys';
 
     interface TheaterView {

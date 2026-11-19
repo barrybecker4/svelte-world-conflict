@@ -4,9 +4,9 @@ import {
     validateCheckpointLocalTickRoomBody,
     type CheckpointLocalTickRoomResult
 } from 'multiplayer-framework/server';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import type { GameStorage } from '$lib/server/storage/GameStorage';
-import type { GameRecord } from '$lib/server/storage/types';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { GameStorage } from '#lib/server/storage/GameStorage.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
 
 export type CheckpointLocalGameResult = CheckpointLocalTickRoomResult;
 

@@ -1,4 +1,4 @@
-import type { GameState, Company } from '$lib/game/types';
+import type { GameState, Company } from '#lib/game/types.js';
 import { applyBlackSwanAndBankruptcy } from './applyPeriodicBlackSwan';
 import { getCalendarYearFromGameDate, getGameCurrentDate } from './gameCurrentDate';
 import { applyEventLogChecks, buildInitialResult, updatePolicyDebugLog } from './periodicChecksHelpers';

@@ -4,7 +4,7 @@
  */
 
 import { writable, type Writable } from 'svelte/store';
-import type { TokenType, PlayerEventType } from '$lib/game/entities/gameTypes';
+import type { TokenType, PlayerEventType } from '#lib/game/entities/gameTypes.js';
 
 // Re-export PlayerEventType for convenience
 export type { PlayerEventType };

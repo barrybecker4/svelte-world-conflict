@@ -1,4 +1,4 @@
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 
 /**
  * Set company workforce to zero (e.g. when company goes bankrupt).

@@ -1,7 +1,7 @@
-import type { Company } from '$lib/game/types';
-import { suggestedLicensableValue } from '$lib/game/company/formulas';
+import type { Company } from '#lib/game/types.js';
+import { suggestedLicensableValue } from '#lib/game/company/formulas.js';
 
-export { getCrossLicenseFeeFromInitiator, getCrossLicenseFeeFromRecipient } from '$lib/game/proposals/proposalUtils';
+export { getCrossLicenseFeeFromInitiator, getCrossLicenseFeeFromRecipient } from '#lib/game/proposals/proposalUtils.js';
 
 export function getSuggestedLicensableTotal(ids: string[], licensor: Company | null, licensee: Company | null): number {
     if (!licensor) return 0;

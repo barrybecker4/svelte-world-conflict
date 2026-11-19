@@ -1,6 +1,6 @@
-import type { ArenaState, WarfrontState } from '$lib/game/entities/gameTypes';
-import type { UnitTypeId } from '$lib/game/constants/unitTypes';
-import { migrateWalkableToPacked, packWalkable, unpackWalkable } from '$lib/game/maps/walkablePack';
+import type { ArenaState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import { migrateWalkableToPacked, packWalkable, unpackWalkable } from '#lib/game/maps/walkablePack.js';
 
 type LegacyArena = Omit<ArenaState, 'walkable'> & { walkable: string | number[] };
 

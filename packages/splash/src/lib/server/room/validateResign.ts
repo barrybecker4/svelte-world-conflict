@@ -1,5 +1,5 @@
-import type { GameRecord } from '$lib/server/storage/types';
-import type { SplashAction } from '$lib/game/actions/types';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { SplashAction } from '#lib/game/actions/types.js';
 
 export type ResignValidation =
     | { ok: true; action: SplashAction }

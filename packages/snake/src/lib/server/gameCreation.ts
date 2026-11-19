@@ -1,11 +1,11 @@
-import type { GameRecord } from '$lib/server/storage/types';
-import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
-import { ApiError, createPlayer, generateGameId } from '$lib/server/api';
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { Player, PlayerSlot, GameSettings } from '#lib/game/entities/gameTypes.js';
+import { ApiError, createPlayer, generateGameId } from '#lib/server/api/index.js';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
-import { clampGameSettings } from '$lib/game/settings/resolveSettings';
-import { resolvePlayMode, type SnakePlayMode } from '$lib/game/playMode';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
+import { clampGameSettings } from '#lib/game/settings/resolveSettings.js';
+import { resolvePlayMode, type SnakePlayMode } from '#lib/game/playMode.js';
 
 export interface CreateGameRequest {
     playerName?: string;

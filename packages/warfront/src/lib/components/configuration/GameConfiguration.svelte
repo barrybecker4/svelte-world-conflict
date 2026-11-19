@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { Accordion, AccordionItem, AudioButton, Button, Panel, Section } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { AiDifficulty, MatchMode, PlayerSlot, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
-    import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import type { AiDifficulty, MatchMode, PlayerSlot, ScorchedEarthFade } from '#lib/game/entities/gameTypes.js';
+    import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import {
         addAISlot,
         addOpenSlot,
@@ -13,11 +13,11 @@
         setSlot0Name,
         setSlotDifficulty,
         setSlotTeamId
-    } from '$lib/client/configuration/playerSlots';
-    import { ensureSpawnAssignments } from '$lib/game/maps/spawnAssignments';
-    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
-    import { ARENAS, DEFAULT_ARENA_ID, type ArenaId } from '$lib/game/maps/arenaDefs';
-    import { validateTeamSetup } from '$lib/game/teams/teams';
+    } from '#lib/client/configuration/playerSlots.js';
+    import { ensureSpawnAssignments } from '#lib/game/maps/spawnAssignments.js';
+    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '#lib/client/stores/clientStorage.js';
+    import { ARENAS, DEFAULT_ARENA_ID, type ArenaId } from '#lib/game/maps/arenaDefs.js';
+    import { validateTeamSetup } from '#lib/game/teams/teams.js';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
     import ArenaPicker from './ArenaPicker.svelte';

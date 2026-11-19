@@ -1,6 +1,6 @@
 // Bitcoin volatility: adoption-scaled and clustering
 
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 /**
  * Bitcoin large-move volatility cluster duration.

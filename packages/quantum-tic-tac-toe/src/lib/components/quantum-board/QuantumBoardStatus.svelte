@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { QuantumTTTState } from '$lib/game/types';
-    import { slotToMark } from '$lib/game/logic/cellState';
+    import type { QuantumTTTState } from '#lib/game/types.js';
+    import { slotToMark } from '#lib/game/logic/cellState.js';
 
     interface PlayerInfo {
         slotIndex: number;

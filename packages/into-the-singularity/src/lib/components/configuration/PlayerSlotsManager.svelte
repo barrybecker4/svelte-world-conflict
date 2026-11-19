@@ -1,12 +1,12 @@
 <script lang="ts">
-    import type { PlayerSlot, AiCompanyPreset, AiDifficulty, AiStance } from '$lib/game/types';
+    import type { PlayerSlot, AiCompanyPreset, AiDifficulty, AiStance } from '#lib/game/types.js';
     import {
         AI_COMPANY_PRESET_LABELS,
         AI_STANCE_LABELS,
         DEFAULT_AI_STANCE,
         MAX_CONFIGURATION_PLAYER_SLOTS,
         normalizeAiStance
-    } from '$lib/game/constants';
+    } from '#lib/game/constants/index.js';
     import { getAiTypeSelectionValue, parseAiTypeSelectionValue, shouldHideStanceForSlot } from './aiTypeSelection';
     import { MetricTooltip } from 'shared-ui';
 

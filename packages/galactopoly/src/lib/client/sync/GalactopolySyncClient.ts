@@ -1,9 +1,9 @@
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import type { GalactopolyActionPresentation, GalactopolyWireAction } from '$lib/game/actions/types';
-import { reduceGalactopoly } from '$lib/game/actions/reduce';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { GalactopolyActionPresentation, GalactopolyWireAction } from '#lib/game/actions/types.js';
+import { reduceGalactopoly } from '#lib/game/actions/reduce.js';
 import { createActionSyncClient, type ActionSyncClient } from 'multiplayer-framework/shared';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { toMortgagedPropertyIds } from '$lib/game/mechanics/MortgageManager';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { toMortgagedPropertyIds } from '#lib/game/mechanics/MortgageManager.js';
 
 function cloneGameState(state: GalactopolyGameStateData): GalactopolyGameStateData {
     const json = GalactopolyGameState.fromJSON({

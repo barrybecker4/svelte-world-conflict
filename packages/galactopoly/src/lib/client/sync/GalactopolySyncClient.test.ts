@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import type { GalactopolyGameStateData, GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import type { GalactopolyGameStateData, GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { PropertyManager } from '#lib/game/mechanics/PropertyManager.js';
 import { GalactopolySyncClient } from './GalactopolySyncClient';
-import { normalizeGameState } from '$lib/client/gameController/GameApiClient';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { toMortgagedPropertyIds } from '$lib/game/mechanics/MortgageManager';
+import { normalizeGameState } from '#lib/client/gameController/GameApiClient.js';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { toMortgagedPropertyIds } from '#lib/game/mechanics/MortgageManager.js';
 
 const defaultSettings: GameSettings = {
     planetsCostMultiple: 1,

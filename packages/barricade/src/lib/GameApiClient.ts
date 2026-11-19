@@ -1,4 +1,4 @@
-import type { AiDifficulty, BarricadeState, Cell, GameRecord, OpenGameInfo, Wall } from '$lib/game/types';
+import type { AiDifficulty, BarricadeState, Cell, GameRecord, OpenGameInfo, Wall } from '#lib/game/types.js';
 import {
     postNamedSeatCreate,
     fetchGameById,

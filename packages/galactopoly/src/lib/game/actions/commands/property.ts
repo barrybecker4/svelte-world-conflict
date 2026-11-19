@@ -1,13 +1,13 @@
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
-import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
-import { BuildingManager } from '$lib/game/mechanics/BuildingManager';
-import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
-import { getPropertyByAnyType, getPropertyName } from '$lib/game/mechanics/propertyUtils';
-import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
-import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
-import { formatCredits } from '$lib/utils/formatUtils';
-import { addToLotteryPool } from '$lib/game/utils/lotteryPoolUtils';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { PropertyManager } from '#lib/game/mechanics/PropertyManager.js';
+import { RentCalculator } from '#lib/game/mechanics/RentCalculator.js';
+import { BuildingManager } from '#lib/game/mechanics/BuildingManager.js';
+import { AuctionManager } from '#lib/game/mechanics/AuctionManager.js';
+import { getPropertyByAnyType, getPropertyName } from '#lib/game/mechanics/propertyUtils.js';
+import { createPlayerEvent, type PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '#lib/utils/logMessageUtils.js';
+import { formatCredits } from '#lib/utils/formatUtils.js';
+import { addToLotteryPool } from '#lib/game/utils/lotteryPoolUtils.js';
 import type { ApplyGalactopolyResult } from '../types';
 import {
     calculateAdjustedPrice,

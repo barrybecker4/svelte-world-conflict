@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { HudScoreView } from '$lib/components/arena/hudTypes';
+    import type { HudScoreView } from '#lib/components/arena/hudTypes.js';
 
     interface Props {
         view: HudScoreView;

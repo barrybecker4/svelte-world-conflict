@@ -1,6 +1,6 @@
 <script lang="ts">
     import { HistoricalStatsModal } from 'shared-ui';
-    import CscStatsChartsGrid from '$lib/components/charts/CscStatsChartsGrid.svelte';
+    import CscStatsChartsGrid from '#lib/components/charts/CscStatsChartsGrid.svelte';
 
     interface Props {
         isOpen?: boolean;

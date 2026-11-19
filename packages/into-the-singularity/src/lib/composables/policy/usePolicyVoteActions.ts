@@ -4,18 +4,18 @@
  * next unvoted question.
  */
 import { get } from 'svelte/store';
-import { gameState, currentCompany, macroState, updateGameState } from '$lib/stores/gameState';
-import { registerLocalPolicyVoteAck, clearLocalPolicyVoteAck } from '$lib/stores/mergePendingPolicyVotes';
-import { ensureVotesMap } from '$lib/game/utils/policyShape';
-import { fetchWithConflictRetry } from '$lib/utils/fetchWithConflictRetry';
+import { gameState, currentCompany, macroState, updateGameState } from '#lib/stores/gameState.js';
+import { registerLocalPolicyVoteAck, clearLocalPolicyVoteAck } from '#lib/stores/mergePendingPolicyVotes.js';
+import { ensureVotesMap } from '#lib/game/utils/policyShape.js';
+import { fetchWithConflictRetry } from '#lib/utils/fetchWithConflictRetry.js';
 import {
     parsePolicyVoteResponse,
     getNextUnvotedPolicyQuestion as getNextUnvotedPolicyQuestionFromLib
-} from '$lib/client/policyVoteHandler';
-import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
-import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
+} from '#lib/client/policyVoteHandler.js';
+import { setOnboardingProgress } from '#lib/client/feedback/onboardingProgress.js';
+import { audioSystem, SOUNDS, playSoundSafe } from '#lib/client/audio/index.js';
 import { logger } from 'multiplayer-framework/shared';
-import type { GameStateData, PendingPolicyQuestion, PlayerRecord } from '$lib/game/types';
+import type { GameStateData, PendingPolicyQuestion, PlayerRecord } from '#lib/game/types.js';
 import type { PolicyModalState } from './usePolicyModalState.svelte';
 
 export interface PolicyVoteActionsDeps {

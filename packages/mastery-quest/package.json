@@ -3,6 +3,10 @@
     "private": true,
     "version": "1.0.2",
     "type": "module",
+    "imports": {
+        "#lib": "./src/lib",
+        "#lib/*": "./src/lib/*"
+    },
     "scripts": {
         "dev": "vite dev --port 5178",
         "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5179\" \"wrangler pages dev --local --port 5178 --persist-to .wrangler/mq-state --kv MQ_KV --kv AUTH_KV --proxy 5179\"",

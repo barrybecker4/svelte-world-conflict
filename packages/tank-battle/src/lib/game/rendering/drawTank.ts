@@ -1,5 +1,5 @@
 import type { TankDamageLevel } from './tankDamageLevel';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 const HULL_LENGTH = 17;
 const HULL_WIDTH = 11;

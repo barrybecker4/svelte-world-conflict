@@ -1,9 +1,9 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import type { ExplosionEvent } from '$lib/game/entities/gameTypes';
-import { explosionVisual, hashString } from '$lib/renderer/helpers/renderHelpers';
-import { explosionFrames } from '$lib/renderer/assets/spriteAssets';
-import { isPointVisibleUnderFog } from '$lib/renderer/fx/fogVisibility';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
+import type { ExplosionEvent } from '#lib/game/entities/gameTypes.js';
+import { explosionVisual, hashString } from '#lib/renderer/helpers/renderHelpers.js';
+import { explosionFrames } from '#lib/renderer/assets/spriteAssets.js';
+import { isPointVisibleUnderFog } from '#lib/renderer/fx/fogVisibility.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
 
 function explosionStackMul(count: number): number {
     if (count <= 1) return 1;

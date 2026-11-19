@@ -1,4 +1,4 @@
-import type { SnakeAction } from '$lib/game/actions/types';
+import type { SnakeAction } from '#lib/game/actions/types.js';
 
 export function parseClientAction(raw: unknown): SnakeAction | null {
     if (!raw || typeof raw !== 'object') return null;

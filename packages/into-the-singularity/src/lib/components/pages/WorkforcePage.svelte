@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { currentCompany, macroState, gameState } from '$lib/stores/gameState';
-    import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { toNumeraireForDisplayCost } from '$lib/game/utils/currencyDisplay';
-    import { AI_WORKFORCE_TIERS, getAIAnnualCost } from '$lib/game/constants';
-    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { currentCompany, macroState, gameState } from '#lib/stores/gameState.js';
+    import { currencyMode } from '#lib/stores/currencyDisplay.js';
+    import { toNumeraireForDisplayCost } from '#lib/game/utils/currencyDisplay.js';
+    import { AI_WORKFORCE_TIERS, getAIAnnualCost } from '#lib/game/constants/index.js';
+    import { formatCurrency as formatCurrencyUtil } from '#lib/utils/currencyFormatting.js';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
-    import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
+    import { formatEmployeeCount } from '#lib/game/utils/companyUtils.js';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);

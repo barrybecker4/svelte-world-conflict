@@ -1,5 +1,5 @@
 import { logger } from 'multiplayer-framework/shared';
-import type { Company, ActiveEvent, GameEvent } from '$lib/game/types';
+import type { Company, ActiveEvent, GameEvent } from '#lib/game/types.js';
 import { isWorldEventDialogId } from '../constants/worldEventDialogIds';
 import { isWarningForCompany } from './sharePriceWarnings';
 import type { BlackSwanResult, PeriodicChecksResult, PeriodicChecksState } from './periodicChecksTypes';

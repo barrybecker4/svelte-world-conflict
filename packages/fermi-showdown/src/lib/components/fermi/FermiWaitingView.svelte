@@ -1,8 +1,8 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage } from 'shared-ui';
-    import FermiPointsLeaderboard from '$lib/components/FermiPointsLeaderboard.svelte';
-    import type { FermiGameSession } from '$lib/client/fermi/useFermiGameSession.svelte';
+    import FermiPointsLeaderboard from '#lib/components/FermiPointsLeaderboard.svelte';
+    import type { FermiGameSession } from '#lib/client/fermi/useFermiGameSession.svelte';
 
     let {
         session,

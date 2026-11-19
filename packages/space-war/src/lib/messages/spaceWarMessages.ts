@@ -1,6 +1,6 @@
 import type { BaseMessage, GameActionMessage, GameSnapshotMessage } from 'multiplayer-framework/shared';
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
-import type { SpaceWarAction } from '$lib/game/actions/types';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import type { SpaceWarAction } from '#lib/game/actions/types.js';
 
 export interface SpaceWarSubmitActionMessage extends BaseMessage {
     type: 'submitAction';

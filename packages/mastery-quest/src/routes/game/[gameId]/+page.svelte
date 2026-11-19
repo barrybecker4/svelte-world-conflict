@@ -2,10 +2,10 @@
     import { onMount, onDestroy } from 'svelte';
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
-    import { createGamePageSession } from '$lib/client/composables/useGamePageSession.svelte';
-    import GamePlayingView from '$lib/components/game/GamePlayingView.svelte';
-    import ObserverDashboard from '$lib/components/game/ObserverDashboard.svelte';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
+    import { createGamePageSession } from '#lib/client/composables/useGamePageSession.svelte';
+    import GamePlayingView from '#lib/components/game/GamePlayingView.svelte';
+    import ObserverDashboard from '#lib/components/game/ObserverDashboard.svelte';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
 
     let { data } = $props();
 

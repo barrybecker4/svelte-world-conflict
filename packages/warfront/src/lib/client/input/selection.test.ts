@@ -6,12 +6,12 @@ import {
     pickAt,
     pickInRect,
     pickSameTypeInView
-} from '$lib/client/input/selection';
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { makeStructureState } from '$lib/game/actions/makeStructureState';
-import { makeTestState } from '$lib/game/state/testStateFactory';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
+} from '#lib/client/input/selection/index.js';
+import { STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { makeStructureState } from '#lib/game/actions/makeStructureState.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
 
 function firstUnit(state: WarfrontState, owner: number): UnitState {
     return Object.values(state.units).find(u => u.owner === owner)!;

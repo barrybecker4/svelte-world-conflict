@@ -1,8 +1,8 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { ArenaState } from '$lib/game/entities/gameTypes';
-import { ARENAS } from '$lib/game/maps/arenaDefs';
-import { normalizeArenaWalkable, normalizeArenaWater } from '$lib/game/maps/normalizeArena';
-import { THEMES } from '$lib/renderer/terrain/themes';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { ArenaState } from '#lib/game/entities/gameTypes.js';
+import { ARENAS } from '#lib/game/maps/arenaDefs.js';
+import { normalizeArenaWalkable, normalizeArenaWater } from '#lib/game/maps/normalizeArena.js';
+import { THEMES } from '#lib/renderer/terrain/themes.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 

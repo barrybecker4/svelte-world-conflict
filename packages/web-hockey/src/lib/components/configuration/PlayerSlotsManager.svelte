@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { PlayerSlot as PlayerSlotType, AiDifficulty } from '$lib/game/entities/gameTypes';
-    import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+    import type { PlayerSlot as PlayerSlotType, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+    import { getPlayerColor, getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 
     interface Props {
         playerSlots: PlayerSlotType[];

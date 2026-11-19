@@ -1,5 +1,5 @@
-import type { Piece, Player } from '$lib/game/types';
-import { BOARD_ROWS, BOARD_COLS } from '$lib/game/constants';
+import type { Piece, Player } from '#lib/game/types.js';
+import { BOARD_ROWS, BOARD_COLS } from '#lib/game/constants.js';
 
 type Board = (Piece | null)[][];
 type Sq = [number, number];

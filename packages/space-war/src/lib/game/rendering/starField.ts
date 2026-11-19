@@ -1,5 +1,5 @@
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { unwrapNearReference } from '$lib/game/simulation/toroidal';
+import { unwrapNearReference } from '#lib/game/simulation/toroidal.js';
 
 export interface Star {
     x: number;

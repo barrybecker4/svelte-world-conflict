@@ -1,4 +1,4 @@
-import type { SplashState } from '$lib/game/entities/gameTypes';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
 
 /** Sort by stealVolume desc, then ownDrained asc (less own drained wins). */
 export function sortPlayersByScore(state: SplashState): SplashState['players'] {

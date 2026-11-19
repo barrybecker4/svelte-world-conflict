@@ -1,4 +1,4 @@
-import type { TableGeometry } from '$lib/game/entities/gameTypes';
+import type { TableGeometry } from '#lib/game/entities/gameTypes.js';
 
 /** Rotation (radians) so this player's goal faces screen-bottom (+Y in canvas). */
 export function viewRotationForSlot(table: TableGeometry, slotIndex: number): number {

@@ -3,9 +3,9 @@
  */
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { BaseMessage, GameActionMessage, GameSnapshotMessage } from 'multiplayer-framework/shared';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
-import type { WorldConflictAction } from '$lib/game/actions/types';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
+import type { WorldConflictAction } from '#lib/game/actions/types.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 export type WorldConflictGameSnapshotMessage = GameSnapshotMessage<GameStateData>;
 export type WorldConflictGameActionMessage = GameActionMessage<WorldConflictAction>;

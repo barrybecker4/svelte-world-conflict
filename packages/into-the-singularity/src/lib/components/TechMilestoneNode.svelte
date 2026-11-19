@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type { TechMilestone } from '$lib/game/techTree/techTree';
-    import { techCategoryAccentBorderHex60, techCategoryLabelTextHex } from '$lib/game/techTree/techCategoryAccentHex';
-    import { computeParallelFrontierDamp, TECH_MILESTONES } from '$lib/game/techTree/techTree';
-    import type { MacroState } from '$lib/game/types';
-    import { computeExpectedDailyGlobalProgressPercent } from '$lib/game/techTree/techProgress';
-    import { getMilestoneIcon } from '$lib/game/techTree/techTreeIcons';
-    import { buildTooltipContent, positionTooltip } from '$lib/game/techTree/techTreeTooltip';
+    import type { TechMilestone } from '#lib/game/techTree/techTree.js';
+    import { techCategoryAccentBorderHex60, techCategoryLabelTextHex } from '#lib/game/techTree/techCategoryAccentHex.js';
+    import { computeParallelFrontierDamp, TECH_MILESTONES } from '#lib/game/techTree/techTree.js';
+    import type { MacroState } from '#lib/game/types.js';
+    import { computeExpectedDailyGlobalProgressPercent } from '#lib/game/techTree/techProgress.js';
+    import { getMilestoneIcon } from '#lib/game/techTree/techTreeIcons.js';
+    import { buildTooltipContent, positionTooltip } from '#lib/game/techTree/techTreeTooltip.js';
     import {
         Brain,
         Cpu,

@@ -1,5 +1,5 @@
-import type { GameEvent } from '$lib/game/types';
-import { getStaticImagePath } from '$lib/game/utils/imagePaths';
+import type { GameEvent } from '#lib/game/types.js';
+import { getStaticImagePath } from '#lib/game/utils/imagePaths.js';
 
 const EVENT_ICONS_DIR = 'event-icons';
 const EVENT_ICON_EXT = '.svg';

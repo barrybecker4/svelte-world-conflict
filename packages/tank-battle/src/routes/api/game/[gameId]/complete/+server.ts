@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
-import { handleApiError } from '$lib/server/api-utils';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
-import { completeLocalGame } from '$lib/server/handlers/completeLocalGame';
+import { completeLocalGame } from '#lib/server/handlers/completeLocalGame.js';
 
 interface CompleteLocalGameRequest {
     gameState?: TankBattleState;

@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { handleApiError } from '$lib/server/api-utils';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
-import { checkpointLocalGame } from '$lib/server/handlers/checkpointLocalGame';
+import { checkpointLocalGame } from '#lib/server/handlers/checkpointLocalGame.js';
 
 interface CheckpointLocalGameRequest {
     gameState?: WarfrontState;

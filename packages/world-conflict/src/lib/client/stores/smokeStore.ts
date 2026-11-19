@@ -2,7 +2,7 @@
  * Global store for managing smoke particles across all regions
  */
 import { writable } from 'svelte/store';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 export interface SmokeParticle {
     id: number;

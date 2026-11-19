@@ -1,14 +1,14 @@
 <script lang="ts">
-    import type { Company, MacroState } from '$lib/game/types';
-    import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
-    import CompactNumber from '$lib/components/CompactNumber.svelte';
+    import type { Company, MacroState } from '#lib/game/types.js';
+    import { getCompanyByFounderId } from '#lib/game/utils/companyUtils.js';
+    import CompactNumber from '#lib/components/CompactNumber.svelte';
     import {
         formatBitcoinAmount,
         formatBitcoinAmountOrThrow,
         toNumeraireForDisplay
-    } from '$lib/game/utils/currencyDisplay';
+    } from '#lib/game/utils/currencyDisplay.js';
     import { MetricTooltip, CurrencyAmount, ComparisonValueTooltip, PieChart } from 'shared-ui';
-    import { buildPortfolioPieChartData } from '$lib/game/company/portfolioPieChartData';
+    import { buildPortfolioPieChartData } from '#lib/game/company/portfolioPieChartData.js';
     import {
         sortCompaniesForComparison,
         comparisonRowsPortfolioCash,
@@ -18,7 +18,7 @@
         comparisonRowsPortfolioBitcoin,
         comparisonRowsPortfolioRealEstate,
         comparisonRowsStakesInTarget
-    } from '$lib/client/companyComparisonRows';
+    } from '#lib/client/companyComparisonRows.js';
 
     interface Props {
         company: Company;

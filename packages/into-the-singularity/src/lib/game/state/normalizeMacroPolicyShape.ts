@@ -8,7 +8,7 @@
  * guards on these structures.
  */
 
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 export function normalizeMacroPolicyShape(macro: MacroState | null | undefined): void {
     if (!macro) return;

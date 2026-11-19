@@ -1,5 +1,5 @@
 import type { Company, GameState, ProposalTerms, AcquisitionImpactReport } from '../../types';
-import { getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
+import { getMaxHumanEmployeesPerCompany } from '#lib/game/constants/gameConstants.js';
 import { mergePortfoliosInto, mergeTechStateInto } from './mergeHelpers';
 
 function applyAcquisitionPayment(acquirer: Company, target: Company, terms: ProposalTerms): void {

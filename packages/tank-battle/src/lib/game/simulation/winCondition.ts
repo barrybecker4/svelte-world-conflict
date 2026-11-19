@@ -1,4 +1,4 @@
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
 
 export function checkWinCondition(state: TankBattleState): void {
     const newlyEliminated = state.players

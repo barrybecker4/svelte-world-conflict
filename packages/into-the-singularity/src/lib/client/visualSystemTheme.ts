@@ -1,4 +1,4 @@
-import type { GameEvent } from '$lib/game/types';
+import type { GameEvent } from '#lib/game/types.js';
 
 export interface SystemVisualTheme {
     label: string;

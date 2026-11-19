@@ -3,6 +3,10 @@
     "private": true,
     "version": "1.0.1",
     "type": "module",
+    "imports": {
+        "#lib": "./src/lib",
+        "#lib/*": "./src/lib/*"
+    },
     "scripts": {
         "dev": "vite dev --port 5185",
         "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5185\" \"wrangler pages dev --local --kv BABBLE_KV --proxy 5185\"",

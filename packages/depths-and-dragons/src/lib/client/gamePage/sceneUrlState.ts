@@ -1,8 +1,8 @@
 import type { GameRecord } from '@dnd/game-core/types';
 import { scenarioCoverImageUrl } from '@dnd/game-core/scenario/scenarioAssets';
 import { pendingImagesMap } from '@dnd/game-core/sceneImage/state';
-import { shouldReplaceSceneUrl } from '$lib/client/game/displayedSceneUrl';
-import { mergeSceneUrlPatch } from '$lib/client/game/pickForwardMapState';
+import { shouldReplaceSceneUrl } from '#lib/client/game/displayedSceneUrl.js';
+import { mergeSceneUrlPatch } from '#lib/client/game/pickForwardMapState.js';
 
 export function rememberSceneImagePatch(
     sceneUrlsByThread: Record<string, string>,

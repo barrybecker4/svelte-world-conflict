@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { growthPremiumFromRevenueGrowthRate } from '$lib/game/company/formulas/growthPremium';
+import { growthPremiumFromRevenueGrowthRate } from '#lib/game/company/formulas/growthPremium.js';
 
 describe('growthPremiumFromRevenueGrowthRate', () => {
     it('is 1 at zero growth', () => {

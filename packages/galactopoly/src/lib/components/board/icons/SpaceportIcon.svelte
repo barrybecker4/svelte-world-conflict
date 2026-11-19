@@ -1,6 +1,6 @@
 <script lang="ts">
     import SpaceportIconSvg from '../../property/icons/SpaceportIcon.svg?raw';
-    import { extractSvgContent } from '$lib/utils/svgUtils';
+    import { extractSvgContent } from '#lib/utils/svgUtils.js';
 
     const spaceportContent = $derived(extractSvgContent(SpaceportIconSvg));
 </script>

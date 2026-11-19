@@ -3,7 +3,7 @@
  * Centralized configuration for AI behavior based on difficulty level
  */
 
-import type { AiDifficulty } from '$lib/game/entities/gameTypes';
+import type { AiDifficulty } from '#lib/game/entities/gameTypes.js';
 
 export interface AIDifficultyConfig {
     /** Cooldown time between AI decisions (ms) */

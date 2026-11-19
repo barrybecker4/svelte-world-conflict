@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '$lib/game/types';
+import type { GameState } from '#lib/game/types.js';
 import { applyBitcoinStandardToNominalAmount } from '../workforce/bitcoinNumeraireMultiplier';
 
 function fiatMacro(): GameState['macro'] {

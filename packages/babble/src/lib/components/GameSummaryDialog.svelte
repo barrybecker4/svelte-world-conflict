@@ -1,12 +1,12 @@
 <script lang="ts">
     import { Button, Modal } from 'shared-ui';
-    import type { GameRecord } from '$lib/game/types';
+    import type { GameRecord } from '#lib/game/types.js';
     import {
         buildEndgameSummaryRows,
         describeEndReason,
         formatScoreDelta,
         formatWinnerHeadline
-    } from '$lib/game/endgameSummary';
+    } from '#lib/game/endgameSummary.js';
 
     interface Props {
         open: boolean;

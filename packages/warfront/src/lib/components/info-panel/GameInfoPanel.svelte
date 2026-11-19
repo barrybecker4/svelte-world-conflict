@@ -1,9 +1,9 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
-    import type { WarfrontState } from '$lib/game/entities/gameTypes';
-    import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { listIdleEngineers, listIdleFactories } from '$lib/client/input/selection';
-    import { playerCanCommand } from '$lib/game/ui/matchCommand';
+    import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+    import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { listIdleEngineers, listIdleFactories } from '#lib/client/input/selection/index.js';
+    import { playerCanCommand } from '#lib/game/ui/matchCommand.js';
     import {
         AudioButton,
         Button,
@@ -13,8 +13,8 @@
         IconButton,
         RematchActions
     } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { VERSION } from '$lib/version';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { VERSION } from '#lib/version.js';
     import PlayerLeaderboard from './PlayerLeaderboard.svelte';
 
     interface Props {

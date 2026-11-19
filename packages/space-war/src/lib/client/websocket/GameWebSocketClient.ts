@@ -1,7 +1,7 @@
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { BaseMessage } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
 
 export type SpaceWarMessage = BaseMessage;
 

@@ -3,7 +3,7 @@
         WEB_HOCKEY_CONSTANTS,
         type FrictionOption,
         type ScoreToOption
-    } from '$lib/game/constants/gameConstants';
+    } from '#lib/game/constants/gameConstants.js';
 
     interface Props {
         tableSize: number;

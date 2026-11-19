@@ -1,5 +1,5 @@
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { alivePlayers, aliveTeamIds } from '$lib/game/teams/teams';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { alivePlayers, aliveTeamIds } from '#lib/game/teams/teams.js';
 
 export function checkWinCondition(state: WarfrontState): void {
     if (state.phase === 'finished') return;

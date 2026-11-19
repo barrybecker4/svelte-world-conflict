@@ -3,15 +3,15 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import type { Player, PlayerSlot, GameSettings, GameRecord } from '$lib/game/entities/gameTypes';
-import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import type { Player, PlayerSlot, GameSettings, GameRecord } from '#lib/game/entities/gameTypes.js';
+import { createPlayerWithConfig } from '#lib/game/constants/playerConfigs.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { logger, findDuplicatePlayerName, type PlayerLike } from 'multiplayer-framework/shared';
-import { generateGameId } from '$lib/server/api-utils';
-import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
-import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
+import { generateGameId } from '#lib/server/api-utils.js';
+import { processAiTurns } from '#lib/server/ai/aiTurnProcessingUtils.js';
+import type { GalactopolyActionPresentation } from '#lib/game/actions/types.js';
 import { recordPlatformPlay } from 'multiplayer-framework/server';
 
 function createPlayer(name: string, slotIndex: number, isAI: boolean = false, difficulty?: 'easy' | 'medium' | 'hard') {
@@ -171,14 +171,14 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
                     );
 
                     // Notify clients that the game has started with the updated state (AI turn already processed)
-                    const { WebSocketNotifications } = await import('$lib/server/websocket/WebSocketNotifier');
+                    const { WebSocketNotifications } = await import('#lib/server/websocket/WebSocketNotifier.js');
                     await WebSocketNotifications.gameStarted(gameId, updatedStateJson);
                 }
             }
 
             // Record game started stats
             try {
-                const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
+                const { GameStatsService } = await import('#lib/server/storage/GameStatsService.js');
                 const statsService = GameStatsService.create(platform);
                 await statsService.recordGameStarted();
             } catch (error) {
@@ -191,7 +191,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         // Notify lobby clients if game has open slots (PENDING status).
         // Must await on Cloudflare Pages — fire-and-forget is dropped after the response.
         if (gameRecord.status === 'PENDING') {
-            const { WebSocketNotifications } = await import('$lib/server/websocket/WebSocketNotifier');
+            const { WebSocketNotifications } = await import('#lib/server/websocket/WebSocketNotifier.js');
             try {
                 await WebSocketNotifications.lobbyGameCreated(gameRecord);
             } catch (err) {

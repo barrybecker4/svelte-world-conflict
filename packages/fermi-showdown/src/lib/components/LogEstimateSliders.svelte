@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, tick } from 'svelte';
-    import { describeFermiNumber, formatFermiNumber, formatThumbTooltipNumber } from '$lib/game/formatNumber';
-    import { stepToValue, valueToStep } from '$lib/client/logSliderMap';
+    import { describeFermiNumber, formatFermiNumber, formatThumbTooltipNumber } from '#lib/game/formatNumber.js';
+    import { stepToValue, valueToStep } from '#lib/client/logSliderMap.js';
 
     let {
         axisMin,

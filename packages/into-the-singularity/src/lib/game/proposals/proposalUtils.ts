@@ -1,6 +1,6 @@
-import type { Company, GameRecord, GameState, PlayerRecord, ProposalTerms } from '$lib/game/types';
-import { resolveCompaniesMap } from '$lib/game/state/resolveCompaniesMap';
-export { resolveCompaniesMap } from '$lib/game/state/resolveCompaniesMap';
+import type { Company, GameRecord, GameState, PlayerRecord, ProposalTerms } from '#lib/game/types.js';
+import { resolveCompaniesMap } from '#lib/game/state/resolveCompaniesMap.js';
+export { resolveCompaniesMap } from '#lib/game/state/resolveCompaniesMap.js';
 
 export function getCrossLicenseFeeFromInitiator(terms: ProposalTerms): number {
     return terms.crossLicenseFeeFromInitiator ?? terms.licenseFee ?? 0;

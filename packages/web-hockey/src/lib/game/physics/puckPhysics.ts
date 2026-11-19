@@ -1,7 +1,7 @@
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { PuckState, TableGeometry, Vec2, WallSegment } from '$lib/game/entities/gameTypes';
-import { clampSpeed } from '$lib/game/physics/clampSpeed';
-import { closestOnSegment } from '$lib/game/physics/closestOnSegment';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { PuckState, TableGeometry, Vec2, WallSegment } from '#lib/game/entities/gameTypes.js';
+import { clampSpeed } from '#lib/game/physics/clampSpeed.js';
+import { closestOnSegment } from '#lib/game/physics/closestOnSegment.js';
 
 function reflect(puck: PuckState, nx: number, ny: number): number {
     const vn = puck.vx * nx + puck.vy * ny;

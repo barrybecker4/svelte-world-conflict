@@ -1,6 +1,6 @@
 import { Command, type CommandValidationResult } from './Command';
-import type { GameState, Player } from '$lib/game/state/GameState';
-import { TEMPLE_UPGRADES_BY_NAME, type TempleUpgradeDefinition } from '$lib/game/constants/templeUpgradeDefinitions';
+import type { GameState, Player } from '#lib/game/state/GameState.js';
+import { TEMPLE_UPGRADES_BY_NAME, type TempleUpgradeDefinition } from '#lib/game/constants/templeUpgradeDefinitions.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export class BuildCommand extends Command {

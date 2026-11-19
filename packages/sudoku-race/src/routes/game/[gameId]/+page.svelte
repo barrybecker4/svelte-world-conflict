@@ -11,22 +11,22 @@
         useNamedSeatGameRoom,
         useWaitingRoomSync
     } from 'shared-ui';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
-    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '#lib/config/gameBranding.js';
+    import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import type { GameRecord } from '$lib/game/types';
-    import SudokuGrid from '$lib/components/SudokuGrid.svelte';
-    import SudokuWaitingView from '$lib/components/SudokuWaitingView.svelte';
-    import { playWindows } from '$lib/config/playWindows';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-    import GameCompleteModal from '$lib/components/GameCompleteModal.svelte';
-    import { canEditBoard, joinSudokuGame, saveSudokuPlayerSession } from '$lib/client/playerSession';
-    import { getBoardForClient, getValidationForClient } from '$lib/client/boardView';
-    import { createCellDigitTracker } from '$lib/client/cellDigitTarget';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import type { GameRecord } from '#lib/game/types.js';
+    import SudokuGrid from '#lib/components/SudokuGrid.svelte';
+    import SudokuWaitingView from '#lib/components/SudokuWaitingView.svelte';
+    import { playWindows } from '#lib/config/playWindows.js';
+    import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
+    import GameCompleteModal from '#lib/components/GameCompleteModal.svelte';
+    import { canEditBoard, joinSudokuGame, saveSudokuPlayerSession } from '#lib/client/playerSession.js';
+    import { getBoardForClient, getValidationForClient } from '#lib/client/boardView.js';
+    import { createCellDigitTracker } from '#lib/client/cellDigitTarget.js';
     import {
         clearGameNotes,
         clearNotesForFilledCells,
@@ -34,12 +34,12 @@
         pruneStaleNotes,
         setNote,
         type CellNotesMap
-    } from '$lib/client/cellNotesStorage';
-    import { getCandidatesByCell } from '$lib/game/candidates';
-    import type { GridSize } from '$lib/game/constants';
-    import { getErrorMessage } from '$lib/errorMessage';
-    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
-    import CellNoteModal from '$lib/components/CellNoteModal.svelte';
+    } from '#lib/client/cellNotesStorage.js';
+    import { getCandidatesByCell } from '#lib/game/candidates.js';
+    import type { GridSize } from '#lib/game/constants.js';
+    import { getErrorMessage } from '#lib/errorMessage.js';
+    import { audioSystem, SOUNDS, playSoundSafe } from '#lib/client/audio/index.js';
+    import CellNoteModal from '#lib/components/CellNoteModal.svelte';
 
     const storage = createClientStorage({ prefix: 'sudoku_race_' });
 

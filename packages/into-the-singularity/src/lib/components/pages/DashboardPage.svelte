@@ -1,30 +1,30 @@
 <script lang="ts">
     import { browser } from '$app/environment';
-    import { gameState, currentCompany, macroState } from '$lib/stores/gameState';
-    import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
-    import type { MacroState } from '$lib/game/types';
-    import { calculateLoanCost } from '$lib/game/market/loans';
+    import { gameState, currentCompany, macroState } from '#lib/stores/gameState.js';
+    import { currencyMode } from '#lib/stores/currencyDisplay.js';
+    import { INDUSTRIES, LOCATIONS } from '#lib/game/constants/index.js';
+    import type { MacroState } from '#lib/game/types.js';
+    import { calculateLoanCost } from '#lib/game/market/loans.js';
     import {
         formatCurrency as formatCurrencyUtil,
         formatSharePrice as formatSharePriceUtil,
         formatLargeCurrency
-    } from '$lib/utils/currencyFormatting';
-    import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
-    import { deserializeDate } from '$lib/game/utils/serializationUtils';
+    } from '#lib/utils/currencyFormatting.js';
+    import { getMacroTooltip } from '#lib/game/utils/macroTooltipCopy.js';
+    import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
     import {
         getSharePriceTooltipCoreExplanation,
         getSharePriceMonetaryTooltipSupplement
-    } from '$lib/game/company/purchasingPower';
-    import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
-    import { CurrencyDisplay, formatBitcoinAmount, type CurrencyMode } from '$lib/game/utils/currencyDisplay';
+    } from '#lib/game/company/purchasingPower.js';
+    import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '#lib/game/constants/gameConstants.js';
+    import { CurrencyDisplay, formatBitcoinAmount, type CurrencyMode } from '#lib/game/utils/currencyDisplay.js';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
-    import CompactNumber from '$lib/components/CompactNumber.svelte';
-    import MacroRegimeReadouts from '$lib/components/MacroRegimeReadouts.svelte';
+    import CompactNumber from '#lib/components/CompactNumber.svelte';
+    import MacroRegimeReadouts from '#lib/components/MacroRegimeReadouts.svelte';
     import {
         loadDashboardSectionDisclosure,
         saveDashboardSectionDisclosure
-    } from '$lib/client/dashboardSectionDisclosure';
+    } from '#lib/client/dashboardSectionDisclosure.js';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);

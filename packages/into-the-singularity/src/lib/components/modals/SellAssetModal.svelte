@@ -1,16 +1,16 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
     import { CurrencyAmount } from 'shared-ui';
-    import type { Company, MacroState } from '$lib/game/types';
-    import type { TradableAsset } from '$lib/game/types/events';
-    import { getAssetName } from '$lib/game/market/MarketUpdater';
-    import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
-    import { BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
-    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
-    import CompactNumber from '$lib/components/CompactNumber.svelte';
-    import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+    import type { Company, MacroState } from '#lib/game/types.js';
+    import type { TradableAsset } from '#lib/game/types/events/index.js';
+    import { getAssetName } from '#lib/game/market/MarketUpdater.js';
+    import { getCompanyByFounderId } from '#lib/game/utils/companyUtils.js';
+    import { BTC_TRADE_FEE_RATE } from '#lib/game/constants/gameConstants.js';
+    import { formatBitcoinAmount } from '#lib/game/utils/currencyDisplay.js';
+    import CompactNumber from '#lib/components/CompactNumber.svelte';
+    import { formatCompactNumber } from '#lib/utils/compactNumberFormatting.js';
     import { logger } from 'multiplayer-framework/shared';
-    import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
+    import { setOnboardingProgress } from '#lib/client/feedback/onboardingProgress.js';
 
     const TRADABLE_ASSETS: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
 

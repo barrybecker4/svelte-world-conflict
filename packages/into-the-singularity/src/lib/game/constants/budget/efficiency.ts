@@ -1,5 +1,5 @@
-import type { Industry } from '$lib/game/types';
-import { getReservePercent } from '$lib/game/types';
+import type { Industry } from '#lib/game/types.js';
+import { getReservePercent } from '#lib/game/types.js';
 import { computeGuidanceBonus } from './budgetEfficiencyBonuses';
 import {
     INDUSTRY_BUDGET_PREFERENCES,

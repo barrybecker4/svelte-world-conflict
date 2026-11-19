@@ -1,14 +1,14 @@
 import { defineTickRoomDurableObject } from 'multiplayer-framework/worker/tickRoomHost';
-import type { WarfrontRoomEnv } from '$lib/server/room/roomEnv';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { reduceWarfront } from '$lib/game/actions/reduce';
-import type { WarfrontAction } from '$lib/game/actions/types';
-import { isWarfrontQuiescent } from '$lib/game/simulation/quiescence';
-import { normalizeWarfrontState } from '$lib/game/maps/normalizeArena';
-import { parseClientAction } from '$lib/server/room/parseClientAction';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import type { WarfrontRoomEnv } from '#lib/server/room/roomEnv.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { reduceWarfront } from '#lib/game/actions/reduce.js';
+import type { WarfrontAction } from '#lib/game/actions/types.js';
+import { isWarfrontQuiescent } from '#lib/game/simulation/quiescence.js';
+import { normalizeWarfrontState } from '#lib/game/maps/normalizeArena.js';
+import { parseClientAction } from '#lib/server/room/parseClientAction.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 
 export const WarfrontRoom = defineTickRoomDurableObject<WarfrontRoomEnv, GameRecord, WarfrontState, WarfrontAction>({
     roomName: 'WarfrontRoom',

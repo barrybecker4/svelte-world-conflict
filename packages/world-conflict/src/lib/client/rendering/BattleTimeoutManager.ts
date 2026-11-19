@@ -1,4 +1,4 @@
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { logger } from 'multiplayer-framework/shared';
 
 /**

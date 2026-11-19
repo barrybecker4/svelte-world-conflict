@@ -1,6 +1,6 @@
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 import type { AggregatedDataPoint } from '../macroHistory';
-import { collapseDualAxisDatasetsIfSingleUnit } from '$lib/game/charts/dualAxisCollapse';
+import { collapseDualAxisDatasetsIfSingleUnit } from '#lib/game/charts/dualAxisCollapse.js';
 import { DEFAULT_GLOBAL_GDP_USD } from '../macroConstants';
 import type { ChartData } from './chartTypes';
 

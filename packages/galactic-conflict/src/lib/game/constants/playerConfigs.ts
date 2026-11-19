@@ -1,4 +1,4 @@
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 export interface PlayerColorConfig {
     slotIndex: number;
@@ -216,7 +216,7 @@ export function getPlayerDefaultName(playerSlotIndex: number): string {
     return getPlayerConfig(playerSlotIndex).defaultName;
 }
 
-import type { AiDifficulty } from '$lib/game/entities/gameTypes';
+import type { AiDifficulty } from '#lib/game/entities/gameTypes.js';
 
 // For creating Player objects with consistent colors
 export function createPlayerWithColors(

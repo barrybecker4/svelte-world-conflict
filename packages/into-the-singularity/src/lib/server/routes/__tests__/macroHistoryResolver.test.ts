@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
     getHumanPlayerIds: vi.fn()
 }));
 
-vi.mock('$lib/server/storage/GameStorage', () => ({
+vi.mock('#lib/server/storage/GameStorage.js', () => ({
     GameStorage: {
         create: () => ({
             getGame: mocks.getGame
@@ -15,11 +15,11 @@ vi.mock('$lib/server/storage/GameStorage', () => ({
     }
 }));
 
-vi.mock('$lib/game/state/gameStateSerializer', () => ({
+vi.mock('#lib/game/state/gameStateSerializer.js', () => ({
     serializeGameState: mocks.serializeGameState
 }));
 
-vi.mock('$lib/server/api-utils', () => ({
+vi.mock('#lib/server/api-utils.js', () => ({
     getHumanPlayerIds: mocks.getHumanPlayerIds
 }));
 

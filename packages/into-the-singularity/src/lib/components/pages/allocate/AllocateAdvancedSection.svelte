@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { Company, MacroState } from '$lib/game/types';
+    import type { Company, MacroState } from '#lib/game/types.js';
     import {
         loadAllocateAdvancedDisclosure,
         saveAllocateAdvancedDisclosure
-    } from '$lib/client/allocateAdvancedDisclosure';
+    } from '#lib/client/allocateAdvancedDisclosure.js';
     import AllocateLoanSection from './AllocateLoanSection.svelte';
     import AllocateBuybackSection from './AllocateBuybackSection.svelte';
     import AllocateDividendSection from './AllocateDividendSection.svelte';

@@ -3,7 +3,7 @@
         IMPACT_DISPLAY_NEGLIGIBLE_MAGNITUDE01,
         type AllocationImpactMetricId,
         type ImpactArrow
-    } from '$lib/game/company/budget/discretionaryAllocationPreview';
+    } from '#lib/game/company/budget/discretionaryAllocationPreview.js';
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {

@@ -1,6 +1,6 @@
 <script lang="ts">
     import RandomEventsIconSvg from './RandomEventsIcon.svg?raw';
-    import { extractSvgContent } from '$lib/utils/svgUtils';
+    import { extractSvgContent } from '#lib/utils/svgUtils.js';
 
     const randomEventsContent = $derived(extractSvgContent(RandomEventsIconSvg));
 </script>

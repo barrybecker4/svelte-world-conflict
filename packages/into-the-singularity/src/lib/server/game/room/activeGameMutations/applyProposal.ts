@@ -1,13 +1,13 @@
-import { createProposal, respondToProposal, cleanupExpiredProposals } from '$lib/game/proposals/proposals';
-import { DealValidator } from '$lib/game/proposals/DealValidator';
-import { evaluateProposalForAI } from '$lib/game/ai/AiProposalDecision';
-import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '$lib/game/proposals/proposalUtils';
-import type { Company, GameRecord, GameState, Proposal, ProposalTerms, ProposalType } from '$lib/game/types';
+import { createProposal, respondToProposal, cleanupExpiredProposals } from '#lib/game/proposals/proposals.js';
+import { DealValidator } from '#lib/game/proposals/DealValidator.js';
+import { evaluateProposalForAI } from '#lib/game/ai/AiProposalDecision.js';
+import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '#lib/game/proposals/proposalUtils.js';
+import type { Company, GameRecord, GameState, Proposal, ProposalTerms, ProposalType } from '#lib/game/types.js';
 import { logger } from 'multiplayer-framework/shared';
-import { resolveCreateProposalContext } from '$lib/server/routes/proposalContext';
-import type { GameStorage } from '$lib/server/storage/GameStorage';
-import type { SingularityWireAction } from '$lib/game/actions/types';
-import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
+import { resolveCreateProposalContext } from '#lib/server/routes/proposalContext.js';
+import type { GameStorage } from '#lib/server/storage/GameStorage.js';
+import type { SingularityWireAction } from '#lib/game/actions/types.js';
+import type { ReduceSingularityResult } from '#lib/game/actions/reduce.js';
 import { persistMutationWithAction } from './persistAndBroadcast';
 import type { MutationLoopContext, MutationResult } from './types';
 

@@ -1,6 +1,6 @@
-import type { GameRecord, GameState, GameStateData } from '$lib/game/types';
-import { getHumanPlayerIds } from '$lib/server/humanPlayerIds';
-import { serializeGameState } from '$lib/game/state/gameStateSerializer';
+import type { GameRecord, GameState, GameStateData } from '#lib/game/types.js';
+import { getHumanPlayerIds } from '#lib/server/humanPlayerIds.js';
+import { serializeGameState } from '#lib/game/state/gameStateSerializer.js';
 
 export interface StoredGameRecord extends Omit<GameRecord, 'gameState' | 'playerSetups'> {
     gameState?: GameState | GameStateData | null;

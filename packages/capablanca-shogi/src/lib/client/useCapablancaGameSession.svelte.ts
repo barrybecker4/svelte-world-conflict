@@ -1,10 +1,10 @@
 import { onMount } from 'svelte';
 import { useWaitingRoomSync } from 'shared-ui';
 import { createClientStorage } from 'multiplayer-framework/shared';
-import { GameApiClient } from '$lib/GameApiClient';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import type { CSCState, GameRecord } from '$lib/game/types';
-import { audioSystem, SOUNDS } from '$lib/client/audio';
+import { GameApiClient } from '#lib/GameApiClient.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import type { CSCState, GameRecord } from '#lib/game/types.js';
+import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
 const storage = createClientStorage({ prefix: 'csc_' });
 

@@ -1,7 +1,7 @@
 import { writable, get, type Writable } from 'svelte/store';
-import { TutorialTips, type TooltipData } from '$lib/client/feedback/TutorialTips';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
-import type { MoveState } from '$lib/game/mechanics/moveTypes';
+import { TutorialTips, type TooltipData } from '#lib/client/feedback/TutorialTips.js';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
+import type { MoveState } from '#lib/game/mechanics/moveTypes.js';
 
 /**
  * Coordinates tutorial tooltip display and management

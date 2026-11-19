@@ -1,6 +1,6 @@
 <script lang="ts">
-    import PortfolioPanel from '$lib/components/PortfolioPanel.svelte';
-    import type { Company, GameState, MacroState } from '$lib/game/types';
+    import PortfolioPanel from '#lib/components/PortfolioPanel.svelte';
+    import type { Company, GameState, MacroState } from '#lib/game/types.js';
 
     interface Props {
         company: Company;

@@ -1,6 +1,6 @@
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Point, SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
-import { wrapPoint } from '$lib/game/simulation/geometry';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { Point, SnakeEntity, SnakeState } from '#lib/game/entities/gameTypes.js';
+import { wrapPoint } from '#lib/game/simulation/geometry.js';
 import {
     bodyClearance,
     headClearance,

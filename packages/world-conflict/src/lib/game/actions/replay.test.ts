@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { reduceWorldConflict } from '$lib/game/actions/reduce';
-import type { WorldConflictAction } from '$lib/game/actions/types';
-import { Region } from '$lib/game/entities/Region';
-import type { GameStateData, Player } from '$lib/game/entities/gameTypes';
+import { reduceWorldConflict } from '#lib/game/actions/reduce.js';
+import type { WorldConflictAction } from '#lib/game/actions/types.js';
+import { Region } from '#lib/game/entities/Region.js';
+import type { GameStateData, Player } from '#lib/game/entities/gameTypes.js';
 
 function createPlayer(slotIndex: number, name: string): Player {
     return {

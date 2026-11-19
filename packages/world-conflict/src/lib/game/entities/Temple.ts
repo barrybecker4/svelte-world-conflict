@@ -1,5 +1,5 @@
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { TEMPLE_UPGRADES, type TempleUpgradeDefinition } from '$lib/game/constants/templeUpgradeDefinitions';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { TEMPLE_UPGRADES, type TempleUpgradeDefinition } from '#lib/game/constants/templeUpgradeDefinitions.js';
 
 const TEMPLE_LEVELS = ['Basic', 'Minor', 'Major', 'Grand'] as const;
 

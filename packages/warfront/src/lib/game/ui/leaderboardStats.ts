@@ -1,4 +1,4 @@
-import type { Player, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { Player, WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 /** One-pass army sizes keyed by slot index. */
 export function armySizeBySlot(state: WarfrontState): Map<number, number> {

@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { Planet } from '$lib/game/entities/gameTypes';
-    import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+    import type { Planet } from '#lib/game/entities/gameTypes.js';
+    import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
 
     export let planets: Planet[];
     export let currentPlayerId: number | null;

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { computeGameStatusAndType, buildPlayerSetups } from '../newGameRouteLogic';
-import type { PlayerRecord, PlayerSlot, PlayerSetup } from '$lib/game/types';
+import type { PlayerRecord, PlayerSlot, PlayerSetup } from '#lib/game/types.js';
 
-vi.mock('$lib/game/ai/aiSetup', () => ({
+vi.mock('#lib/game/ai/aiSetup.js', () => ({
     getRandomAISetup: (companyName: string, difficulty: string) =>
         ({
             companyName,

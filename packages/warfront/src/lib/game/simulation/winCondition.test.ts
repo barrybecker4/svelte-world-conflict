@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkWinCondition } from '$lib/game/simulation/winCondition';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { checkWinCondition } from '#lib/game/simulation/winCondition.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 describe('checkWinCondition', () => {
     it('ends the match when one player remains in a multiplayer game', () => {

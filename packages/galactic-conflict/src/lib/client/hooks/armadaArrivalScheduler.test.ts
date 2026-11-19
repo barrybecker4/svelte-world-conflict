@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     ARRIVAL_PROCESS_BUFFER_MS,
     getArmadaProcessableAt,

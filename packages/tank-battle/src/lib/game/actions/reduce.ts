@@ -1,7 +1,7 @@
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
-import { processTankAI } from '$lib/game/ai/TankAI';
-import { checkWinCondition } from '$lib/game/simulation/winCondition';
-import { simulateTick } from '$lib/game/simulation/tick';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
+import { processTankAI } from '#lib/game/ai/TankAI.js';
+import { checkWinCondition } from '#lib/game/simulation/winCondition.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
 import type { TankBattleAction } from './types';
 
 function canAcceptPlayerAction(state: TankBattleState, slotIndex: number): boolean {

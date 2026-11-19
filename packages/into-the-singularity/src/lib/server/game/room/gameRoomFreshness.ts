@@ -1,4 +1,4 @@
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 
 /** True when KV has a newer save than the DO in-memory copy (Pages API or another writer). */
 export function isStorageRecordNewerThan(inMemory: GameRecord, fresh: GameRecord | null | undefined): boolean {

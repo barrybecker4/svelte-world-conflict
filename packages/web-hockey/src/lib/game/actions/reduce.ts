@@ -1,9 +1,9 @@
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
-import { processWebHockeyAI } from '$lib/game/ai/WebHockeyAI';
-import { simulateTick } from '$lib/game/simulation/tick';
-import { checkMatchEndByElimination } from '$lib/game/match/elimination';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { moveMallet } from '$lib/game/physics/malletContact';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import { processWebHockeyAI } from '#lib/game/ai/WebHockeyAI.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
+import { checkMatchEndByElimination } from '#lib/game/match/elimination.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { moveMallet } from '#lib/game/physics/malletContact.js';
 import type { WebHockeyAction } from './types';
 
 function canAcceptMallet(state: WebHockeyState, slotIndex: number): boolean {

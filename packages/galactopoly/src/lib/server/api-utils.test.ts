@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { handleApiError, validatePlatform } from './api-utils';
-import { createPlayerEvent } from '$lib/game/utils/playerEventFactory';
-import { VersionConflictError, GAME_SERVER_UNREACHABLE_MESSAGE } from '$lib/server/storage/GameStateStoreClient';
+import { createPlayerEvent } from '#lib/game/utils/playerEventFactory.js';
+import { VersionConflictError, GAME_SERVER_UNREACHABLE_MESSAGE } from '#lib/server/storage/GameStateStoreClient.js';
 
 describe('api-utils', () => {
     describe('createPlayerEvent', () => {

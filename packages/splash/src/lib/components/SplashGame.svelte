@@ -9,39 +9,39 @@
         type DiagSnapshot,
         type TickRoomMatchSession
     } from 'multiplayer-framework/client';
-    import type { SplashState } from '$lib/game/entities/gameTypes';
-    import type { SplashAction } from '$lib/game/actions/types';
-    import type { PaintMode } from '$lib/game/constants/gameConstants';
-    import { GameApiClient } from '$lib/client/api/GameApiClient';
-    import { SplashRoomWebSocketClient } from '$lib/client/websocket/SplashRoomWebSocketClient';
-    import { SplashSyncClient, cloneGameState } from '$lib/client/gameSession/SplashSyncClient';
-    import { loadGameCreator, saveGameCreator, saveLastGameplaySettings } from '$lib/client/storage/clientStorage';
-    import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { createPaintSendBuffer } from '$lib/client/input/paintInput';
-    import { VERSION } from '$lib/version';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import type { SplashState } from '#lib/game/entities/gameTypes.js';
+    import type { SplashAction } from '#lib/game/actions/types.js';
+    import type { PaintMode } from '#lib/game/constants/gameConstants.js';
+    import { GameApiClient } from '#lib/client/api/GameApiClient.js';
+    import { SplashRoomWebSocketClient } from '#lib/client/websocket/SplashRoomWebSocketClient.js';
+    import { SplashSyncClient, cloneGameState } from '#lib/client/gameSession/SplashSyncClient.js';
+    import { loadGameCreator, saveGameCreator, saveLastGameplaySettings } from '#lib/client/storage/clientStorage.js';
+    import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { createPaintSendBuffer } from '#lib/client/input/paintInput.js';
+    import { VERSION } from '#lib/version.js';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import {
         StealFeedbackTracker,
         holeScreenPosition
-    } from '$lib/client/feedback/stealFeedback';
+    } from '#lib/client/feedback/stealFeedback.js';
     import {
         computeStateUpdateEffects,
         formatCountdownText,
         isPlayerSpectating
-    } from '$lib/client/gameSession/splashSession';
+    } from '#lib/client/gameSession/splashSession.js';
     import {
         createLocalSplashSession,
         type LocalSplashSession
-    } from '$lib/client/gameSession/localSplashSession';
-    import type { SplashPlayMode } from '$lib/game/playMode';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { SPLASH_COPY } from '$lib/game/constants/splashCopy';
-    import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
-    import GameHUD from '$lib/components/arena/GameHUD.svelte';
+    } from '#lib/client/gameSession/localSplashSession.js';
+    import type { SplashPlayMode } from '#lib/game/playMode.js';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { SPLASH_COPY } from '#lib/game/constants/splashCopy.js';
+    import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
+    import GameHUD from '#lib/components/arena/GameHUD.svelte';
     import StealFloatingTexts, {
         type StealFloatingText
-    } from '$lib/components/arena/StealFloatingTexts.svelte';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+    } from '#lib/components/arena/StealFloatingTexts.svelte';
+    import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const FLOATING_TEXT_CLEANUP_MS = 3000;
@@ -254,7 +254,7 @@
         saveLastGameplaySettings(state.settings);
     }
 
-    function playSfxEvents(events: import('$lib/game/entities/gameTypes').SfxEvent[]) {
+    function playSfxEvents(events: import('#lib/game/entities/gameTypes.js').SfxEvent[]) {
         for (const ev of events) {
             if (ev.kind === 'splash') {
                 audioSystem.playScaled(SOUNDS.SPLASH, ev.intensity);

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { MoveRecord, WordScoreBreakdown } from '$lib/game/types';
+    import type { MoveRecord, WordScoreBreakdown } from '#lib/game/types.js';
     import ScoreExpression from '../fx/ScoreExpression.svelte';
 
     interface Props {

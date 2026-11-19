@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 import { createEmptyPortfolio, processInvestmentOrders, executeImmediateAssetTrade } from '../../investments';
 import { decayBtcCirculatingSupply } from '../../bitcoin';
-import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
 import { makeCompany, makeMacro } from './btcIntegrationUtils';
 
 describe('Bitcoin integration — standard, limits, decay', () => {

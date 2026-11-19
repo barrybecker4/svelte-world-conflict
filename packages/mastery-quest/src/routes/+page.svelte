@@ -4,7 +4,7 @@
     import { onMount } from 'svelte';
     import { Button, Panel, HostSignInPrompt, BackToGamesLink, Modal } from 'shared-ui';
     import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
     import { countClaimedStudents, hasOpenStudentSeat } from '@mastery-quest/game-core/gameRecord';
 

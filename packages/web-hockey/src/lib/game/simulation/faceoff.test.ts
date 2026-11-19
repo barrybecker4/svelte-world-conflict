@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { beginFaceoff } from '$lib/game/simulation/faceoff';
-import { simulateTick } from '$lib/game/simulation/tick';
-import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { malletHomePosition } from '$lib/game/table/buildTable';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { beginFaceoff } from '#lib/game/simulation/faceoff.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
+import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
+import { malletHomePosition } from '#lib/game/table/buildTable.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 function playingState() {
     const state = createInitialState(

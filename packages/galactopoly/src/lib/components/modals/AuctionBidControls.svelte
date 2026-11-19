@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { formatCredits } from '$lib/utils/formatUtils';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
 
     interface Props {
         bidAmount: number;

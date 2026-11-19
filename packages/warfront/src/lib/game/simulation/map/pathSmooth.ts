@@ -1,5 +1,5 @@
-import type { ArenaState } from '$lib/game/entities/gameTypes';
-import { cellCenterX, cellCenterY, hasWorldClearance, isCellPassable } from '$lib/game/maps/grid';
+import type { ArenaState } from '#lib/game/entities/gameTypes.js';
+import { cellCenterX, cellCenterY, hasWorldClearance, isCellPassable } from '#lib/game/maps/grid.js';
 
 /** String-pulling: drop intermediate cells when a straight line is clear. */
 export function smoothPath(

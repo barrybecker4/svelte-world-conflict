@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Player } from '$lib/game/entities/gameTypes';
-import { playersInDrawOrder } from '$lib/game/rendering/arena/drawSnakes';
-import { snakeDrawAlpha } from '$lib/game/rendering/arena/snakeDrawAlpha';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import { playersInDrawOrder } from '#lib/game/rendering/arena/drawSnakes.js';
+import { snakeDrawAlpha } from '#lib/game/rendering/arena/snakeDrawAlpha.js';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
 
 const players3: Player[] = [
     { slotIndex: 0, name: 'A', color: '#f00', isAI: false },

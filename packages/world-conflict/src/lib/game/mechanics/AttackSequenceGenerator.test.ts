@@ -6,10 +6,10 @@
 import { describe, it, expect } from 'vitest';
 import { AttackSequenceGenerator, type ArmyMoveData, type AttackEvent } from './AttackSequenceGenerator';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { GameState } from '$lib/game/state/GameState';
-import type { Player } from '$lib/game/entities/gameTypes';
-import { Region } from '$lib/game/entities/Region';
-import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
+import { GameState } from '#lib/game/state/GameState.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import { Region } from '#lib/game/entities/Region.js';
+import { TEMPLE_UPGRADES_BY_NAME } from '#lib/game/constants/templeUpgradeDefinitions.js';
 
 // Helper to create a mock player
 function createPlayer(slotIndex: number, name: string): Player {

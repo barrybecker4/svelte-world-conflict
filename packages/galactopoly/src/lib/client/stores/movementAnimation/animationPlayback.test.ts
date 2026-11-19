@@ -2,11 +2,11 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { get } from 'svelte/store';
 import { playMovementAnimation } from './animationPlayback';
 import { movementAnimations, clearAllMovementAnimations, type MovementAnimationState } from '../movementAnimationStore';
-import type { MovementReplay } from '$lib/game/entities/gameTypes';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { MovementReplay } from '#lib/game/entities/gameTypes.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 // Mock the audio system
-vi.mock('$lib/client/audio', () => ({
+vi.mock('#lib/client/audio/index.js', () => ({
     audioSystem: {
         playSound: vi.fn().mockResolvedValue(undefined)
     },
@@ -16,7 +16,7 @@ vi.mock('$lib/client/audio', () => ({
     }
 }));
 
-import { audioSystem, SOUNDS } from '$lib/client/audio';
+import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
 describe('animationPlayback', () => {
     beforeEach(() => {

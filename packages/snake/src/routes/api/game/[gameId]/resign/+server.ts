@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { SnakeRoomClient } from '$lib/server/room/SnakeRoomClient';
-import { handleApiError } from '$lib/server/api';
-import { apiErrorFromRoomFailure } from '$lib/server/room/roomClientError';
+import { SnakeRoomClient } from '#lib/server/room/SnakeRoomClient.js';
+import { handleApiError } from '#lib/server/api/index.js';
+import { apiErrorFromRoomFailure } from '#lib/server/room/roomClientError.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

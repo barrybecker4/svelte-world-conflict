@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { hydrateStoredRecord } from '../hydrateStoredRecord';
 
-vi.mock('$lib/game/state/gameStateDeserializer', () => ({
+vi.mock('#lib/game/state/gameStateDeserializer.js', () => ({
     deserializeGameState: vi.fn((input: unknown) => ({ deserialized: true, input }))
 }));
 
@@ -53,7 +53,7 @@ describe('hydrateStoredRecord', () => {
     });
 
     it('deserializes gameState when present', async () => {
-        const { deserializeGameState } = await import('$lib/game/state/gameStateDeserializer');
+        const { deserializeGameState } = await import('#lib/game/state/gameStateDeserializer.js');
         const rawState = { currentDate: '2025-01-01', timeControl: { baseRate: 1 } } as unknown;
         const record = {
             gameId: 'g1',

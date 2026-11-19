@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { reduceSpaceWar } from '$lib/game/actions/reduce';
-import { createInitialState } from '$lib/game/state/SpaceWarStateFactory';
-import type { Player } from '$lib/game/entities/gameTypes';
+import { reduceSpaceWar } from '#lib/game/actions/reduce.js';
+import { createInitialState } from '#lib/game/state/SpaceWarStateFactory.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 function makePlayers(): Player[] {
     return [

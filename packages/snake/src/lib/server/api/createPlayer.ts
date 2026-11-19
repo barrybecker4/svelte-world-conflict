@@ -1,5 +1,5 @@
-import type { Player, AiDifficulty } from '$lib/game/entities/gameTypes';
-import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+import type { Player, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+import { getPlayerColor, getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 
 export function createPlayer(
     name: string,

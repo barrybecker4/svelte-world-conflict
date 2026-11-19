@@ -6,7 +6,7 @@ import {
     drawPenIndicator,
     visiblePaintIndicators
 } from './paintIndicators';
-import type { Player, SeatRuntime } from '$lib/game/entities/gameTypes';
+import type { Player, SeatRuntime } from '#lib/game/entities/gameTypes.js';
 
 function seat(
     slotIndex: number,

@@ -1,5 +1,5 @@
-import type { Piece, PieceType, Player, CSCState } from '$lib/game/types';
-import { BOARD_ROWS, BOARD_COLS } from '$lib/game/constants';
+import type { Piece, PieceType, Player, CSCState } from '#lib/game/types.js';
+import { BOARD_ROWS, BOARD_COLS } from '#lib/game/constants.js';
 import { findKing, kingTargets, allAttackedSquares } from './pieces';
 
 type Board = (Piece | null)[][];

@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { DmPhase } from '$lib/client/dmPhase';
-    import { connectionHint, dmPhaseLabel } from '$lib/client/dmPhase';
+    import type { DmPhase } from '#lib/client/dmPhase.js';
+    import { connectionHint, dmPhaseLabel } from '#lib/client/dmPhase.js';
 
     interface Props {
         phase?: DmPhase;

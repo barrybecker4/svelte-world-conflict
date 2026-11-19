@@ -15,7 +15,7 @@ import {
     STARTING_TIERS,
     STARTING_TIER_IDS,
     STARTING_TIER_OPTIONS
-} from '$lib/game/constants';
+} from '#lib/game/constants/index.js';
 
 describe('game constants invariants', () => {
     it('industry and location ids match their records', () => {

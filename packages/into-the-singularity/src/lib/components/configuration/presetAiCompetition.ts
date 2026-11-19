@@ -1,4 +1,4 @@
-import type { AiCompanyPreset, AiDifficulty } from '$lib/game/types';
+import type { AiCompanyPreset, AiDifficulty } from '#lib/game/types.js';
 
 export type PresetAiCompetitionEntry =
     | { kind: 'standard'; difficulty: AiDifficulty }

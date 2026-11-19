@@ -8,7 +8,7 @@ import {
     setSlot0Name,
     setSlotDifficulty
 } from './playerSlots';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 describe('playerSlots', () => {
     it('finds next unused slot index', () => {

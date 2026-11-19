@@ -2,8 +2,8 @@ import { ARENA_CLASSIC } from './arena-classic';
 import { ARENA_CROSS } from './arena-cross';
 import { ARENA_OPEN } from './arena-open';
 import type { MapDefinition } from './types';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { WallSegment } from '$lib/game/entities/gameTypes';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { WallSegment } from '#lib/game/entities/gameTypes.js';
 
 export const MAP_DEFINITIONS: MapDefinition[] = [ARENA_CLASSIC, ARENA_CROSS, ARENA_OPEN];
 

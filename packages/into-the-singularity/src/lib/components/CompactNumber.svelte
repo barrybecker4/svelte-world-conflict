@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { formatCompactNumber, getCompactNumberTooltip } from '$lib/utils/compactNumberFormatting';
+    import { formatCompactNumber, getCompactNumberTooltip } from '#lib/utils/compactNumberFormatting.js';
 
     let {
         value,

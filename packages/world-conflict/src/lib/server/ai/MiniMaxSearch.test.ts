@@ -5,9 +5,9 @@
 
 import { describe, it, expect } from 'vitest';
 import { miniMaxSearch } from './MiniMaxSearch';
-import { AI_LEVELS } from '$lib/game/entities/aiPersonalities';
-import { EndTurnCommand } from '$lib/game/commands/EndTurnCommand';
-import { ArmyMoveCommand } from '$lib/game/commands/ArmyMoveCommand';
+import { AI_LEVELS } from '#lib/game/entities/aiPersonalities.js';
+import { EndTurnCommand } from '#lib/game/commands/EndTurnCommand.js';
+import { ArmyMoveCommand } from '#lib/game/commands/ArmyMoveCommand.js';
 import {
     createMockGameState,
     createMockPlayer,

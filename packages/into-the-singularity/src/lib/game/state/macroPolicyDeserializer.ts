@@ -1,5 +1,5 @@
-import type { PendingPolicyQuestion, PolicyDecision } from '$lib/game/types';
-import { objectToMap, deserializeDate } from '$lib/game/utils/serializationUtils';
+import type { PendingPolicyQuestion, PolicyDecision } from '#lib/game/types.js';
+import { objectToMap, deserializeDate } from '#lib/game/utils/serializationUtils.js';
 
 export interface MacroPolicyState {
     policyDecisions: Map<string, PolicyDecision>;

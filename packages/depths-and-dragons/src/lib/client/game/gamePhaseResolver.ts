@@ -1,5 +1,5 @@
 import type { GameRecord } from '@dnd/game-core/types';
-import { isDmTurnInProgress } from '$lib/client/dmTurnClient';
+import { isDmTurnInProgress } from '#lib/client/dmTurnClient.js';
 
 export type UiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';
 
@@ -63,7 +63,7 @@ export type SyncPollContext = {
     uiPhase: UiPhase;
     sessionConnected: boolean;
     playWsConnected: boolean;
-    dmPhase: import('$lib/client/dmPhase').DmPhase;
+    dmPhase: import('#lib/client/dmPhase.js').DmPhase;
 };
 
 export const WAITING_POLL_MS = 2000;

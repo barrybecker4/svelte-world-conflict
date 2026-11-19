@@ -1,9 +1,9 @@
 import { get, writable, type Writable } from 'svelte/store';
-import { BattleManager } from '$lib/client/rendering/BattleManager';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import { BattleManager } from '#lib/client/rendering/BattleManager.js';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 import { UndoManager } from './UndoManager';
 import { MoveQueue } from './MoveQueue';
-import { PlayerEliminationService } from '$lib/game/mechanics/PlayerEliminationService';
+import { PlayerEliminationService } from '#lib/game/mechanics/PlayerEliminationService.js';
 
 /**
  * Coordinates battle execution, animations, and player elimination detection

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { HintPlay } from '$lib/game/hints/moveFinder';
+    import type { HintPlay } from '#lib/game/hints/moveFinder.js';
 
     interface Props {
         hints: HintPlay[];

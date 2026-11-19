@@ -1,16 +1,16 @@
 /**
  * Factory for creating initial Galactopoly game state
  */
-import type { GalactopolyGameStateData, Player, GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData, Player, GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 import { GalactopolyGameState } from './GalactopolyGameState';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { BOARD_LAYOUT, SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-import { PROPERTIES } from '$lib/game/constants/properties';
-import { shuffleChanceCards } from '$lib/game/constants/chanceCards';
-import { shuffleSocialAdminCards } from '$lib/game/constants/socialAdminCards';
-import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { BOARD_LAYOUT, SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
+import { PROPERTIES } from '#lib/game/constants/properties.js';
+import { shuffleChanceCards } from '#lib/game/constants/chanceCards.js';
+import { shuffleSocialAdminCards } from '#lib/game/constants/socialAdminCards.js';
+import { createPlayerWithConfig } from '#lib/game/constants/playerConfigs.js';
 import { RandomNumberGenerator, logger } from 'multiplayer-framework/shared';
-import { normalizeGameSettings } from '$lib/game/utils/normalizeGameSettings';
+import { normalizeGameSettings } from '#lib/game/utils/normalizeGameSettings.js';
 
 export class GalactopolyGameStateFactory {
     static createInitialState(

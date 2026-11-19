@@ -1,11 +1,11 @@
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
-import { GameState, type Player } from '$lib/game/state/GameState';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
+import { GameState, type Player } from '#lib/game/state/GameState.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { logger } from 'multiplayer-framework/shared';
-import type { MoveMetadata } from '$lib/server/storage/types';
-import { reduceWorldConflict } from '$lib/game/actions/reduce';
-import type { WorldConflictAction } from '$lib/game/actions/types';
-import { broadcastGameAction, broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
+import type { MoveMetadata } from '#lib/server/storage/types.js';
+import { reduceWorldConflict } from '#lib/game/actions/reduce.js';
+import type { WorldConflictAction } from '#lib/game/actions/types.js';
+import { broadcastGameAction, broadcastGameSnapshot } from '#lib/server/websocket/gameBroadcast.js';
 
 export interface PendingMove {
     type: 'ARMY_MOVE' | 'BUILD';
@@ -177,7 +177,7 @@ export async function runPostHumanTurn(
         game.aiProcessingStartedAt = Date.now();
         await gameStorage.saveGame({ ...game, aiProcessingStartedAt: game.aiProcessingStartedAt });
         try {
-            const { processAiTurns } = await import('$lib/server/ai/AiTurnProcessor');
+            const { processAiTurns } = await import('#lib/server/ai/AiTurnProcessor.js');
             const result = await processAiTurns(finalGameState, gameStorage, gameId, platform);
             stateAfterAi = result.finalState;
             if (result.allMoves.length > 0) {

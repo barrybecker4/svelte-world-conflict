@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { createNewGameRecord } from '$lib/game/initialState';
-import { handleApiError, generateGameId } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { createNewGameRecord } from '#lib/game/initialState.js';
+import { handleApiError, generateGameId } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
 import {
     DEFAULT_MAX_PLAYERS,
     DEFAULT_TOTAL_ROUNDS,
@@ -12,10 +12,10 @@ import {
     MAX_TOTAL_ROUNDS,
     MIN_TOTAL_ROUNDS,
     PLAYER_COLORS
-} from '$lib/game/constants';
-import type { Difficulty } from '$lib/game/types';
-import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
-import { redactGameForApi } from '$lib/game/redact';
+} from '#lib/game/constants.js';
+import type { Difficulty } from '#lib/game/types.js';
+import { activateGameFromLobby, isLobbyReadyToStart } from '#lib/game/startFromLobby.js';
+import { redactGameForApi } from '#lib/game/redact.js';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
 function clamp(n: number, lo: number, hi: number): number {

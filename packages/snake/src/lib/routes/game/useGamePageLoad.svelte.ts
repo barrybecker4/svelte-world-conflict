@@ -1,8 +1,8 @@
 import { untrack } from 'svelte';
-import type { PendingGameData, SnakeState } from '$lib/game/entities/gameTypes';
-import type { SnakePlayMode } from '$lib/game/playMode';
-import { applyLoadGameResult } from '$lib/routes/game/applyLoadGameResult';
-import { loadGamePage } from '$lib/routes/game/loadGamePage';
+import type { PendingGameData, SnakeState } from '#lib/game/entities/gameTypes.js';
+import type { SnakePlayMode } from '#lib/game/playMode.js';
+import { applyLoadGameResult } from '#lib/routes/game/applyLoadGameResult.js';
+import { loadGamePage } from '#lib/routes/game/loadGamePage.js';
 
 export function useGamePageLoad(getGameId: () => string | undefined) {
     let gameState = $state<SnakeState | null>(null);

@@ -1,7 +1,7 @@
 // Shared asset key mapping and helpers
 
-import type { MacroState } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
+import type { MacroState } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
 
 export const TRADABLE_ASSETS: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
 

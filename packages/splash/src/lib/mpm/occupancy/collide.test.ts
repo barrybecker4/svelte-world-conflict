@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { collideParticleWithOccupancy } from '$lib/mpm/occupancy/collide';
+import { collideParticleWithOccupancy } from '#lib/mpm/occupancy/collide.js';
 import {
     cellIndex,
     createEmptyOccupancy,
     holeCentersForColors,
     OccupancyFlow
-} from '$lib/mpm/occupancy';
+} from '#lib/mpm/occupancy/index.js';
 
 const n = 80;
 const gutter = 2;

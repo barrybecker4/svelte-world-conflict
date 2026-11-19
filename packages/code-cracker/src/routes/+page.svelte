@@ -11,13 +11,13 @@
         PlatformAuthChip
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient, type CreateGameSeat } from '$lib/GameApiClient';
-    import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import GameConfiguration from '$lib/components/GameConfiguration.svelte';
-    import type { GameOptions } from '$lib/game/types';
+    import { GameApiClient, type CreateGameSeat } from '#lib/GameApiClient.js';
+    import { OpenGamesManager, type OpenGameDisplay } from '#lib/OpenGamesManager.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import GameConfiguration from '#lib/components/GameConfiguration.svelte';
+    import type { GameOptions } from '#lib/game/types.js';
 
     let { data } = $props();
 

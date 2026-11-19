@@ -1,4 +1,4 @@
-import type { PendingGameConfiguration, PlayerRecord } from '$lib/game/types';
+import type { PendingGameConfiguration, PlayerRecord } from '#lib/game/types.js';
 
 export interface WaitingRoomGame {
     status: string;

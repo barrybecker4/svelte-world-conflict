@@ -1,4 +1,4 @@
-import type { HiringPlan, WeeklyBudget } from '$lib/game/types';
+import type { HiringPlan, WeeklyBudget } from '#lib/game/types.js';
 import { parseInvestmentOrdersArray } from './investmentOrderPayload';
 
 function isFiniteNumber(n: unknown): n is number {

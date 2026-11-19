@@ -1,8 +1,8 @@
 import type { DailyGameStats } from './types';
-import type { GameRecord } from '$lib/game/types';
-import { parseMacroTransitionDate } from '$lib/game/macro/bitcoinStandardTransitionDate';
-import { getCurrentGameYear } from '$lib/server/game/lifecycle/gameEndWinners';
-import { getById } from '$lib/game/utils/mapOrRecord';
+import type { GameRecord } from '#lib/game/types.js';
+import { parseMacroTransitionDate } from '#lib/game/macro/bitcoinStandardTransitionDate.js';
+import { getCurrentGameYear } from '#lib/server/game/lifecycle/gameEndWinners.js';
+import { getById } from '#lib/game/utils/mapOrRecord.js';
 
 export function createEmptyStats(date: string): DailyGameStats {
     return {

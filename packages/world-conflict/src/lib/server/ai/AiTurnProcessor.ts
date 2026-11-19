@@ -2,22 +2,22 @@
  * AI Turn Processing Utility
  * Handles AI turn processing logic for World Conflict
  */
-import type { Player } from '$lib/game/state/GameState';
-import { GameState } from '$lib/game/state/GameState';
-import type { GameStorage } from '$lib/server/storage/GameStorage';
-import type { Command } from '$lib/game/commands/Command';
-import { EndTurnCommand } from '$lib/game/commands';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { Player } from '#lib/game/state/GameState.js';
+import { GameState } from '#lib/game/state/GameState.js';
+import type { GameStorage } from '#lib/server/storage/GameStorage.js';
+import type { Command } from '#lib/game/commands/Command.js';
+import { EndTurnCommand } from '#lib/game/commands/index.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { pickAiMove } from './AiDecisionMaker';
-import { ArmyMoveCommand } from '$lib/game/commands/ArmyMoveCommand';
-import { BuildCommand } from '$lib/game/commands/BuildCommand';
-import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
-import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
-import type { AttackEvent } from '$lib/game/mechanics/AttackSequenceGenerator';
+import { ArmyMoveCommand } from '#lib/game/commands/ArmyMoveCommand.js';
+import { BuildCommand } from '#lib/game/commands/BuildCommand.js';
+import { TEMPLE_UPGRADES_BY_NAME } from '#lib/game/constants/templeUpgradeDefinitions.js';
+import { checkGameEnd } from '#lib/game/mechanics/endGameLogic.js';
+import type { AttackEvent } from '#lib/game/mechanics/AttackSequenceGenerator.js';
 import { logger } from 'multiplayer-framework/shared';
-import { reduceWorldConflict } from '$lib/game/actions/reduce';
-import type { WorldConflictAction } from '$lib/game/actions/types';
-import { broadcastGameAction, broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
+import { reduceWorldConflict } from '#lib/game/actions/reduce.js';
+import type { WorldConflictAction } from '#lib/game/actions/types.js';
+import { broadcastGameAction, broadcastGameSnapshot } from '#lib/server/websocket/gameBroadcast.js';
 
 /** Metadata about a move for client animation (attackSequence optional for battles) */
 interface MoveMetadata {

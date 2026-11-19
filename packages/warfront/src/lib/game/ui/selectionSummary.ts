@@ -1,6 +1,6 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 export interface SelectionSummary {
     unitCounts: Array<{ type: UnitTypeId; name: string; count: number }>;

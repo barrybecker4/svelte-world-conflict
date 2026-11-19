@@ -1,6 +1,6 @@
-import type { Company, MacroState, Portfolio } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
-import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
+import type { Company, MacroState, Portfolio } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
+import { getCompanyByFounderId } from '#lib/game/utils/companyUtils.js';
 import { getAssetPrice, TRADABLE_ASSETS } from '../assetKeys';
 
 const ASSETS_UNDER_BITCOIN_STANDARD: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'real_estate'];

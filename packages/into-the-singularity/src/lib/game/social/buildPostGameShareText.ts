@@ -1,7 +1,7 @@
-import type { GameRecord } from '$lib/game/types';
-import type { MonetaryStandard } from '$lib/game/types/core';
-import { buildMacroRecapHighlights, type MacroRecapHistoryEntry } from '$lib/game/macro/buildMacroRecapHighlights';
-import { getGameEndReasonText } from '$lib/composables/useGameEndState';
+import type { GameRecord } from '#lib/game/types.js';
+import type { MonetaryStandard } from '#lib/game/types/core.js';
+import { buildMacroRecapHighlights, type MacroRecapHistoryEntry } from '#lib/game/macro/buildMacroRecapHighlights.js';
+import { getGameEndReasonText } from '#lib/composables/useGameEndState.js';
 
 export interface PostGameSharePayload {
     gameId: string;

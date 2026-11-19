@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRematchRecord } from './rematch';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
 
 function completedSource(humans: number, ai = 0): GameRecord {
     const players = [];

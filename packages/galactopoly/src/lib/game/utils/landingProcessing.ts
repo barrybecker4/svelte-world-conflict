@@ -2,15 +2,15 @@
  * Automatic landing action processing (tax, lottery).
  * Shared by roll, jail-action, and action-sync commands.
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { TaxManager, type WealthTaxBreakdown } from '$lib/game/mechanics/TaxManager';
-import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
-import { formatCredits } from '$lib/utils/formatUtils';
-import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
-import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
-import { getLotteryLandingPayout, shouldResetLotteryPoolAfterPayout } from '$lib/game/utils/lotteryPoolUtils';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { TaxManager, type WealthTaxBreakdown } from '#lib/game/mechanics/TaxManager.js';
+import type { LandingAction } from '#lib/game/mechanics/LandingHandler.js';
+import { formatCredits } from '#lib/utils/formatUtils.js';
+import { formatPlayerNameForLog } from '#lib/utils/logMessageUtils.js';
+import { createPlayerEvent, type PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
+import { getLotteryLandingPayout, shouldResetLotteryPoolAfterPayout } from '#lib/game/utils/lotteryPoolUtils.js';
 
-export { getLotteryLandingPayout } from '$lib/game/utils/lotteryPoolUtils';
+export { getLotteryLandingPayout } from '#lib/game/utils/lotteryPoolUtils.js';
 
 export interface ProcessedLandingAction {
     playerEvent?: PlayerEventPayload;

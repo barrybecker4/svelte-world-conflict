@@ -9,16 +9,16 @@
  *   until Phase 5b closes day-pipeline `Math.random` behind `simulationRng`.
  */
 
-import type { GameState, GameRecord, PlayerRecord } from '$lib/game/types';
+import type { GameState, GameRecord, PlayerRecord } from '#lib/game/types.js';
 import type {
     SingularityWireAction,
     SingularityPlayerAction,
     SingularityProposalAction,
     SingularityActionPresentation
 } from './types';
-import type { SerializedGameEvent } from '$lib/game/types/events/gameEvent';
-import type { MacroHistoryEntry } from '$lib/game/types';
-import { applyPolicySyncPresentationToData } from '$lib/game/state/policySyncPresentation';
+import type { SerializedGameEvent } from '#lib/game/types/events/gameEvent.js';
+import type { MacroHistoryEntry } from '#lib/game/types.js';
+import { applyPolicySyncPresentationToData } from '#lib/game/state/policySyncPresentation.js';
 
 // ─── Result types ─────────────────────────────────────────────────────────────
 
@@ -105,7 +105,7 @@ function applySimulationDeltas(state: GameState, pres: SingularityActionPresenta
     if (pres.currentDate) {
         state.currentDate = new Date(pres.currentDate);
     }
-    applyPolicySyncPresentationToData(state as unknown as import('$lib/game/types').GameStateData, pres);
+    applyPolicySyncPresentationToData(state as unknown as import('#lib/game/types.js').GameStateData, pres);
 }
 
 // ─── Main reducer ─────────────────────────────────────────────────────────────

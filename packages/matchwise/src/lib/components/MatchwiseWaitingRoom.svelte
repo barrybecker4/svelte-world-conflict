@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { GameRecord } from '$lib/game/types';
+    import type { GameRecord } from '#lib/game/types.js';
     import { Button, GameInfoHeader, NameInput, PlayerSlotCard, PlayWindowBanner, WaitingRoomStatusMessage, REMATCH_WAITING_TEXT } from 'shared-ui';
     import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import { getWaitingRoomSlotInfo } from 'shared-ui';

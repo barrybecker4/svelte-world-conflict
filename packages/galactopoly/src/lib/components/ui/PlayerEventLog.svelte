@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData, TokenType } from '$lib/game/entities/gameTypes';
-    import type { PlayerEvent } from '$lib/client/stores/playerEventStore';
-    import { playerEvents } from '$lib/client/stores/playerEventStore';
+    import type { GalactopolyGameStateData, TokenType } from '#lib/game/entities/gameTypes.js';
+    import type { PlayerEvent } from '#lib/client/stores/playerEventStore.js';
+    import { playerEvents } from '#lib/client/stores/playerEventStore.js';
     import { get } from 'svelte/store';
     import { onDestroy, onMount } from 'svelte';
     import TokenIcon from '../board/TokenIcon.svelte';
-    import { parseLogMessageWithTokens } from '$lib/utils/logMessageUtils';
+    import { parseLogMessageWithTokens } from '#lib/utils/logMessageUtils.js';
 
     interface Props {
         gameState: GalactopolyGameStateData | null;

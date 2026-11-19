@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
+import type { WarfrontRenderer } from '#lib/renderer/WarfrontRenderer.js';
 
 export class FakeCanvas extends EventTarget {
     focus = vi.fn();

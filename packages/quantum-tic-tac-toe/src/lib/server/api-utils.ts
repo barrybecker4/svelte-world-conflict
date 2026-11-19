@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 import { logger } from 'multiplayer-framework/shared';
 import { generateShortGameId } from 'shared-ui';
 

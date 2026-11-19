@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
-import type { Player } from '$lib/game/entities/gameTypes';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import { tryEatFood } from './food';
 
 const players: Player[] = [{ slotIndex: 0, name: 'Solo', color: '#f00', isAI: false }];

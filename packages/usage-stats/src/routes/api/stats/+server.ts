@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { UsageStatsService } from '$lib/server/UsageStatsService';
+import { UsageStatsService } from '#lib/server/UsageStatsService.js';
 import { logger } from 'multiplayer-framework/shared';
 import { requirePlatform } from 'multiplayer-framework/server';
 

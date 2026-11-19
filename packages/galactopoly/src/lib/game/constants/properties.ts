@@ -2,8 +2,8 @@
  * Property definitions for Galactopoly
  * 28 planets organized into 8 solar systems (color groups)
  */
-import type { Property, PropertyColor } from '$lib/game/entities/gameTypes';
-import { generatePlanetName } from '$lib/game/entities/PlanetNameGenerator';
+import type { Property, PropertyColor } from '#lib/game/entities/gameTypes.js';
+import { generatePlanetName } from '#lib/game/entities/PlanetNameGenerator.js';
 
 /**
  * Get completed set value for a property color

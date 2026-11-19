@@ -3,7 +3,7 @@ import {
     ENERGY_UPGRADE_CORE,
     MASS_UPGRADE_GLOW,
     MASS_UPGRADE_HOT
-} from '$lib/renderer/fx/economy/upgradeColors';
+} from '#lib/renderer/fx/economy/upgradeColors.js';
 
 /** Build upgrade ring geometry once (call from create — never clear/redraw per frame). */
 export function buildUpgradeRing(g: Graphics, type: string, radius: number): void {

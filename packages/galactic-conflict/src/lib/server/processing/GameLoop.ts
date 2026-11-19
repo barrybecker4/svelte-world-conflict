@@ -1,1 +1,1 @@
-export * from '$lib/game/processing/GameLoop';
+export * from '#lib/game/processing/GameLoop.js';

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { ArenaState } from '$lib/game/entities/gameTypes';
-import { normalizeArenaWalkable, normalizeArenaWater, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
-import { packWalkable } from '$lib/game/maps/walkablePack';
-import { findPath } from '$lib/game/simulation/map/pathfinding';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { ArenaState } from '#lib/game/entities/gameTypes.js';
+import { normalizeArenaWalkable, normalizeArenaWater, syncWalkablePacked } from '#lib/game/maps/normalizeArena.js';
+import { packWalkable } from '#lib/game/maps/walkablePack.js';
+import { findPath } from '#lib/game/simulation/map/pathfinding.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 

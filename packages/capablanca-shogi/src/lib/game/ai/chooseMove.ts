@@ -1,8 +1,8 @@
-import type { AiDifficulty, CSCState, PieceType } from '$lib/game/types';
+import type { AiDifficulty, CSCState, PieceType } from '#lib/game/types.js';
 import { evaluate, PIECE_VALUES } from './evaluation';
 import { iterativeDeepeningSearch } from './minimax';
 import { allMoves, applyAnyMove, type AnyMove } from './searchHooks';
-import { PROMOTABLE_PIECES } from '$lib/game/constants';
+import { PROMOTABLE_PIECES } from '#lib/game/constants.js';
 
 /** Pick the highest-value piece available for pawn promotion. */
 export function chooseAiPawnReplace(_state: CSCState): PieceType {

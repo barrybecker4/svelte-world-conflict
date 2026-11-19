@@ -1,4 +1,4 @@
-import type { MatchwiseClaimEvent } from '$lib/game/types';
+import type { MatchwiseClaimEvent } from '#lib/game/types.js';
 
 export interface ClaimScoreSyncState {
     displayScores: Record<string, number>;

@@ -1,4 +1,4 @@
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 const DEFAULT_NAMES = ['Ripple', 'Surge', 'Cascade', 'Eddy'] as const;
 

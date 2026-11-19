@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { BulletState, WallSegment } from '$lib/game/entities/gameTypes';
-import { MAP_DEFINITIONS } from '$lib/game/maps';
-import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { BulletState, WallSegment } from '#lib/game/entities/gameTypes.js';
+import { MAP_DEFINITIONS } from '#lib/game/maps/index.js';
+import { createInitialState } from '#lib/game/state/TankBattleStateFactory.js';
 import { advanceBulletWithCollisions, bulletCircleRectCollision, circleInsideArena } from './collisions';
 import { simulateTick } from './tick';
 

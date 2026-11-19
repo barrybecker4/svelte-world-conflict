@@ -6,13 +6,13 @@ import { handlePlayerSlotEventRoute } from './playerSlotEventRoute';
 const getGame = vi.fn();
 const saveGame = vi.fn(async () => undefined);
 
-vi.mock('$lib/server/storage/GameStorage', () => ({
+vi.mock('#lib/server/storage/GameStorage.js', () => ({
     GameStorage: {
         create: vi.fn(() => ({ getGame, saveGame }))
     }
 }));
 
-vi.mock('$lib/server/websocket/WebSocketNotifier', () => ({
+vi.mock('#lib/server/websocket/WebSocketNotifier.js', () => ({
     wsNotifyEnv: vi.fn(() => undefined),
     WebSocketNotifications: {
         gameUpdate: vi.fn(async () => undefined)

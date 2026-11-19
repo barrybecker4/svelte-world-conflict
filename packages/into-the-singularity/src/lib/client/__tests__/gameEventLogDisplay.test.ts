@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { GameEvent } from '$lib/game/types';
+import type { GameEvent } from '#lib/game/types.js';
 import {
     getEventLogAftermathCardFields,
     getGameEventLogBodyDescription,

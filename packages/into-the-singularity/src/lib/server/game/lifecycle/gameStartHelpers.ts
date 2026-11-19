@@ -2,12 +2,12 @@
  * Shared utilities for game starting logic
  */
 
-import type { AiDifficulty, GameRecord, PlayerRecord, PlayerSetup, PlayerSlot } from '$lib/game/types';
-import { DEFAULT_AI_STANCE } from '$lib/game/constants';
-import { getRandomAISetup } from '$lib/game/ai/aiSetup';
-import { createInitialGameStateFromSlots } from '$lib/game/state/gameStateFactory';
-import { assignSimulationSeedToGameState } from '$lib/game/simulation/simulationRng';
-import { generatePlayerId } from '$lib/server/api-utils';
+import type { AiDifficulty, GameRecord, PlayerRecord, PlayerSetup, PlayerSlot } from '#lib/game/types.js';
+import { DEFAULT_AI_STANCE } from '#lib/game/constants/index.js';
+import { getRandomAISetup } from '#lib/game/ai/aiSetup.js';
+import { createInitialGameStateFromSlots } from '#lib/game/state/gameStateFactory.js';
+import { assignSimulationSeedToGameState } from '#lib/game/simulation/simulationRng.js';
+import { generatePlayerId } from '#lib/server/api-utils.js';
 import { findDuplicatePlayerName, logger, type PlayerLike } from 'multiplayer-framework/shared';
 
 /**

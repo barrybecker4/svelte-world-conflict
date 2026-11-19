@@ -1,21 +1,21 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
-import { drawExtractorUpgradeStructure } from '$lib/renderer/fx/economy/drawExtractorUpgrade';
-import { drawPowerPlantUpgradeStructure } from '$lib/renderer/fx/economy/drawPowerPlantUpgrade';
+import { drawExtractorUpgradeStructure } from '#lib/renderer/fx/economy/drawExtractorUpgrade.js';
+import { drawPowerPlantUpgradeStructure } from '#lib/renderer/fx/economy/drawPowerPlantUpgrade.js';
 import {
     animateIconUpgradeMark,
     animateUpgradeRing,
     buildIconUpgradeMark,
     buildUpgradeRing
-} from '$lib/renderer/fx/economy/drawUpgradeRing';
+} from '#lib/renderer/fx/economy/drawUpgradeRing.js';
 import {
     ENERGY_UPGRADE_CORE,
     ENERGY_UPGRADE_HOT,
     ENERGY_UPGRADE_TOWER,
     MASS_UPGRADE_GLOW,
     MASS_UPGRADE_HOT
-} from '$lib/renderer/fx/economy/upgradeColors';
-import { glowSprite } from '$lib/renderer/fx/glowSprite';
-import { phaseOffset } from '$lib/renderer/fx/phaseOffset';
+} from '#lib/renderer/fx/economy/upgradeColors.js';
+import { glowSprite } from '#lib/renderer/fx/glowSprite.js';
+import { phaseOffset } from '#lib/renderer/fx/phaseOffset.js';
 
 export {
     ENERGY_UPGRADE_CORE,

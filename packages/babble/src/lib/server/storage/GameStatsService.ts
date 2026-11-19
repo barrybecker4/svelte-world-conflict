@@ -1,7 +1,7 @@
 import { KVStorage } from '../KVStorage';
 import type { DailyGameStats } from './types';
-import type { GameRecord } from '$lib/game/types';
-import { isBabbleGameRecord } from '$lib/game/guards';
+import type { GameRecord } from '#lib/game/types.js';
+import { isBabbleGameRecord } from '#lib/game/guards.js';
 import {
     applyCompletionPlayerStats,
     createDailyGameStatsService,

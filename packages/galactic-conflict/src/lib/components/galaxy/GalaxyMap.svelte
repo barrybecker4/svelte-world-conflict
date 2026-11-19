@@ -1,19 +1,19 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
-    import type { GalacticGameStateData, Planet as PlanetType } from '$lib/game/entities/gameTypes';
-    import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { isGameCompleted, canPlayerInteract } from '$lib/client/utils/gameStateChecks';
-    import { clearAllBattleAnimations } from '$lib/client/stores/battleAnimationStore';
-    import { useAnimationTime } from '$lib/client/hooks/useAnimationTime';
-    import { useDragAndDrop } from '$lib/client/interactions/useDragAndDrop';
-    import { useBattleCoordinator } from '$lib/client/hooks/useBattleCoordinator';
+    import type { GalacticGameStateData, Planet as PlanetType } from '#lib/game/entities/gameTypes.js';
+    import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { isGameCompleted, canPlayerInteract } from '#lib/client/utils/gameStateChecks.js';
+    import { clearAllBattleAnimations } from '#lib/client/stores/battleAnimationStore.js';
+    import { useAnimationTime } from '#lib/client/hooks/useAnimationTime.js';
+    import { useDragAndDrop } from '#lib/client/interactions/useDragAndDrop.js';
+    import { useBattleCoordinator } from '#lib/client/hooks/useBattleCoordinator.js';
     import {
         getAdjustedTooltipPosition,
         calculatePlanetTooltipPosition,
         screenToSVGCoordinates,
         findPlanetAtPosition
-    } from '$lib/client/utils/svgCoordinates';
-    import { computeBattleOverlayPositions } from '$lib/client/utils/battleOverlayLayout';
+    } from '#lib/client/utils/svgCoordinates.js';
+    import { computeBattleOverlayPositions } from '#lib/client/utils/battleOverlayLayout.js';
     import Planet from './Planet.svelte';
     import Armada from './Armada.svelte';
     import BattleAnimationOverlay from './battle-animation/BattleAnimationOverlay.svelte';
@@ -22,7 +22,7 @@
     import DragVisualization from './DragVisualization.svelte';
     import PlanetTooltip from './PlanetTooltip.svelte';
     import { Tooltip } from 'shared-ui';
-    import type { TooltipData } from '$lib/client/feedback/TutorialTips';
+    import type { TooltipData } from '#lib/client/feedback/TutorialTips.js';
 
     export let gameState: GalacticGameStateData;
     export let currentPlayerId: number | null = null;

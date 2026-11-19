@@ -7,14 +7,14 @@
         PlatformAuthChip,
         useLobbyWebSocket
     } from 'shared-ui';
-    import Home from '$lib/components/home/Home.svelte';
-    import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { useHomeLobbyPage } from '$lib/routes/home/useHomeLobbyPage.svelte';
-    import { playWindows } from '$lib/config/playWindows';
+    import Home from '#lib/components/home/Home.svelte';
+    import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { useHomeLobbyPage } from '#lib/routes/home/useHomeLobbyPage.svelte';
+    import { playWindows } from '#lib/config/playWindows.js';
 
     let { data } = $props();
     const page = useHomeLobbyPage(untrack(() => data.user?.displayName ?? null));

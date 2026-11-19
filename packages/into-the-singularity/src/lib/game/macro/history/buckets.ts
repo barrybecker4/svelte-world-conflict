@@ -1,4 +1,4 @@
-import type { MacroHistoryEntry } from '$lib/game/types';
+import type { MacroHistoryEntry } from '#lib/game/types.js';
 import { formatDateLabel } from './labels';
 import { type AggregatedDataPoint, filterHistoryByDateRange, sortByDate, toEntryDate } from './shared';
 

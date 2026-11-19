@@ -1,10 +1,10 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
     import { CopyToClipboardButton, InviteLinkButton, buildGameInviteUrl } from 'shared-ui';
-    import { getDiscordInviteUrl } from '$lib/client/discordInvite';
-    import type { PendingGameConfiguration, PlayerRecord, PlayerSlot } from '$lib/game/types';
-    import { AI_STANCE_LABELS, DEFAULT_AI_DIFFICULTY, normalizeAiStance } from '$lib/game/constants';
-    import { useWaitingRoom } from '$lib/composables/useWaitingRoom';
+    import { getDiscordInviteUrl } from '#lib/client/discordInvite.js';
+    import type { PendingGameConfiguration, PlayerRecord, PlayerSlot } from '#lib/game/types.js';
+    import { AI_STANCE_LABELS, DEFAULT_AI_DIFFICULTY, normalizeAiStance } from '#lib/game/constants/index.js';
+    import { useWaitingRoom } from '#lib/composables/useWaitingRoom.js';
 
     const dispatch = createEventDispatcher() as (event: string, detail?: unknown) => void;
 

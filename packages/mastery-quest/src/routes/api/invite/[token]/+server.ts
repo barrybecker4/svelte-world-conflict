@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { loadGame, resolveInviteToken } from '$lib/server/storage/GameStorage';
+import { loadGame, resolveInviteToken } from '#lib/server/storage/GameStorage.js';
 import { canJoinAsObserver, canJoinAsStudent, claimedSlotKeys } from '@mastery-quest/game-core/gameRecord';
 
 /** Resolve an invite token to classroom metadata (no secrets). */

@@ -12,7 +12,7 @@
  * safety spend that week, so neglecting safety bleeds the score back to zero.
  */
 
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 
 /** Half-life of the safety-score stock when no further safety investment is made. */
 export const SAFETY_SCORE_HALF_LIFE_WEEKS = 12;

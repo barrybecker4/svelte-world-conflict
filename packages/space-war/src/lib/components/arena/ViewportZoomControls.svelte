@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ZOOM_MAX, ZOOM_MIN } from '$lib/client/camera/viewportZoom';
+    import { ZOOM_MAX, ZOOM_MIN } from '#lib/client/camera/viewportZoom.js';
 
     interface Props {
         zoom: number;

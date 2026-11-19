@@ -1,8 +1,8 @@
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { Player, StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import type { AiDifficultyConfig } from '$lib/game/ai/aiDifficultyConfig';
-import { distSq, sortedIds } from '$lib/game/simulation/entityHelpers';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { Player, StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { AiDifficultyConfig } from '#lib/game/ai/aiDifficultyConfig.js';
+import { distSq, sortedIds } from '#lib/game/simulation/entityHelpers.js';
 
 export interface AiView {
     player: Player;

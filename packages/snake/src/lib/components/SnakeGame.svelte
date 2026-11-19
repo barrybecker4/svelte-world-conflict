@@ -4,33 +4,33 @@
     import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
-    import type { SnakeState } from '$lib/game/entities/gameTypes';
-    import type { SnakeAction } from '$lib/game/actions/types';
-    import { GameApiClient } from '$lib/client/api/GameApiClient';
-    import { SnakeRoomWebSocketClient } from '$lib/client/websocket/SnakeRoomWebSocketClient';
-    import { SnakeSyncClient, cloneGameState } from '$lib/client/sync/SnakeSyncClient';
-    import { InputHandler } from '$lib/client/input/InputHandler';
-    import { loadGameCreator, saveGameCreator } from '$lib/client/stores/clientStorage';
-    import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { hashSnakeState } from '$lib/game/state/hashSnakeState';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { audioSystem, playSoundSafe, SOUNDS } from '$lib/client/audio';
+    import type { SnakeState } from '#lib/game/entities/gameTypes.js';
+    import type { SnakeAction } from '#lib/game/actions/types.js';
+    import { GameApiClient } from '#lib/client/api/GameApiClient.js';
+    import { SnakeRoomWebSocketClient } from '#lib/client/websocket/SnakeRoomWebSocketClient.js';
+    import { SnakeSyncClient, cloneGameState } from '#lib/client/sync/SnakeSyncClient.js';
+    import { InputHandler } from '#lib/client/input/InputHandler.js';
+    import { loadGameCreator, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { hashSnakeState } from '#lib/game/state/hashSnakeState.js';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import {
         formatCountdownText,
         isPlayerSpectating,
         computeStateUpdateEffects
-    } from '$lib/client/gameSession/snakeSession';
+    } from '#lib/client/gameSession/snakeSession.js';
     import {
         createLocalSnakeSession,
         type LocalSnakeSession
-    } from '$lib/client/gameSession/localSnakeSession';
-    import type { SnakePlayMode } from '$lib/game/playMode';
-    import type { ImpactSpawn } from '$lib/game/rendering';
-    import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
-    import GameHUD from '$lib/components/arena/GameHUD.svelte';
-    import MobileTurnControls from '$lib/components/arena/MobileTurnControls.svelte';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+    } from '#lib/client/gameSession/localSnakeSession.js';
+    import type { SnakePlayMode } from '#lib/game/playMode.js';
+    import type { ImpactSpawn } from '#lib/game/rendering/index.js';
+    import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
+    import GameHUD from '#lib/components/arena/GameHUD.svelte';
+    import MobileTurnControls from '#lib/components/arena/MobileTurnControls.svelte';
+    import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const ROOM_WORKER_INSTRUCTIONS =

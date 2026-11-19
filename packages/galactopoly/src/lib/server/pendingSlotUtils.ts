@@ -1,4 +1,4 @@
-import type { Player, PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { Player, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 export function resolveSlotIndex(slot: PlayerSlot, arrayIndex: number): number {
     return slot.slotIndex ?? arrayIndex;

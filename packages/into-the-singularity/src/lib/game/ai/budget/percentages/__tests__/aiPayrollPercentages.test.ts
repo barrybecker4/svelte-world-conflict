@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
 import { decideAiPayrollPercent } from '../../percentages';
-import type { AIDecisionContext } from '$lib/game/ai/shared/context';
+import type { AIDecisionContext } from '#lib/game/ai/shared/context.js';
 
 function buildContext(
     overrides: Partial<AIDecisionContext> = {},

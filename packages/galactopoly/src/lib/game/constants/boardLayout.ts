@@ -10,7 +10,7 @@
  *
  * Movement is clockwise: 10 → 11 → 12 → ... → 39 → 0 → 1 → ... → 9 → 10
  */
-import type { BoardSpace, BoardSpaceType, SpacePort, Utility } from '$lib/game/entities/gameTypes';
+import type { BoardSpace, BoardSpaceType, SpacePort, Utility } from '#lib/game/entities/gameTypes.js';
 import { PROPERTIES } from './properties';
 import { calculateSpacesBetween } from './movementOrder';
 import { GALACTOPOLY_CONSTANTS } from './gameConstants';

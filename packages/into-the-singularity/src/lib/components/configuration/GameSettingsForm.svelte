@@ -7,12 +7,12 @@
         POLICY_VOTE_TIMEOUT_MS_MAX,
         POLICY_VOTE_TIMEOUT_MS_MIN,
         POLICY_VOTE_TIMEOUT_MS_STEP
-    } from '$lib/game/constants';
+    } from '#lib/game/constants/index.js';
     import {
         POLICY_SCENARIO_IDS,
         POLICY_SCENARIO_LABELS,
         type PolicyScenarioId
-    } from '$lib/game/policy/policyScenarios';
+    } from '#lib/game/policy/policyScenarios/index.js';
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { applyCommand } from '$lib/game/actions/commanderOrders';
-import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { cellIndex, findNearestPassable, worldToCol, worldToRow } from '$lib/game/maps/grid';
-import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
-import { validatePlacement } from '$lib/game/simulation/map/placement';
-import { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { simulateTick } from '$lib/game/simulation/tick';
-import { engageOrChase } from '$lib/game/simulation/units/units';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { applyCommand } from '#lib/game/actions/commanderOrders.js';
+import { applyPlaceStructure } from '#lib/game/actions/placeStructure.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { cellIndex, findNearestPassable, worldToCol, worldToRow } from '#lib/game/maps/grid.js';
+import { normalizeArenaWalkable, syncWalkablePacked } from '#lib/game/maps/normalizeArena.js';
+import { validatePlacement } from '#lib/game/simulation/map/placement.js';
+import { SpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
+import { engageOrChase } from '#lib/game/simulation/units/units.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function addUnit(
     state: WarfrontState,

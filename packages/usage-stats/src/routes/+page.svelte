@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { Button, Spinner, BackToGamesLink } from 'shared-ui';
-    import UsageStatsView from '$lib/components/UsageStatsView.svelte';
-    import type { UsageStatsResponse } from '$lib/types';
+    import UsageStatsView from '#lib/components/UsageStatsView.svelte';
+    import type { UsageStatsResponse } from '#lib/types.js';
 
     const FETCH_URL = '/api/stats?days=14';
 

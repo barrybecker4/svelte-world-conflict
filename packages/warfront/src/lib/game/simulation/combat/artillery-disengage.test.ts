@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { reduceWarfront } from '$lib/game/actions/reduce';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { simulateTick } from '$lib/game/simulation/tick';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { reduceWarfront } from '#lib/game/actions/reduce.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function addUnit(
     state: WarfrontState,

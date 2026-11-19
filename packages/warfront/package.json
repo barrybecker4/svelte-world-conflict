@@ -3,6 +3,10 @@
     "private": true,
     "version": "1.1.6",
     "type": "module",
+    "imports": {
+        "#lib": "./src/lib",
+        "#lib/*": "./src/lib/*"
+    },
     "scripts": {
         "dev": "npm run dev:full",
         "dev:vite": "vite dev --port 5186",

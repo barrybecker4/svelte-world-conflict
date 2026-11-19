@@ -1,8 +1,8 @@
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
-import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
-import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
-import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { AuctionManager } from '#lib/game/mechanics/AuctionManager.js';
+import { getPropertyName } from '#lib/game/mechanics/propertyUtils.js';
+import { createPlayerEvent, type PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '#lib/utils/logMessageUtils.js';
 import type { ApplyGalactopolyResult } from '../types';
 import { emptyPresentation, endAuctionWithWinnerEvents, pushAiAuctionEvents, requirePlayer } from './helpers';
 

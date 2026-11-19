@@ -1,7 +1,7 @@
-import type { MacroState } from '$lib/game/types';
-import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
-import { formatCurrency } from '$lib/utils/currencyFormatting';
-import { formatBitcoinAmount, toNumeraireForDisplay } from '$lib/game/utils/currencyDisplay';
+import type { MacroState } from '#lib/game/types.js';
+import type { CurrencyMode } from '#lib/game/utils/currencyDisplay.js';
+import { formatCurrency } from '#lib/utils/currencyFormatting.js';
+import { formatBitcoinAmount, toNumeraireForDisplay } from '#lib/game/utils/currencyDisplay.js';
 
 /**
  * Format a value from an AcquisitionImpactReport row the same way PortfolioPanel does:

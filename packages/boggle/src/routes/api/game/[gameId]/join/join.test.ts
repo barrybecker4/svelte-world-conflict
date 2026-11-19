@@ -1,13 +1,13 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { createNewGameRecord } from '$lib/game/initialState';
-import { PLAYER_COLORS } from '$lib/game/constants';
+import { createNewGameRecord } from '#lib/game/initialState.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
 import { POST } from './+server';
 
 const mockLoadLobbyGame = vi.fn();
 const mockSaveGame = vi.fn();
 const mockRecordPlayersSeen = vi.fn();
 
-vi.mock('$lib/server/GameStorage', () => ({
+vi.mock('#lib/server/GameStorage.js', () => ({
     GameStorage: {
         create: vi.fn(() => ({
             loadLobbyGame: mockLoadLobbyGame,
@@ -16,7 +16,7 @@ vi.mock('$lib/server/GameStorage', () => ({
     }
 }));
 
-vi.mock('$lib/server/storage/GameStatsService', () => ({
+vi.mock('#lib/server/storage/GameStatsService.js', () => ({
     GameStatsService: {
         create: vi.fn(() => ({
             recordPlayersSeen: mockRecordPlayersSeen
@@ -24,13 +24,13 @@ vi.mock('$lib/server/storage/GameStatsService', () => ({
     }
 }));
 
-vi.mock('$lib/server/WebSocketNotifier', () => ({
+vi.mock('#lib/server/WebSocketNotifier.js', () => ({
     WebSocketNotifications: {
         notifyLobbyRosterChange: vi.fn(async () => undefined)
     }
 }));
 
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
 
 describe('POST /api/game/[gameId]/join', () => {
     beforeEach(() => {

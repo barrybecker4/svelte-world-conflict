@@ -1,13 +1,13 @@
 import type { RequestHandler } from './$types';
 import { json } from '@sveltejs/kit';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
-import { requireVerifiedHost } from '$lib/server/auth/hostAuth';
+import { handleApiError, requirePlatform } from '#lib/server/api-utils.js';
+import { requireVerifiedHost } from '#lib/server/auth/hostAuth.js';
 import {
     buildNewGameRecord,
     parseCreateGameBody,
     persistAndNotifyNewGame,
     type CreateGameBody
-} from '$lib/server/game/createGame';
+} from '#lib/server/game/createGame.js';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {

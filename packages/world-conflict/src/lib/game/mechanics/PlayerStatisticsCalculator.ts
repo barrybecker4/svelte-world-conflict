@@ -1,5 +1,5 @@
-import type { Player, GameStateData } from '$lib/game/entities/gameTypes';
-import { ScoreCalculator } from '$lib/game/mechanics/ScoreCalculator';
+import type { Player, GameStateData } from '#lib/game/entities/gameTypes.js';
+import { ScoreCalculator } from '#lib/game/mechanics/ScoreCalculator.js';
 
 export interface PlayerStats {
     player: Player;

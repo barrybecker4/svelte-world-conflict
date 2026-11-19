@@ -4,7 +4,7 @@ import {
     registerLocalPolicyVoteAck,
     clearLocalPolicyVoteAck
 } from '../mergePendingPolicyVotes';
-import type { GameState, PendingPolicyQuestion, PolicyVote } from '$lib/game/types';
+import type { GameState, PendingPolicyQuestion, PolicyVote } from '#lib/game/types.js';
 
 function makePQ(id: string, votes: Map<string, PolicyVote>, resolved = false): PendingPolicyQuestion {
     return {

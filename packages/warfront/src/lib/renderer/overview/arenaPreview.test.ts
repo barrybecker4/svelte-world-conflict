@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { ARENA_IDS, ARENAS } from '$lib/game/maps/arenaDefs';
-import { buildArena } from '$lib/game/maps/arenaFactory';
+import { ARENA_IDS, ARENAS } from '#lib/game/maps/arenaDefs.js';
+import { buildArena } from '#lib/game/maps/arenaFactory.js';
 import {
     clearArenaPreviewCache,
     drawArenaPreview,
     paintArenaPreview
-} from '$lib/renderer/overview/arenaPreview';
+} from '#lib/renderer/overview/arenaPreview.js';
 
 function mockCtx(): CanvasRenderingContext2D {
     return {

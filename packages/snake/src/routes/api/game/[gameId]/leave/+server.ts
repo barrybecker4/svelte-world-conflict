@@ -1,8 +1,8 @@
 import type { RequestHandler } from './$types';
 import { createLeavePendingGameHandler } from 'multiplayer-framework/server';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError } from '$lib/server/api';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { handleApiError } from '#lib/server/api/index.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 
 export const POST: RequestHandler = createLeavePendingGameHandler({
     createStorage: platform => GameStorage.create(platform as App.Platform),

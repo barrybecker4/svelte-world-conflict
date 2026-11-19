@@ -1,5 +1,5 @@
-import type { GameEvent } from '$lib/game/types';
-import { BITCOIN_EVENTS } from '$lib/game/events/definitions/bitcoinEvents';
+import type { GameEvent } from '#lib/game/types.js';
+import { BITCOIN_EVENTS } from '#lib/game/events/definitions/bitcoinEvents.js';
 import { WORLD_EVENT_DIALOG_IDS } from '../constants/worldEventDialogIds';
 import { getEventTimestamp } from '../eventLogTime';
 import { isEventFromThisGame } from './isEventFromThisGame';

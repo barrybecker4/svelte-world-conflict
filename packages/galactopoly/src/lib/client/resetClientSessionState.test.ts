@@ -10,10 +10,10 @@ import {
     getLastOtherPlayerBannerSlot,
     resetTurnBannerStoreForTests
 } from './stores/turnBannerStore';
-import type { MovementReplay } from '$lib/game/entities/gameTypes';
-import type { TokenType } from '$lib/game/entities/gameTypes';
+import type { MovementReplay } from '#lib/game/entities/gameTypes.js';
+import type { TokenType } from '#lib/game/entities/gameTypes.js';
 
-vi.mock('$lib/client/audio', () => ({
+vi.mock('#lib/client/audio/index.js', () => ({
     audioSystem: { playSound: vi.fn().mockResolvedValue(undefined) },
     SOUNDS: { PIECE_MOVE: 'piece-move', SET_COMPLETED: 'set' }
 }));

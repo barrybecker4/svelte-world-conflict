@@ -4,7 +4,7 @@ import {
     updateExperimentalBodyFx,
     type ExperimentalBodyFxVisual,
     type ExperimentalFxBundle
-} from '$lib/renderer/fx/experimentalBodyFx';
+} from '#lib/renderer/fx/experimentalBodyFx.js';
 import { Container, Point, Texture } from 'pixi.js';
 
 function mockExtras() {

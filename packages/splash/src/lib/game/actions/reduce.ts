@@ -1,10 +1,10 @@
-import type { SplashAction } from '$lib/game/actions/types';
-import type { SplashState } from '$lib/game/entities/gameTypes';
-import { simulateHostTick } from '$lib/game/simulation/tick';
-import { paintOnState } from '$lib/game/simulation/paintOccupancy';
-import { clearHostSim } from '$lib/game/simulation/simHost';
-import { forfeitWinners, resolveWinners } from '$lib/game/simulation/winCondition';
-import { adoptTickSnapshot } from '$lib/game/actions/adoptTickSnapshot';
+import type { SplashAction } from '#lib/game/actions/types.js';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
+import { simulateHostTick } from '#lib/game/simulation/tick.js';
+import { paintOnState } from '#lib/game/simulation/paintOccupancy.js';
+import { clearHostSim } from '#lib/game/simulation/simHost.js';
+import { forfeitWinners, resolveWinners } from '#lib/game/simulation/winCondition.js';
+import { adoptTickSnapshot } from '#lib/game/actions/adoptTickSnapshot.js';
 
 function clearAllPaintIndicators(state: SplashState): void {
     for (const seat of state.seats) {

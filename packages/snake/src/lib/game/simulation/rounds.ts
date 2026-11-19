@@ -1,5 +1,5 @@
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Player, SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { Player, SnakeEntity, SnakeState } from '#lib/game/entities/gameTypes.js';
 import { ensureFoodCount } from './food';
 
 function spawnPositions(

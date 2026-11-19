@@ -1,13 +1,13 @@
 import { OpenGamesManager as BaseOpenGamesManager, hostSlotAwareSlotInfo } from 'shared-ui';
-import { GameApiClient } from '$lib/GameApiClient';
-import type { OpenGameInfo, Player } from '$lib/game/types';
+import { GameApiClient } from '#lib/GameApiClient.js';
+import type { OpenGameInfo, Player } from '#lib/game/types.js';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
 import {
     createBarricadeLobbyMergeOptions,
     mergeFetchedOpenGamesWithExisting,
     toOpenGameDisplay
-} from '$lib/lobbyState';
+} from '#lib/lobbyState.js';
 
 export interface OpenGameDisplay {
     gameId: string;

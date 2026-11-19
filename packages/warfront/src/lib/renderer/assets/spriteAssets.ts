@@ -1,6 +1,6 @@
 import { Assets, Rectangle, Texture } from 'pixi.js';
-import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { UnitTypeId } from '$lib/game/constants/unitTypes';
+import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { UnitTypeId } from '#lib/game/constants/unitTypes.js';
 import {
     collectArtUrls,
     EXPLOSION_FRAME_COUNT,
@@ -19,7 +19,7 @@ import {
     unitDamageMidUrl,
     unitIconUrl,
     projectileTrailUrl
-} from '$lib/renderer/assets/assetManifest';
+} from '#lib/renderer/assets/assetManifest.js';
 
 /** Fit authored sprite into collision radius (world units). */
 export function spriteWorldScale(radius: number, textureWidth: number, fit = 2.55): number {

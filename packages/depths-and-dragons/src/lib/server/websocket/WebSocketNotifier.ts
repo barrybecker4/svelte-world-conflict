@@ -8,8 +8,8 @@ import { createLobbyNotifier, getLobbyChannelId } from 'multiplayer-framework/sh
 import type { LobbyGameSummary } from 'multiplayer-framework/shared';
 import type { GameDifficulty, GameRecord } from '@dnd/game-core/types';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
-import { GAME_IDENTIFIER } from '$lib/config/gameBranding';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { GAME_IDENTIFIER } from '#lib/config/gameBranding.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { getMultiplayerWorkerUrl, getSessionWorkerUrl } from './notifyUrls';
 import type { NotifyEnv } from './notifyTypes';
 import { notifyGameEvent, postNotify, postResume } from './notifyTransport';

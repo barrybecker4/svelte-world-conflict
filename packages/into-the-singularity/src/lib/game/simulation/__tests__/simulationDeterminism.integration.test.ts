@@ -4,16 +4,16 @@
  * and other global simulation side effects; this test locks the PRNG contract.
  */
 import { describe, it, expect } from 'vitest';
-import type { GameState } from '$lib/game/types';
-import { minimalGameState, minimalMacro } from '$lib/game/ai/__tests__/aiTestHelpers';
+import type { GameState } from '#lib/game/types.js';
+import { minimalGameState, minimalMacro } from '#lib/game/ai/__tests__/aiTestHelpers.js';
 import {
     assignSimulationSeedToGameState,
     createSimulationRngFromPersisted,
     persistSimulationRngState
-} from '$lib/game/simulation/simulationRng';
-import { serializeGameState } from '$lib/game/state/gameStateSerializer';
-import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import { TimeControlImpl } from '$lib/game/time/TimeControl';
+} from '#lib/game/simulation/simulationRng.js';
+import { serializeGameState } from '#lib/game/state/gameStateSerializer.js';
+import { deserializeGameState } from '#lib/game/state/gameStateDeserializer.js';
+import { TimeControlImpl } from '#lib/game/time/TimeControl.js';
 
 function policySafeState(): GameState {
     const timeControl = new TimeControlImpl(1, 10);

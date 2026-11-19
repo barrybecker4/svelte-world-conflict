@@ -4,9 +4,9 @@ import {
     completeLocalGame,
     validateCompleteLocalBody
 } from './completeLocalGame';
-import { createPlayer } from '$lib/server/api';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { SplashState } from '$lib/game/entities/gameTypes';
+import { createPlayer } from '#lib/server/api/index.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
 
 function finishedState(): SplashState {
     return {

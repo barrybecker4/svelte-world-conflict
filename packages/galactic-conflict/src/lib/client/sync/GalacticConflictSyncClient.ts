@@ -1,6 +1,6 @@
-import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
-import type { GalacticConflictAction } from '$lib/game/actions/types';
-import { reduceGalacticConflict } from '$lib/game/actions/reduce';
+import type { GalacticGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { GalacticConflictAction } from '#lib/game/actions/types.js';
+import { reduceGalacticConflict } from '#lib/game/actions/reduce.js';
 import {
     createActionSyncClient,
     type ActionSyncClient

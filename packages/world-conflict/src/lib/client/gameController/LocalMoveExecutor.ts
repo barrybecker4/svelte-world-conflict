@@ -1,7 +1,7 @@
-import { GameState } from '$lib/game/state/GameState';
-import { ArmyMoveCommand } from '$lib/game/commands/ArmyMoveCommand';
-import { CommandProcessor } from '$lib/game/commands/CommandProcessor';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import { GameState } from '#lib/game/state/GameState.js';
+import { ArmyMoveCommand } from '#lib/game/commands/ArmyMoveCommand.js';
+import { CommandProcessor } from '#lib/game/commands/CommandProcessor.js';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 import type { BattleResult } from './GameApiClient';
 
 /**

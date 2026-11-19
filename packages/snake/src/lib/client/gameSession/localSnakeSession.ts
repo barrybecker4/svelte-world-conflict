@@ -1,8 +1,8 @@
 import { createLocalTickSession, type LocalTickSession } from 'multiplayer-framework/client';
-import type { SnakeAction } from '$lib/game/actions/types';
-import type { SnakeState } from '$lib/game/entities/gameTypes';
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { SnakeSyncClient } from '$lib/client/sync/SnakeSyncClient';
+import type { SnakeAction } from '#lib/game/actions/types.js';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { SnakeSyncClient } from '#lib/client/sync/SnakeSyncClient.js';
 
 export type LocalSnakeSession = LocalTickSession<SnakeAction>;
 

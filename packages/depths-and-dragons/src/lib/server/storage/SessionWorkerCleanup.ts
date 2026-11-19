@@ -1,5 +1,5 @@
 import { resolveNotifyWorkerUrl } from '../websocket/notifyUrls';
-import { SESSION_WORKER_CONFIG } from '$lib/websocket-config';
+import { SESSION_WORKER_CONFIG } from '#lib/websocket-config.js';
 import { logger } from 'multiplayer-framework/shared';
 import { isConnectionError } from '../networkUtils';
 

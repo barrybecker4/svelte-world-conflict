@@ -8,15 +8,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createTickRoomMatchSession } from 'multiplayer-framework/client';
 import type { GameSnapshotMessage, GameActionMessage } from 'multiplayer-framework/shared';
-import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { WebHockeySyncClient, cloneGameState } from '$lib/client/sync/WebHockeySyncClient';
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
-import type { WebHockeyAction } from '$lib/game/actions/types';
-import { reduceWebHockey } from '$lib/game/actions/reduce';
+import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
+import { WebHockeySyncClient, cloneGameState } from '#lib/client/sync/WebHockeySyncClient.js';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import type { WebHockeyAction } from '#lib/game/actions/types.js';
+import { reduceWebHockey } from '#lib/game/actions/reduce.js';
 import {
     isSlimTickTable,
     projectWebHockeyTickSnapshot
-} from '$lib/game/sync/projectTickSnapshot';
+} from '#lib/game/sync/projectTickSnapshot.js';
 
 function makePlayers() {
     return [

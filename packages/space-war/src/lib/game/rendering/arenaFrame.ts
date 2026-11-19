@@ -1,25 +1,25 @@
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
 import type { PositionSnapshot } from 'multiplayer-framework/client';
-import { getPlayerColor, getPlayerGlow } from '$lib/game/constants/playerConfigs';
-import { toroidalCopiesInView } from '$lib/game/simulation/toroidal';
-import { phaserBeamDisplayEndpoints, type PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
-import { drawShip, drawPlanet, drawPhoton, drawPhaserBeam } from '$lib/game/rendering/drawShip';
-import { drawStarField, getStarField } from '$lib/game/rendering/starField';
+import { getPlayerColor, getPlayerGlow } from '#lib/game/constants/playerConfigs.js';
+import { toroidalCopiesInView } from '#lib/game/simulation/toroidal.js';
+import { phaserBeamDisplayEndpoints, type PhaserFlashDisplay } from '#lib/game/simulation/phaserBeam.js';
+import { drawShip, drawPlanet, drawPhoton, drawPhaserBeam } from '#lib/game/rendering/drawShip.js';
+import { drawStarField, getStarField } from '#lib/game/rendering/starField.js';
 import {
     getExplosionShakeOffset,
     isShipExplosionAlive,
     updateAndDrawExplosion,
     type ExplosionEffect
-} from '$lib/game/rendering/drawExplosion';
-import { isPhotonImpactAlive, updateAndDrawPhotonImpact, type ImpactEffect } from '$lib/game/rendering/drawImpact';
-import { drawHyperspaceEffect, getHyperspaceShipAlpha } from '$lib/game/rendering/drawHyperspace';
-import { hyperspacePhaseProgress } from '$lib/game/simulation/hyperspace';
+} from '#lib/game/rendering/drawExplosion.js';
+import { isPhotonImpactAlive, updateAndDrawPhotonImpact, type ImpactEffect } from '#lib/game/rendering/drawImpact.js';
+import { drawHyperspaceEffect, getHyperspaceShipAlpha } from '#lib/game/rendering/drawHyperspace.js';
+import { hyperspacePhaseProgress } from '#lib/game/simulation/hyperspace.js';
 import {
     collectDamagingPlanetContacts,
     type ShipPlanetContact
-} from '$lib/game/simulation/collisions';
-import { drawPlanetContactSparks } from '$lib/game/rendering/drawPlanetContactSparks';
-import { resolvePhotonRenderPos, resolveShipRenderPose } from '$lib/client/interpolation/snapshotInterpolation';
+} from '#lib/game/simulation/collisions.js';
+import { drawPlanetContactSparks } from '#lib/game/rendering/drawPlanetContactSparks.js';
+import { resolvePhotonRenderPos, resolveShipRenderPose } from '#lib/client/interpolation/snapshotInterpolation.js';
 
 export interface RenderArenaOptions {
     cameraX: number;

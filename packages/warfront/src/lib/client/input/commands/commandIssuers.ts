@@ -1,19 +1,19 @@
-import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import { resolveBuilders } from '$lib/game/actions/placeStructure';
-import type { WarfrontAction } from '$lib/game/actions/types';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import { resolveBuilders } from '#lib/game/actions/placeStructure.js';
+import type { WarfrontAction } from '#lib/game/actions/types.js';
+import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
 import {
     findIncompleteOwnExtractorNear,
     validatePlacement
-} from '$lib/game/simulation/map/placement';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
+} from '#lib/game/simulation/map/placement.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
 import {
     pickAt,
     pickOwnStructureAt,
     selectedEngineers,
     splitSelection
-} from '$lib/client/input/selection';
-import { areAllied, isHostile } from '$lib/game/teams/teams';
+} from '#lib/client/input/selection/index.js';
+import { areAllied, isHostile } from '#lib/game/teams/teams.js';
 
 /** Move selected units to a world point (no auto-engage along the way). */
 export function buildGroundCommand(

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Player } from '$lib/game/entities/gameTypes';
+    import type { Player } from '#lib/game/entities/gameTypes.js';
     import PlayerTokens from './PlayerTokens.svelte';
 
     interface Props {

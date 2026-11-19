@@ -1,11 +1,11 @@
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 import type { GameStorage } from '../../storage/GameStorage';
 import { VersionConflictError } from '../../storage/GameStorage';
 import { broadcastGameAction } from '../../websocket/gameBroadcast';
 import { notifyGameActionFromRoom } from '../room/roomNotifier';
 import type { ActiveLoopEntry } from './gameLoopMerge';
-import type { SingularityWireAction } from '$lib/game/actions/types';
-import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
+import type { SingularityWireAction } from '#lib/game/actions/types.js';
+import type { ReduceSingularityResult } from '#lib/game/actions/reduce.js';
 
 const BROADCAST_INTERVAL_MS = 5000;
 const SAVE_THROTTLE_MS = 4000;

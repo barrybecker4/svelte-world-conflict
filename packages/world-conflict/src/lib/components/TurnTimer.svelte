@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { turnTimerStore } from '$lib/client/stores/turnTimerStore';
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { turnTimerStore } from '#lib/client/stores/turnTimerStore.js';
+    import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
     $: timeRemaining = $turnTimerStore.timeRemaining;
     $: isRunning = $turnTimerStore.isRunning;

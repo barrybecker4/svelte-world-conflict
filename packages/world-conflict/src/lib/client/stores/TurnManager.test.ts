@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { TurnManager } from './TurnManager';
-import type { GameStateData, Player } from '$lib/game/entities/gameTypes';
+import type { GameStateData, Player } from '#lib/game/entities/gameTypes.js';
 
 function createPlayer(slotIndex: number, name: string): Player {
     return {

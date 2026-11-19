@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, InvestmentOrder, Portfolio } from '$lib/game/types';
+import type { Company, InvestmentOrder, Portfolio } from '#lib/game/types.js';
 import { executeBuy, executeSell } from '../investments/orderExecution';
 import { createEmptyPortfolio } from '../investments/portfolio';
 

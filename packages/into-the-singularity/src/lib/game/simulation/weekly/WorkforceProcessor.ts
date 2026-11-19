@@ -2,16 +2,16 @@
  * Handles workforce changes (hiring/firing, AI tiers) for weekly updates
  */
 
-import type { GameState, Company } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
-import { getAIMonthlyCost } from '$lib/game/constants';
+import type { GameState, Company } from '#lib/game/types.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+import { getEffectiveHumanSalary } from '#lib/game/company/formulas.js';
+import { getAIMonthlyCost } from '#lib/game/constants/index.js';
 import {
     WEEKS_PER_YEAR,
     getMaxHumanEmployeesPerCompany,
     MAX_WEEKLY_HUMAN_HIRE
-} from '$lib/game/constants/gameConstants';
-import { getCurrentGameYear } from '$lib/game/lifecycle/gameEndChecks';
+} from '#lib/game/constants/gameConstants.js';
+import { getCurrentGameYear } from '#lib/game/lifecycle/gameEndChecks.js';
 import {
     calculateTotalHumanDemand,
     getHumanHiringSlotsForCompany,
@@ -19,8 +19,8 @@ import {
 } from '../workforce/laborAvailability';
 import { applyBitcoinStandardToNominalAmount } from '../workforce/bitcoinNumeraireMultiplier';
 import { distributeAITiers, type AITierCounts } from '../workforce/distributeAITiers';
-import { normalizeCompanyMoneyFields } from '$lib/game/utils/moneyRounding';
-import { getCashStressLevel, type CashStressLevel } from '$lib/game/ai/shared/cashStress';
+import { normalizeCompanyMoneyFields } from '#lib/game/utils/moneyRounding.js';
+import { getCashStressLevel, type CashStressLevel } from '#lib/game/ai/shared/cashStress.js';
 
 export type { AITierCounts };
 export { distributeAITiers };

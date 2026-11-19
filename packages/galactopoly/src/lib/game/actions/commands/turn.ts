@@ -1,8 +1,8 @@
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { TurnManager } from '$lib/game/mechanics/TurnManager';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
-import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { TurnManager } from '#lib/game/mechanics/TurnManager.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { createPlayerEvent, type PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
+import { formatPlayerNameForLog } from '#lib/utils/logMessageUtils.js';
 import type { ApplyGalactopolyResult } from '../types';
 import {
     emptyPresentation,

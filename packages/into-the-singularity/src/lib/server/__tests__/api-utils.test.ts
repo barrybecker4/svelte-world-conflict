@@ -7,8 +7,8 @@ import {
     POLICY_VOTE_TIMEOUT_MS_MAX,
     POLICY_VOTE_TIMEOUT_MS_STEP,
     STARTING_TIER_IDS
-} from '$lib/game/constants';
-import { BLACK_SWAN_MULTIPLIER_MAX } from '$lib/game/constants/config/defaultGameConfig';
+} from '#lib/game/constants/index.js';
+import { BLACK_SWAN_MULTIPLIER_MAX } from '#lib/game/constants/config/defaultGameConfig.js';
 import {
     validateGameConfig,
     validatePlayerSetup,

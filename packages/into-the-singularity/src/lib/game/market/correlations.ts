@@ -9,8 +9,8 @@
 // for bonds/gold/bitcoin/real-estate are generated with the formula
 // Y = ρ·X + √(1−ρ²)·Z (correlation ρ, reference X, independent Z), scaled by volatility.
 
-import type { MacroState } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
+import type { MacroState } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
 
 /**
  * Generate a normally distributed random number (Box-Muller transform)

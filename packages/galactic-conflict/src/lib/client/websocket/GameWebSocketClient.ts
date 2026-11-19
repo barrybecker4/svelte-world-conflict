@@ -4,9 +4,9 @@
  */
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { BaseMessage, GameActionMessage, GameSnapshotMessage } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
-import type { GalacticConflictAction } from '$lib/game/actions/types';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import type { GalacticGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { GalacticConflictAction } from '#lib/game/actions/types.js';
 
 export type GalacticConflictGameSnapshotMessage = GameSnapshotMessage<GalacticGameStateData>;
 export type GalacticConflictGameActionMessage = GameActionMessage<GalacticConflictAction>;

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { GameRecord } from '$lib/game/types';
+    import type { GameRecord } from '#lib/game/types.js';
     import GuessStack from './GuessStack.svelte';
 
     interface Props {

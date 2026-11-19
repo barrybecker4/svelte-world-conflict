@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { createNewGameRecord } from '$lib/game/initialState';
-import { activateGameFromLobby } from '$lib/game/startFromLobby';
-import { PLAYER_COLORS } from '$lib/game/constants';
+import { createNewGameRecord } from '#lib/game/initialState.js';
+import { activateGameFromLobby } from '#lib/game/startFromLobby.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
 import { canSubmitWords, isWordEntryClosedError } from './playerSession';
 
 describe('playerSession helpers', () => {

@@ -1,9 +1,9 @@
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GamePhase } from '$lib/game/constants/gameConstants';
-import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
-import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
-import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
-import { collectNewEliminationExplosions } from '$lib/game/rendering/explosionSpawns';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GamePhase } from '#lib/game/constants/gameConstants.js';
+import type { TankBattleState, TankState } from '#lib/game/entities/gameTypes.js';
+import type { ExplosionSpawn } from '#lib/game/rendering/drawExplosion.js';
+import type { ImpactSpawn } from '#lib/game/rendering/drawImpact.js';
+import { collectNewEliminationExplosions } from '#lib/game/rendering/explosionSpawns.js';
 
 export function isPlayerSpectating(localSlotIndex: number | null, tanks: Record<number, TankState>): boolean {
     if (localSlotIndex === null) return false;

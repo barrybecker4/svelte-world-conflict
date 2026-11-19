@@ -3,7 +3,7 @@
  */
 
 import { writable, derived, type Writable, type Readable } from 'svelte/store';
-import type { GalacticGameStateData, Planet, Armada, Player } from '$lib/game/entities/gameTypes';
+import type { GalacticGameStateData, Planet, Armada, Player } from '#lib/game/entities/gameTypes.js';
 import { logger } from 'multiplayer-framework/shared';
 
 /**

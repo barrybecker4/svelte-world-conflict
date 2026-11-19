@@ -2,14 +2,14 @@ import {
     createNamedSeatPartyRouteKit,
     createNamedSeatLobbyReadyApplyJoin
 } from 'multiplayer-framework/server';
-import { GameStorage } from '$lib/server/GameStorage';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { PLAYER_COLORS } from '$lib/game/constants';
-import { redactGameForApi } from '$lib/game/redact';
-import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
-import type { GameRecord, Player } from '$lib/game/types';
-import { handleApiError } from '$lib/server/api-utils';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
+import { redactGameForApi } from '#lib/game/redact.js';
+import { activateGameFromLobby, isLobbyReadyToStart } from '#lib/game/startFromLobby.js';
+import type { GameRecord, Player } from '#lib/game/types.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 
 const applyJoin = createNamedSeatLobbyReadyApplyJoin<GameRecord, Player>({
     colors: PLAYER_COLORS,

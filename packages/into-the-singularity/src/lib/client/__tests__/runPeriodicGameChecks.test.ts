@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { logger } from 'multiplayer-framework/shared';
 import { runPeriodicGameChecks } from '../periodic/runPeriodicGameChecks';
-import type { GameState, Company, MacroState, GameEvent } from '$lib/game/types';
+import type { GameState, Company, MacroState, GameEvent } from '#lib/game/types.js';
 
 function makeCompany(overrides: Partial<Company> & { id: string; founderId: string }): Company {
     return {

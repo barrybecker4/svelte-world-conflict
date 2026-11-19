@@ -1,6 +1,6 @@
-import { createArmada } from '$lib/game/entities/Armada';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GalacticGameState } from '$lib/game/state/GalacticGameState';
+import { createArmada } from '#lib/game/entities/Armada.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
 import type { GalacticConflictAction } from './types';
 
 export function applySendArmada(

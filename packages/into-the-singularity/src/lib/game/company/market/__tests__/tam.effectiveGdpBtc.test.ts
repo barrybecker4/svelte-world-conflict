@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calculateCurrentTAM, getEffectiveGlobalGdpBtc } from '../tam';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 function baseBitcoinMacro(overrides: Partial<MacroState> = {}): MacroState {
     return {

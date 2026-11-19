@@ -1,6 +1,6 @@
-import type { SplashState } from '$lib/game/entities/gameTypes';
-import type { SplashAction } from '$lib/game/actions/types';
-import { reduceSplash } from '$lib/game/actions/reduce';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
+import type { SplashAction } from '#lib/game/actions/types.js';
+import { reduceSplash } from '#lib/game/actions/reduce.js';
 import {
     createActionSyncClient,
     type ActionSyncApplyResult,

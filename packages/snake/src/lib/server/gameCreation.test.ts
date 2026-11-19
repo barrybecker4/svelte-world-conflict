@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createGameRecord, createDefaultSlots, determineGameAttributes } from './gameCreation';
-import { ApiError, createPlayer } from '$lib/server/api';
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Player, PlayerSlot } from '$lib/game/entities/gameTypes';
+import { ApiError, createPlayer } from '#lib/server/api/index.js';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { Player, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 describe('determineGameAttributes', () => {
     it('creates a pending lobby when slots are empty', () => {

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 import {
     artilleryHoldFireSelection,
     isStructureBuildable,
     producibleUnitsFor,
     structureIncomeLine
-} from '$lib/game/ui/commandPanelModel';
+} from '#lib/game/ui/commandPanelModel.js';
 
 function addStructure(state: WarfrontState, owner: number, type: StructureState['type']): StructureState {
     const hq = Object.values(state.structures).find(s => s.owner === owner && s.type === 'hq')!;

@@ -1,4 +1,4 @@
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
 
 export interface PoseSnapshot {
     tick: number;

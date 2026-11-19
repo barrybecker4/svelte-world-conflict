@@ -1,14 +1,14 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import type { AiDifficulty, PlayerSlot } from '#lib/game/entities/gameTypes.js';
     import {
         WEB_HOCKEY_CONSTANTS,
         isFrictionOption,
         type FrictionOption,
         type ScoreToOption
-    } from '$lib/game/constants/gameConstants';
+    } from '#lib/game/constants/gameConstants.js';
     import {
         allSeatsFilled,
         createDefaultSlots,
@@ -16,8 +16,8 @@
         setSlot0Name,
         setSlotDifficulty,
         setSlotType
-    } from '$lib/client/configuration/playerSlots';
-    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
+    } from '#lib/client/configuration/playerSlots.js';
+    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '#lib/client/stores/clientStorage.js';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
 

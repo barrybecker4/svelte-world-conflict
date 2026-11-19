@@ -1,12 +1,12 @@
-import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import { createSimulationRngFromPersisted, persistSimulationRngState } from '$lib/game/simulation/simulationRng';
+import { deserializeGameState } from '#lib/game/state/gameStateDeserializer.js';
+import { createSimulationRngFromPersisted, persistSimulationRngState } from '#lib/game/simulation/simulationRng.js';
 import {
     recordPolicyVote,
     getActiveHumanPlayerIds,
     resolvePendingPolicyQuestionsByRealtimeDeadline
-} from '$lib/game/policy/policyQueue';
-import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
-import type { Company, GameRecord } from '$lib/game/types';
+} from '#lib/game/policy/policyQueue.js';
+import { getMaxLobbyDollars } from '#lib/game/policy/maxLobby.js';
+import type { Company, GameRecord } from '#lib/game/types.js';
 
 export type PolicyVotePayload = { questionId: string; vote: 'yes' | 'no'; lobbyDollars: number };
 

@@ -5,9 +5,9 @@ import {
     scaledExclusiveCascadeWeight,
     scaledIndependentCascadeProbability,
     cascadeUsesNegativeOutcomeBias
-} from '$lib/game/events/eventCascades';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/definitions';
-import type { BlackSwanEvent, GameState, MacroState } from '$lib/game/types';
+} from '#lib/game/events/eventCascades.js';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/definitions/index.js';
+import type { BlackSwanEvent, GameState, MacroState } from '#lib/game/types.js';
 
 function minimalState(): GameState {
     return {

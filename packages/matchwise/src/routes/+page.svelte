@@ -8,25 +8,25 @@
         DEFAULT_MAX_PLAYERS,
         DEFAULT_TIMED_SECONDS,
         MAX_PLAYERS
-    } from '$lib/game/constants';
-    import { clampMaxPlayers } from '$lib/game/gameOptions';
+    } from '#lib/game/constants.js';
+    import { clampMaxPlayers } from '#lib/game/gameOptions.js';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { OpenGamesManager, type OpenGameDisplay } from '#lib/OpenGamesManager.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import {
         GAME_HOME_TAGLINE,
         GAME_IDENTIFIER,
         GAME_TITLE
-    } from '$lib/config/gameBranding';
-    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
-    import NewGameOptionsFields from '$lib/components/NewGameOptionsFields.svelte';
-    import NewGameDialog from '$lib/components/NewGameDialog.svelte';
-    import MatchwiseInstructionsModal from '$lib/components/MatchwiseInstructionsModal.svelte';
-    import { joinMatchwiseGame, saveMatchwisePlayerSession } from '$lib/client/playerSession';
-    import { getErrorMessage } from '$lib/errorMessage';
-    import { playWindows } from '$lib/config/playWindows';
-    import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '$lib/game/types';
+    } from '#lib/config/gameBranding.js';
+    import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
+    import NewGameOptionsFields from '#lib/components/NewGameOptionsFields.svelte';
+    import NewGameDialog from '#lib/components/NewGameDialog.svelte';
+    import MatchwiseInstructionsModal from '#lib/components/MatchwiseInstructionsModal.svelte';
+    import { joinMatchwiseGame, saveMatchwisePlayerSession } from '#lib/client/playerSession.js';
+    import { getErrorMessage } from '#lib/errorMessage.js';
+    import { playWindows } from '#lib/config/playWindows.js';
+    import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '#lib/game/types.js';
 
     let { data } = $props();
 

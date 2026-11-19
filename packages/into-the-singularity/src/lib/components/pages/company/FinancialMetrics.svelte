@@ -1,12 +1,12 @@
 <script lang="ts">
     import { browser } from '$app/environment';
-    import type { Company, MacroState } from '$lib/game/types';
+    import type { Company, MacroState } from '#lib/game/types.js';
     import { MetricTooltip, CurrencyAmount, ComparisonValueTooltip } from 'shared-ui';
-    import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
-    import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
-    import { formatCorporateTaxRateDisplay } from '$lib/game/company/corporateTaxRateDisplay';
-    import { getPurchasingPowerTooltipSentence } from '$lib/game/company/purchasingPower';
-    import { DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
+    import { formatEmployeeCount } from '#lib/game/utils/companyUtils.js';
+    import { formatBitcoinAmountOrThrow } from '#lib/game/utils/currencyDisplay.js';
+    import { formatCorporateTaxRateDisplay } from '#lib/game/company/corporateTaxRateDisplay.js';
+    import { getPurchasingPowerTooltipSentence } from '#lib/game/company/purchasingPower.js';
+    import { DAYS_PER_YEAR } from '#lib/game/constants/gameConstants.js';
     import {
         sortCompaniesForComparison,
         comparisonRowsFinancialCash,
@@ -22,11 +22,11 @@
         comparisonRowsFinancialProfitMargin,
         comparisonRowsFinancialCorporateTaxRate,
         comparisonRowsFinancialHumanEmployees
-    } from '$lib/client/companyComparisonRows';
+    } from '#lib/client/companyComparisonRows.js';
     import {
         loadCompanyPageSectionDisclosure,
         saveCompanyPageSectionDisclosure
-    } from '$lib/client/companyPageSectionDisclosure';
+    } from '#lib/client/companyPageSectionDisclosure.js';
 
     interface Props {
         selectedCompany: Company;

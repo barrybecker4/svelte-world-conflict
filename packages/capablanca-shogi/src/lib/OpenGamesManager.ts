@@ -1,6 +1,6 @@
 import { OpenGamesManager as BaseOpenGamesManager, hostSlotAwareSlotInfo } from 'shared-ui';
-import { GameApiClient } from '$lib/GameApiClient';
-import type { OpenGameInfo } from '$lib/game/types';
+import { GameApiClient } from '#lib/GameApiClient.js';
+import type { OpenGameInfo } from '#lib/game/types.js';
 import {
     createClientStorage,
     defaultIsPendingLobby,

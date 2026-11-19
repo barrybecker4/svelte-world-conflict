@@ -1,12 +1,12 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import type { Action } from 'svelte/action';
-    import type { MatchwiseCard as CardType, MatchwiseFoundMatch } from '$lib/game/types';
+    import type { MatchwiseCard as CardType, MatchwiseFoundMatch } from '#lib/game/types.js';
     import PlayerMatchHistoryDialog from './PlayerMatchHistoryDialog.svelte';
     import PlayerMatchHistoryPopover from './PlayerMatchHistoryPopover.svelte';
 
     interface Props {
-        players: import('$lib/game/types').Player[];
+        players: import('#lib/game/types.js').Player[];
         scores: Record<string, number>;
         lastScorerSlot: number | null;
         foundMatchesBySlot?: Record<string, MatchwiseFoundMatch[]>;

@@ -1,5 +1,5 @@
 import { writable, type Writable } from 'svelte/store';
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 export interface ModalState {
     showSoldierSelection: boolean;

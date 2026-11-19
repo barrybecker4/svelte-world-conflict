@@ -9,9 +9,9 @@ import type {
     BoardSpace,
     Building,
     JailStatus
-} from '$lib/game/entities/gameTypes';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { moveFromPhysical, wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
+} from '#lib/game/entities/gameTypes.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { moveFromPhysical, wouldPassHyperwarp } from '#lib/game/constants/movementOrder.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { initializeDefaultValues, initializeRNG } from './GameStateInitializer';
 import { serializeGameState, deserializeGameState } from './GameStateSerialization';

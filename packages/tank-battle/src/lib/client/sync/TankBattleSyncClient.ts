@@ -1,6 +1,6 @@
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
-import type { TankBattleAction } from '$lib/game/actions/types';
-import { reduceTankBattle } from '$lib/game/actions/reduce';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
+import type { TankBattleAction } from '#lib/game/actions/types.js';
+import { reduceTankBattle } from '#lib/game/actions/reduce.js';
 import {
     createActionSyncClient,
     type ActionSyncApplyResult,

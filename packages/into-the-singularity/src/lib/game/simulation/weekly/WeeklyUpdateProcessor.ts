@@ -2,9 +2,9 @@
  * Weekly simulation orchestrator: global passes, per-company pipeline, proposals, market share.
  */
 
-import type { GameState, Company } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { cleanupExpiredProposals, pruneOldProposals } from '$lib/game/proposals/proposals';
+import type { GameState, Company } from '#lib/game/types.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+import { cleanupExpiredProposals, pruneOldProposals } from '#lib/game/proposals/proposals.js';
 import { applyAiWeeklyBudgets } from './weeklyAiBudgetPass';
 import { computeAndSetHumanLaborScarcity } from './WorkforceProcessor';
 import { applyWeeklyAiWorkforcePasses } from './weeklyAiWorkforce';
@@ -12,7 +12,7 @@ import { applyWeeklyRdSafetyPatents } from './weeklyRdAndPatents';
 import { applyWeeklyMarketingBrandEngineeringManufacturing } from './weeklyMarketingBrandQuality';
 import { applyWeeklySettlement } from './weeklySettlement';
 
-export { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/game/weekly/brandQualityDecay';
+export { getWeeklyBrandDecay, getWeeklyQualityDecay } from '#lib/game/weekly/brandQualityDecay.js';
 
 /** Global AI budgets, scarcity, active companies, market share reshuffle, proposal hygiene. */
 export function processWeeklyUpdates(state: GameState): void {

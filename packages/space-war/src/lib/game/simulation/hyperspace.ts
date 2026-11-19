@@ -1,7 +1,7 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { findRandomSafePosition } from '$lib/game/planets/generatePlanets';
-import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { findRandomSafePosition } from '#lib/game/planets/generatePlanets.js';
+import { getStateRng, persistRngState } from '#lib/game/ai/stateRng.js';
 
 export function hyperspacePhaseProgress(ship: ShipState): number {
     if (ship.hyperspacePhase === null) return 0;

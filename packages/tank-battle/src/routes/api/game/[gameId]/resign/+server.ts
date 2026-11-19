@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { TankBattleRoomClient } from '$lib/server/room/TankBattleRoomClient';
-import { handleApiError } from '$lib/server/api-utils';
+import { TankBattleRoomClient } from '#lib/server/room/TankBattleRoomClient.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

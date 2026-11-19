@@ -1,4 +1,4 @@
-import type { Player } from '$lib/game/types';
+import type { Player } from '#lib/game/types.js';
 
 export function lobbyCreatorName(players: Player[] | undefined, hostSlotIndex: number): string {
     const hostPlayer = players?.find(p => p.slotIndex === hostSlotIndex);

@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { get } from 'svelte/store';
 import { gameState, initializeGameState, updateGameState, clearGameState } from '../gameState';
-import { minimalGameState, minimalCompany } from '$lib/game/ai/__tests__/aiTestHelpers';
-import { TimeControlImpl } from '$lib/game/time/TimeControl';
-import { serializeGameState } from '$lib/game/state/gameStateSerializer';
-import type { GameEvent } from '$lib/game/types';
+import { minimalGameState, minimalCompany } from '#lib/game/ai/__tests__/aiTestHelpers.js';
+import { TimeControlImpl } from '#lib/game/time/TimeControl.js';
+import { serializeGameState } from '#lib/game/state/gameStateSerializer.js';
+import type { GameEvent } from '#lib/game/types.js';
 
 function makeEvent(id: string): GameEvent {
     return {

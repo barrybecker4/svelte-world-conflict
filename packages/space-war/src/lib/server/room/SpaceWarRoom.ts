@@ -1,14 +1,14 @@
 import { defineTickRoomDurableObject } from 'multiplayer-framework/worker/tickRoomHost';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { SpaceWarRoomEnv } from '$lib/server/room/roomEnv';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { migrateSpaceWarState } from '$lib/game/simulation/shipPhysics';
-import { reduceSpaceWar } from '$lib/game/actions/reduce';
-import type { SpaceWarAction } from '$lib/game/actions/types';
-import { isSpaceWarQuiescent } from '$lib/game/simulation/quiescence';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import type { SpaceWarRoomEnv } from '#lib/server/room/roomEnv.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { migrateSpaceWarState } from '#lib/game/simulation/shipPhysics.js';
+import { reduceSpaceWar } from '#lib/game/actions/reduce.js';
+import type { SpaceWarAction } from '#lib/game/actions/types.js';
+import { isSpaceWarQuiescent } from '#lib/game/simulation/quiescence.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 
 export const SpaceWarRoom = defineTickRoomDurableObject<
     SpaceWarRoomEnv,

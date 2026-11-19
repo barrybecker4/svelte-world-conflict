@@ -1,4 +1,4 @@
-import type { MacroHistoryEntry } from '$lib/game/types';
+import type { MacroHistoryEntry } from '#lib/game/types.js';
 import type { TimePeriod } from './shared';
 import { toEntryDate } from './shared';
 

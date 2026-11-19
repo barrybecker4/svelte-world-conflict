@@ -1,10 +1,10 @@
 <script lang="ts">
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
-    import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-    import { INDUSTRIES } from '$lib/game/constants';
-    import type { Industry, MacroState } from '$lib/game/types';
-    import { formatLargeCurrency } from '$lib/utils/currencyFormatting';
-    import { CurrencyDisplay, type CurrencyMode } from '$lib/game/utils/currencyDisplay';
+    import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+    import { INDUSTRIES } from '#lib/game/constants/index.js';
+    import type { Industry, MacroState } from '#lib/game/types.js';
+    import { formatLargeCurrency } from '#lib/utils/currencyFormatting.js';
+    import { CurrencyDisplay, type CurrencyMode } from '#lib/game/utils/currencyDisplay.js';
 
     interface Props {
         macro: MacroState;

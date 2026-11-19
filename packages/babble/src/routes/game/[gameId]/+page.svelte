@@ -13,23 +13,23 @@
         useWaitingRoomSync,
         type TurnBannerPlayer
     } from 'shared-ui';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
-    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '#lib/config/gameBranding.js';
+    import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import type { GameRecord, MoveRecord } from '$lib/game/types';
-    import BabbleBoard from '$lib/components/board/BabbleBoard.svelte';
-    import BabbleRack from '$lib/components/board/BabbleRack.svelte';
-    import BabbleWaitingView from '$lib/components/BabbleWaitingView.svelte';
-    import { playWindows } from '$lib/config/playWindows';
-    import ScoreFloat from '$lib/components/fx/ScoreFloat.svelte';
-    import GameInfoPanel from '$lib/components/panels/GameInfoPanel.svelte';
-    import GameSummaryDialog from '$lib/components/GameSummaryDialog.svelte';
-    import type { HintPlay } from '$lib/game/hints/moveFinder';
-    import { matchHintIndex, resolveHintPreview } from '$lib/game/hints/hintPreview';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import type { GameRecord, MoveRecord } from '#lib/game/types.js';
+    import BabbleBoard from '#lib/components/board/BabbleBoard.svelte';
+    import BabbleRack from '#lib/components/board/BabbleRack.svelte';
+    import BabbleWaitingView from '#lib/components/BabbleWaitingView.svelte';
+    import { playWindows } from '#lib/config/playWindows.js';
+    import ScoreFloat from '#lib/components/fx/ScoreFloat.svelte';
+    import GameInfoPanel from '#lib/components/panels/GameInfoPanel.svelte';
+    import GameSummaryDialog from '#lib/components/GameSummaryDialog.svelte';
+    import type { HintPlay } from '#lib/game/hints/moveFinder.js';
+    import { matchHintIndex, resolveHintPreview } from '#lib/game/hints/hintPreview.js';
     import {
         confirmBlankOnDraft,
         draftMatchesHint,
@@ -40,20 +40,20 @@
         syncDraftForActor,
         type BlankPrompt,
         type DraftMap
-    } from '$lib/game/ui/draftBoard';
-    import { mergeRackOrder, orderTiles, reorderVisibleTiles } from '$lib/game/ui/rackOrder';
-    import { hintsForTurn, retainSelectedHint } from '$lib/game/ui/hintClient';
-    import { canAct, joinBabbleGame } from '$lib/client/playerSession';
-    import { getErrorMessage } from '$lib/errorMessage';
-    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
+    } from '#lib/game/ui/draftBoard.js';
+    import { mergeRackOrder, orderTiles, reorderVisibleTiles } from '#lib/game/ui/rackOrder.js';
+    import { hintsForTurn, retainSelectedHint } from '#lib/game/ui/hintClient.js';
+    import { canAct, joinBabbleGame } from '#lib/client/playerSession.js';
+    import { getErrorMessage } from '#lib/errorMessage.js';
+    import { audioSystem, SOUNDS, playSoundSafe } from '#lib/client/audio/index.js';
     import {
         INITIAL_COUNTDOWN_SOUND_STATE,
         stepBabbleCountdownSound,
         type CountdownSoundState
-    } from '$lib/client/countdownSound';
-    import { stepTurnExpiry } from '$lib/client/turnExpiry';
-    import { COUNTDOWN_WARNING_SECONDS, TURN_BANNER_MS } from '$lib/game/constants';
-    import { formatTimer, secsUntilTurnEnd } from '$lib/game/timer';
+    } from '#lib/client/countdownSound.js';
+    import { stepTurnExpiry } from '#lib/client/turnExpiry.js';
+    import { COUNTDOWN_WARNING_SECONDS, TURN_BANNER_MS } from '#lib/game/constants.js';
+    import { formatTimer, secsUntilTurnEnd } from '#lib/game/timer.js';
 
     const storage = createClientStorage({ prefix: 'babble_' });
 

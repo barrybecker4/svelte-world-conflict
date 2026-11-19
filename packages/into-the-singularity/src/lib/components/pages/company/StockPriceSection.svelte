@@ -1,17 +1,17 @@
 <script lang="ts">
-    import type { Company, MacroState } from '$lib/game/types';
+    import type { Company, MacroState } from '#lib/game/types.js';
     import {
         getSharePriceTooltipCoreExplanation,
         getSharePriceMonetaryTooltipSupplement
-    } from '$lib/game/company/purchasingPower';
-    import type { TimePeriod } from '$lib/game/macro/macroHistory';
+    } from '#lib/game/company/purchasingPower.js';
+    import type { TimePeriod } from '#lib/game/macro/macroHistory.js';
     import type { Dataset, VerticalChartMarker } from 'shared-ui';
     import { LineChart } from 'shared-ui';
     import { MetricTooltip, CurrencyAmount, CashAmountSlider, ComparisonValueTooltip } from 'shared-ui';
-    import { sortCompaniesForComparison, comparisonRowsSharePrice } from '$lib/client/companyComparisonRows';
+    import { sortCompaniesForComparison, comparisonRowsSharePrice } from '#lib/client/companyComparisonRows.js';
 
-    import { MIN_SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
-    import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
+    import { MIN_SHARES_OUTSTANDING } from '#lib/game/constants/gameConstants.js';
+    import { formatCompactCurrency } from '#lib/utils/compactNumberFormatting.js';
 
     interface Props {
         selectedCompany: Company;

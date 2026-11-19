@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { SplashState } from '$lib/game/entities/gameTypes';
-    import { formatCountdownText, formatMatchClock } from '$lib/client/gameSession/splashSession';
+    import type { SplashState } from '#lib/game/entities/gameTypes.js';
+    import { formatCountdownText, formatMatchClock } from '#lib/client/gameSession/splashSession.js';
     import { RematchActions } from 'shared-ui';
 
     interface Props {

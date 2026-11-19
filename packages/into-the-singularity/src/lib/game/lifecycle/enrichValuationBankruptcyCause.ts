@@ -1,6 +1,6 @@
-import type { BankruptcyCause, Company, DailyCosts, GameState } from '$lib/game/types';
-import { calculatePortfolioValue } from '$lib/game/market/investments';
-import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+import type { BankruptcyCause, Company, DailyCosts, GameState } from '#lib/game/types.js';
+import { calculatePortfolioValue } from '#lib/game/market/investments.js';
+import { formatCompactNumber } from '#lib/utils/compactNumberFormatting.js';
 
 function fmt(n: number): string {
     if (!Number.isFinite(n)) return '0';

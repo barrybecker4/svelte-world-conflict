@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeAutoBuild, normalizeWarfrontState } from '$lib/game/maps/normalizeArena';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { normalizeAutoBuild, normalizeWarfrontState } from '#lib/game/maps/normalizeArena.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 describe('normalizeAutoBuild', () => {
     it('migrates null and single-type legacy values', () => {

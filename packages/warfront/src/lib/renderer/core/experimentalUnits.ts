@@ -1,4 +1,4 @@
-import type { UnitTypeId } from '$lib/game/constants/unitTypes';
+import type { UnitTypeId } from '#lib/game/constants/unitTypes.js';
 
 export const EXPERIMENTAL_UNIT_TYPES = new Set<UnitTypeId>([
     'plasmaEngine',

@@ -14,11 +14,7 @@ const config = {
                 configPath: 'wrangler.toml',
                 persist: { path: '.wrangler/tank-battle-state' }
             }
-        }),
-        alias: {
-            'shared-ui': '../shared-ui/src',
-            'shared-ui/*': '../shared-ui/src/*'
-        }
+        })
     }
 };
 

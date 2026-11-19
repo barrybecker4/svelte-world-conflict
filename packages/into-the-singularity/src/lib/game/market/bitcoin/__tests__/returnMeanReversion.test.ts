@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { computeBtcMeanReversion } from '../returnMeanReversion';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
-import type { MacroState } from '$lib/game/types';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
+import type { MacroState } from '#lib/game/types.js';
 
 function macroNoUtilDampening(): MacroState {
     return {

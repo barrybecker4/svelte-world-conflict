@@ -3,8 +3,8 @@
  * share prices as quotients, rates, percentages, tech progress maps, and BTC-denominated scales fractional.
  */
 
-import type { Company, MacroState } from '$lib/game/types';
-import { syncDebtAndCreditFromLoans } from '$lib/game/market/companyLoanLifecycle';
+import type { Company, MacroState } from '#lib/game/types.js';
+import { syncDebtAndCreditFromLoans } from '#lib/game/market/companyLoanLifecycle.js';
 
 /** Round to nearest integer dollar (or whole unit for counts). Non-finite → 0. */
 export function roundMoney(n: number): number {

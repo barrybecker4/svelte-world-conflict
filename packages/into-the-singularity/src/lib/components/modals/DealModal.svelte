@@ -8,17 +8,17 @@
         ProposalTerms,
         MacroState,
         AcquisitionImpactReport
-    } from '$lib/game/types';
-    import { calculateValuation } from '$lib/game/company/formulas';
-    import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';
-    import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
-    import { licensableName, toggleLicenseList } from '$lib/game/deal/dealLicensableUtils';
-    import { sendProposal, respondToProposal } from '$lib/client/dealApi';
+    } from '#lib/game/types.js';
+    import { calculateValuation } from '#lib/game/company/formulas.js';
+    import { PROPOSAL_TYPE_LABELS } from '#lib/game/constants/dealConstants.js';
+    import { SHARES_OUTSTANDING } from '#lib/game/constants/gameConstants.js';
+    import { licensableName, toggleLicenseList } from '#lib/game/deal/dealLicensableUtils.js';
+    import { sendProposal, respondToProposal } from '#lib/client/dealApi.js';
     import {
         getCrossLicenseFeeFromInitiator,
         getCrossLicenseFeeFromRecipient
-    } from '$lib/client/deal/dealModalTermsUtils';
-    import { getCounterTermsPayload, resolvePendingCounterProposal } from '$lib/client/deal/dealModalActions';
+    } from '#lib/client/deal/dealModalTermsUtils.js';
+    import { getCounterTermsPayload, resolvePendingCounterProposal } from '#lib/client/deal/dealModalActions.js';
     import DealStepAiOutcome from './deal/DealStepAiOutcome.svelte';
     import DealStepList from './deal/DealStepList.svelte';
     import DealStepSelect from './deal/DealStepSelect.svelte';

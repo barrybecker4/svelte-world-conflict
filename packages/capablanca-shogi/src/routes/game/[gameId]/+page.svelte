@@ -15,26 +15,26 @@
         useWaitingRoomSync
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import Board from '$lib/components/Board.svelte';
-    import CapablancaWaitingView from '$lib/components/CapablancaWaitingView.svelte';
-    import CapturePool from '$lib/components/CapturePool.svelte';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-    import PawnReplaceModal from '$lib/components/PawnReplaceModal.svelte';
-    import VictoryOverlay from '$lib/components/VictoryOverlay.svelte';
-    import CaptureAnimation from '$lib/components/CaptureAnimation.svelte';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { GameRecord, CSCState, PieceType, Piece, Player } from '$lib/game/types';
-    import { chooseAiMove, chooseAiPawnReplace } from '$lib/game/ai';
-    import { applyMove, applyDrop, applyPawnReplace } from '$lib/game/logic/gameState';
-    import type { NormalMove, GameMove } from '$lib/game/logic/moves';
-    import type { DropMove } from '$lib/game/logic/drops';
-    import { legalCastleMoves } from '$lib/game/logic/castling';
-    import type { CastleMove } from '$lib/game/logic/castling';
-    import { BOARD_ROWS } from '$lib/game/constants';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import Board from '#lib/components/Board.svelte';
+    import CapablancaWaitingView from '#lib/components/CapablancaWaitingView.svelte';
+    import CapturePool from '#lib/components/CapturePool.svelte';
+    import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
+    import PawnReplaceModal from '#lib/components/PawnReplaceModal.svelte';
+    import VictoryOverlay from '#lib/components/VictoryOverlay.svelte';
+    import CaptureAnimation from '#lib/components/CaptureAnimation.svelte';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import type { GameRecord, CSCState, PieceType, Piece, Player } from '#lib/game/types.js';
+    import { chooseAiMove, chooseAiPawnReplace } from '#lib/game/ai/index.js';
+    import { applyMove, applyDrop, applyPawnReplace } from '#lib/game/logic/gameState.js';
+    import type { NormalMove, GameMove } from '#lib/game/logic/moves.js';
+    import type { DropMove } from '#lib/game/logic/drops.js';
+    import { legalCastleMoves } from '#lib/game/logic/castling.js';
+    import type { CastleMove } from '#lib/game/logic/castling.js';
+    import { BOARD_ROWS } from '#lib/game/constants.js';
 
     const storage = createClientStorage({ prefix: 'csc_' });
 

@@ -1,5 +1,5 @@
-import type { GameSettings } from '$lib/game/entities/gameTypes';
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import type { GameSettings } from '#lib/game/entities/gameTypes.js';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
 
 export function addToLotteryPool(state: GalactopolyGameState, amount: number): void {
     if (amount > 0 && state.state.settings.lotteryIncludesFees) {

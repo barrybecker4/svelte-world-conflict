@@ -1,4 +1,4 @@
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 
 export function getEffectiveMilestoneCount(company: Company): number {
     const effectiveMilestones = new Set(company.techState.unlockedMilestones);

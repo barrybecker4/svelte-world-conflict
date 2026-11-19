@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type { SnakeState } from '$lib/game/entities/gameTypes';
-    import { buildLeaderboard } from '$lib/game/ui/leaderboard';
+    import type { SnakeState } from '#lib/game/entities/gameTypes.js';
+    import { buildLeaderboard } from '#lib/game/ui/leaderboard.js';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { VERSION } from '$lib/version';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { VERSION } from '#lib/version.js';
     import PlayerLeaderboard from './info-panel/PlayerLeaderboard.svelte';
-    import { lengthInWidths } from '$lib/game/settings/resolveSettings';
+    import { lengthInWidths } from '#lib/game/settings/resolveSettings.js';
 
     interface Props {
         gameState: SnakeState;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
-import { reduceSpaceWar } from '$lib/game/actions/reduce';
-import { destroyShip, tryFirePhaser } from '$lib/game/simulation/combat';
-import { createInitialState } from '$lib/game/state/SpaceWarStateFactory';
-import type { Player } from '$lib/game/entities/gameTypes';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
+import { reduceSpaceWar } from '#lib/game/actions/reduce.js';
+import { destroyShip, tryFirePhaser } from '#lib/game/simulation/combat.js';
+import { createInitialState } from '#lib/game/state/SpaceWarStateFactory.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 function makePlayers(): Player[] {
     return [

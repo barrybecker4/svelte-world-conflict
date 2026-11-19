@@ -9,7 +9,7 @@ import {
     TREASURY_FULL_BTC_INVEST_RULES_MIN_ADOPTION_PCT,
     TREASURY_FULL_BTC_INVEST_RULES_MIN_YEARS,
     TREASURY_MIN_RD_PERCENT
-} from '$lib/game/constants/bitcoinTreasuryConstants';
+} from '#lib/game/constants/bitcoinTreasuryConstants.js';
 import { generateAIBudget } from '../AIDecisionEngine';
 import { decideInvestments } from '../budget/investments';
 import { buildEmergencyLiquidationOrders } from '../budget/investments/emergencyLiquidation';

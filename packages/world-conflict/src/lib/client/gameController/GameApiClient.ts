@@ -1,10 +1,10 @@
-import type { GameStateData, PendingGameData, PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { GameStateData, PendingGameData, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 // ============================================================================
 // Response Types
 // ============================================================================
 
-import type { MoveMetadata } from '$lib/server/storage/types';
+import type { MoveMetadata } from '#lib/server/storage/types.js';
 
 export interface EndTurnResponse {
     success?: boolean;

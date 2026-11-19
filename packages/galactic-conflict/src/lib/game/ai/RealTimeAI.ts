@@ -3,8 +3,8 @@
  * Orchestrates AI decision-making for all AI players in real-time gameplay
  */
 
-import type { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import type { Player, AiDifficulty, Planet } from '$lib/game/entities/gameTypes';
+import type { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
+import type { Player, AiDifficulty, Planet } from '#lib/game/entities/gameTypes.js';
 import { getAIDifficultyConfig, type AIDifficultyConfig } from './aiDifficultyConfig';
 import { AttackStrategy } from './AttackStrategy';
 import { BuildStrategy } from './BuildStrategy';

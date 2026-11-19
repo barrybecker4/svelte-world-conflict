@@ -7,7 +7,7 @@ import {
     wrapCoordinate,
     wrapPosition,
     wrappedDelta
-} from '$lib/game/simulation/toroidal';
+} from '#lib/game/simulation/toroidal.js';
 
 describe('toroidal', () => {
     it('wraps coordinates', () => {

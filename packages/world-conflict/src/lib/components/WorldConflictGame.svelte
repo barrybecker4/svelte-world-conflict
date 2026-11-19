@@ -16,15 +16,15 @@
     import GameMap from './map/GameMap.svelte';
     import FloatingTextManager from './map/FloatingTextManager.svelte';
     import SoldierSelectionModal from './modals/SoldierSelectionModal.svelte';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { createGameStateStore } from '$lib/client/stores/gameStateStore';
-    import { GameController } from '$lib/client/gameController/GameController';
-    import type { Player } from '$lib/game/state/GameState';
-    import { BUILD } from '$lib/game/mechanics/moveConstants';
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { audioSystem } from '$lib/client/audio/AudioSystem';
-    import { SOUNDS, SOUND_ICONS } from '$lib/client/audio/sounds';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { createGameStateStore } from '#lib/client/stores/gameStateStore.js';
+    import { GameController } from '#lib/client/gameController/GameController.js';
+    import type { Player } from '#lib/game/state/GameState.js';
+    import { BUILD } from '#lib/game/mechanics/moveConstants.js';
+    import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { audioSystem } from '#lib/client/audio/AudioSystem.js';
+    import { SOUNDS, SOUND_ICONS } from '#lib/client/audio/sounds.js';
 
     export let gameId: string;
     export let playerId: string;

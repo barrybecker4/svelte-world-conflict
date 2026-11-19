@@ -1,9 +1,9 @@
 import { Command, type CommandValidationResult } from './Command';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
-import { IncomeCalculator } from '$lib/game/mechanics/IncomeCalculator';
-import type { GameState, Player } from '$lib/game/state/GameState';
-import { Temple } from '$lib/game/entities/Temple';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { checkGameEnd } from '#lib/game/mechanics/endGameLogic.js';
+import { IncomeCalculator } from '#lib/game/mechanics/IncomeCalculator.js';
+import type { GameState, Player } from '#lib/game/state/GameState.js';
+import { Temple } from '#lib/game/entities/Temple.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export class EndTurnCommand extends Command {

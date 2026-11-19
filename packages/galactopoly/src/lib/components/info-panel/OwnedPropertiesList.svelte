@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-    import { isPropertyMortgaged } from '$lib/game/mechanics/MortgageManager';
-    import { getPropertyName, getPropertyColorHex } from '$lib/game/mechanics/propertyUtils';
+    import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+    import { isPropertyMortgaged } from '#lib/game/mechanics/MortgageManager.js';
+    import { getPropertyName, getPropertyColorHex } from '#lib/game/mechanics/propertyUtils.js';
 
     let {
         gameState,

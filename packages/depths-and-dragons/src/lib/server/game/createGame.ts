@@ -1,22 +1,22 @@
 import { json } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 import { createNewGameRecord } from '@dnd/game-core/lifecycle/initialState';
-import { generateGameId } from '$lib/server/api-utils';
-import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
+import { generateGameId } from '#lib/server/api-utils.js';
+import { WebSocketNotifications, wsNotifyEnv } from '#lib/server/websocket/WebSocketNotifier.js';
 import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, PLAYER_COLORS } from '@dnd/game-core/player/limits';
 import { tryStartFromLobby } from '@dnd/game-core/lifecycle/startFromLobby';
 import { defaultScenarioId, getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { setPlayerSetup } from '@dnd/game-core/player/playerSetups';
-import { validatePlayerSetup } from '$lib/server/players/validatePlayerSetup';
+import { validatePlayerSetup } from '#lib/server/players/validatePlayerSetup.js';
 import { assignSlotClaim } from '@dnd/game-core/player/slotClaims';
 import type { GameDifficulty, GameRecord, NarrativeVerbosity, PlayerSetup } from '@dnd/game-core/types';
 import { sceneImageSizeFromLargeFlag } from '@dnd/game-core/sceneImage/config';
 import { DEFAULT_GAME_DIFFICULTY, parseGameDifficulty } from '@dnd/game-core/game/difficulty';
 import { parseNarrativeVerbosity } from '@dnd/game-core/game/narrativeVerbosity';
 import { parseConfigurableNarrativeModel } from '@dnd/game-core/display/chat/configureNarrativeModels';
-import type { HostAuthResult } from '$lib/server/auth/hostAuth';
-import { isNearLevelUpStartEnabled } from '$lib/server/devFlags';
+import type { HostAuthResult } from '#lib/server/auth/hostAuth.js';
+import { isNearLevelUpStartEnabled } from '#lib/server/devFlags.js';
 
 function clamp(n: number, lo: number, hi: number): number {
     return Math.min(hi, Math.max(lo, n));

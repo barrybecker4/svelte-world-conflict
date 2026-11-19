@@ -1,15 +1,15 @@
 import { OpenGamesManager as BaseOpenGamesManager, getDefaultPlayerName, getLobbySlotInfo } from 'shared-ui';
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { loadPlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { loadPlayerName, saveGameCreator } from '#lib/client/stores/clientStorage.js';
 import { goto } from '$app/navigation';
 import { logger } from 'multiplayer-framework/shared';
-import { GameApiClient } from '$lib/client/api/GameApiClient';
+import { GameApiClient } from '#lib/client/api/GameApiClient.js';
 import {
     apiRowToSnakeLobbyGame,
     createSnakeLobbyMergeOptions,
     mergeFetchedSnakeGamesWithExisting,
     type SnakeLobbyGame
-} from '$lib/client/lobby/lobbyState';
+} from '#lib/client/lobby/lobbyState.js';
 
 export type OpenGame = SnakeLobbyGame;
 

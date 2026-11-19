@@ -8,8 +8,8 @@ import {
     LOCATION_IDS,
     POLICY_VOTE_TIMEOUT_MS,
     MAX_CONFIGURATION_PLAYER_SLOTS
-} from '$lib/game/constants';
-import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
+} from '#lib/game/constants/index.js';
+import { getDefaultPlayerName } from '#lib/game/constants/playerDefaults.js';
 import type {
     AiCompanyPreset,
     AiDifficulty,
@@ -18,8 +18,8 @@ import type {
     Location,
     PlayerSlot,
     StartingTier
-} from '$lib/game/types';
-import type { PolicyScenarioId } from '$lib/game/types/policy';
+} from '#lib/game/types.js';
+import type { PolicyScenarioId } from '#lib/game/types/policy.js';
 import { getUniquePresetCompanyName } from './aiTypeSelection';
 
 export type ScenarioId =

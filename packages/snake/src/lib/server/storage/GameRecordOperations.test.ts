@@ -8,7 +8,7 @@ import {
     canGameStart
 } from './GameRecordOperations';
 import type { GameRecord } from './types';
-import type { GameSettings, Player } from '$lib/game/entities/gameTypes';
+import type { GameSettings, Player } from '#lib/game/entities/gameTypes.js';
 
 const settings = { boardPreset: 'medium', speed: 1 } as GameSettings;
 

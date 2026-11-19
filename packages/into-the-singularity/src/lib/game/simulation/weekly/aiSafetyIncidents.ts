@@ -16,13 +16,13 @@
  */
 
 import { v4 as uuidv4 } from 'uuid';
-import type { Company, GameState } from '$lib/game/types';
+import type { Company, GameState } from '#lib/game/types.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { appendEvent } from '$lib/game/utils/eventLogUtils';
+import { appendEvent } from '#lib/game/utils/eventLogUtils.js';
 import {
     safetyIncidentProbabilityMultiplier,
     safetyIncidentSeverityMultiplier
-} from '$lib/game/company/safetyResearch';
+} from '#lib/game/company/safetyResearch.js';
 
 /** Base weekly probability of an incident at safetyScore 0, per company. */
 export const SAFETY_INCIDENT_BASE_WEEKLY_PROBABILITY = 0.005;

@@ -11,7 +11,7 @@ import {
     runSingularityFullSimulationScenario,
     runSingularityTimelineScenario as runScenario,
     runSingularityTimelineToDays as runToSingularityDays
-} from '$lib/game/simulation/singularityTimelineBatchSimulation';
+} from '#lib/game/simulation/singularityTimelineBatchSimulation.js';
 
 describe('singularity timeline balance', () => {
     it('shows broad baseline timing variance across seeded runs', { timeout: 120_000 }, () => {

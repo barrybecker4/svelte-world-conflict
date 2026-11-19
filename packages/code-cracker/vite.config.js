@@ -20,12 +20,7 @@ export default defineConfig({
                     include: ['/*'],
                     exclude: ['<all>']
                 }
-            }),
-            alias: {
-                $lib: './src/lib',
-                'shared-ui': '../shared-ui/src',
-                'shared-ui/*': '../shared-ui/src/*'
-            }
+            })
         })
     ],
     define: {

@@ -1,11 +1,11 @@
-import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
-import { canStartResearch } from '$lib/game/constants/researchEligibility';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import type { AiView } from '$lib/game/ai/aiView';
+import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
+import { canStartResearch } from '#lib/game/constants/researchEligibility.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { AiView } from '#lib/game/ai/aiView.js';
 import {
     countCompletedResearchPlants,
     setResearchActive
-} from '$lib/game/research/researchPlant';
+} from '#lib/game/research/researchPlant.js';
 
 /** Prefer economy → combat core → unlocks → tips. */
 const RESEARCH_PRIORITIES: readonly ResearchProjectId[] = [

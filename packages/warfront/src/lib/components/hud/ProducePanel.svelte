@@ -1,11 +1,11 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
-    import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-    import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-    import { produceButtonTitle } from '$lib/game/ui/unitRoleHint';
-    import type { StructureState } from '$lib/game/entities/gameTypes';
-    import type { StructureIncomeLine } from '$lib/game/ui/commandPanelModel';
-    import { LONG_PRESS_MS } from '$lib/client/input/pointer/touchGestures';
+    import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+    import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+    import { produceButtonTitle } from '#lib/game/ui/unitRoleHint.js';
+    import type { StructureState } from '#lib/game/entities/gameTypes.js';
+    import type { StructureIncomeLine } from '#lib/game/ui/commandPanelModel.js';
+    import { LONG_PRESS_MS } from '#lib/client/input/pointer/touchGestures.js';
 
     interface Props {
         structure: StructureState;

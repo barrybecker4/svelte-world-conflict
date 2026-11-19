@@ -1,4 +1,4 @@
-import { structureTintFromPlayer } from '$lib/game/rendering/playerVisuals';
+import { structureTintFromPlayer } from '#lib/game/rendering/playerVisuals.js';
 
 /**
  * Draw owned occupancy: pale player-tinted fill + builder-colored edges where

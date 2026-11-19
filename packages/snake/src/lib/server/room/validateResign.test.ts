@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateResign } from './validateResign';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { SnakeState } from '$lib/game/entities/gameTypes';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
 
 function record(phase: SnakeState['phase'], alive = true): GameRecord {
     return {

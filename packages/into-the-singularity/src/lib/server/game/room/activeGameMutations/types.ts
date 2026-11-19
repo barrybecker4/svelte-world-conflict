@@ -1,5 +1,5 @@
-import type { GameRecord, GameState } from '$lib/game/types';
-import type { SharePriceBroadcastState } from '$lib/game/simulation/companyDaily';
+import type { GameRecord, GameState } from '#lib/game/types.js';
+import type { SharePriceBroadcastState } from '#lib/game/simulation/companyDaily.js';
 
 /** In-memory loop slice used when applying ACTIVE mutations in GameRoom. */
 export type MutationLoopContext = {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from '$lib/game/events/eventEffects';
-import { findBlackSwanEvent } from '$lib/game/events/processor/core';
-import type { ActiveEvent, BlackSwanEvent, GameState, MacroState } from '$lib/game/types';
+import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from '#lib/game/events/eventEffects.js';
+import { findBlackSwanEvent } from '#lib/game/events/processor/core.js';
+import type { ActiveEvent, BlackSwanEvent, GameState, MacroState } from '#lib/game/types.js';
 
 function minimalState(): GameState {
     return {

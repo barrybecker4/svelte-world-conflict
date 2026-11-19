@@ -3,10 +3,10 @@
  * Handles execution of AI decisions (state mutations)
  */
 
-import type { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import type { Player } from '$lib/game/entities/gameTypes';
-import { createArmada } from '$lib/game/entities/Armada';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import { createArmada } from '#lib/game/entities/Armada.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { logger } from 'multiplayer-framework/shared';
 import type { AIDecision } from './RealTimeAI';
 

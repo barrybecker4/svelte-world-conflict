@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkShouldAutoStart, findTargetSlot, validateJoinRequest } from './joinRouteHandler';
-import type { GameRecord } from '$lib/server/storage/GameStorage';
+import type { GameRecord } from '#lib/server/storage/GameStorage.js';
 
 function pendingGame(overrides: Partial<GameRecord> = {}): GameRecord {
     return {

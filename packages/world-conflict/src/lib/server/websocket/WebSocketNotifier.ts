@@ -1,14 +1,14 @@
-import type { Player, GameStateData } from '$lib/game/state/GameState';
+import type { Player, GameStateData } from '#lib/game/state/GameState.js';
 import type { GameRecord } from '../storage/GameStorage';
-import type { WorldConflictAction } from '$lib/game/actions/types';
+import type { WorldConflictAction } from '#lib/game/actions/types.js';
 import {
     createGameNotifier,
     createRedactedGameWebSocketNotifier,
     logger,
     type BaseMessage
 } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import { gameRecordToLobbySummary } from '#lib/server/lobby/lobbySummary.js';
 
 const GAME_IDENTIFIER = 'world-conflict';
 

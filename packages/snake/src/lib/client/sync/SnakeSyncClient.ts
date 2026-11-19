@@ -1,6 +1,6 @@
-import type { SnakeState } from '$lib/game/entities/gameTypes';
-import type { SnakeAction } from '$lib/game/actions/types';
-import { reduceSnake } from '$lib/game/actions/reduce';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
+import type { SnakeAction } from '#lib/game/actions/types.js';
+import { reduceSnake } from '#lib/game/actions/reduce.js';
 import {
     createActionSyncClient,
     type ActionSyncApplyResult,

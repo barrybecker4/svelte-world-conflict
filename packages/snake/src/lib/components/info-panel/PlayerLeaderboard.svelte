@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { LeaderboardRow } from '$lib/game/ui/leaderboard';
+    import type { LeaderboardRow } from '#lib/game/ui/leaderboard.js';
 
     interface Props {
         rows: LeaderboardRow[];

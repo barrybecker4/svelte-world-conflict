@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { GameRecord, PlayerRecord } from '$lib/game/types';
+import type { GameRecord, PlayerRecord } from '#lib/game/types.js';
 import {
     createEmptyStats,
     displayNameForPlayer,

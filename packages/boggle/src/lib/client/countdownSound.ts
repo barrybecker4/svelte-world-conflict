@@ -1,6 +1,6 @@
-import { COUNTDOWN_WARNING_SECONDS } from '$lib/game/constants';
-import { secsUntilPhaseEnd } from '$lib/game/timer';
-import type { GameRecord } from '$lib/game/types';
+import { COUNTDOWN_WARNING_SECONDS } from '#lib/game/constants.js';
+import { secsUntilPhaseEnd } from '#lib/game/timer.js';
+import type { GameRecord } from '#lib/game/types.js';
 
 export type CountdownSoundAction = 'tick' | 'timeUp' | null;
 

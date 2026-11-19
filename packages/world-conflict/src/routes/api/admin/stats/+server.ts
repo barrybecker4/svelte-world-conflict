@@ -1,11 +1,11 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createAdminStatsHandler } from 'multiplayer-framework/server';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { GameStorage } from '$lib/server/storage/GameStorage';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
 import { logger } from 'multiplayer-framework/shared';
-import { VERSION } from '$lib/version';
-import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
+import { VERSION } from '#lib/version.js';
+import { checkGameEnd } from '#lib/game/mechanics/endGameLogic.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 const STATS_FIX_VERSION = '2025-11-30-v8';

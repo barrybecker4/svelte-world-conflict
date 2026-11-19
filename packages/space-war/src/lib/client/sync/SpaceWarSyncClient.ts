@@ -1,12 +1,12 @@
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
-import type { SpaceWarAction } from '$lib/game/actions/types';
-import { reduceSpaceWar } from '$lib/game/actions/reduce';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import type { SpaceWarAction } from '#lib/game/actions/types.js';
+import { reduceSpaceWar } from '#lib/game/actions/reduce.js';
 import {
     createActionSyncClient,
     type ActionSyncApplyResult,
     type ActionSyncClient
 } from 'multiplayer-framework/shared';
-import { migrateSpaceWarState } from '$lib/game/simulation/shipPhysics';
+import { migrateSpaceWarState } from '#lib/game/simulation/shipPhysics.js';
 
 /** Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
  *  JSON round-trip: game state is JSON-serializable and this works on Svelte $state/$props proxies. */

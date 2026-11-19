@@ -1,6 +1,6 @@
-import type { Company, GameState } from '$lib/game/types';
-import { getBtcSupplyInfo } from '$lib/game/market/bitcoin';
-import { resolveCompaniesMap } from '$lib/game/state/resolveCompaniesMap';
+import type { Company, GameState } from '#lib/game/types.js';
+import { getBtcSupplyInfo } from '#lib/game/market/bitcoin/index.js';
+import { resolveCompaniesMap } from '#lib/game/state/resolveCompaniesMap.js';
 
 export interface BondConversionEntry {
     company: Company;

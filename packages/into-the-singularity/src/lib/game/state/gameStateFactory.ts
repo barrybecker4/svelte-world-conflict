@@ -1,16 +1,16 @@
-import type { GameState, GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, Company } from '$lib/game/types';
-import { AI_COMPANY_PRESET_STANCES, normalizeAiCompanyPreset, normalizeAiStance } from '$lib/game/constants';
-import { TimeControlImpl } from '$lib/game/time/TimeControl';
-import { createCompany } from '$lib/game/company/companyInit';
-import { getRandomAISetup } from '$lib/game/ai/aiSetup';
-import { applyCompanyPresetInitialization } from '$lib/game/ai/shared/companyPresetInitialization';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
-import { createInitialMacroState } from '$lib/game/state/initialMacroState';
-import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
+import type { GameState, GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, Company } from '#lib/game/types.js';
+import { AI_COMPANY_PRESET_STANCES, normalizeAiCompanyPreset, normalizeAiStance } from '#lib/game/constants/index.js';
+import { TimeControlImpl } from '#lib/game/time/TimeControl.js';
+import { createCompany } from '#lib/game/company/companyInit.js';
+import { getRandomAISetup } from '#lib/game/ai/aiSetup.js';
+import { applyCompanyPresetInitialization } from '#lib/game/ai/shared/companyPresetInitialization.js';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/eventCatalog.js';
+import { createInitialMacroState } from '#lib/game/state/initialMacroState.js';
+import { normalizeGameConfiguration } from '#lib/game/state/normalizeGameConfiguration.js';
 import {
     resetLiveTechMilestoneCatalogToBaseline,
     snapshotBaselineTechMilestoneCatalogForNewGame
-} from '$lib/game/techTree/techMilestoneCatalogSync';
+} from '#lib/game/techTree/techMilestoneCatalogSync.js';
 
 function findAISlotForPlayer(player: PlayerRecord, playerSlots: PlayerSlot[]): PlayerSlot | undefined {
     return playerSlots.find(slot => slot.slotIndex === player.slotIndex && slot.type === 'AI');

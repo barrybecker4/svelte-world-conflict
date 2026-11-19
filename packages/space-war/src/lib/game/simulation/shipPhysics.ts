@@ -1,6 +1,6 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GameplaySettings, PlanetState, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { wrapPosition } from '$lib/game/simulation/toroidal';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GameplaySettings, PlanetState, ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { wrapPosition } from '#lib/game/simulation/toroidal.js';
 
 const DT = SPACE_WAR_CONSTANTS.TICK_MS / 1000;
 const cfg = SPACE_WAR_CONSTANTS.CONFIG;

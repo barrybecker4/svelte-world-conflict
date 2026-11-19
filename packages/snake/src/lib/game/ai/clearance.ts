@@ -1,13 +1,13 @@
 import { normalizeAngle } from 'multiplayer-framework/shared';
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Point, SnakeEntity } from '$lib/game/entities/gameTypes';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { Point, SnakeEntity } from '#lib/game/entities/gameTypes.js';
 import {
     dist,
     distanceToPolylineSkippingNeck,
     isPathBreak,
     pointDistance,
     type PolylineDistanceOptions
-} from '$lib/game/simulation/geometry';
+} from '#lib/game/simulation/geometry.js';
 
 export function angleDiff(from: number, to: number): number {
     return normalizeAngle(to - from);

@@ -11,8 +11,8 @@ export {
 } from './lifecycle/gameEndChecks';
 export { appendGameEndEvent } from './lifecycle/appendGameEndEvent';
 export { getWinnerCompanyName } from './lifecycle/getWinnerCompanyName';
-export { processTimeControl } from '$lib/game/simulation/TimeControlProcessor';
-export { updateCompany, type UpdateCompanyOptions } from '$lib/game/simulation/companyUpdater';
+export { processTimeControl } from '#lib/game/simulation/TimeControlProcessor.js';
+export { updateCompany, type UpdateCompanyOptions } from '#lib/game/simulation/companyUpdater.js';
 export { determineBankruptcyCause } from './lifecycle/companyBankruptcyCause';
 export {
     processWeeklyUpdates,
@@ -26,7 +26,7 @@ export {
     distributeAITiers,
     type AITierCounts
 } from './weekly/WorkforceProcessor';
-export { generatePeriodicEvents } from '$lib/game/simulation/EventGenerator';
+export { generatePeriodicEvents } from '#lib/game/simulation/EventGenerator.js';
 export { recordSnapshot, ensureMacroHistoryHasEntry, updateLastSnapshotAfterEvents } from './macro/MacroHistoryManager';
 export { logIfMemoryPressure } from './loop/memoryPressureLogger';
 export { createPlayersFromSlots, createGameStateIfActive, createGameRecord } from './lifecycle/newGameHelpers';

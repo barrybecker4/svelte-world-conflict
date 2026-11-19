@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import type { GameRecord, GameState } from '$lib/game/types';
+import type { GameRecord, GameState } from '#lib/game/types.js';
 
 export type GameRecordWithState = GameRecord & { gameState: GameState };
 

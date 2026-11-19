@@ -1,4 +1,4 @@
-import type { WeeklyBudget } from '$lib/game/types';
+import type { WeeklyBudget } from '#lib/game/types.js';
 import { getDifficultyMultiplier } from '../percentages';
 import {
     isBitcoinTreasuryCompany,

@@ -1,7 +1,7 @@
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { SplashState } from '$lib/game/entities/gameTypes';
-import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
-import { unpackSoupBase64 } from '$lib/mpm';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
+import { holeCentersForPlayers } from '#lib/game/simulation/arenaLayout.js';
+import { unpackSoupBase64 } from '#lib/mpm/index.js';
 
 export const STEAL_FEEDBACK_DEBOUNCE_MS = 2000;
 

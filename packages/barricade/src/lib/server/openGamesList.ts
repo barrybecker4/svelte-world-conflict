@@ -1,4 +1,4 @@
-import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
+import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
 import type { KVStorage } from './KVStorage';
 
 const OPEN_GAMES_KEY = 'bar_open_games';

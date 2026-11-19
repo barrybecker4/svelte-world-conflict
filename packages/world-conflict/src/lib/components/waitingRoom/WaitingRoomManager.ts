@@ -1,9 +1,9 @@
 import { writable, type Writable } from 'svelte/store';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { logger } from 'multiplayer-framework/shared';
 import { getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import type { PendingGameData } from '$lib/game/entities/gameTypes';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
 
 export interface WaitingRoomSlotInfo extends BaseSlotInfo {
     color: string;
@@ -84,8 +84,8 @@ export class WaitingRoomManager {
         try {
             await this.apiClient.startGame();
 
-            const { audioSystem } = await import('$lib/client/audio/AudioSystem');
-            const { SOUNDS } = await import('$lib/client/audio/sounds');
+            const { audioSystem } = await import('#lib/client/audio/AudioSystem.js');
+            const { SOUNDS } = await import('#lib/client/audio/sounds.js');
             await audioSystem.playSound(SOUNDS.GAME_STARTED);
 
             onSuccess();
@@ -97,7 +97,7 @@ export class WaitingRoomManager {
 
     async leaveGame(onSuccess: () => void) {
         try {
-            const { removeGameCreator, loadGameCreator } = await import('$lib/client/stores/clientStorage');
+            const { removeGameCreator, loadGameCreator } = await import('#lib/client/stores/clientStorage.js');
             // Send our seat name so the server can refuse if this slot belongs to someone else.
             const creator = loadGameCreator(this.gameId);
             const playerName =

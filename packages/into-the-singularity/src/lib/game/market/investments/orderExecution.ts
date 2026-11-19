@@ -1,4 +1,4 @@
-import type { Company, InvestmentOrder, Portfolio } from '$lib/game/types';
+import type { Company, InvestmentOrder, Portfolio } from '#lib/game/types.js';
 import type { InvestmentTradeFailureReason } from './tradeTypes';
 import { tradeFailureMessage } from './tradeTypes';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { formatCredits } from '$lib/utils/formatUtils';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
     import TaxSchedule from './TaxSchedule.svelte';
     import TaxScheduleRow from './TaxScheduleRow.svelte';
     import TaxScheduleHint from './TaxScheduleHint.svelte';

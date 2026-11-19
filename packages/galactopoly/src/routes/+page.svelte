@@ -4,17 +4,17 @@
     import { AdBanner, GameInstructionsModal, Lobby, PlatformAuthChip, resolveLobbyPlayerName, useLobbyWebSocket } from 'shared-ui';
 
     let { data } = $props();
-    import Home from '$lib/components/home/Home.svelte';
-    import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
-    import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-    import { stashOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { VERSION } from '$lib/version';
+    import Home from '#lib/components/home/Home.svelte';
+    import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
+    import { saveGameCreator, loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
+    import { stashOpeningPresentation } from '#lib/client/stores/pendingOpeningPresentation.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { OpenGamesManager, type OpenGame } from '#lib/components/lobby/OpenGamesManager.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { VERSION } from '#lib/version.js';
     import { logger } from 'multiplayer-framework/shared';
-    import { playWindows } from '$lib/config/playWindows';
+    import { playWindows } from '#lib/config/playWindows.js';
 
     type View = 'home' | 'lobby' | 'configure';
 

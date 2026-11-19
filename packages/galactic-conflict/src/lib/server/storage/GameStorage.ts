@@ -2,10 +2,10 @@
  * GameStorage - Persistence layer for Galactic Conflict games
  */
 
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './GameStatsService';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     logger,
     assertPendingVersionUnchanged,
@@ -33,7 +33,7 @@ import {
 import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
 import { GameStatusHandler } from './GameStatusHandler';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 const GAME_KEY_PREFIX = 'gc_game:';
 

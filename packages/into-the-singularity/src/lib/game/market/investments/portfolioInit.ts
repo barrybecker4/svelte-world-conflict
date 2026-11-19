@@ -1,4 +1,4 @@
-import type { Company, Portfolio } from '$lib/game/types';
+import type { Company, Portfolio } from '#lib/game/types.js';
 import { createEmptyPortfolio } from './portfolio';
 
 export function ensurePortfolio(company: Company): Portfolio {

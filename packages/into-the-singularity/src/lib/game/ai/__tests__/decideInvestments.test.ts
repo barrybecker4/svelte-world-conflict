@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { decideInvestments, AI_BITCOIN_STANDARD_CONVERSION_TAG } from '../budget/investments';
 import { getInvestmentCapPercent } from '../budget/investments/capacity';
-import { addDays } from '$lib/game/utils/dateUtils';
+import { addDays } from '#lib/game/utils/dateUtils.js';
 import { minimalCompany, minimalMacro, minimalAiDecisionContext } from './aiTestHelpers';
-import { processInvestmentOrders } from '$lib/game/market/investments';
+import { processInvestmentOrders } from '#lib/game/market/investments.js';
 import { AI_COMPANY_PRESET_PROFILES } from '../shared/companyPresetProfiles';
 
 describe('decideInvestments', () => {

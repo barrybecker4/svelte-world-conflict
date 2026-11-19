@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { EconomyState } from '$lib/game/entities/gameTypes';
-    import { formatResourceStock, formatSignedRate, resourceBarMetrics } from '$lib/game/ui/economyDisplay';
+    import type { EconomyState } from '#lib/game/entities/gameTypes.js';
+    import { formatResourceStock, formatSignedRate, resourceBarMetrics } from '#lib/game/ui/economyDisplay.js';
 
     interface Props {
         economy: EconomyState;

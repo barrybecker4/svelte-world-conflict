@@ -1,6 +1,6 @@
-import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { hasActiveBuildWork } from '$lib/game/simulation/construction/constructionWork';
+import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { hasActiveBuildWork } from '#lib/game/simulation/construction/constructionWork.js';
 
 export interface StateUpdateEffects {
     playFireSound: boolean;

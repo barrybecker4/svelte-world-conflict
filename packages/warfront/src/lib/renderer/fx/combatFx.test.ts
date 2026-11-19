@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { explosionStackMul } from '$lib/renderer/fx/combatFx';
+import { explosionStackMul } from '#lib/renderer/fx/combatFx.js';
 
 describe('explosionStackMul', () => {
     it('keeps single blasts at full strength', () => {

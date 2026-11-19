@@ -1,6 +1,6 @@
-import type { MacroState } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
-import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
+import type { MacroState } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
+import { calculateAIWorkforcePercentage } from '#lib/game/macro/macroIndicators.js';
 import { calculateBitcoinReturnAdjustment, getLateFiatBitcoinHedgeRegimeWeight } from '../bitcoin';
 import { getInflationAdjustedBaseline } from '../baselines';
 import { isFiatOrTransitional } from '../monetaryStandard';

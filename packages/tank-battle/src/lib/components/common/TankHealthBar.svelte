@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { TankState } from '$lib/game/entities/gameTypes';
-    import { healthBarColor } from '$lib/game/rendering/healthBarColor';
-    import { tankHealthPercent } from '$lib/game/ui/leaderboard';
+    import type { TankState } from '#lib/game/entities/gameTypes.js';
+    import { healthBarColor } from '#lib/game/rendering/healthBarColor.js';
+    import { tankHealthPercent } from '#lib/game/ui/leaderboard.js';
 
     interface Props {
         tank: TankState;

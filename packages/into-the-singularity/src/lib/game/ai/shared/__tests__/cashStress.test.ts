@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 import { computeRealizedWeeklyNetIncome, getCashStressLevel, getWeeksOfRunway } from '../cashStress';
-import { minimalCompany, minimalMacro } from '$lib/game/ai/__tests__/aiTestHelpers';
+import { minimalCompany, minimalMacro } from '#lib/game/ai/__tests__/aiTestHelpers.js';
 
 /** ~$10k/day fixed costs → $70k/week, so cash/runway math is easy to reason about. */
 function companyWithFixedCosts(overrides: Partial<Company> & { id: string }): Company {

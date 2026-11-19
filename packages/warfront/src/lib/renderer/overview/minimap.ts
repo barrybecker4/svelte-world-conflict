@@ -1,10 +1,10 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
-import { areAllied } from '$lib/game/teams/teams';
-import type { CameraState } from '$lib/client/camera/camera';
-import { terrainObstacleWalkable } from '$lib/renderer/helpers/renderHelpers';
-import { paintCanvasTerrain, require2dContext } from '$lib/renderer/terrain/canvasTerrainPaint';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { isPointVisible, type VisionGrid } from '#lib/game/simulation/map/vision.js';
+import { areAllied } from '#lib/game/teams/teams.js';
+import type { CameraState } from '#lib/client/camera/camera.js';
+import { terrainObstacleWalkable } from '#lib/renderer/helpers/renderHelpers.js';
+import { paintCanvasTerrain, require2dContext } from '#lib/renderer/terrain/canvasTerrainPaint.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 

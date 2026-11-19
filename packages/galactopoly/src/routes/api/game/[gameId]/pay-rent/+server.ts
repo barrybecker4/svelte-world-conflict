@@ -3,9 +3,9 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
-import { validateAndLoadGame, handleApiError } from '$lib/server/api-utils';
-import { executeGameAction } from '$lib/server/executeGameAction';
+import { getPropertyByAnyType } from '#lib/game/mechanics/propertyUtils.js';
+import { validateAndLoadGame, handleApiError } from '#lib/server/api-utils.js';
+import { executeGameAction } from '#lib/server/executeGameAction.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

@@ -1,14 +1,14 @@
-import type { MacroHistoryEntry, MacroHistorySnapshot, MacroState, MonetaryStandard } from '$lib/game/types';
-import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
-import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay/formatters';
-import { findYearAgoBaselineEntry } from '$lib/game/macro/macroYoYBaseline';
-import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
-import { calculateAIWorkforcePercentage, getEffectiveLifeExpectancy } from '$lib/game/macro/macroIndicators';
-import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+import type { MacroHistoryEntry, MacroHistorySnapshot, MacroState, MonetaryStandard } from '#lib/game/types.js';
+import type { CurrencyMode } from '#lib/game/utils/currencyDisplay.js';
+import { formatBitcoinAmount } from '#lib/game/utils/currencyDisplay/formatters.js';
+import { findYearAgoBaselineEntry } from '#lib/game/macro/macroYoYBaseline.js';
+import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '#lib/game/constants/gameConstants.js';
+import { calculateAIWorkforcePercentage, getEffectiveLifeExpectancy } from '#lib/game/macro/macroIndicators.js';
+import { formatCompactCurrency, formatCompactNumber } from '#lib/utils/compactNumberFormatting.js';
 import {
     nominalGlobalGdpAsDisplayBtc,
     nominalGlobalGdpAsDisplayBtcFromSnapshot
-} from '$lib/game/utils/currencyDisplay';
+} from '#lib/game/utils/currencyDisplay.js';
 
 const DEFAULT_GDP_USD = 100_000_000_000_000;
 

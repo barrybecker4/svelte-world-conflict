@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { GameState, MacroState } from '$lib/game/types';
-import { minimalCompany, minimalGameState } from '$lib/game/ai/__tests__/aiTestHelpers';
-import { createEmptyPortfolio } from '$lib/game/market/investments';
+import type { GameState, MacroState } from '#lib/game/types.js';
+import { minimalCompany, minimalGameState } from '#lib/game/ai/__tests__/aiTestHelpers.js';
+import { createEmptyPortfolio } from '#lib/game/market/investments.js';
 import {
     clampBitcoinStandardPortfolioNotional,
     ensureBitcoinStandardFinancialSanity,

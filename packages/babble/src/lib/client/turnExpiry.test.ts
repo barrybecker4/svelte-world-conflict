@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createNewGameRecord } from '$lib/game/lobby/initialState';
-import { activateGameFromLobby } from '$lib/game/lobby/startFromLobby';
+import { createNewGameRecord } from '#lib/game/lobby/initialState.js';
+import { activateGameFromLobby } from '#lib/game/lobby/startFromLobby.js';
 import { stepTurnExpiry, turnExpirySessionKey } from './turnExpiry';
 
 describe('turnExpiry', () => {

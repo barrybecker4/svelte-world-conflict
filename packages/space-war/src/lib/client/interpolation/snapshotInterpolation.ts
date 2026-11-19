@@ -1,4 +1,4 @@
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
 import type { EntityPose, PositionSnapshot } from 'multiplayer-framework/client';
 
 export type { PositionSnapshot, RenderPositionsRef, TimedPositionSnapshot } from 'multiplayer-framework/client';

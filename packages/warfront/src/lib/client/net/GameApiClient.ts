@@ -1,5 +1,5 @@
-import type { Player, WarfrontState } from '$lib/game/entities/gameTypes';
-import type { WarfrontPlayMode } from '$lib/game/playMode';
+import type { Player, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { WarfrontPlayMode } from '#lib/game/playMode.js';
 
 export interface CreateGameResponse {
     gameId: string;

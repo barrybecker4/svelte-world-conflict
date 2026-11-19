@@ -1,6 +1,6 @@
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { PaintMode } from '$lib/game/constants/gameConstants';
-import type { SplashState } from '$lib/game/entities/gameTypes';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { PaintMode } from '#lib/game/constants/gameConstants.js';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
 import {
     canPaintCell,
     cellIndex,
@@ -8,10 +8,10 @@ import {
     isSolid,
     packOccupancyBase64,
     unpackOccupancyBase64
-} from '$lib/mpm/occupancy';
-import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
-import { recordPaintCue } from '$lib/game/simulation/matchCues';
-import { getHostSim } from '$lib/game/simulation/simHost';
+} from '#lib/mpm/occupancy/index.js';
+import { holeCentersForPlayers } from '#lib/game/simulation/arenaLayout.js';
+import { recordPaintCue } from '#lib/game/simulation/matchCues.js';
+import { getHostSim } from '#lib/game/simulation/simHost.js';
 
 export function canPaintSplashCell(
     i: number,

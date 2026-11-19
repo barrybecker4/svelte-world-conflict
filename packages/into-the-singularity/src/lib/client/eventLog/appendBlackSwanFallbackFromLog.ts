@@ -1,4 +1,4 @@
-import type { ActiveEvent, GameEvent } from '$lib/game/types';
+import type { ActiveEvent, GameEvent } from '#lib/game/types.js';
 import { sortEventLogByTime } from '../eventLogTime';
 import { appendSortedLogEntriesAsDialogs } from './appendSortedLogEntriesAsDialogs';
 import type { BlackSwanResultMutable, BlackSwanStateRef } from './types';

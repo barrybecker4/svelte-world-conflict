@@ -3,10 +3,10 @@
     import { onMount } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
-    import GalactopolyGame from '$lib/components/GalactopolyGame.svelte';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
+    import GalactopolyGame from '#lib/components/GalactopolyGame.svelte';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import { logger } from 'multiplayer-framework/shared';
 
     let gameState = 'loading'; // 'loading', 'waiting', 'playing', 'error'

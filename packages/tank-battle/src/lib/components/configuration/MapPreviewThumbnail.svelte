@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { MapDefinition } from '$lib/game/maps/types';
-    import { drawMapPreview } from '$lib/game/rendering/mapPreview';
+    import type { MapDefinition } from '#lib/game/maps/types.js';
+    import { drawMapPreview } from '#lib/game/rendering/mapPreview.js';
 
     interface Props {
         map: MapDefinition;

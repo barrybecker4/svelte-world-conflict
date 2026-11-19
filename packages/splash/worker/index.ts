@@ -1,4 +1,4 @@
-import { SplashRoom } from '$lib/server/room/SplashRoom';
+import { SplashRoom } from '#lib/server/room/SplashRoom.js';
 import type { SplashRoomEnv } from './env';
 
 export { SplashRoom };

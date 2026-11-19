@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildMacroRecapHighlights, MACRO_RECAP_MAX_LINES } from '../buildMacroRecapHighlights';
-import type { MacroHistorySnapshot } from '$lib/game/types';
+import type { MacroHistorySnapshot } from '#lib/game/types.js';
 
 function snap(partial: Partial<MacroHistorySnapshot>): MacroHistorySnapshot {
     return {

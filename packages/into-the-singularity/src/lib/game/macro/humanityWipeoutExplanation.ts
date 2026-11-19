@@ -1,6 +1,6 @@
-import type { GameEvent } from '$lib/game/types';
-import { findBlackSwanEvent } from '$lib/game/events/processor/core';
-import { deterministicPickVariant } from '$lib/game/macro/whatIfFromEventLog';
+import type { GameEvent } from '#lib/game/types.js';
+import { findBlackSwanEvent } from '#lib/game/events/processor/core.js';
+import { deterministicPickVariant } from '#lib/game/macro/whatIfFromEventLog.js';
 
 const TERMINAL_EXTINCTION_IDS = new Set(['humanity_wipeout', 'nuclear_war_extinction']);
 

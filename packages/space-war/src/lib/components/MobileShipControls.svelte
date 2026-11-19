@@ -1,8 +1,8 @@
 <script lang="ts">
-    import type { ShipControl } from '$lib/game/entities/gameTypes';
-    import type { RotateDirection, ShiftEnergyDirection } from '$lib/game/actions/types';
-    import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
-    import ViewportZoomControls from '$lib/components/arena/ViewportZoomControls.svelte';
+    import type { ShipControl } from '#lib/game/entities/gameTypes.js';
+    import type { RotateDirection, ShiftEnergyDirection } from '#lib/game/actions/types.js';
+    import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
+    import ViewportZoomControls from '#lib/components/arena/ViewportZoomControls.svelte';
 
     interface Props {
         disabled?: boolean;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 import { normalizeCompanyRecurringFields } from '../recurringAssetBuyNormalize';
 
 function minimalCompany(overrides: Partial<Company> = {}): Company {

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import { TEMPLE_UPGRADES_BY_NAME, DEFAULT_TEMPLE_COLORS } from '$lib/game/constants/templeUpgradeDefinitions';
+    import { TEMPLE_UPGRADES_BY_NAME, DEFAULT_TEMPLE_COLORS } from '#lib/game/constants/templeUpgradeDefinitions.js';
 
     export let x: number;
     export let y: number;

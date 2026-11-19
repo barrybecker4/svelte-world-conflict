@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
-import { validatePlacement } from '$lib/game/simulation/map/placement';
-import { makeTestState } from '$lib/game/state/testStateFactory';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { applyPlaceStructure } from '#lib/game/actions/placeStructure.js';
+import { validatePlacement } from '#lib/game/simulation/map/placement.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 function makePlayingState(): WarfrontState {
     const state = makeTestState(2);

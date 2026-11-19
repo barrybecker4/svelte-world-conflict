@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 import { calculateLoanCost, calculateCreditAvailability, calculateWageNegotiation, updateCreditLine } from '../loans';
 import { createEmptyPortfolio } from '../investments';
 

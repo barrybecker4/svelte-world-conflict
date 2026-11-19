@@ -1,19 +1,19 @@
 import {
     RESEARCH_PROJECTS,
     type ResearchProjectId
-} from '$lib/game/constants/researchProjects';
-import { canContinueResearch, canStartResearch } from '$lib/game/constants/researchEligibility';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+} from '#lib/game/constants/researchProjects.js';
+import { canContinueResearch, canStartResearch } from '#lib/game/constants/researchEligibility.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
 import {
     effectiveStructureMaxHp,
     effectiveUnitMaxHp,
     hpTopUpForStructure,
     hpTopUpForUnit,
     projectAffectsMaxHp
-} from '$lib/game/research/researchEffects';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
-import type { DrainRequest } from '$lib/game/simulation/economy/factorySpawn';
+} from '#lib/game/research/researchEffects.js';
+import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { isStructureComplete, sortedIds } from '#lib/game/simulation/entityHelpers.js';
+import type { DrainRequest } from '#lib/game/simulation/economy/factorySpawn.js';
 
 /** True when the structure is a completed Research Plant owned by the given seat. */
 export function isCompletedOwnedResearchPlant(

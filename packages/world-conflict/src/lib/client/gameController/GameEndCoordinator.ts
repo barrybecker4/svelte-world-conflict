@@ -1,10 +1,10 @@
-import { audioSystem } from '$lib/client/audio/AudioSystem';
-import { SOUNDS } from '$lib/client/audio/sounds';
-import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
-import type { Player, GameStateData } from '$lib/game/entities/gameTypes';
+import { audioSystem } from '#lib/client/audio/AudioSystem.js';
+import { SOUNDS } from '#lib/client/audio/sounds.js';
+import { checkGameEnd } from '#lib/game/mechanics/endGameLogic.js';
+import type { Player, GameStateData } from '#lib/game/entities/gameTypes.js';
 import { ModalManager } from './ModalManager';
 import { TurnTimerCoordinator } from './TurnTimerCoordinator';
-import { removeGameCreator } from '$lib/client/stores/clientStorage';
+import { removeGameCreator } from '#lib/client/stores/clientStorage.js';
 
 /**
  * Coordinates game end detection and presentation

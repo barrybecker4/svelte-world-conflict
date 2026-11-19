@@ -1,16 +1,16 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
 import {
     effectiveStructureMaxHp,
     effectiveUnitMaxHp,
     effectiveUnitStats
-} from '$lib/game/research/researchEffects';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { initializeShieldPool } from '$lib/game/simulation/combat/damage';
-import type { DrainRequest } from '$lib/game/simulation/economy/factorySpawn';
-import { dist, entityRadius, isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
-import { areAllied } from '$lib/game/teams/teams';
+} from '#lib/game/research/researchEffects.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { initializeShieldPool } from '#lib/game/simulation/combat/damage.js';
+import type { DrainRequest } from '#lib/game/simulation/economy/factorySpawn.js';
+import { dist, entityRadius, isStructureComplete, sortedIds } from '#lib/game/simulation/entityHelpers.js';
+import { areAllied } from '#lib/game/teams/teams.js';
 
 /** Extra reach beyond target + unit radii for contributing build/repair power. */
 export const BUILD_RANGE_PAD = 14;

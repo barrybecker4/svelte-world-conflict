@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, MacroState } from '$lib/game/types';
-import { createEmptyPortfolio } from '$lib/game/market/investments/portfolio';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import type { Company, MacroState } from '#lib/game/types.js';
+import { createEmptyPortfolio } from '#lib/game/market/investments/portfolio.js';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
 import { buildPortfolioPieChartData, PORTFOLIO_PIE_DUST } from '../portfolioPieChartData';
 
 function fiatMacro(): MacroState {

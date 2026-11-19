@@ -5,7 +5,7 @@ import {
     authContextToMeBody,
     emptyPlatformActivity
 } from 'multiplayer-framework/server';
-import { getAuthKv } from '$lib/server/auth/authConfig';
+import { getAuthKv } from '#lib/server/auth/authConfig.js';
 
 /** Origins allowed to read session state with credentials (catalog deep-link CTA). */
 const CREDENTIALED_CORS_ORIGINS = new Set([

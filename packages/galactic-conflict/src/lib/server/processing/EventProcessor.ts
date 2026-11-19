@@ -5,7 +5,7 @@
 
 import { GameStorage, VersionConflictError } from '../storage';
 import type { GameRecord } from '../storage';
-import { GalacticGameState } from '$lib/game/state/GalacticGameState';
+import { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
 import { logger } from 'multiplayer-framework/shared';
 import {
     captureGameStateBefore,
@@ -14,11 +14,11 @@ import {
     type GameStateSnapshot
 } from '../utils/detectGameStateChanges';
 import { formatEndResult } from '../utils/gameStateFormatters';
-import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
-import type { GalacticConflictAction, AdvanceSimulationPresentation } from '$lib/game/actions/types';
-import { reduceGalacticConflict } from '$lib/game/actions/reduce';
-import { persistAndBroadcastAction } from '$lib/server/api-utils';
-import type { ReduceGalacticConflictResult } from '$lib/game/actions/reduce';
+import type { GalacticGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { GalacticConflictAction, AdvanceSimulationPresentation } from '#lib/game/actions/types.js';
+import { reduceGalacticConflict } from '#lib/game/actions/reduce.js';
+import { persistAndBroadcastAction } from '#lib/server/api-utils.js';
+import type { ReduceGalacticConflictResult } from '#lib/game/actions/reduce.js';
 
 const EVENT_PROCESSING_TIME_BUFFER_MS = 100;
 

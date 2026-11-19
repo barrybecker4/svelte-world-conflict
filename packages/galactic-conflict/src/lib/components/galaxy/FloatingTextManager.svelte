@@ -1,15 +1,15 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import type { GalacticGameStateData, Planet } from '$lib/game/entities/gameTypes';
+    import type { GalacticGameStateData, Planet } from '#lib/game/entities/gameTypes.js';
     import { FloatingTextMessage } from 'shared-ui';
-    import type { BattleAnimationState } from '$lib/client/stores/battleAnimationStore';
+    import type { BattleAnimationState } from '#lib/client/stores/battleAnimationStore.js';
     import {
         pendingPresentationUi,
         battleUnmaskEvents,
         drainReadyPresentationTexts,
         drainBattleUnmaskTexts,
         type FloatingTextItem
-    } from '$lib/client/stores/presentationUiStore';
+    } from '#lib/client/stores/presentationUiStore.js';
 
     export let gameState: GalacticGameStateData;
     export let svgElement: SVGSVGElement | null;

@@ -1,1 +1,1 @@
-export { setupPolicyCountdownTick } from '$lib/composables/policy/policyCountdown';
+export { setupPolicyCountdownTick } from '#lib/composables/policy/policyCountdown.js';

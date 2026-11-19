@@ -7,17 +7,17 @@
  *     company-level simulation is irrelevant.
  *
  *  2. **Full simulation path** (`executeFullSimulationScenario`): Drives `GameLoop` /
- *     `advanceSimulationTick` from `$lib/server`. Honors all server-side rules (tick pipeline,
+ *     `advanceSimulationTick` from `#lib/server`. Honors all server-side rules (tick pipeline,
  *     workforce, market, policy, game-end) but is significantly slower. Used when the benchmark
  *     must reflect the actual gameplay path end-to-end.
  *
- *  Shared fixtures (`minimalGameState`, `minimalMacro`) live in `$lib/game/fixtures/...` rather
+ *  Shared fixtures (`minimalGameState`, `minimalMacro`) live in `#lib/game/fixtures/...` rather
  *  than the AI tests folder so this production module does not import from a `__tests__` directory.
  */
 
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { GameState, MacroState } from '$lib/game/types';
-import type { BtcTransitionPath } from '$lib/game/types';
+import type { GameState, MacroState } from '#lib/game/types.js';
+import type { BtcTransitionPath } from '#lib/game/types.js';
 import type {
     AiCompanyPreset,
     GameConfiguration,
@@ -25,30 +25,30 @@ import type {
     PlayerSetup,
     PlayerSlot,
     GameRecord
-} from '$lib/game/types';
-import { AI_COMPANY_PRESET_LABELS } from '$lib/game/constants/config/defaultGameConfig';
-import { getPolicyScenarioResolution } from '$lib/game/policy/policyScenarios';
-import { getPolicyQuestionsForMilestone } from '$lib/game/policy/policyQuestions';
+} from '#lib/game/types.js';
+import { AI_COMPANY_PRESET_LABELS } from '#lib/game/constants/config/defaultGameConfig.js';
+import { getPolicyScenarioResolution } from '#lib/game/policy/policyScenarios/index.js';
+import { getPolicyQuestionsForMilestone } from '#lib/game/policy/policyQuestions.js';
 import {
     applyScenarioBaseProbabilityPolicy,
     applyScenarioDeterministicPolicy
-} from '$lib/game/policy/policyResolution';
-import { minimalGameState, minimalMacro } from '$lib/game/fixtures/minimalGameStateFixture';
-import { TECH_CATEGORIES } from '$lib/game/techTree/techTreeMilestonesTypes';
+} from '#lib/game/policy/policyResolution.js';
+import { minimalGameState, minimalMacro } from '#lib/game/fixtures/minimalGameStateFixture.js';
+import { TECH_CATEGORIES } from '#lib/game/techTree/techTreeMilestonesTypes.js';
 import {
     updateBitcoinAdoption,
     updateFiatConfidence,
     checkMonetaryStandardTransition
-} from '$lib/game/macro/macroIndicators';
-import { getBitcoinTransitionPathDecision } from '$lib/game/macro/bitcoinTransitionPath';
-import { refreshBitcoinSupplyLedgerInMacro } from '$lib/game/macro/runtime/updateCadence';
-import { updateGlobalAIPopulation } from '$lib/game/macro/runtime/aiPopulation';
-import { TECH_MILESTONES, advanceGlobalTech } from '$lib/game/techTree/techTree';
-import { wouldTransitionToBitcoin } from '$lib/game/macro/indicators/monetaryTransition';
-import { createInitialGameStateFromSlots } from '$lib/game/state/gameStateFactory';
-import { assignSimulationSeedToGameState } from '$lib/game/simulation/simulationRng';
-import { advanceSimulation } from '$lib/game/simulation/advanceSimulation';
-import { hydrateGameState, createSharePriceSidecar } from '$lib/game/simulation/hydrateGameState';
+} from '#lib/game/macro/macroIndicators.js';
+import { getBitcoinTransitionPathDecision } from '#lib/game/macro/bitcoinTransitionPath.js';
+import { refreshBitcoinSupplyLedgerInMacro } from '#lib/game/macro/runtime/updateCadence.js';
+import { updateGlobalAIPopulation } from '#lib/game/macro/runtime/aiPopulation.js';
+import { TECH_MILESTONES, advanceGlobalTech } from '#lib/game/techTree/techTree.js';
+import { wouldTransitionToBitcoin } from '#lib/game/macro/indicators/monetaryTransition.js';
+import { createInitialGameStateFromSlots } from '#lib/game/state/gameStateFactory.js';
+import { assignSimulationSeedToGameState } from '#lib/game/simulation/simulationRng.js';
+import { advanceSimulation } from '#lib/game/simulation/advanceSimulation.js';
+import { hydrateGameState, createSharePriceSidecar } from '#lib/game/simulation/hydrateGameState.js';
 import {
     SINGULARITY_TIMELINE_DAY_OFFSET,
     SINGULARITY_TIMELINE_MAX_DAYS,
@@ -58,7 +58,7 @@ import {
     type SingularityBatchPolicyScenario,
     type SingularityTimelineRunResult
 } from './singularityTimelineBatchTypes';
-import { DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
+import { DAYS_PER_YEAR } from '#lib/game/constants/gameConstants.js';
 
 function pickMacroCurrencyContext(macro: MacroState): SingularityBatchMacroCurrencyContext {
     return {

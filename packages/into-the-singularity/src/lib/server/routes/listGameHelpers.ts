@@ -1,6 +1,6 @@
-import type { GameRecord } from '$lib/game/types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { MAX_PLAYERS_LIMIT, STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
+import type { GameRecord } from '#lib/game/types.js';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { MAX_PLAYERS_LIMIT, STALE_GAME_TIMEOUT_MS } from '#lib/game/constants/index.js';
 
 export function filterGamesByStaleness(games: GameRecord[], now: number, keepValid: boolean): GameRecord[] {
     return games.filter(game => {

@@ -30,7 +30,7 @@ import {
     type InvestmentState
 } from './investments/capacity';
 import { appendDifficultyInvestmentOrders } from './investments/difficultyBranches';
-import type { WeeklyBudget } from '$lib/game/types';
+import type { WeeklyBudget } from '#lib/game/types.js';
 
 export function decideInvestments(context: AIDecisionContext): WeeklyBudget['investmentOrders'] {
     const conversionOrder = buildBitcoinStandardConversionOrder(context);

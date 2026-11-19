@@ -1,15 +1,15 @@
 import { OpenGamesManager as BaseOpenGamesManager, getDefaultPlayerName, getSlotInfoFromGame } from 'shared-ui';
-import { loadPlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
-import { stashOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
-import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
+import { loadPlayerName, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+import { stashOpeningPresentation } from '#lib/client/stores/pendingOpeningPresentation.js';
+import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
 import { goto } from '$app/navigation';
 import { logger } from 'multiplayer-framework/shared';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
 import {
     apiRowToOpenGame,
     createGalactopolyLobbyMergeOptions,
     mergeFetchedOpenGamesWithExisting
-} from '$lib/client/lobby/lobbyState';
+} from '#lib/client/lobby/lobbyState.js';
 
 // Re-export OpenGame type for consumers that import from this file
 export type OpenGame = {

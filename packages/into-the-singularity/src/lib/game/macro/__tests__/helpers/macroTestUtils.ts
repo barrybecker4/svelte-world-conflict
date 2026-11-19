@@ -6,11 +6,11 @@ import type {
     MacroHistorySnapshot,
     MacroState,
     Proposal
-} from '$lib/game/types';
+} from '#lib/game/types.js';
 import {
     DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY,
     DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION
-} from '$lib/game/constants';
+} from '#lib/game/constants/index.js';
 
 export const BASE_ASSET_PRICES = {
     stockIndex: 100,

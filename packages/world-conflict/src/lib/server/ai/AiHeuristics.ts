@@ -3,9 +3,9 @@
  * Position evaluation functions for minimax AI decision-making
  */
 
-import type { GameState, Player, Region, Temple } from '$lib/game/state/GameState';
-import { sumBy, maxBy, contains, clamp } from '$lib/game/utils/arrayUtils';
-import { AI_LEVELS, AiDifficulty, type AiLevel } from '$lib/game/entities/aiPersonalities';
+import type { GameState, Player, Region, Temple } from '#lib/game/state/GameState.js';
+import { sumBy, maxBy, contains, clamp } from '#lib/game/utils/arrayUtils.js';
+import { AI_LEVELS, AiDifficulty, type AiLevel } from '#lib/game/entities/aiPersonalities.js';
 
 /**
  * Map difficulty string to AI level config

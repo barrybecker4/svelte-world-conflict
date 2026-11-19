@@ -1,5 +1,5 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { handleApiError, parseValidGameIdParam, requirePlatform } from '$lib/server/api-utils';
+import { handleApiError, parseValidGameIdParam, requirePlatform } from '#lib/server/api-utils.js';
 
 export function handleGameIdRoute(
     operation: string,

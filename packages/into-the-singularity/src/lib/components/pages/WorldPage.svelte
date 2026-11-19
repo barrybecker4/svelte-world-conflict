@@ -1,40 +1,40 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { page } from '$app/stores';
-    import { macroState, formatGameDate, gameState, currentCompany, updateGameState } from '$lib/stores/gameState';
-    import { currencyMode } from '$lib/stores/currencyDisplay';
+    import { macroState, formatGameDate, gameState, currentCompany, updateGameState } from '#lib/stores/gameState.js';
+    import { currencyMode } from '#lib/stores/currencyDisplay.js';
     import { LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
-    import { getHistoryForPeriod, type TimePeriod, type AggregatedDataPoint } from '$lib/game/macro/macroHistory';
-    import { buildSyntheticMacroHistorySeries } from '$lib/game/macro/syntheticMacroHistoryPoint';
-    import { buildWorldCharts } from '$lib/game/macro/worldCharts';
+    import { getHistoryForPeriod, type TimePeriod, type AggregatedDataPoint } from '#lib/game/macro/macroHistory.js';
+    import { buildSyntheticMacroHistorySeries } from '#lib/game/macro/syntheticMacroHistoryPoint.js';
+    import { buildWorldCharts } from '#lib/game/macro/worldCharts.js';
     import {
         formatCurrency as formatCurrencyUtil,
         formatLargeCurrency,
         formatEnergyThroughputTwPerDay
-    } from '$lib/utils/currencyFormatting';
-    import CompactNumber from '$lib/components/CompactNumber.svelte';
-    import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
-    import { calculateAIWorkforcePercentage, getEffectiveLifeExpectancy } from '$lib/game/macro/macroIndicators';
-    import { deserializeDate } from '$lib/game/utils/serializationUtils';
+    } from '#lib/utils/currencyFormatting.js';
+    import CompactNumber from '#lib/components/CompactNumber.svelte';
+    import { formatCompactCurrency, formatCompactNumber } from '#lib/utils/compactNumberFormatting.js';
+    import { calculateAIWorkforcePercentage, getEffectiveLifeExpectancy } from '#lib/game/macro/macroIndicators.js';
+    import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
     import { CurrencyAmount, MetricTooltip } from 'shared-ui';
-    import { CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
-    import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
-    import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
-    import { formatNetWorthMomentumPercent } from '$lib/game/utils/formatNetWorthMomentumPercent';
+    import { CurrencyDisplay } from '#lib/game/utils/currencyDisplay.js';
+    import { getMacroTooltip } from '#lib/game/utils/macroTooltipCopy.js';
+    import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '#lib/game/constants/gameConstants.js';
+    import { formatNetWorthMomentumPercent } from '#lib/game/utils/formatNetWorthMomentumPercent.js';
     import {
         getChartCurrentDate,
         getChartMacroHistory,
         hydrateGameStateFromApi,
         useMacroHistoryPageSync
-    } from '$lib/composables/useMacroHistory';
-    import { buildChartVerticalMarkers } from '$lib/game/charts/chartVerticalMarkers';
-    import RiskDeckPanel from '$lib/components/RiskDeckPanel.svelte';
-    import MacroRegimeReadouts from '$lib/components/MacroRegimeReadouts.svelte';
-    import { DEFAULT_BLACK_SWAN_RISK_DECK_LIMIT, getBlackSwanRiskDeck } from '$lib/game/events/blackSwanRiskDeck';
-    import { getNearestRivalSummary } from '$lib/client/industryCompetition';
-    import { computeWorldPageYoY } from '$lib/game/macro/worldMetricYoY';
-    import WorldMetricYoY from '$lib/components/pages/WorldMetricYoY.svelte';
+    } from '#lib/composables/useMacroHistory.js';
+    import { buildChartVerticalMarkers } from '#lib/game/charts/chartVerticalMarkers.js';
+    import RiskDeckPanel from '#lib/components/RiskDeckPanel.svelte';
+    import MacroRegimeReadouts from '#lib/components/MacroRegimeReadouts.svelte';
+    import { DEFAULT_BLACK_SWAN_RISK_DECK_LIMIT, getBlackSwanRiskDeck } from '#lib/game/events/blackSwanRiskDeck.js';
+    import { getNearestRivalSummary } from '#lib/client/industryCompetition.js';
+    import { computeWorldPageYoY } from '#lib/game/macro/worldMetricYoY.js';
+    import WorldMetricYoY from '#lib/components/pages/WorldMetricYoY.svelte';
 
     function formatInnovationPaceLabel(rdFocus: string | null | undefined): string {
         if (!rdFocus) return 'Balanced';
@@ -58,7 +58,7 @@
 
     // Macro history from API (on-demand, period-based refresh). Fallback to broadcast data.
     let macroHistoryForCharts = $state<{
-        macroHistory: import('$lib/game/types').MacroHistoryEntry[];
+        macroHistory: import('#lib/game/types.js').MacroHistoryEntry[];
         currentDate: Date | string;
     } | null>(null);
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;

@@ -1,4 +1,4 @@
-import { WebHockeyRoom } from '$lib/server/room/WebHockeyRoom';
+import { WebHockeyRoom } from '#lib/server/room/WebHockeyRoom.js';
 import type { WebHockeyRoomEnv } from './env';
 
 export { WebHockeyRoom };

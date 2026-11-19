@@ -1,4 +1,4 @@
-import type { AiDifficulty, CSCState, GameRecord, OpenGameInfo, PieceType } from '$lib/game/types';
+import type { AiDifficulty, CSCState, GameRecord, OpenGameInfo, PieceType } from '#lib/game/types.js';
 import {
     postNamedSeatCreate,
     fetchGameById,

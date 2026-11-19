@@ -4,8 +4,8 @@ import {
     countOpenSlots,
     countTotalActiveSlots
 } from '../../../../shared-ui/src/utils/slotUtils';
-import { createInitialCodeCracker } from '$lib/game/logic';
-import type { GameRecord, Player } from '$lib/game/types';
+import { createInitialCodeCracker } from '#lib/game/logic.js';
+import type { GameRecord, Player } from '#lib/game/types.js';
 import {
     codeCrackerSlotLabel,
     creatorRecordWithHostFlag,

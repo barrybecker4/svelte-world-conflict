@@ -2,8 +2,8 @@
  * Shared utilities for appending events to the game event log
  */
 
-import type { GameState, GameEvent } from '$lib/game/types';
-import { MAX_EVENT_LOG_SIZE } from '$lib/game/constants/gameConstants';
+import type { GameState, GameEvent } from '#lib/game/types.js';
+import { MAX_EVENT_LOG_SIZE } from '#lib/game/constants/gameConstants.js';
 
 /**
  * Append an event to the event log and trim to max size

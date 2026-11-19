@@ -1,6 +1,6 @@
-import type { Company, MacroState } from '$lib/game/types';
-import { RND_DOLLARS_PER_QUALITY_POINT, MARKETING_DOLLARS_PER_BRAND_POINT } from '$lib/game/constants/gameConstants';
-import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
+import type { Company, MacroState } from '#lib/game/types.js';
+import { RND_DOLLARS_PER_QUALITY_POINT, MARKETING_DOLLARS_PER_BRAND_POINT } from '#lib/game/constants/gameConstants.js';
+import { getPurchasingPowerMultiplier } from '#lib/game/company/purchasingPower.js';
 
 export function applyDiminishingReturns(currentValue: number, rawGain: number): number {
     if (currentValue >= 100 || rawGain <= 0) {

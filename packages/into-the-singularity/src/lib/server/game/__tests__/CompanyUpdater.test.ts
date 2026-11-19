@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { updateCompany } from '../loop/CompanyUpdater';
-import type { Company, GameState } from '$lib/game/types';
-import { createInitialGameState } from '$lib/game/state/gameStateFactory';
-import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
-import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
-import { calculatePortfolioValue } from '$lib/game/market/investments';
+import type { Company, GameState } from '#lib/game/types.js';
+import { createInitialGameState } from '#lib/game/state/gameStateFactory.js';
+import type { GameConfiguration, PlayerSetup } from '#lib/game/types.js';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '#lib/game/constants/gameConstants.js';
+import { calculatePortfolioValue } from '#lib/game/market/investments.js';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {

@@ -1,8 +1,8 @@
 <script lang="ts">
     import { Lobby, Button, OpenGameRow, type LobbyGameRow, type LobbyGamesManagerLike } from 'shared-ui';
     import { difficultyLabel } from '@dnd/game-core/game/difficulty';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
-    import type { OpenGameDisplay } from '$lib/components/lobby/OpenGamesManager';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
+    import type { OpenGameDisplay } from '#lib/components/lobby/OpenGamesManager.js';
 
     let {
         playerName,

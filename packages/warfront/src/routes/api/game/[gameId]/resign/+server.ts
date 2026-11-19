@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { WarfrontRoomClient } from '$lib/server/room/WarfrontRoomClient';
-import { handleApiError } from '$lib/server/api-utils';
-import { apiErrorFromRoomFailure } from '$lib/server/room/roomClientError';
+import { WarfrontRoomClient } from '#lib/server/room/WarfrontRoomClient.js';
+import { handleApiError } from '#lib/server/api-utils.js';
+import { apiErrorFromRoomFailure } from '#lib/server/room/roomClientError.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

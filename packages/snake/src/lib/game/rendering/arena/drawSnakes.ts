@@ -1,7 +1,7 @@
-import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
-import type { SnakeState } from '$lib/game/entities/gameTypes';
-import { drawSnake } from '$lib/game/rendering/snake/drawSnake';
-import { snakeDrawAlpha } from '$lib/game/rendering/arena/snakeDrawAlpha';
+import { getPlayerGlow } from '#lib/game/constants/playerConfigs.js';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
+import { drawSnake } from '#lib/game/rendering/snake/drawSnake.js';
+import { snakeDrawAlpha } from '#lib/game/rendering/arena/snakeDrawAlpha.js';
 
 /** Local snake last so it paints on top; skip fully faded corpses. */
 export function playersInDrawOrder(

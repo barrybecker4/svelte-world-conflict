@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Player } from '$lib/game/entities/gameTypes';
-import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import { createInitialState } from '#lib/game/state/TankBattleStateFactory.js';
 import { bulletHitsTank } from './collisions';
 import { simulateTick } from './tick';
 

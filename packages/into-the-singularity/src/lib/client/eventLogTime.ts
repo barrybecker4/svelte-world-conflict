@@ -1,4 +1,4 @@
-import type { GameEvent } from '$lib/game/types';
+import type { GameEvent } from '#lib/game/types.js';
 
 export function getEventTimestamp(entry: GameEvent): Date {
     return entry.timestamp instanceof Date ? entry.timestamp : new Date(entry.timestamp as string);

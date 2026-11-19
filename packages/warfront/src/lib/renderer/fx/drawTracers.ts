@@ -1,8 +1,8 @@
 import type { Graphics } from 'pixi.js';
-import type { TracerEvent } from '$lib/game/entities/gameTypes';
-import { hashString, lightningBoltPoints } from '$lib/renderer/helpers/renderHelpers';
-import { isSegmentVisibleUnderFog } from '$lib/renderer/fx/fogVisibility';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
+import type { TracerEvent } from '#lib/game/entities/gameTypes.js';
+import { hashString, lightningBoltPoints } from '#lib/renderer/helpers/renderHelpers.js';
+import { isSegmentVisibleUnderFog } from '#lib/renderer/fx/fogVisibility.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
 
 export interface DrawTracersOpts {
     iconMode: boolean;

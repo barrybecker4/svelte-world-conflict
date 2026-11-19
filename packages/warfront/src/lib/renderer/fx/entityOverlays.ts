@@ -1,10 +1,10 @@
 import type { Container, Graphics, Sprite } from 'pixi.js';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState } from '$lib/game/entities/gameTypes';
-import { effectiveStructureMaxHp, effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
-import { underConstructionAlpha } from '$lib/renderer/helpers/renderHelpers';
-import { damageTier, type DamageTier } from '$lib/renderer/assets/spriteAssets';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, UnitState } from '#lib/game/entities/gameTypes.js';
+import { effectiveStructureMaxHp, effectiveUnitMaxHp } from '#lib/game/research/researchEffects.js';
+import { underConstructionAlpha } from '#lib/renderer/helpers/renderHelpers.js';
+import { damageTier, type DamageTier } from '#lib/renderer/assets/spriteAssets.js';
 
 export interface OverlayVisual {
     /** Body container (base + accent + damage); receives alpha / rotation. */

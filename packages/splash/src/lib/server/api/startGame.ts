@@ -1,10 +1,10 @@
-import type { Player, AiDifficulty, SplashState } from '$lib/game/entities/gameTypes';
-import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+import type { Player, AiDifficulty, SplashState } from '#lib/game/entities/gameTypes.js';
+import { getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 import { logger } from 'multiplayer-framework/shared';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import type { GameRecord } from '$lib/server/storage/types';
-import { createInitialState } from '$lib/game/state/SplashStateFactory';
-import { resolvePlayMode } from '$lib/game/playMode';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import { createInitialState } from '#lib/game/state/SplashStateFactory.js';
+import { resolvePlayMode } from '#lib/game/playMode.js';
 import { createPlayer } from './createPlayer';
 
 export function buildPlayersForStart(gameRecord: GameRecord): Player[] {

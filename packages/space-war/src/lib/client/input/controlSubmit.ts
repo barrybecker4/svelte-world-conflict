@@ -1,5 +1,5 @@
-import type { ShipControl } from '$lib/game/entities/gameTypes';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
+import type { ShipControl } from '#lib/game/entities/gameTypes.js';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
 
 export interface ControlDiffAction {
     type: 'rotate' | 'thrust' | 'cloak' | 'shiftEnergy';

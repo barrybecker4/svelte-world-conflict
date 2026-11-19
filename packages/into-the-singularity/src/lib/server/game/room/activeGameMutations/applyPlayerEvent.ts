@@ -1,4 +1,4 @@
-import type { GameStorage } from '$lib/server/storage/GameStorage';
+import type { GameStorage } from '#lib/server/storage/GameStorage.js';
 import { persistMutationSnapshotOnly } from './persistAndBroadcast';
 import type { MutationLoopContext, MutationResult } from './types';
 

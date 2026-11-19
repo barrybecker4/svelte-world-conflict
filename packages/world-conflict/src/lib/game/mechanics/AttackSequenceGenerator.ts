@@ -1,5 +1,5 @@
-import type { Player } from '$lib/game/entities/gameTypes';
-import type { GameState } from '$lib/game/state/GameState';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import type { GameState } from '#lib/game/state/GameState.js';
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
 import { BattleRound } from './BattleRound';

@@ -1,4 +1,4 @@
-import type { SnakeState } from '$lib/game/entities/gameTypes';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
 
 function round(n: number, digits: number): number {
     const f = 10 ** digits;

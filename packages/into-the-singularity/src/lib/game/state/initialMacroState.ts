@@ -1,15 +1,15 @@
-import type { GameConfiguration, MacroState } from '$lib/game/types';
-import type { Industry } from '$lib/game/types';
-import type { GlobalAIPopulation } from '$lib/game/types';
-import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
+import type { GameConfiguration, MacroState } from '#lib/game/types.js';
+import type { Industry } from '#lib/game/types.js';
+import type { GlobalAIPopulation } from '#lib/game/types.js';
+import { normalizeGameConfiguration } from '#lib/game/state/normalizeGameConfiguration.js';
 import {
     BTC_AVAILABLE_SUPPLY,
     CORPORATE_ANNUAL_BASE_FEE,
     CORPORATE_TAX_FLAT_RATE,
     ENERGY_THROUGHPUT_BASELINE_TW_PER_DAY
-} from '$lib/game/constants/gameConstants';
-import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
-import { INDUSTRY_IDS } from '$lib/game/constants';
+} from '#lib/game/constants/gameConstants.js';
+import { TECH_CATEGORIES } from '#lib/game/techTree/techTree.js';
+import { INDUSTRY_IDS } from '#lib/game/constants/index.js';
 
 function computeInitialWealthBaseline(prices: GameConfiguration['initialAssetPrices']): number {
     const stockWealth = prices.stockIndex * 0.5;

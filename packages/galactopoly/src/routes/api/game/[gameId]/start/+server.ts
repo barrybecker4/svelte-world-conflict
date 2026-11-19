@@ -3,13 +3,13 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import { processAiTurns } from '#lib/server/ai/aiTurnProcessingUtils.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
+import { broadcastGameSnapshot } from '#lib/server/websocket/gameBroadcast.js';
 import { logger } from 'multiplayer-framework/shared';
-import { countSeatedPlayers, countUnfilledOpenSlots } from '$lib/server/pendingSlotUtils';
+import { countSeatedPlayers, countUnfilledOpenSlots } from '#lib/server/pendingSlotUtils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -66,7 +66,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         await gameStorage.saveGameStrong(game);
 
-        const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
+        const { GameStatsService } = await import('#lib/server/storage/GameStatsService.js');
         await GameStatsService.create(requirePlatform(platform)).recordGameStarted();
 
         let openingPresentation;

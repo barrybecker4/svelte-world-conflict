@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import { smokeStore } from '$lib/client/stores/smokeStore';
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { smokeStore } from '#lib/client/stores/smokeStore.js';
+    import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
     let animationTick = 0;
     let animationFrame: number | null = null;

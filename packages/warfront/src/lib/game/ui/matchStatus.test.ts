@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { matchStatusLabel } from '$lib/game/ui/matchStatus';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { matchStatusLabel } from '#lib/game/ui/matchStatus.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 describe('matchStatusLabel', () => {
     it('shows countdown when starting', () => {

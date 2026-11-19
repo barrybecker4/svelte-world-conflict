@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { distributeDividend, computeDividendHolders, type DividendHolder } from '../dividends';
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 
 function holder(
     id: string,

@@ -1,11 +1,11 @@
 <script lang="ts">
     import { Button, Panel, Section } from 'shared-ui';
-    import type { GameStateData, Player } from '$lib/game/state/GameState';
-    import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
-    import { SYMBOLS } from '$lib/game/constants/symbols';
-    import { PlayerStatisticsCalculator } from '$lib/game/mechanics/PlayerStatisticsCalculator';
-    import { getRegionCount } from '$lib/game/utils/GameStateUtils';
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import type { GameStateData, Player } from '#lib/game/state/GameState.js';
+    import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
+    import { SYMBOLS } from '#lib/game/constants/symbols.js';
+    import { PlayerStatisticsCalculator } from '#lib/game/mechanics/PlayerStatisticsCalculator.js';
+    import { getRegionCount } from '#lib/game/utils/GameStateUtils.js';
+    import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
     export let gameState: GameStateData;
     export let players: Player[];

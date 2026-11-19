@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import type { SnakeState } from '$lib/game/entities/gameTypes';
-    import { turnRepeatIntervalMs } from '$lib/client/input/turnRepeat';
+    import type { SnakeState } from '#lib/game/entities/gameTypes.js';
+    import { turnRepeatIntervalMs } from '#lib/client/input/turnRepeat.js';
     import {
         arenaSize,
         createImpact,
@@ -9,7 +9,7 @@
         updateAndDrawImpact,
         type ImpactEffect,
         type ImpactSpawn
-    } from '$lib/game/rendering';
+    } from '#lib/game/rendering/index.js';
 
     interface Props {
         gameState: SnakeState;

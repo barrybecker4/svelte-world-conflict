@@ -5,24 +5,24 @@
  */
 
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { GameState, GameRecord, PlayerRecord } from '$lib/game/types';
-import { createSimulationRngFromPersisted, persistSimulationRngState } from '$lib/game/simulation/simulationRng';
-import { processTimeControl } from '$lib/game/simulation/TimeControlProcessor';
+import type { GameState, GameRecord, PlayerRecord } from '#lib/game/types.js';
+import { createSimulationRngFromPersisted, persistSimulationRngState } from '#lib/game/simulation/simulationRng.js';
+import { processTimeControl } from '#lib/game/simulation/TimeControlProcessor.js';
 import {
     getActiveHumanPlayerIds,
     hasUnvotedPendingPolicy,
     resolvePendingPolicyQuestionsByRealtimeDeadline
-} from '$lib/game/policy/policyQueue';
-import { hasPendingProposalsInvolvingHumans, expireProposalsByRespondDeadline } from '$lib/game/proposals/proposals';
-import { executeGameSimulationDay, type SimulationPhaseHooks } from '$lib/game/simulation/simulationDay';
-import type { SharePriceBroadcastState } from '$lib/game/simulation/companyDaily';
-import { applyGameEndChecks } from '$lib/game/lifecycle/gameEndChecks';
-import { appendGameEndEvent } from '$lib/game/lifecycle/appendGameEndEvent';
-import { getCurrentGameYear } from '$lib/game/lifecycle/gameEndChecks';
-import { isEndYearOption } from '$lib/game/constants';
-import { decayStructuralRegimeShifts } from '$lib/game/market/MarketUpdater';
-import { prunePolicyDecisions } from '$lib/game/policy/policyQueue';
-import { applyIndustrySafetyRegulatoryDrift } from '$lib/game/lifecycle/industrySafetyRegulatoryDrift';
+} from '#lib/game/policy/policyQueue.js';
+import { hasPendingProposalsInvolvingHumans, expireProposalsByRespondDeadline } from '#lib/game/proposals/proposals.js';
+import { executeGameSimulationDay, type SimulationPhaseHooks } from '#lib/game/simulation/simulationDay.js';
+import type { SharePriceBroadcastState } from '#lib/game/simulation/companyDaily.js';
+import { applyGameEndChecks } from '#lib/game/lifecycle/gameEndChecks.js';
+import { appendGameEndEvent } from '#lib/game/lifecycle/appendGameEndEvent.js';
+import { getCurrentGameYear } from '#lib/game/lifecycle/gameEndChecks.js';
+import { isEndYearOption } from '#lib/game/constants/index.js';
+import { decayStructuralRegimeShifts } from '#lib/game/market/MarketUpdater.js';
+import { prunePolicyDecisions } from '#lib/game/policy/policyQueue.js';
+import { applyIndustrySafetyRegulatoryDrift } from '#lib/game/lifecycle/industrySafetyRegulatoryDrift.js';
 
 export interface AdvanceSimulationParams {
     state: GameState;

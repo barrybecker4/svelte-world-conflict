@@ -16,36 +16,36 @@
         REMATCH_WAITING_TEXT
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import Board from '$lib/components/Board.svelte';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-    import PlayTurnInfo from '$lib/components/PlayTurnInfo.svelte';
-    import ResultDialog from '$lib/components/ResultDialog.svelte';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { playSoundSafe } from '$lib/client/audio/playSoundSafe';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import Board from '#lib/components/Board.svelte';
+    import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
+    import PlayTurnInfo from '#lib/components/PlayTurnInfo.svelte';
+    import ResultDialog from '#lib/components/ResultDialog.svelte';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { playSoundSafe } from '#lib/client/audio/playSoundSafe.js';
     import {
         INITIAL_COUNTDOWN_SOUND_STATE,
         stepBarricadeCountdownSound,
         type CountdownSoundState
-    } from '$lib/client/countdownSound';
-    import { stepTurnExpiry } from '$lib/client/turnExpiry';
-    import { formatTurnStatus } from '$lib/client/turnStatus';
-    import { shouldCelebrateLiveWin } from '$lib/client/liveWin';
+    } from '#lib/client/countdownSound.js';
+    import { stepTurnExpiry } from '#lib/client/turnExpiry.js';
+    import { formatTurnStatus } from '#lib/client/turnStatus.js';
+    import { shouldCelebrateLiveWin } from '#lib/client/liveWin.js';
     import {
         isStaleWireUpdate,
         resignedBarricade,
         splitWireBarricadeUpdate,
         type WireBarricadeUpdate
-    } from '$lib/client/wireUpdate';
-    import { chooseAiMoveAsync, depthFor } from '$lib/game/ai';
-    import { applyFullMove, applyPawnMove, applyWall, skipWall } from '$lib/game/rules';
-    import { secsUntilTurnEnd } from '$lib/game/timer';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
-    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
-    import type { BarricadeState, Cell, GameRecord, Seat, Wall } from '$lib/game/types';
+    } from '#lib/client/wireUpdate.js';
+    import { chooseAiMoveAsync, depthFor } from '#lib/game/ai.js';
+    import { applyFullMove, applyPawnMove, applyWall, skipWall } from '#lib/game/rules.js';
+    import { secsUntilTurnEnd } from '#lib/game/timer.js';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '#lib/config/gameBranding.js';
+    import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
+    import type { BarricadeState, Cell, GameRecord, Seat, Wall } from '#lib/game/types.js';
 
     const storage = createClientStorage({ prefix: 'bar_' });
     /** Matches CollapsibleSidePanel default mobileBreakpoint. */

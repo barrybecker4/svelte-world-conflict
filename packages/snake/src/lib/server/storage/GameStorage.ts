@@ -2,7 +2,7 @@
  * GameStorage - Persistence layer for Snake games
  */
 
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import { KVStorage } from './KVStorage';
 import { createWorkerGameRecordStore, type WorkerGameRecordStore, logger } from 'multiplayer-framework/shared';
 import { createTickRoomPagesStorage, type TickRoomPagesStorage } from 'multiplayer-framework/server';
@@ -14,8 +14,8 @@ import {
 } from './GameRecordOperations';
 import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
-import { SnakeRoomClient } from '$lib/server/room/SnakeRoomClient';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { SnakeRoomClient } from '#lib/server/room/SnakeRoomClient.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { recordGameStatsAfterSave } from './gameStatsAfterSave';
 import { getOpenGames } from './openGamesListing';
 

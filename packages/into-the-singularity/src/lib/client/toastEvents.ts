@@ -1,4 +1,4 @@
-import type { GameEvent } from '$lib/game/types';
+import type { GameEvent } from '#lib/game/types.js';
 import { isEventFromThisGame } from './eventLog';
 import { isWorldEventDialogId } from './constants/worldEventDialogIds';
 import { getEventTimestamp, sortEventLogByTime } from './eventLogTime';

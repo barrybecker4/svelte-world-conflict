@@ -5,8 +5,8 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
-import type { BattleReplay, BattleReplayRound } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { BattleReplay, BattleReplayRound } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 // Create mock function using vi.hoisted so it's available in the mock factory
 const { mockPlaySound } = vi.hoisted(() => ({
@@ -14,7 +14,7 @@ const { mockPlaySound } = vi.hoisted(() => ({
 }));
 
 // Mock audio system
-vi.mock('$lib/client/audio', () => ({
+vi.mock('#lib/client/audio/index.js', () => ({
     audioSystem: {
         playSound: mockPlaySound
     },

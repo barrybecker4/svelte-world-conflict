@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getAiTypeSelectionValue, parseAiTypeSelectionValue, shouldHideStanceForSlot } from '../aiTypeSelection';
-import type { PlayerSlot } from '$lib/game/types';
+import type { PlayerSlot } from '#lib/game/types.js';
 
 describe('aiTypeSelection', () => {
     it('uses standard difficulty value when no preset is selected', () => {

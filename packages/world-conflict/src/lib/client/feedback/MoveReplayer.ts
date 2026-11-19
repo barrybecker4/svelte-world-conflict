@@ -1,4 +1,4 @@
-import { BattleAnimationSystem } from '$lib/client/rendering/BattleAnimationSystem';
+import { BattleAnimationSystem } from '#lib/client/rendering/BattleAnimationSystem.js';
 import { MoveDetector } from './MoveDetector';
 import type { DetectedMove } from './MoveDetector';
 import { FeedbackPlayer } from './FeedbackPlayer';
@@ -11,10 +11,10 @@ import {
     stripAnimationFlagsFromState,
     transferSoldiers
 } from './moveStateApplier';
-import type { GameStateData, MoveMetadata } from '$lib/game/entities/gameTypes';
-import type { WorldConflictAction } from '$lib/game/actions/types';
-import { reduceWorldConflict } from '$lib/game/actions/reduce';
-import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
+import type { GameStateData, MoveMetadata } from '#lib/game/entities/gameTypes.js';
+import type { WorldConflictAction } from '#lib/game/actions/types.js';
+import { reduceWorldConflict } from '#lib/game/actions/reduce.js';
+import { TEMPLE_UPGRADES_BY_NAME } from '#lib/game/constants/templeUpgradeDefinitions.js';
 
 /** One replay step with authoritative before/after snapshots for that move only. */
 export type MoveWithStates = {

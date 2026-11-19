@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import type { CreateGameSeat } from '$lib/GameApiClient';
-    import type { AiDifficulty, GameOptions, ScoringMode } from '$lib/game/types';
+    import type { CreateGameSeat } from '#lib/GameApiClient.js';
+    import type { AiDifficulty, GameOptions, ScoringMode } from '#lib/game/types.js';
     import {
         DEFAULT_AI_THINK_DELAY_SECONDS,
         DEFAULT_AUTO_SCORE_SECONDS,
@@ -21,7 +21,7 @@
         MIN_MAX_GUESSES,
         MIN_PLAYERS,
         MIN_POSITIONS
-    } from '$lib/game/constants';
+    } from '#lib/game/constants.js';
 
     type SeatKind = 'human' | 'open' | 'ai';
 

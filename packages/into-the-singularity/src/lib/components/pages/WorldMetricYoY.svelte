@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { YoYVisible } from '$lib/game/macro/worldMetricYoY';
+    import type { YoYVisible } from '#lib/game/macro/worldMetricYoY.js';
 
     interface Props {
         yoy: YoYVisible;

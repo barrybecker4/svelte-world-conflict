@@ -10,8 +10,8 @@
     } from 'shared-ui';
     import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import { getWaitingRoomSlotInfo } from 'shared-ui';
-    import { resolveBoardSize } from '$lib/game/constants';
-    import type { GameRecord } from '$lib/game/types';
+    import { resolveBoardSize } from '#lib/game/constants.js';
+    import type { GameRecord } from '#lib/game/types.js';
     import type { useNamedSeatGameRoom } from 'shared-ui';
 
     type GameRoom = ReturnType<typeof useNamedSeatGameRoom<GameRecord>>;

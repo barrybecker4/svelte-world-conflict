@@ -1,4 +1,4 @@
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 import { hydrateStoredRecord } from './hydrateStoredRecord';
 import type { StoredGameRecord } from './gameRecordSerialization';
 import type { OpenGamesList } from './OpenGamesCache';

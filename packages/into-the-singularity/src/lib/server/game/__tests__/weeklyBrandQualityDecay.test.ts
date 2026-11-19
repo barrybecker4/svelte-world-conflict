@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Company } from '$lib/game/types';
-import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/game/weekly/brandQualityDecay';
+import type { Company } from '#lib/game/types.js';
+import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '#lib/game/weekly/brandQualityDecay.js';
 
 function company(overrides: Partial<Company> = {}): Company {
     return {

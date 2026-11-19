@@ -1,5 +1,5 @@
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { TankBattleState, TankState } from '#lib/game/entities/gameTypes.js';
 import { advanceBulletWithCollisions, bulletHitsTankThisTick, clampTankToArena, separateTankPair } from './collisions';
 import { damageTank, damageWall } from './damage';
 import { applyTankControl, tryFireBullet, updateTankPosition } from './tankPhysics';

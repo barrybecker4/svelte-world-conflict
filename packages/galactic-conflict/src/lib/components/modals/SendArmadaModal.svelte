@@ -1,9 +1,9 @@
 <script lang="ts">
     import { createEventDispatcher, onMount } from 'svelte';
-    import type { Planet, Player } from '$lib/game/entities/gameTypes';
-    import { calculateTravelTime } from '$lib/game/entities/Armada';
-    import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import type { Planet, Player } from '#lib/game/entities/gameTypes.js';
+    import { calculateTravelTime } from '#lib/game/entities/Armada.js';
+    import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import ShipCountSelector from './send-armada/ShipCountSelector.svelte';
 
     export let sourcePlanet: Planet;

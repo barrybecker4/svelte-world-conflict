@@ -2,11 +2,11 @@
  * Defers post-movement presentation (player events, credit display) until movement animations finish.
  */
 import { writable, get } from 'svelte/store';
-import type { PlayerEventType } from '$lib/game/entities/gameTypes';
-import type { PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import type { PlayerEventType } from '#lib/game/entities/gameTypes.js';
+import type { PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
 import { isAnyPlayerAnimating, isPlayerAnimating } from './movementAnimationStore';
 import { addEvent } from './playerEventStore';
-import { audioSystem, SOUNDS } from '$lib/client/audio';
+import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
 const ANIMATION_CHECK_INTERVAL_MS = 100;
 const MAX_ANIMATION_WAIT_MS = 15000;

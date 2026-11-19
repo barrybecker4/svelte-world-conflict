@@ -1,7 +1,7 @@
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { cellCenterX, cellCenterY, worldToCol, worldToRow } from '$lib/game/maps/grid';
-import { findPath } from '$lib/game/simulation/map/pathfinding';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { cellCenterX, cellCenterY, worldToCol, worldToRow } from '#lib/game/maps/grid.js';
+import { findPath } from '#lib/game/simulation/map/pathfinding.js';
 
 export interface OrderPathPreview {
     /** From the anchor unit to the hover point. Empty when no path exists. */

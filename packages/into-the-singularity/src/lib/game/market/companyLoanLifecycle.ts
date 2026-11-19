@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import type { Company, CompanyLoan, MacroState } from '$lib/game/types';
+import type { Company, CompanyLoan, MacroState } from '#lib/game/types.js';
 import { computeLoanTerms, LOAN_TERM_MAX_YEARS, LOAN_TERM_MIN_YEARS, type ComputedLoanTerms } from './companyLoanMath';
 
 export function ensureActiveLoansArray(company: Company): CompanyLoan[] {

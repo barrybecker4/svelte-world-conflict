@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 import {
     createEmptyPortfolio,
     executeImmediateAssetTrade,
@@ -17,7 +17,7 @@ import {
     BTC_PRE_TRADE_IMPACT_FRACTION,
     BTC_TRADE_FEE_RATE,
     BTC_BUY_EXECUTION_BATCH_BTC
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 
 function makeCompany(overrides: Partial<Company>): Company {
     const portfolio = createEmptyPortfolio();

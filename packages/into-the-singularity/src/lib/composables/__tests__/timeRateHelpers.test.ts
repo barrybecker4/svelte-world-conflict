@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PlayerRecord } from '$lib/game/types';
-import { DEFAULT_MAX_TIME_RATE, MAX_MAX_TIME_RATE } from '$lib/game/constants';
+import type { PlayerRecord } from '#lib/game/types.js';
+import { DEFAULT_MAX_TIME_RATE, MAX_MAX_TIME_RATE } from '#lib/game/constants/index.js';
 import { clampTimeRate, formatOtherPlayersTimeRateTooltip, getHumanPlayerIds, MIN_TIME_RATE } from '../timeRateHelpers';
 import { parseTimeRateValue } from '../time-rate/timeRateParsing';
 

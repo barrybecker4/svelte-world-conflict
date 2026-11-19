@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
-import type { ThemePalette } from '$lib/renderer/terrain/themes';
-import { createFbmNoise, mulberry32 } from '$lib/renderer/terrain/noise';
+import type { ThemePalette } from '#lib/renderer/terrain/themes.js';
+import { createFbmNoise, mulberry32 } from '#lib/renderer/terrain/noise.js';
 
 const TILE = 256;
 

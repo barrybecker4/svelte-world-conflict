@@ -8,8 +8,8 @@
     import type { CharacterSheet } from '@dnd/game-core/types';
     import type { AbilityKey } from '@dnd/game-core/sheet/progression/levelUpTypes';
     import type { Spell } from '@dnd/game-core/types';
-    import { dndAudioSystem } from '$lib/client/audio/DndAudioSystem';
-    import { SOUNDS } from '$lib/client/audio/sounds';
+    import { dndAudioSystem } from '#lib/client/audio/DndAudioSystem.js';
+    import { SOUNDS } from '#lib/client/audio/sounds.js';
 
     interface Props {
         pending: PendingLevelUp;

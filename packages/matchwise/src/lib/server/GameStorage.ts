@@ -11,11 +11,11 @@ import {
 } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
-import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
-import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
-import { isMatchwiseGameRecord } from '$lib/game/guards';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
+import { STALE_GAME_TIMEOUT_MS } from '#lib/game/constants.js';
+import { isMatchwiseGameRecord } from '#lib/game/guards.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 const GAME_PREFIX = 'matchwise_game:';
 const OPEN_GAMES_KEY = 'matchwise_open_games';

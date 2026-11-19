@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MoveReplayer } from './MoveReplayer';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 
 // Mock requestAnimationFrame for Node environment
 global.requestAnimationFrame = vi.fn(cb => {

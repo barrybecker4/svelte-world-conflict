@@ -6,7 +6,7 @@ import {
     noteLongPressMove,
     touchAimClientPoint,
     TOUCH_PLACE_OFFSET_Y
-} from '$lib/client/input/pointer/touchGestures';
+} from '#lib/client/input/pointer/touchGestures.js';
 
 describe('touchGestures', () => {
     afterEach(() => {

@@ -1,5 +1,5 @@
-import type { DeathInfo, SnakeState } from '$lib/game/entities/gameTypes';
-import type { ImpactSpawn } from '$lib/game/rendering';
+import type { DeathInfo, SnakeState } from '#lib/game/entities/gameTypes.js';
+import type { ImpactSpawn } from '#lib/game/rendering/index.js';
 import { countdownSecond, didPhaseJustFinish } from './phaseUi';
 
 export type SnakeCrashSpawn = ImpactSpawn;

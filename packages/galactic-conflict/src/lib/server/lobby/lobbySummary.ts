@@ -1,5 +1,5 @@
 import type { LobbyGameSummary } from 'multiplayer-framework/shared';
-import type { GameRecord } from '$lib/server/storage/types';
+import type { GameRecord } from '#lib/server/storage/types.js';
 
 export function gameRecordToLobbySummary(game: GameRecord): LobbyGameSummary {
     const slotsLen = game.pendingConfiguration?.playerSlots?.filter(s => s.type !== 'Disabled').length;

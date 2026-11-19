@@ -1,8 +1,8 @@
-import type { GameState, GameRecord } from '$lib/game/types';
-import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
+import type { GameState, GameRecord } from '#lib/game/types.js';
+import { deserializeGameState } from '#lib/game/state/gameStateDeserializer.js';
 import type { GameStorage } from '../../storage/GameStorage';
-import { hydrateGameState, createSharePriceSidecar } from '$lib/game/simulation/hydrateGameState';
-import type { SharePriceBroadcastState } from '$lib/game/simulation/companyDaily';
+import { hydrateGameState, createSharePriceSidecar } from '#lib/game/simulation/hydrateGameState.js';
+import type { SharePriceBroadcastState } from '#lib/game/simulation/companyDaily.js';
 
 export interface ActiveLoopEntry {
     state: GameState;

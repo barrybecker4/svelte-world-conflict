@@ -4,10 +4,10 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError, loadActiveGame, persistAndBroadcastAction } from '$lib/server/api-utils';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { handleApiError, loadActiveGame, persistAndBroadcastAction } from '#lib/server/api-utils.js';
 import { logger } from 'multiplayer-framework/shared';
-import type { GalacticConflictAction } from '$lib/game/actions/types';
+import type { GalacticConflictAction } from '#lib/game/actions/types.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {

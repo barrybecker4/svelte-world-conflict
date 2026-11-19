@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { GameEvent } from '$lib/game/types';
+import type { GameEvent } from '#lib/game/types.js';
 import { mergeEventLogsForUpdate } from '../mergeEventLogsForUpdate';
 
 function ev(id: string, day = '2035-06-01'): GameEvent {

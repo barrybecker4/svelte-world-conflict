@@ -1,4 +1,4 @@
-import type { GameStateData, GameState } from '$lib/game/types';
+import type { GameStateData, GameState } from '#lib/game/types.js';
 import { getGameEndCompanies } from './gameEndCompanies';
 
 export interface GameEndStateSetters {

@@ -1,8 +1,8 @@
-import { assignHomeBaseRegions, type HomeBaseAssignment } from '$lib/game/map/homeBasePlacement';
-import type { Player, Region, GameStateData } from '$lib/game/entities/gameTypes';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { generateSoldierId } from '$lib/game/utils/soldierIdGenerator';
-import { AiDifficulty } from '$lib/game/entities/aiPersonalities';
+import { assignHomeBaseRegions, type HomeBaseAssignment } from '#lib/game/map/homeBasePlacement.js';
+import type { Player, Region, GameStateData } from '#lib/game/entities/gameTypes.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { generateSoldierId } from '#lib/game/utils/soldierIdGenerator.js';
+import { AiDifficulty } from '#lib/game/entities/aiPersonalities.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export class GameStateInitializer {

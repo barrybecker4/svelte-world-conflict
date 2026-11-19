@@ -1,7 +1,7 @@
-import type { GalacticGameStateData, Planet } from '$lib/game/entities/gameTypes';
-import { hasInstructionBeenShown, markInstructionAsShown } from '$lib/client/stores/clientStorage';
-import { GALACTIC_CONSTANTS, GAME_STATUS } from '$lib/game/constants/gameConstants';
-import { getPlanetRadius } from '$lib/game/entities/Planet';
+import type { GalacticGameStateData, Planet } from '#lib/game/entities/gameTypes.js';
+import { hasInstructionBeenShown, markInstructionAsShown } from '#lib/client/stores/clientStorage.js';
+import { GALACTIC_CONSTANTS, GAME_STATUS } from '#lib/game/constants/gameConstants.js';
+import { getPlanetRadius } from '#lib/game/entities/Planet.js';
 
 export interface TooltipData {
     id: string;

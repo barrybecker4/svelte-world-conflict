@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createPlayer } from '$lib/server/api-utils';
-import { ARENAS } from '$lib/game/maps/arenaDefs';
+import { createPlayer } from '#lib/server/api-utils.js';
+import { ARENAS } from '#lib/game/maps/arenaDefs.js';
 import { createInitialState } from './WarfrontStateFactory';
 
 describe('createInitialState spawn placement', () => {

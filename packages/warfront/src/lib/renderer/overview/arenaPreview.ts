@@ -1,12 +1,12 @@
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { ArenaState } from '$lib/game/entities/gameTypes';
-import type { ArenaId } from '$lib/game/maps/arenaDefs';
-import { ARENAS } from '$lib/game/maps/arenaDefs';
-import { buildArena } from '$lib/game/maps/arenaFactory';
+import type { ArenaState } from '#lib/game/entities/gameTypes.js';
+import type { ArenaId } from '#lib/game/maps/arenaDefs.js';
+import { ARENAS } from '#lib/game/maps/arenaDefs.js';
+import { buildArena } from '#lib/game/maps/arenaFactory.js';
 import {
     paintCanvasTerrain,
     require2dContext
-} from '$lib/renderer/terrain/canvasTerrainPaint';
+} from '#lib/renderer/terrain/canvasTerrainPaint.js';
 
 const PREVIEW_SEED = 'arena-preview';
 

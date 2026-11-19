@@ -1,8 +1,8 @@
 import { get } from 'svelte/store';
-import { gameState, updateGameState } from '$lib/stores/gameState';
+import { gameState, updateGameState } from '#lib/stores/gameState.js';
 import { logger } from 'multiplayer-framework/shared';
 import { getMyCompanyFromState, getTimeVoteFromState } from './getMyCompanyFromState';
-import type { GameStateData, Company } from '$lib/game/types';
+import type { GameStateData, Company } from '#lib/game/types.js';
 
 export interface ApplyGameStateUpdateOptions {
     gameStateData: GameStateData;

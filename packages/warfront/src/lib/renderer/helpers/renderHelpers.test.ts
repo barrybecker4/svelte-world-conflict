@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { normalizeArenaWalkable, syncWalkablePacked } from '#lib/game/maps/normalizeArena.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 import {
     blockedCellRuns,
     cellRuns,
@@ -15,7 +15,7 @@ import {
     terrainObstacleWalkable,
     underConstructionAlpha,
     waterCellRuns
-} from '$lib/renderer/helpers/renderHelpers';
+} from '#lib/renderer/helpers/renderHelpers.js';
 
 function addUnit(
     state: WarfrontState,

@@ -4,7 +4,7 @@
  * UI can safely depend on this module.
  */
 
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 
 const DAYS_PER_WEEK = 7;
 

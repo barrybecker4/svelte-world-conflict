@@ -3,22 +3,22 @@
     import { createEventDispatcher, onMount } from 'svelte';
     import PlayerSlots from './PlayerSlots.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
-    import MapPreviewPanel from '$lib/components/map/MapPreviewPanel.svelte';
+    import MapPreviewPanel from '#lib/components/map/MapPreviewPanel.svelte';
     import {
         loadPlayerName,
         savePlayerName,
         loadGameConfiguration,
         saveGameConfiguration
-    } from '$lib/client/stores/clientStorage';
-    import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
+    } from '#lib/client/stores/clientStorage.js';
+    import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
     import {
         defaultGameSettings,
         validateAiDifficulty,
         validateMaxTurns,
         validateTimeLimit,
         validateMapSize
-    } from '$lib/game/utils/gameConfigurationUtils';
-    import type { PlayerSlot } from '$lib/game/entities/PlayerSlot';
+    } from '#lib/game/utils/gameConfigurationUtils.js';
+    import type { PlayerSlot } from '#lib/game/entities/PlayerSlot.js';
 
     const dispatch = createEventDispatcher();
 

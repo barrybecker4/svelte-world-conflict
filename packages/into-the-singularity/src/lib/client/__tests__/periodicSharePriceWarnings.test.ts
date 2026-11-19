@@ -4,7 +4,7 @@ import {
     isWarningForCompany,
     markSeenWarningsForCompany
 } from '../periodic/sharePriceWarnings';
-import type { Company, GameEvent, MacroState } from '$lib/game/types';
+import type { Company, GameEvent, MacroState } from '#lib/game/types.js';
 
 function makeCompany(overrides: Partial<Company> & { id: string }): Company {
     return {

@@ -1,5 +1,5 @@
-import type { Company } from '$lib/game/types';
-import { applyWeeklyLoanAmortization } from '$lib/game/market/companyLoanLifecycle';
+import type { Company } from '#lib/game/types.js';
+import { applyWeeklyLoanAmortization } from '#lib/game/market/companyLoanLifecycle.js';
 
 /**
  * Apply one week of principal/interest allocation for amortizing loans.

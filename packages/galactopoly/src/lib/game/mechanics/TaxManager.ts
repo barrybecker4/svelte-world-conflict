@@ -5,7 +5,7 @@
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import { getPropertyPrice } from './propertyUtils';
 import { addToLotteryPool } from '../utils/lotteryPoolUtils';
-import { formatCredits } from '$lib/utils/formatUtils';
+import { formatCredits } from '#lib/utils/formatUtils.js';
 
 export const WEALTH_TAX_CAP = 200;
 

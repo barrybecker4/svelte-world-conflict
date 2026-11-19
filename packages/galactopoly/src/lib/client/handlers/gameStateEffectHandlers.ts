@@ -2,8 +2,8 @@
  * Factory functions for victory and elimination callbacks used by useGameStateEffects.
  * Keeps GalactopolyGame.svelte thin by moving callback logic here.
  */
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import type { PlayerEvent } from '$lib/client/stores/playerEventStore';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { PlayerEvent } from '#lib/client/stores/playerEventStore.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface VictoryHandlerBag {

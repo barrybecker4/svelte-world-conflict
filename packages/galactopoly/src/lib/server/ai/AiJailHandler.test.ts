@@ -1,10 +1,10 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { AiJailHandler } from './AiJailHandler';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import { DiceRoller } from '#lib/game/mechanics/DiceRoller.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { AiActionExecutor } from './AiActionExecutor';
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 function createFakeGameStorage(gameStateJson: any) {
     const game = { gameState: gameStateJson, lastUpdateAt: Date.now() };

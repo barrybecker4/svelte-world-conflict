@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { GameRecord } from '$lib/game/types';
+    import type { GameRecord } from '#lib/game/types.js';
     import {
         AudioButton,
         Button,
@@ -9,8 +9,8 @@
         IconButton,
         RematchActions
     } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { VERSION } from '$lib/version';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { VERSION } from '#lib/version.js';
 
     interface Props {
         game: GameRecord;

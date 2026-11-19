@@ -1,5 +1,5 @@
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { BulletState, TankBattleState, TankState, WallSegment } from '$lib/game/entities/gameTypes';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { BulletState, TankBattleState, TankState, WallSegment } from '#lib/game/entities/gameTypes.js';
 import { clampTankToArena, resolveTankTankCollision, resolveTankWallCollision } from './collisions';
 
 function tankHasActiveBullet(state: TankBattleState, slotIndex: number): boolean {

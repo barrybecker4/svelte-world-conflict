@@ -1,7 +1,7 @@
 // Asset expected return calculations
 
-import type { MacroState } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
+import type { MacroState } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
 import { getBtcScarcityUtilizationPremium } from './bitcoin';
 import {
     getStockBaselineInPriceUnits,

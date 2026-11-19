@@ -1,4 +1,4 @@
-import { TOUCH_SLOP_PX } from '$lib/client/input/pointer/multiTouchCamera';
+import { TOUCH_SLOP_PX } from '#lib/client/input/pointer/multiTouchCamera.js';
 
 /** Hold duration before long-press fires (map context / place-and-stay / produce auto-build). */
 export const LONG_PRESS_MS = 400;

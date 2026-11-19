@@ -1,6 +1,6 @@
-import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+import type { AiDifficulty, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 
 export function createDefaultSlots(playerName: string, tableSize = 2): PlayerSlot[] {
     const n = Math.min(

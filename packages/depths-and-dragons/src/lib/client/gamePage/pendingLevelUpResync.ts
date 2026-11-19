@@ -1,6 +1,6 @@
 import type { GameRecord } from '@dnd/game-core/types';
-import type { DmPhase } from '$lib/client/dmPhase';
-import type { GameUiPhase } from '$lib/client/composables/createDmSessionCallbacks';
+import type { DmPhase } from '#lib/client/dmPhase.js';
+import type { GameUiPhase } from '#lib/client/composables/createDmSessionCallbacks.js';
 import { computePendingLevelUp, hasIncompletePendingLevelUp } from '@dnd/game-core/sheet/progression/pendingLevelUp';
 
 export type PendingLevelUpResyncInput = {

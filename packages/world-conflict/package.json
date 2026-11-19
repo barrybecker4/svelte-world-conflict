@@ -3,6 +3,10 @@
     "private": true,
     "version": "1.1.2",
     "type": "module",
+    "imports": {
+        "#lib": "./src/lib",
+        "#lib/*": "./src/lib/*"
+    },
     "scripts": {
         "dev": "vite dev",
         "dev:wrangler": "wrangler pages dev --local --kv WORLD_CONFLICT_KV -- vite dev --port 5173",

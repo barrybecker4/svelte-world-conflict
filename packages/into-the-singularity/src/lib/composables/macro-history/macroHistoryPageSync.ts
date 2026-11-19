@@ -1,5 +1,5 @@
-import type { TimePeriod } from '$lib/game/macro/macroHistory';
-import type { GameState, GameStateData } from '$lib/game/types';
+import type { TimePeriod } from '#lib/game/macro/macroHistory.js';
+import type { GameState, GameStateData } from '#lib/game/types.js';
 import { logger } from 'multiplayer-framework/shared';
 import {
     fetchMacroHistory,

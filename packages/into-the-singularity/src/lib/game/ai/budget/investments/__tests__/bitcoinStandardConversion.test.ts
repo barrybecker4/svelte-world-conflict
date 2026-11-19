@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addDays } from '$lib/game/utils/dateUtils';
+import { addDays } from '#lib/game/utils/dateUtils.js';
 import { buildBitcoinStandardConversionOrder } from '../bitcoinStandardConversion';
 import { minimalCompany, minimalMacro, minimalAiDecisionContext } from '../../../__tests__/aiTestHelpers';
 

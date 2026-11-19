@@ -1,8 +1,8 @@
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GoalDef, WebHockeyState } from '$lib/game/entities/gameTypes';
-import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
-import { malletZoneBoundarySegments } from '$lib/game/table/malletZone';
-import { viewFitSize, viewRotationForSlot } from '$lib/game/table/viewTransform';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GoalDef, WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import { getPlayerGlow } from '#lib/game/constants/playerConfigs.js';
+import { malletZoneBoundarySegments } from '#lib/game/table/malletZone.js';
+import { viewFitSize, viewRotationForSlot } from '#lib/game/table/viewTransform.js';
 
 export interface RenderOverrides {
     /** Local predicted mallet (world coords). */

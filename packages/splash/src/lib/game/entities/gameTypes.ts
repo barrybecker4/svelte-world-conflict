@@ -1,4 +1,4 @@
-import type { GamePhase, PaintMode, RenderMethod } from '$lib/game/constants/gameConstants';
+import type { GamePhase, PaintMode, RenderMethod } from '#lib/game/constants/gameConstants.js';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 

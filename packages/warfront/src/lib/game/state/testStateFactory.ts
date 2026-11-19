@@ -1,5 +1,5 @@
-import type { Player, WarfrontState } from '$lib/game/entities/gameTypes';
-import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
+import type { Player, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { createInitialState } from '#lib/game/state/WarfrontStateFactory.js';
 
 export function makeTestPlayer(slotIndex: number, isAI = false): Player {
     return {

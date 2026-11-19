@@ -1,13 +1,13 @@
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { SplashState } from '$lib/game/entities/gameTypes';
-import { processSplashAI } from '$lib/game/ai/SplashAI';
-import { clearHostSim, ensureHostSim, syncScoresFromSim } from '$lib/game/simulation/simHost';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
+import { processSplashAI } from '#lib/game/ai/SplashAI.js';
+import { clearHostSim, ensureHostSim, syncScoresFromSim } from '#lib/game/simulation/simHost.js';
 import {
     beginTickCues,
     clearMatchCues,
     publishHostTickCues
-} from '$lib/game/simulation/matchCues';
-import { resolveWinners } from '$lib/game/simulation/winCondition';
+} from '#lib/game/simulation/matchCues.js';
+import { resolveWinners } from '#lib/game/simulation/winCondition.js';
 
 function rechargePower(state: SplashState, dt: number): void {
     for (const seat of state.seats) {

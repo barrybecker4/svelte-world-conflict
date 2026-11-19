@@ -1,7 +1,7 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { hasResearch } from '$lib/game/constants/researchEligibility';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { hasResearch } from '#lib/game/constants/researchEligibility.js';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 export function isPlaying(state: WarfrontState): boolean {
     return state.phase === 'playing';

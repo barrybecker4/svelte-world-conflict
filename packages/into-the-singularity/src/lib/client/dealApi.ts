@@ -1,7 +1,7 @@
-import { readResponseJsonLoose } from '$lib/client/http/readResponseJson';
-import { isRecord } from '$lib/utils/apiResponse';
-import type { AcquisitionImpactReport, Proposal, ProposalTerms, ProposalType } from '$lib/game/types';
-import { isAcquisitionImpactReport } from '$lib/client/acquisitionImpactFromEventLog';
+import { readResponseJsonLoose } from '#lib/client/http/readResponseJson.js';
+import { isRecord } from '#lib/utils/apiResponse.js';
+import type { AcquisitionImpactReport, Proposal, ProposalTerms, ProposalType } from '#lib/game/types.js';
+import { isAcquisitionImpactReport } from '#lib/client/acquisitionImpactFromEventLog.js';
 
 const PROPOSAL_TYPE_SET = new Set<ProposalType>([
     'acquisition',

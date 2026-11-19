@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { CSCState, Player, PieceType } from '$lib/game/types';
-    import { targetSquaresFrom } from '$lib/game/logic/moves';
-    import { legalDropSquares, allLegalDropMoves } from '$lib/game/logic/drops';
-    import { legalCastleMoves } from '$lib/game/logic/castling';
-    import { BOARD_ROWS, BOARD_COLS, FILE_LABELS, RANK_LABELS } from '$lib/game/constants';
+    import type { CSCState, Player, PieceType } from '#lib/game/types.js';
+    import { targetSquaresFrom } from '#lib/game/logic/moves.js';
+    import { legalDropSquares, allLegalDropMoves } from '#lib/game/logic/drops.js';
+    import { legalCastleMoves } from '#lib/game/logic/castling.js';
+    import { BOARD_ROWS, BOARD_COLS, FILE_LABELS, RANK_LABELS } from '#lib/game/constants.js';
     import Square from './Square.svelte';
     import PieceIcon from './PieceIcon.svelte';
 

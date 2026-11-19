@@ -1,9 +1,9 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { AiJailEscapeStrategies } from './AiJailEscapeStrategies';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { AiActionExecutor } from './AiActionExecutor';
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 import type { AiAction } from './AiDecisionMaker';
 
 afterEach(() => {

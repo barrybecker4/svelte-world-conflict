@@ -1,7 +1,7 @@
-import type { AttackEvent } from '$lib/game/mechanics/AttackSequenceGenerator';
-import { audioSystem } from '$lib/client/audio/AudioSystem';
-import { SOUNDS, type SoundType } from '$lib/client/audio/sounds';
-import type { Region } from '$lib/game/entities/gameTypes';
+import type { AttackEvent } from '#lib/game/mechanics/AttackSequenceGenerator.js';
+import { audioSystem } from '#lib/client/audio/AudioSystem.js';
+import { SOUNDS, type SoundType } from '#lib/client/audio/sounds.js';
+import type { Region } from '#lib/game/entities/gameTypes.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface FloatingTextEvent {

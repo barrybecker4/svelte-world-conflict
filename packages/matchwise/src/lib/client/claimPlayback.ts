@@ -1,4 +1,4 @@
-import type { GameRecord, MatchwiseCard, MatchwiseClaimEvent } from '$lib/game/types';
+import type { GameRecord, MatchwiseCard, MatchwiseClaimEvent } from '#lib/game/types.js';
 import {
     buildClaimSnapshot,
     createIdleAnimationState,

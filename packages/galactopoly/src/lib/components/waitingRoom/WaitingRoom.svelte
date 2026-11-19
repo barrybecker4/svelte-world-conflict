@@ -1,14 +1,14 @@
 <script lang="ts">
     import { Button, NameInput, InviteLinkButton, PlayWindowBanner, useWaitingRoomSync } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
-    import type { PendingGameData } from '$lib/game/entities/gameTypes';
+    import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
     import { logger } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { useSlotInfo } from '$lib/composables/useSlotInfo';
-    import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
-    import { stashOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { playWindows } from '$lib/config/playWindows';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { useSlotInfo } from '#lib/composables/useSlotInfo.js';
+    import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { stashOpeningPresentation } from '#lib/client/stores/pendingOpeningPresentation.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { playWindows } from '#lib/config/playWindows.js';
 
     const dispatch = createEventDispatcher();
 
@@ -179,7 +179,7 @@
         try {
             const apiClient = new GameApiClient(gameId);
             await apiClient.leaveGame(currentPlayerId.toString());
-            const { removeGameCreator } = await import('$lib/client/stores/clientStorage');
+            const { removeGameCreator } = await import('#lib/client/stores/clientStorage.js');
             removeGameCreator(gameId);
             dispatch('gameLeft');
         } catch (err) {

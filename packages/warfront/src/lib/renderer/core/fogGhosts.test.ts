@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ghostSpriteVisible, shouldDropGhostOnStructureGone } from '$lib/renderer/core/fogGhosts';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
+import { ghostSpriteVisible, shouldDropGhostOnStructureGone } from '#lib/renderer/core/fogGhosts.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
 
 function visionWithVisible(cols: number, rows: number, visibleCells: number[]): VisionGrid {
     const visible = new Uint8Array(cols * rows);

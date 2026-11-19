@@ -1,4 +1,4 @@
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 import { isFiatOrTransitional } from '../monetaryStandard';
 
 function smoothstep01(t: number, edge0: number, edge1: number): number {

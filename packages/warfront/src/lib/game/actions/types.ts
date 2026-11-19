@@ -1,6 +1,6 @@
-import type { UnitTypeId } from '$lib/game/constants/unitTypes';
-import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
+import type { UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
 
 export type CommandKind = 'move' | 'attackMove' | 'attack' | 'build' | 'assist';
 

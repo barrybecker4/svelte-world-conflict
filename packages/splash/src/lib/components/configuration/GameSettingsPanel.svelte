@@ -3,7 +3,7 @@
         RENDER_METHOD_OPTIONS,
         SPLASH_CONSTANTS,
         type RenderMethod
-    } from '$lib/game/constants/gameConstants';
+    } from '#lib/game/constants/gameConstants.js';
 
     interface Props {
         matchMinutes: number;

@@ -1,8 +1,8 @@
-import type { GameStateData } from '$lib/game/entities/gameTypes';
-import type { ReduceWorldConflictResult } from '$lib/game/actions/reduce';
-import { toWireAction } from '$lib/game/actions/reduce';
-import type { WorldConflictAction } from '$lib/game/actions/types';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
+import type { ReduceWorldConflictResult } from '#lib/game/actions/reduce.js';
+import { toWireAction } from '#lib/game/actions/reduce.js';
+import type { WorldConflictAction } from '#lib/game/actions/types.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 
 /** Broadcast one authoritative action after reduce (includes presentation on army moves). */
 export async function broadcastGameAction(

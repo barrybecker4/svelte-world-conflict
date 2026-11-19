@@ -2,7 +2,7 @@
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import { Button, Panel } from 'shared-ui';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
     import { onMount } from 'svelte';
 

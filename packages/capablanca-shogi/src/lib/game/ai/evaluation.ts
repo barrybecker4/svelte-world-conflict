@@ -1,5 +1,5 @@
-import type { PieceType, Player, CSCState } from '$lib/game/types';
-import { BOARD_ROWS, BOARD_COLS } from '$lib/game/constants';
+import type { PieceType, Player, CSCState } from '#lib/game/types.js';
+import { BOARD_ROWS, BOARD_COLS } from '#lib/game/constants.js';
 
 export const PIECE_VALUES: Record<PieceType, number> = {
     pawn: 100,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { damageTier, spriteWorldScale } from '$lib/renderer/assets/spriteAssets';
-import { collectArtUrls, UNIT_ART_IDS, STRUCTURE_ART_IDS } from '$lib/renderer/assets/assetManifest';
+import { damageTier, spriteWorldScale } from '#lib/renderer/assets/spriteAssets.js';
+import { collectArtUrls, UNIT_ART_IDS, STRUCTURE_ART_IDS } from '#lib/renderer/assets/assetManifest.js';
 
 describe('damageTier', () => {
     it('maps hp ratios to mid/heavy overlays', () => {

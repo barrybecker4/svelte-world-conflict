@@ -1,14 +1,14 @@
 <script lang="ts">
     import { Button, MetricTooltip } from 'shared-ui';
-    import type { CreateGameSeat } from '$lib/GameApiClient';
-    import type { AiDifficulty } from '$lib/game/types';
+    import type { CreateGameSeat } from '#lib/GameApiClient.js';
+    import type { AiDifficulty } from '#lib/game/types.js';
     import {
         DEFAULT_TURN_SECONDS,
         MAX_TURN_SECONDS,
         MIN_TURN_SECONDS,
         TURN_SECONDS_STEP
-    } from '$lib/game/constants';
-    import { formatTimer } from '$lib/game/timer';
+    } from '#lib/game/constants.js';
+    import { formatTimer } from '#lib/game/timer.js';
     import {
         buildCreateGameSeats,
         otherSlotIndex,

@@ -1,7 +1,7 @@
-import type { ProposalTerms, ProposalType } from '$lib/game/types';
-import type { SerializedGameEvent } from '$lib/game/types/events/gameEvent';
-import type { MacroHistorySnapshot } from '$lib/game/types/macro/state';
-import type { GameStateData, PolicyDecision } from '$lib/game/types';
+import type { ProposalTerms, ProposalType } from '#lib/game/types.js';
+import type { SerializedGameEvent } from '#lib/game/types/events/gameEvent.js';
+import type { MacroHistorySnapshot } from '#lib/game/types/macro/state.js';
+import type { GameStateData, PolicyDecision } from '#lib/game/types.js';
 
 // ─── Player action variants ───────────────────────────────────────────────────
 

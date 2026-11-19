@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { PlayerSlot } from '#lib/game/entities/gameTypes.js';
 import { ensureSpawnAssignments, moveOrSwapSpawn, resolveManualSpawns } from './spawnAssignments';
 
 function slot(partial: Partial<PlayerSlot> & { slotIndex: number }): PlayerSlot {

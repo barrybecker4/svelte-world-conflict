@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { TokenType } from '$lib/game/entities/gameTypes';
-    import { getPlayerColor } from '$lib/game/constants/playerConfigs';
-    import { playerColorGlow } from '$lib/utils/playerBadgeUtils';
+    import type { TokenType } from '#lib/game/entities/gameTypes.js';
+    import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
+    import { playerColorGlow } from '#lib/utils/playerBadgeUtils.js';
     import TokenIcon from './TokenIcon.svelte';
 
     interface Props {

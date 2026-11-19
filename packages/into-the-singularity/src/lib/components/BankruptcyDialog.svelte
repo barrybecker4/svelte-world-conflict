@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { Company, BankruptcyCause } from '$lib/game/types';
-    import { formatGameDate } from '$lib/stores/gameState';
-    import { formatCompactCurrency, type CurrencyScaleTooltipMode } from '$lib/utils/compactNumberFormatting';
+    import type { Company, BankruptcyCause } from '#lib/game/types.js';
+    import { formatGameDate } from '#lib/stores/gameState.js';
+    import { formatCompactCurrency, type CurrencyScaleTooltipMode } from '#lib/utils/compactNumberFormatting.js';
     import { CurrencyAmount } from 'shared-ui';
 
     let {

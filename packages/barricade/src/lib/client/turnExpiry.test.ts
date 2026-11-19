@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state';
-import { PLAYER_COLORS } from '$lib/game/constants';
-import type { GameRecord, Player } from '$lib/game/types';
+import { createInitialState } from '#lib/game/state.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
+import type { GameRecord, Player } from '#lib/game/types.js';
 import { stepTurnExpiry, turnExpirySessionKey } from './turnExpiry';
 
 function makeGame(overrides: Partial<GameRecord> = {}): GameRecord {

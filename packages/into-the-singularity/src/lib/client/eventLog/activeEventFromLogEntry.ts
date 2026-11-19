@@ -1,5 +1,5 @@
-import type { ActiveEvent, GameEvent } from '$lib/game/types';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
+import type { ActiveEvent, GameEvent } from '#lib/game/types.js';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/eventCatalog.js';
 import { getEventTimestamp } from '../eventLogTime';
 
 export function activeEventFromLogEntry(logEntry: GameEvent, eventId: string): ActiveEvent {

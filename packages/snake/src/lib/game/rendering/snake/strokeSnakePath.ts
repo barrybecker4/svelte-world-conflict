@@ -1,5 +1,5 @@
-import type { Point } from '$lib/game/entities/gameTypes';
-import { isPathBreak } from '$lib/game/simulation/geometry';
+import type { Point } from '#lib/game/entities/gameTypes.js';
+import { isPathBreak } from '#lib/game/simulation/geometry.js';
 
 export function strokeSnakePath(
     ctx: CanvasRenderingContext2D,

@@ -5,8 +5,8 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { IncomeCalculator } from './IncomeCalculator';
-import { GameState, type Player } from '$lib/game/state/GameState';
-import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
+import { GameState, type Player } from '#lib/game/state/GameState.js';
+import { TEMPLE_UPGRADES_BY_NAME } from '#lib/game/constants/templeUpgradeDefinitions.js';
 
 // Helper to create a player
 function createPlayer(slotIndex: number, name: string): Player {

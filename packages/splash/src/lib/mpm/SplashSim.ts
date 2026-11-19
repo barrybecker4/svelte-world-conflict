@@ -8,7 +8,7 @@
  */
 
 import { advanceMulberry32 } from 'multiplayer-framework/shared';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { drainHoles, emitFromSpigots, type EmitDrainState } from './emitDrain';
 import {
     applyHoleMouthFall,

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGameRecord, createPlayersFromSlots, createGameStateIfActive } from '../lifecycle/newGameHelpers';
-import type { GameConfiguration, PlayerRecord, PlayerSetup, PlayerSlot } from '$lib/game/types';
+import type { GameConfiguration, PlayerRecord, PlayerSetup, PlayerSlot } from '#lib/game/types.js';
 
 const minimalConfig: GameConfiguration = {
     maxPlayers: 4,

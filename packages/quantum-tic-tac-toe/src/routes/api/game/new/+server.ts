@@ -1,12 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { createInitialState } from '$lib/game/logic';
-import type { AiDifficulty, GameRecord, Player } from '$lib/game/types';
-import { generateGameId, handleApiError } from '$lib/server/api-utils';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { PLAYER_COLORS } from '$lib/game/constants';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { createInitialState } from '#lib/game/logic/index.js';
+import type { AiDifficulty, GameRecord, Player } from '#lib/game/types.js';
+import { generateGameId, handleApiError } from '#lib/server/api-utils.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
 type SeatBody = { kind: 'human'; name: string } | { kind: 'open' } | { kind: 'ai'; difficulty: AiDifficulty };

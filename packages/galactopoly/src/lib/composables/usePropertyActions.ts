@@ -2,7 +2,7 @@
  * Composable for property action handlers
  */
 import { createApiClient, handleGameStateApiCall } from './utils/apiHelpers';
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
 
 export interface UsePropertyActionsCallbacks {
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void;

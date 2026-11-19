@@ -3,36 +3,36 @@
  */
 
 import { v4 as uuidv4 } from 'uuid';
-import type { GameState, Company, DailyCosts } from '$lib/game/types';
-import { getReservePercent } from '$lib/game/types';
+import type { GameState, Company, DailyCosts } from '#lib/game/types.js';
+import { getReservePercent } from '#lib/game/types.js';
 import {
     calculateDailyRevenue,
     calculateDailyCosts,
     calculateValuation,
     calculateCorporateTaxes
-} from '$lib/game/company/formulas';
-import { IDIOSYNCRATIC_DAILY_VARIANCE, VALUATION_SMOOTHING_ALPHA } from '$lib/game/constants/gameConstants';
+} from '#lib/game/company/formulas.js';
+import { IDIOSYNCRATIC_DAILY_VARIANCE, VALUATION_SMOOTHING_ALPHA } from '#lib/game/constants/gameConstants.js';
 import {
     BTC_AVAILABLE_SUPPLY,
     EXTERNAL_BTC_HOLDING_FRACTION,
     SHARE_PRICE_WARNING_BASELINE_RATIO
-} from '$lib/game/constants/bitcoinConstants';
+} from '#lib/game/constants/bitcoinConstants.js';
 import {
     getMinSharePriceBtcBankruptcy,
     getBaselineSharePriceForWarning,
     getDeflationAdjustedBaselineSharePriceForWarning
-} from '$lib/game/company/purchasingPower';
+} from '#lib/game/company/purchasingPower.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { calculatePortfolioValue } from '$lib/game/market/investments';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { appendEvent } from '$lib/game/utils/eventLogUtils';
-import { declareValuationBankruptcy, declareSharePriceBankruptcy } from '$lib/game/lifecycle/companyBankruptcy';
+import { calculatePortfolioValue } from '#lib/game/market/investments.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+import { appendEvent } from '#lib/game/utils/eventLogUtils.js';
+import { declareValuationBankruptcy, declareSharePriceBankruptcy } from '#lib/game/lifecycle/companyBankruptcy.js';
 import {
     getSharePriceWarningDescription,
     isSharePriceWarningOnCooldown,
     isWithinPostBitcoinStandardSharePriceWarningGrace,
     SHARE_PRICE_WARNING_ACTION_SUFFIX
-} from '$lib/game/simulation/sharePriceWarnings';
+} from '#lib/game/simulation/sharePriceWarnings.js';
 
 const FIAT_SHARE_PRICE_BANKRUPTCY_THRESHOLD = 0.01;
 

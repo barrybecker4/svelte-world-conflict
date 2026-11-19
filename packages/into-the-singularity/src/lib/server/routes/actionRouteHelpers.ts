@@ -1,5 +1,5 @@
 import type { ActionType } from './actionHandlers/types';
-import type { GameStateData, PlayerRecord } from '$lib/game/types';
+import type { GameStateData, PlayerRecord } from '#lib/game/types.js';
 
 const ACTION_TYPES: readonly ActionType[] = [
     'budget_update',

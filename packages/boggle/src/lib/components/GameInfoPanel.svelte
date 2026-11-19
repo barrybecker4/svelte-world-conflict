@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type { GameRecord, Player } from '$lib/game/types';
-    import { isWordsWire } from '$lib/game/redact';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
-    import { VERSION } from '$lib/version';
-    import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
+    import type { GameRecord, Player } from '#lib/game/types.js';
+    import { isWordsWire } from '#lib/game/redact.js';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
+    import { VERSION } from '#lib/version.js';
+    import { formatTimer, secsUntilPhaseEnd } from '#lib/game/timer.js';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton, RematchActions, TruncatedName } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
     interface Props {
         game: GameRecord;

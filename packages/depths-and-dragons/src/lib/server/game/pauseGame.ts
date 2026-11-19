@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { WebSocketNotifications, wsNotifyEnv } from '#lib/server/websocket/WebSocketNotifier.js';
 import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
-import { requireSlotClaimAuth } from '$lib/server/auth/gameActionAuth';
+import { requireSlotClaimAuth } from '#lib/server/auth/gameActionAuth.js';
 
 export type PauseGameBody = {
     playerSlot?: number;

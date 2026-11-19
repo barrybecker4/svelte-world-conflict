@@ -1,23 +1,23 @@
 <script lang="ts">
-    import type { GameEvent, GameRecord } from '$lib/game/types';
-    import type { StandingRow, MyEndStats } from '$lib/composables/game-end/endGameSummary';
-    import { getGameEndReasonText, formatGameEndDate } from '$lib/composables/useGameEndState';
-    import { getMilestone } from '$lib/game/techTree/techTree';
-    import { dedupeRecapEvents } from '$lib/game/utils/recapEventDedupe';
+    import type { GameEvent, GameRecord } from '#lib/game/types.js';
+    import type { StandingRow, MyEndStats } from '#lib/composables/game-end/endGameSummary.js';
+    import { getGameEndReasonText, formatGameEndDate } from '#lib/composables/useGameEndState.js';
+    import { getMilestone } from '#lib/game/techTree/techTree.js';
+    import { dedupeRecapEvents } from '#lib/game/utils/recapEventDedupe.js';
     import {
         getEventLogAftermathCardFields,
         getGameEventLogBodyDescription,
         getGameEventLogDescription,
         getGameEventLogTitle
-    } from '$lib/client/gameEventLogDisplay';
-    import PolicyAftermathCard from '$lib/components/policy/PolicyAftermathCard.svelte';
+    } from '#lib/client/gameEventLogDisplay.js';
+    import PolicyAftermathCard from '#lib/components/policy/PolicyAftermathCard.svelte';
     import { CurrencyAmount } from 'shared-ui';
     import type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
     import EndGameSummaryPanels from './EndGameSummaryPanels.svelte';
     import GameShareCard from './GameShareCard.svelte';
-    import { fetchMacroHistory } from '$lib/composables/macro-history/useMacroHistory';
-    import { buildMacroRecapHighlights, type MacroRecapHistoryEntry } from '$lib/game/macro/buildMacroRecapHighlights';
-    import { buildPostGameShareText } from '$lib/game/social/buildPostGameShareText';
+    import { fetchMacroHistory } from '#lib/composables/macro-history/useMacroHistory.js';
+    import { buildMacroRecapHighlights, type MacroRecapHistoryEntry } from '#lib/game/macro/buildMacroRecapHighlights.js';
+    import { buildPostGameShareText } from '#lib/game/social/buildPostGameShareText.js';
     import { toast } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import type { RecapMacroFromState } from './recapTypes';

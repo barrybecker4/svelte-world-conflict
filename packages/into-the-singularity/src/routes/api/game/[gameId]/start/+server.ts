@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { tryStartGameRoom } from '$lib/server/game/room/gameRoomClient';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { tryStartGameRoom } from '#lib/server/game/room/gameRoomClient.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifications.js';
 import { logger } from 'multiplayer-framework/shared';
 import {
     ensurePlayerSetups,
@@ -10,8 +10,8 @@ import {
     initializeGameForStart,
     prepareActiveSlots,
     validateStartRequest
-} from '$lib/server/game/lifecycle/gameStartHelpers';
-import { handleGameIdRoute } from '$lib/server/routes/gameRouteShell';
+} from '#lib/server/game/lifecycle/gameStartHelpers.js';
+import { handleGameIdRoute } from '#lib/server/routes/gameRouteShell.js';
 
 export const POST: RequestHandler = handleGameIdRoute('starting game', async ({ gameId, platform }) => {
     const gameStorage = GameStorage.create(platform);

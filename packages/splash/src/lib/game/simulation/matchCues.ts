@@ -1,6 +1,6 @@
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { PaintMode } from '$lib/game/constants/gameConstants';
-import type { SfxEvent, SplashState } from '$lib/game/entities/gameTypes';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { PaintMode } from '#lib/game/constants/gameConstants.js';
+import type { SfxEvent, SplashState } from '#lib/game/entities/gameTypes.js';
 
 export type AudioMetrics = {
     impactSum: number;

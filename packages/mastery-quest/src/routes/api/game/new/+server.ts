@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireVerifiedHost } from '$lib/server/auth/hostAuth';
+import { requireVerifiedHost } from '#lib/server/auth/hostAuth.js';
 import {
     createNewGameRecord,
     clampMaxStudents,
@@ -8,10 +8,10 @@ import {
     DEFAULT_EXPIRATION_DAYS,
     MIN_STUDENTS
 } from '@mastery-quest/game-core/gameRecord';
-import { saveGame } from '$lib/server/storage/GameStorage';
-import { notifySessionWorker } from '$lib/server/notify';
+import { saveGame } from '#lib/server/storage/GameStorage.js';
+import { notifySessionWorker } from '#lib/server/notify.js';
 import type { ClassroomVisibility, SubSkill, TeacherStyle } from '@mastery-quest/game-core/types';
-import { DEFAULT_MASTERY_THRESHOLD } from '$lib/config/gameBranding';
+import { DEFAULT_MASTERY_THRESHOLD } from '#lib/config/gameBranding.js';
 
 function randomInviteToken(): string {
     return crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');

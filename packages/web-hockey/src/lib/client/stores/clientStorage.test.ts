@@ -8,8 +8,8 @@ import {
     saveLocalGameCheckpoint,
     scheduleLocalGameCheckpoint,
     savePlayerName
-} from '$lib/client/stores/clientStorage';
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
+} from '#lib/client/stores/clientStorage.js';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
 
 describe('resolveLocalSlotIndex', () => {
     beforeEach(() => {

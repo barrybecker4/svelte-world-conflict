@@ -3,7 +3,7 @@
  */
 
 import type { Planet, Position } from './gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 /**
  * Calculate the visual radius of a planet based on its volume

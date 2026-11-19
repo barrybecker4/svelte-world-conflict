@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { MacroState } from '$lib/game/types';
+    import type { MacroState } from '#lib/game/types.js';
     import { MetricTooltip } from 'shared-ui';
     import {
         createRegimeHysteresisMemory,
@@ -7,7 +7,7 @@
         REGIME_NONE_READOUT,
         type MacroRegimeReadout,
         type RegimeHysteresisMemory
-    } from '$lib/game/macro/regimeReadouts';
+    } from '#lib/game/macro/regimeReadouts.js';
 
     interface Props {
         macro: MacroState;

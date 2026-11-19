@@ -9,11 +9,11 @@
  *    never flash all-zero on first paint or company changes.
  */
 
-import type { Company, GameStateData, WeeklyBudget } from '$lib/game/types';
-import type { UpdateGameStateMeta } from '$lib/stores/gameState';
+import type { Company, GameStateData, WeeklyBudget } from '#lib/game/types.js';
+import type { UpdateGameStateMeta } from '#lib/stores/gameState.js';
 import { logger } from 'multiplayer-framework/shared';
-import { normalizeBudgetPercentages, weeklyBudgetEquals } from '$lib/client/allocateHelpers';
-import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
+import { normalizeBudgetPercentages, weeklyBudgetEquals } from '#lib/client/allocateHelpers.js';
+import { setOnboardingProgress } from '#lib/client/feedback/onboardingProgress.js';
 
 export const BUDGET_SAVE_DEBOUNCE_MS = 500;
 export const SAVED_INDICATOR_MS = 2000;

@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { formatMacroHistoryResponse } from '$lib/server/routes/macroHistoryHelpers';
-import { resolveMacroHistoryData } from '$lib/server/routes/macroHistoryResolver';
-import { handleGameIdRoute } from '$lib/server/routes/gameRouteShell';
+import { formatMacroHistoryResponse } from '#lib/server/routes/macroHistoryHelpers.js';
+import { resolveMacroHistoryData } from '#lib/server/routes/macroHistoryResolver.js';
+import { handleGameIdRoute } from '#lib/server/routes/gameRouteShell.js';
 
 export const GET: RequestHandler = handleGameIdRoute('getting macro history', async ({ gameId, platform }) => {
     const resolved = await resolveMacroHistoryData(gameId, platform);

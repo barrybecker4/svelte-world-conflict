@@ -1,4 +1,4 @@
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 export const DEFAULT_GAME_START_YEAR = 2025;
 

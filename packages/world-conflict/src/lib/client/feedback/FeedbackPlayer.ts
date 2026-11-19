@@ -1,7 +1,7 @@
-import { audioSystem } from '$lib/client/audio/AudioSystem';
-import { SOUNDS } from '$lib/client/audio/sounds';
+import { audioSystem } from '#lib/client/audio/AudioSystem.js';
+import { SOUNDS } from '#lib/client/audio/sounds.js';
 import type { DetectedMove } from './MoveDetector';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { delay, waitForNextFrame, dispatchGameEvent } from './utils';
 
 /**

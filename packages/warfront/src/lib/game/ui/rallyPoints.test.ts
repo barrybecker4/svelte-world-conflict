@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { makeTestState } from '$lib/game/state/testStateFactory';
-import { resolveRallyPoint } from '$lib/game/simulation/economy/factorySpawn';
-import { rallyMarkersForSelection } from '$lib/game/ui/rallyPoints';
-import type { StructureState } from '$lib/game/entities/gameTypes';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
+import { resolveRallyPoint } from '#lib/game/simulation/economy/factorySpawn.js';
+import { rallyMarkersForSelection } from '#lib/game/ui/rallyPoints.js';
+import type { StructureState } from '#lib/game/entities/gameTypes.js';
 
 function factory(partial: Partial<StructureState> & Pick<StructureState, 'id'>): StructureState {
     return {

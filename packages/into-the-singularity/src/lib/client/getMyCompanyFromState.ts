@@ -1,6 +1,6 @@
-import type { Company } from '$lib/game/types';
-import { findCompanyByFounderId, type CompanyCollection } from '$lib/game/utils/companyUtils';
-import { getById } from '$lib/game/utils/mapOrRecord';
+import type { Company } from '#lib/game/types.js';
+import { findCompanyByFounderId, type CompanyCollection } from '#lib/game/utils/companyUtils.js';
+import { getById } from '#lib/game/utils/mapOrRecord.js';
 
 type StateWithCompanies = { companies: CompanyCollection };
 

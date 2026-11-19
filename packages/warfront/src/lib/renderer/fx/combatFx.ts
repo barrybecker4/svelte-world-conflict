@@ -1,10 +1,10 @@
 import type { Graphics } from 'pixi.js';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { areAllied } from '$lib/game/teams/teams';
-import { collectBuildBeamLinks } from '$lib/renderer/helpers/renderHelpers';
-import { phaseOffset } from '$lib/renderer/fx/phaseOffset';
-import { isSegmentVisibleUnderFog } from '$lib/renderer/fx/fogVisibility';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { areAllied } from '#lib/game/teams/teams.js';
+import { collectBuildBeamLinks } from '#lib/renderer/helpers/renderHelpers.js';
+import { phaseOffset } from '#lib/renderer/fx/phaseOffset.js';
+import { isSegmentVisibleUnderFog } from '#lib/renderer/fx/fogVisibility.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
 
 export type ResolvePos = (id: string, x: number, y: number) => { x: number; y: number };
 
@@ -62,12 +62,12 @@ export function drawBuildBeams(g: Graphics, state: WarfrontState, opts: DrawBuil
     }
 }
 
-export { drawTracers, type DrawTracersOpts } from '$lib/renderer/fx/drawTracers';
+export { drawTracers, type DrawTracersOpts } from '#lib/renderer/fx/drawTracers.js';
 export {
     ExplosionGlowPool,
     ExplosionSpritePool,
     type ExplosionFogOpts
-} from '$lib/renderer/fx/explosionPools';
+} from '#lib/renderer/fx/explosionPools.js';
 
 /**
  * Soften concurrent blasts so additive blooms don't white-out the battlefield.

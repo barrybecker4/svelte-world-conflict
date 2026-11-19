@@ -1,17 +1,17 @@
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 import {
     BRAND_DECAY_PER_MONTH,
     BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH,
     QUALITY_DECAY_PER_MONTH,
     QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG,
     WEEKS_PER_MONTH
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
     getEngMfgOutlierBelow,
     getMinAdvisable,
     getMarketingPercentThresholdForZeroBrandDecay
-} from '$lib/game/constants/industryBudgetPreferences';
+} from '#lib/game/constants/industryBudgetPreferences.js';
 
 export function getWeeklyBrandDecay(company: Company): number {
     const threshold = getMarketingPercentThresholdForZeroBrandDecay(company.industry);

@@ -1,8 +1,8 @@
 /**
  * API client for Galactopoly game actions
  */
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import { toMortgagedPropertyIds } from '$lib/game/mechanics/MortgageManager';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import { toMortgagedPropertyIds } from '#lib/game/mechanics/MortgageManager.js';
 import * as gameManagement from './api/gameManagement';
 import * as gameActions from './api/gameActions';
 import * as buildingActions from './api/buildingActions';

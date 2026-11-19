@@ -1,5 +1,5 @@
-import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
-import { canStartResearch, hasResearch } from '$lib/game/constants/researchEligibility';
+import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
+import { canStartResearch, hasResearch } from '#lib/game/constants/researchEligibility.js';
 
 export type TechNodeState = 'done' | 'researching' | 'available' | 'locked';
 

@@ -1,11 +1,11 @@
-import type { BankruptcyCause, Company, DailyCosts, GameState } from '$lib/game/types';
-import { calculatePortfolioValue } from '$lib/game/market/investments';
+import type { BankruptcyCause, Company, DailyCosts, GameState } from '#lib/game/types.js';
+import { calculatePortfolioValue } from '#lib/game/market/investments.js';
 import {
     getBaselineSharePriceForWarning,
     getDeflationAdjustedBaselineSharePriceForWarning,
     getMinSharePriceBtcBankruptcy
-} from '$lib/game/company/purchasingPower';
-import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+} from '#lib/game/company/purchasingPower.js';
+import { formatCompactNumber } from '#lib/utils/compactNumberFormatting.js';
 
 export type SharePriceBankruptcySnapshot = {
     sharePrice: number;

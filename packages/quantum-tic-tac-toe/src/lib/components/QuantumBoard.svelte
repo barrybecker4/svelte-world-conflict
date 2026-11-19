@@ -6,17 +6,17 @@
         listLoopClosingSecondCells,
         collapseCycleMoveIds,
         listLegalSpookyMoves
-    } from '$lib/game/logic';
-    import { slotToMark } from '$lib/game/logic/cellState';
-    import type { CellState, QuantumTTTState } from '$lib/game/types';
-    import { computeCollapseMarkMotion, type CollapseMarkMotion } from '$lib/game/collapseAnimDiff';
-    import { COLLAPSE_ANIM_HOLD_MS, COLLAPSE_POPIN_SUPPRESS_MS } from '$lib/game/collapseAnimTiming';
-    import { classicalBlocked } from '$lib/components/boardLinkGeometry';
-    import QuantumBoardStatus from '$lib/components/quantum-board/QuantumBoardStatus.svelte';
-    import BoardHelpRail from '$lib/components/quantum-board/BoardHelpRail.svelte';
-    import CollapseChoicePanel from '$lib/components/quantum-board/CollapseChoicePanel.svelte';
-    import QuantumLinksSvg from '$lib/components/quantum-board/QuantumLinksSvg.svelte';
-    import QuantumBoardGrid from '$lib/components/quantum-board/QuantumBoardGrid.svelte';
+    } from '#lib/game/logic/index.js';
+    import { slotToMark } from '#lib/game/logic/cellState.js';
+    import type { CellState, QuantumTTTState } from '#lib/game/types.js';
+    import { computeCollapseMarkMotion, type CollapseMarkMotion } from '#lib/game/collapseAnimDiff.js';
+    import { COLLAPSE_ANIM_HOLD_MS, COLLAPSE_POPIN_SUPPRESS_MS } from '#lib/game/collapseAnimTiming.js';
+    import { classicalBlocked } from '#lib/components/boardLinkGeometry.js';
+    import QuantumBoardStatus from '#lib/components/quantum-board/QuantumBoardStatus.svelte';
+    import BoardHelpRail from '#lib/components/quantum-board/BoardHelpRail.svelte';
+    import CollapseChoicePanel from '#lib/components/quantum-board/CollapseChoicePanel.svelte';
+    import QuantumLinksSvg from '#lib/components/quantum-board/QuantumLinksSvg.svelte';
+    import QuantumBoardGrid from '#lib/components/quantum-board/QuantumBoardGrid.svelte';
 
     interface PlayerInfo {
         slotIndex: number;

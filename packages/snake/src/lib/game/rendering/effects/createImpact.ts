@@ -2,7 +2,7 @@ import {
     SPARK_COUNT,
     type ImpactEffect,
     type ImpactParticle
-} from '$lib/game/rendering/effects/impactTypes';
+} from '#lib/game/rendering/effects/impactTypes.js';
 
 function seededRandom(seed: number): number {
     const x = Math.sin(seed * 127.1 + seed * 311.7) * 43758.5453;

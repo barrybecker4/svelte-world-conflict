@@ -1,34 +1,34 @@
 <script lang="ts">
-    import type { SplashState } from '$lib/game/entities/gameTypes';
-    import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { unpackSoupBase64, unpackOccupancyBase64 } from '$lib/mpm';
-    import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
+    import type { SplashState } from '#lib/game/entities/gameTypes.js';
+    import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { unpackSoupBase64, unpackOccupancyBase64 } from '#lib/mpm/index.js';
+    import { holeCentersForPlayers } from '#lib/game/simulation/arenaLayout.js';
     import {
         createPaintStrokeTracker,
         pointerToCell,
         type PaintStrokeTracker
-    } from '$lib/client/input/paintInput';
-    import { createPaintIndicatorEmitter } from '$lib/client/input/paintIndicatorInput';
+    } from '#lib/client/input/paintInput.js';
+    import { createPaintIndicatorEmitter } from '#lib/client/input/paintIndicatorInput.js';
     import {
         renderFluid,
         type RenderBuffers
-    } from '$lib/game/rendering/particleRenderers';
+    } from '#lib/game/rendering/particleRenderers.js';
     import {
         soupPaletteFromPlayers,
         spigotColorFromPlayer
-    } from '$lib/game/rendering/playerVisuals';
-    import { drawOwnedOccupancy } from '$lib/game/rendering/occupancyRender';
+    } from '#lib/game/rendering/playerVisuals.js';
+    import { drawOwnedOccupancy } from '#lib/game/rendering/occupancyRender.js';
     import {
         floorBand,
         fluidRenderHeight,
         holeFloorGaps,
         isHoleColumnX,
         warpSoupYForHoleDisplay
-    } from '$lib/game/rendering/arenaFloor';
+    } from '#lib/game/rendering/arenaFloor.js';
     import {
         drawPaintIndicators,
         visiblePaintIndicators
-    } from '$lib/game/rendering/paintIndicators';
+    } from '#lib/game/rendering/paintIndicators.js';
 
     interface Props {
         gameState: SplashState;

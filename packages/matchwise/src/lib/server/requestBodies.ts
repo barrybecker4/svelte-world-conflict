@@ -1,5 +1,5 @@
-import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '$lib/game/types';
-import { FIRST_TO_N_PRESETS, HINT_LEVELS, TIMED_SECONDS_PRESETS } from '$lib/game/constants';
+import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '#lib/game/types.js';
+import { FIRST_TO_N_PRESETS, HINT_LEVELS, TIMED_SECONDS_PRESETS } from '#lib/game/constants.js';
 
 export type ParseOk<T> = { ok: true; value: T };
 export type ParseErr = { ok: false; error: string; status: 400 };

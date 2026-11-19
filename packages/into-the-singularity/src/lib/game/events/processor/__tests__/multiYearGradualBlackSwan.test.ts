@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { createInitialGameState } from '$lib/game/state/gameStateFactory';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
-import { activateEvent } from '$lib/game/events/processor/core';
+import { createInitialGameState } from '#lib/game/state/gameStateFactory.js';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/eventCatalog.js';
+import { activateEvent } from '#lib/game/events/processor/core.js';
 import {
     applyGradualMultiYearActivationEffects,
     runGradualMultiYearQuarterlySlices
-} from '$lib/game/events/processor/multiYearGradualBlackSwan';
-import { resolveYearsRandomDuration } from '$lib/game/utils/dateUtils';
-import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+} from '#lib/game/events/processor/multiYearGradualBlackSwan.js';
+import { resolveYearsRandomDuration } from '#lib/game/utils/dateUtils.js';
+import type { GameConfiguration, PlayerSetup } from '#lib/game/types.js';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {

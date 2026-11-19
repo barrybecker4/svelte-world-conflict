@@ -1,6 +1,6 @@
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-import type { ProjectileStyle, TracerStyle } from '$lib/game/entities/gameTypes';
+import { STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import type { ProjectileStyle, TracerStyle } from '#lib/game/entities/gameTypes.js';
 
 /** Local muzzle offset in world units (+x is art forward). Rotated by heading in combat. */
 export interface MuzzleOffset {

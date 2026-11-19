@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type { Player } from '$lib/game/entities/gameTypes';
-    import { formatCredits } from '$lib/utils/formatUtils';
-    import { getPropertyColorStyles } from '$lib/utils/propertyColorUtils';
-    import type { PropertyColor } from '$lib/utils/propertyColorUtils';
+    import type { Player } from '#lib/game/entities/gameTypes.js';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
+    import { getPropertyColorStyles } from '#lib/utils/propertyColorUtils.js';
+    import type { PropertyColor } from '#lib/utils/propertyColorUtils.js';
     import TokenIcon from '../board/TokenIcon.svelte';
     import PropertyIcon from '../property/PropertyIcon.svelte';
-    import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
+    import { getPropertyByAnyType } from '#lib/game/mechanics/propertyUtils.js';
 
     interface Props {
         player: Player | null;

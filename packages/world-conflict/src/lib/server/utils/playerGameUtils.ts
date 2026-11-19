@@ -2,10 +2,10 @@
  * Shared utilities for player-related game operations
  * Used by quit and player-event endpoints to handle player elimination and turn advancement
  */
-import { GameState, type Player } from '$lib/game/state/GameState';
-import { PlayerEliminationService } from '$lib/game/mechanics/PlayerEliminationService';
-import { Temple } from '$lib/game/entities/Temple';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GameState, type Player } from '#lib/game/state/GameState.js';
+import { PlayerEliminationService } from '#lib/game/mechanics/PlayerEliminationService.js';
+import { Temple } from '#lib/game/entities/Temple.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { logger } from 'multiplayer-framework/shared';
 
 /**

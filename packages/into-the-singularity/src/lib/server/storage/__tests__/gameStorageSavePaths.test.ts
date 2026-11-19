@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { saveActiveGame } from '../gameStorageSavePaths';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 import { RemoteVersionConflictError, VersionConflictError } from '../versionConflict';
 
 vi.mock('multiplayer-framework/shared', () => ({

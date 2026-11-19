@@ -1,7 +1,7 @@
-import type { GameState, Company, DailyCosts } from '$lib/game/types';
-import { calculatePortfolioValue } from '$lib/game/market/investments';
-import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
-import { appendEvent } from '$lib/game/utils/eventLogUtils';
+import type { GameState, Company, DailyCosts } from '#lib/game/types.js';
+import { calculatePortfolioValue } from '#lib/game/market/investments.js';
+import { clearCompanyEmployees } from '#lib/game/company/clearCompanyEmployees.js';
+import { appendEvent } from '#lib/game/utils/eventLogUtils.js';
 import { v4 as uuidv4 } from 'uuid';
 import { determineBankruptcyCause } from './companyBankruptcyCause';
 import { enrichValuationBankruptcyCause } from './enrichValuationBankruptcyCause';

@@ -1,4 +1,4 @@
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 /**
  * True when the room can skip simulation ticks to save DO CPU.

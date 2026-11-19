@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { addToLotteryPool, getLotteryLandingPayout, shouldResetLotteryPoolAfterPayout } from './lotteryPoolUtils';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 describe('lotteryPoolUtils', () => {
     const defaultSettings: GameSettings = {

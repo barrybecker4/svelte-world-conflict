@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
+import { getDefaultPlayerName } from '#lib/game/constants/playerDefaults.js';
 
 describe('getDefaultPlayerName', () => {
     it('returns the first built-in name for slot 0', () => {

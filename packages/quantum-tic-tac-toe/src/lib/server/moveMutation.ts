@@ -1,5 +1,5 @@
-import { applySpookyMove, IllegalSpookyMoveError } from '$lib/game/logic';
-import type { GameRecord } from '$lib/game/types';
+import { applySpookyMove, IllegalSpookyMoveError } from '#lib/game/logic/index.js';
+import type { GameRecord } from '#lib/game/types.js';
 import type { MutateApplyResult } from 'multiplayer-framework/shared';
 
 /** In-memory spooky-move apply for OCC mutate (no I/O). */

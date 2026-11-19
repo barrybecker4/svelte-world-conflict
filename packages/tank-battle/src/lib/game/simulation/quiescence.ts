@@ -1,5 +1,5 @@
-import { isNeutralControl } from '$lib/game/constants/tankControl';
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
+import { isNeutralControl } from '#lib/game/constants/tankControl.js';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
 
 /** True when no simulation step would change visible or gameplay state. */
 export function isTankBattleQuiescent(state: TankBattleState): boolean {

@@ -3,9 +3,9 @@
  * Handles all build-related decision logic
  */
 
-import type { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import type { Planet, Player, AiDifficulty } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
+import type { Planet, Player, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { getAIDifficultyConfig, type AIDifficultyConfig } from './aiDifficultyConfig';
 import type { AIDecision } from './RealTimeAI';
 import { logger } from 'multiplayer-framework/shared';

@@ -10,10 +10,10 @@ import {
 } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
-import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
-import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
-import { isSudokuGameRecord } from '$lib/game/guards';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
+import { STALE_GAME_TIMEOUT_MS } from '#lib/game/constants.js';
+import { isSudokuGameRecord } from '#lib/game/guards.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { isConnectionError } from './networkUtils';
 
 const GAME_PREFIX = 'sudoku_race_game:';

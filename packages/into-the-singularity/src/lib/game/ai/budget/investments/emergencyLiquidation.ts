@@ -1,4 +1,4 @@
-import type { WeeklyBudget } from '$lib/game/types';
+import type { WeeklyBudget } from '#lib/game/types.js';
 import { calculateCashRatio } from '../percentages';
 import { isBitcoinTreasuryCompany, type AIDecisionContext } from '../../shared/context';
 import { pushFractionalSellOrder } from './orderHelpers';

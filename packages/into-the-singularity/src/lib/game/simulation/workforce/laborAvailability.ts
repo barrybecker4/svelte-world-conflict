@@ -1,7 +1,7 @@
-import type { Company, GameState } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
-import { LABOR_AVAILABLE_TO_GAME_SHARE, WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
+import type { Company, GameState } from '#lib/game/types.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+import { getEffectiveHumanSalary } from '#lib/game/company/formulas.js';
+import { LABOR_AVAILABLE_TO_GAME_SHARE, WEEKS_PER_YEAR } from '#lib/game/constants/gameConstants.js';
 
 export function getLaborAvailableToGame(state: GameState): number {
     return Math.floor(state.macro.laborForce * LABOR_AVAILABLE_TO_GAME_SHARE);

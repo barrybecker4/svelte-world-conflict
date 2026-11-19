@@ -2,8 +2,8 @@
  * Splat kernel deposit / threshold fill (from mls-mpm.js particle-renderers).
  */
 
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { occupancyBlocksSegment } from '$lib/mpm/occupancy';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { occupancyBlocksSegment } from '#lib/mpm/occupancy/index.js';
 
 const DEFAULT_WATER_COLOR = { r: 81, g: 184, b: 255 };
 /**

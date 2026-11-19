@@ -1,5 +1,5 @@
-import type { FoodItem, Point, SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
-import { pointDistance } from '$lib/game/simulation/geometry';
+import type { FoodItem, Point, SnakeEntity, SnakeState } from '#lib/game/entities/gameTypes.js';
+import { pointDistance } from '#lib/game/simulation/geometry.js';
 import type { AiConfig } from './aiDifficultyConfig';
 import { angleDiff, bodyAwayBonus, wallAwayBonus } from './clearance';
 import {

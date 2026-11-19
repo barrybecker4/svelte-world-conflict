@@ -1,6 +1,6 @@
 <script lang="ts">
-    import MacroRegimeReadouts from '$lib/components/MacroRegimeReadouts.svelte';
-    import type { MacroState } from '$lib/game/types';
+    import MacroRegimeReadouts from '#lib/components/MacroRegimeReadouts.svelte';
+    import type { MacroState } from '#lib/game/types.js';
 
     interface Props {
         macro: MacroState;

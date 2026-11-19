@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { MAP_DEFINITIONS } from '$lib/game/maps';
+    import { MAP_DEFINITIONS } from '#lib/game/maps/index.js';
     import MapPreviewThumbnail from './MapPreviewThumbnail.svelte';
 
     interface Props {

@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyProposalMutation } from '$lib/server/game/room/activeGameMutations/applyProposal';
-import type { Company, Proposal } from '$lib/game/types';
-import type { MutationLoopContext } from '$lib/server/game/room/activeGameMutations/types';
-import { createInitialGameState } from '$lib/game/state/gameStateFactory';
-import type { GameConfiguration, GameRecord, PlayerSetup } from '$lib/game/types';
+import { applyProposalMutation } from '#lib/server/game/room/activeGameMutations/applyProposal.js';
+import type { Company, Proposal } from '#lib/game/types.js';
+import type { MutationLoopContext } from '#lib/server/game/room/activeGameMutations/types.js';
+import { createInitialGameState } from '#lib/game/state/gameStateFactory.js';
+import type { GameConfiguration, GameRecord, PlayerSetup } from '#lib/game/types.js';
 
 const persistMock = vi.hoisted(() => ({
     persistMutationWithAction: vi.fn()
 }));
 
-vi.mock('$lib/server/game/room/activeGameMutations/persistAndBroadcast', () => ({
+vi.mock('#lib/server/game/room/activeGameMutations/persistAndBroadcast.js', () => ({
     persistMutationWithAction: persistMock.persistMutationWithAction
 }));
 
@@ -97,7 +97,7 @@ function mutationContext(): MutationLoopContext {
     };
 }
 
-const storage = { saveGame: vi.fn() } as unknown as import('$lib/server/storage/GameStorage').GameStorage;
+const storage = { saveGame: vi.fn() } as unknown as import('#lib/server/storage/GameStorage.js').GameStorage;
 
 describe('applyProposalMutation', () => {
     beforeEach(() => {

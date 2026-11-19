@@ -2,10 +2,10 @@ import {
     RESEARCH_PROJECTS,
     type ResearchEffectKind,
     type ResearchProjectId
-} from '$lib/game/constants/researchProjects';
-import { toUnlockedSet } from '$lib/game/constants/researchEligibility';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
+} from '#lib/game/constants/researchProjects.js';
+import { toUnlockedSet } from '#lib/game/constants/researchEligibility.js';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import { STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
 
 /** Combat land units that receive land combat research multipliers (not Engineer / experimentals). */
 export const LAND_COMBAT_UNIT_TYPES: ReadonlySet<UnitTypeId> = new Set([

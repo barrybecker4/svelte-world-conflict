@@ -1,4 +1,4 @@
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 /** Persist selected unit ids into a numbered control group. */
 export function saveGroup(groups: Map<number, string[]>, group: number, unitIds: string[]): void {

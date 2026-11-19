@@ -1,4 +1,4 @@
-import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+import type { GameConfiguration, PlayerSetup } from '#lib/game/types.js';
 import {
     BLACK_SWAN_MULTIPLIER_MAX,
     BLACK_SWAN_MULTIPLIER_MIN,
@@ -19,8 +19,8 @@ import {
     POLICY_VOTE_TIMEOUT_MS_MIN,
     POLICY_VOTE_TIMEOUT_MS_STEP,
     STARTING_TIER_IDS
-} from '$lib/game/constants';
-import { POLICY_SCENARIO_IDS } from '$lib/game/policy/policyScenarios';
+} from '#lib/game/constants/index.js';
+import { POLICY_SCENARIO_IDS } from '#lib/game/policy/policyScenarios/index.js';
 import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
 function isFiniteNumber(value: unknown): value is number {

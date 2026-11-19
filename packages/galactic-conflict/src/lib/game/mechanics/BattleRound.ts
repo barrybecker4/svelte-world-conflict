@@ -4,7 +4,7 @@
  */
 
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 /**
  * Result of a single battle round

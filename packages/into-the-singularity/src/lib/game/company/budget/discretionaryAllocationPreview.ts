@@ -1,7 +1,7 @@
-import type { Company, Industry, MacroState, WeeklyBudget } from '$lib/game/types';
-import { RND_DOLLARS_PER_QUALITY_POINT, MARKETING_DOLLARS_PER_BRAND_POINT } from '$lib/game/constants/gameConstants';
-import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
-import { effectiveBrandGain, effectiveQualityGain } from '$lib/game/company/market/productProgression';
+import type { Company, Industry, MacroState, WeeklyBudget } from '#lib/game/types.js';
+import { RND_DOLLARS_PER_QUALITY_POINT, MARKETING_DOLLARS_PER_BRAND_POINT } from '#lib/game/constants/gameConstants.js';
+import { getPurchasingPowerMultiplier } from '#lib/game/company/purchasingPower.js';
+import { effectiveBrandGain, effectiveQualityGain } from '#lib/game/company/market/productProgression.js';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
     getEngineeringAdequatePercent,
@@ -13,16 +13,16 @@ import {
     getMinAdvisable,
     getMarketingPercentThresholdForZeroBrandDecay,
     getSpendingEffectivenessMultiplier
-} from '$lib/game/constants/industryBudgetPreferences';
-import type { BudgetPercentages } from '$lib/game/constants/budget/preferences';
-import { calculateBudgetAllocationEfficiency } from '$lib/game/constants/budget/efficiency';
-import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/game/weekly/brandQualityDecay';
+} from '#lib/game/constants/industryBudgetPreferences.js';
+import type { BudgetPercentages } from '#lib/game/constants/budget/preferences.js';
+import { calculateBudgetAllocationEfficiency } from '#lib/game/constants/budget/efficiency.js';
+import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '#lib/game/weekly/brandQualityDecay.js';
 import {
     SAFETY_SCORE_INCREMENT_PER_DOLLAR,
     SAFETY_SCORE_MAX,
     SAFETY_SCORE_WEEKLY_DECAY_RATE,
     safetyIncidentSeverityMultiplier
-} from '$lib/game/company/safetyResearch';
+} from '#lib/game/company/safetyResearch.js';
 
 const FINITE_DELTA_PERCENT = 0.5;
 const FINITE_DELTA_SAFETY_SHARE = 1;

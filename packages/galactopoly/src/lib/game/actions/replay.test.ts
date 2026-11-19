@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import { reduceGalactopoly, toWireAction } from '$lib/game/actions/reduce';
-import type { GalactopolyAction } from '$lib/game/actions/types';
-import type { GalactopolyGameStateData, GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
-import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import { reduceGalactopoly, toWireAction } from '#lib/game/actions/reduce.js';
+import type { GalactopolyAction } from '#lib/game/actions/types.js';
+import type { GalactopolyGameStateData, GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { PropertyManager } from '#lib/game/mechanics/PropertyManager.js';
+import { stateForPersistence } from '#lib/game/actions/stateForPersistence.js';
 
 const defaultSettings: GameSettings = {
     planetsCostMultiple: 1,

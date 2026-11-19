@@ -1,7 +1,7 @@
 import type { Handle } from '@sveltejs/kit/hooks';
 import { env as workersEnv, waitUntil } from 'cloudflare:workers';
 import { getAuthContext } from 'multiplayer-framework/server';
-import { getAuthKv, getMergedServerEnv, getFermiAuthConfig } from '$lib/server/auth/authConfig';
+import { getAuthKv, getMergedServerEnv, getFermiAuthConfig } from '#lib/server/auth/authConfig.js';
 
 function platformFromWorkers(): App.Platform {
     return {

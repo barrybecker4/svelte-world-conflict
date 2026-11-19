@@ -6,8 +6,8 @@ import {
     isFiniteProjectedWorkforce,
     shouldHoldWorkforceProjection
 } from '../workforceAllocationProjection';
-import { makeCompany, makeMacro } from '$lib/game/company/testUtils/factories';
-import type { WeeklyBudget } from '$lib/game/types';
+import { makeCompany, makeMacro } from '#lib/game/company/testUtils/factories.js';
+import type { WeeklyBudget } from '#lib/game/types.js';
 
 const baseBudget: WeeklyBudget = {
     rdPercent: 20,

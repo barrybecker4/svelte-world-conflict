@@ -1,6 +1,6 @@
 <script lang="ts">
     import { IconButton } from 'shared-ui';
-    import { formatCredits } from '$lib/utils/formatUtils';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
 
     interface Props {
         buildingCount: { colonies: number; cities: number };

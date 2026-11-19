@@ -1,5 +1,5 @@
 import { SATOSHI_SUB_UNIT_TIERS } from 'shared-ui/utils/satoshiUnitTooltip';
-import { formatShortScaleCoefficient, SHORT_SCALE_SUFFIX_TIERS } from '$lib/utils/shortScaleSuffixTiers';
+import { formatShortScaleCoefficient, SHORT_SCALE_SUFFIX_TIERS } from '#lib/utils/shortScaleSuffixTiers.js';
 
 const MAX_SIGNIFICANT_DIGITS = 5;
 const COMMAS_REGEX = /\B(?=(\d{3})+(?!\d))/g;

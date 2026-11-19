@@ -1,8 +1,8 @@
-import type { Point } from '$lib/game/entities/gameTypes';
-import { isPathBreak } from '$lib/game/simulation/geometry';
-import { headingFromPath } from '$lib/game/rendering/snake/headingFromPath';
-import { strokeSnakePath } from '$lib/game/rendering/snake/strokeSnakePath';
-import { drawSnakeFace } from '$lib/game/rendering/snake/snakeFace';
+import type { Point } from '#lib/game/entities/gameTypes.js';
+import { isPathBreak } from '#lib/game/simulation/geometry.js';
+import { headingFromPath } from '#lib/game/rendering/snake/headingFromPath.js';
+import { strokeSnakePath } from '#lib/game/rendering/snake/strokeSnakePath.js';
+import { drawSnakeFace } from '#lib/game/rendering/snake/snakeFace.js';
 
 function drawHighlightGlow(
     ctx: CanvasRenderingContext2D,

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { evaluateProposalForAI } from '../AiProposalDecision';
 import { minimalCompany, minimalGameState } from './aiTestHelpers';
-import type { Proposal } from '$lib/game/types';
+import type { Proposal } from '#lib/game/types.js';
 
 function gameStateWithCompanies(
     aiCompany: ReturnType<typeof minimalCompany>,

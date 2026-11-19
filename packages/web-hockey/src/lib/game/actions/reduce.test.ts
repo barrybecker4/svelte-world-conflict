@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { reduceWebHockey } from '$lib/game/actions/reduce';
-import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { reduceWebHockey } from '#lib/game/actions/reduce.js';
+import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 function twoHumanOneAi() {
     return createInitialState(

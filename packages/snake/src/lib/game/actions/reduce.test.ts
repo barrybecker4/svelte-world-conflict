@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Player } from '$lib/game/entities/gameTypes';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
 import { reduceSnake } from './reduce';
 
 const players: Player[] = [

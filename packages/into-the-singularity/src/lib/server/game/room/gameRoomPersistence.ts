@@ -3,7 +3,7 @@
  * Extracted for testability and to keep GameRoom focused on request handling.
  */
 
-import type { GameRecord, GameState } from '$lib/game/types';
+import type { GameRecord, GameState } from '#lib/game/types.js';
 import { GameStorage, VersionConflictError } from '../../storage/GameStorage';
 import { logger } from 'multiplayer-framework/shared';
 

@@ -4,7 +4,7 @@ import {
     resolveLocalSlotIndex,
     saveGameCreator,
     savePlayerName
-} from '$lib/client/stores/clientStorage';
+} from '#lib/client/stores/clientStorage.js';
 
 describe('resolveLocalSlotIndex', () => {
     beforeEach(() => {

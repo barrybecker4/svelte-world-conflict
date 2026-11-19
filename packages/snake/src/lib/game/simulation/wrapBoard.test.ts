@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
 import { simulateTick } from './tick';
 import { resolveCollisions } from './collisions';
 import { isPathBreak } from './geometry';
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 const solo: Player[] = [{ slotIndex: 0, name: 'A', color: '#f00', isAI: false }];
 

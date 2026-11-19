@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
+import { createInitialState } from '#lib/game/state/TankBattleStateFactory.js';
 import { isTankBattleQuiescent } from './quiescence';
 
 describe('isTankBattleQuiescent', () => {

@@ -1,13 +1,13 @@
 import { defineTickRoomDurableObject } from 'multiplayer-framework/worker/tickRoomHost';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { TankBattleRoomEnv } from '$lib/server/room/roomEnv';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { reduceTankBattle } from '$lib/game/actions/reduce';
-import type { SteerDirection, TankBattleAction, ThrustDirection } from '$lib/game/actions/types';
-import { isTankBattleQuiescent } from '$lib/game/simulation/quiescence';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import type { TankBattleRoomEnv } from '#lib/server/room/roomEnv.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { TankBattleState, TankState } from '#lib/game/entities/gameTypes.js';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { reduceTankBattle } from '#lib/game/actions/reduce.js';
+import type { SteerDirection, TankBattleAction, ThrustDirection } from '#lib/game/actions/types.js';
+import { isTankBattleQuiescent } from '#lib/game/simulation/quiescence.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 
 export const TankBattleRoom = defineTickRoomDurableObject<
     TankBattleRoomEnv,

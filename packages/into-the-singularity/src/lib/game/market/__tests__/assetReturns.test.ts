@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { calculateExpectedReturn } from '../assetReturns';
 import type { AssetConfig } from '../assetReturns';
-import type { MacroState } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
+import type { MacroState } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
     return {
         inflationRate: 0.03,

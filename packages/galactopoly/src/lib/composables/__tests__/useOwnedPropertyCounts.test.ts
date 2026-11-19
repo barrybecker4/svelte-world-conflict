@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { useOwnedPropertyCounts } from '../useOwnedPropertyCounts';
-import { createTestGameState } from '$lib/game/mechanics/__tests__/testHelpers';
+import { createTestGameState } from '#lib/game/mechanics/__tests__/testHelpers.js';
 import { propertyTypeSpaceport, propertyTypeUtility, propertyTypeRegular } from './composableFixtures';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
 
 describe('useOwnedPropertyCounts', () => {
     const defaultZero = { ownedSpaceportCount: 0, ownedUtilityCount: 0 };

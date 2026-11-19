@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import { MASS_UPGRADE_GLOW, MASS_UPGRADE_HOT } from '$lib/renderer/fx/economy/upgradeColors';
+import { MASS_UPGRADE_GLOW, MASS_UPGRADE_HOT } from '#lib/renderer/fx/economy/upgradeColors.js';
 
 /** Crystal feeder pipes + collector nodes bolted onto the extractor footprint. */
 export function drawExtractorUpgradeStructure(g: Graphics, r: number): void {

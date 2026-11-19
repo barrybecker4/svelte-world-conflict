@@ -2,11 +2,11 @@
  * AI Jail Handler
  * Handles AI player turns when in jail
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
 import type { AiAction } from './AiDecisionMaker';
 import { AiJailEscapeStrategies } from './AiJailEscapeStrategies';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { formatPlayerNameForLog } from '#lib/utils/logMessageUtils.js';
 
 export interface JailTurnResult {
     stillInJail: boolean;

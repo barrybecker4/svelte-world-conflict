@@ -1,28 +1,28 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { GameConfiguration, PlayerSetup, PlayerSlot } from '$lib/game/types';
+import type { GameConfiguration, PlayerSetup, PlayerSlot } from '#lib/game/types.js';
 import { handleCreateNewGame } from '../newGameRouteHandler';
 
 const fetchBtcAndGoldForDateMock = vi.fn();
 
-vi.mock('$lib/server/market/fetchInitialAssetPrices', () => ({
+vi.mock('#lib/server/market/fetchInitialAssetPrices.js', () => ({
     fetchBtcAndGoldForDate: (date: Date) => fetchBtcAndGoldForDateMock(date)
 }));
 
 const saveGameMock = vi.fn().mockResolvedValue(undefined);
 const lobbyGameCreatedMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 
-vi.mock('$lib/server/storage/GameStorage', () => ({
+vi.mock('#lib/server/storage/GameStorage.js', () => ({
     GameStorage: {
         create: () => ({ saveGame: saveGameMock })
     }
 }));
-vi.mock('$lib/server/game/room/gameRoomClient', () => ({
+vi.mock('#lib/server/game/room/gameRoomClient.js', () => ({
     tryStartGameRoom: vi.fn().mockResolvedValue(true)
 }));
-vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
+vi.mock('#lib/server/websocket/WebSocketNotifications.js', () => ({
     WebSocketNotifications: { lobbyGameCreated: (...args: unknown[]) => lobbyGameCreatedMock(...args) }
 }));
-vi.mock('$lib/server/storage/GameStatsService', () => ({
+vi.mock('#lib/server/storage/GameStatsService.js', () => ({
     GameStatsService: { create: () => ({ recordGameStarted: vi.fn().mockResolvedValue(undefined) }) }
 }));
 vi.mock('multiplayer-framework/shared', async importOriginal => {

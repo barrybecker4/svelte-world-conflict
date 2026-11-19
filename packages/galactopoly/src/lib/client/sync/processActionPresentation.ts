@@ -1,12 +1,12 @@
-import type { GalactopolyActionPresentation, GalactopolyWireAction } from '$lib/game/actions/types';
-import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
+import type { GalactopolyActionPresentation, GalactopolyWireAction } from '#lib/game/actions/types.js';
+import { processNewMovementReplays } from '#lib/client/stores/movementAnimationStore.js';
 import {
     queueDeferredPlayerEvent,
     resetDeferredPresentation,
     shouldDeferPlayerEvent
-} from '$lib/client/stores/deferredPresentationStore';
-import { addEvent } from '$lib/client/stores/playerEventStore';
-import { audioSystem, SOUNDS } from '$lib/client/audio';
+} from '#lib/client/stores/deferredPresentationStore.js';
+import { addEvent } from '#lib/client/stores/playerEventStore.js';
+import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
 const processedEventIds = new Set<string>();
 

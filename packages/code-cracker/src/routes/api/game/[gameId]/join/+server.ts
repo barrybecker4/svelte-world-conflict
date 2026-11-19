@@ -1,3 +1,3 @@
-import { namedSeatRoutes } from '$lib/server/namedSeatRoutes';
+import { namedSeatRoutes } from '#lib/server/namedSeatRoutes.js';
 
 export const POST = namedSeatRoutes.join;

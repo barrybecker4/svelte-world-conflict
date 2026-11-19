@@ -5,8 +5,8 @@
  */
 
 import { get } from 'svelte/store';
-import type { MovementReplay } from '$lib/game/entities/gameTypes';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { MovementReplay } from '#lib/game/entities/gameTypes.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { movementAnimations, updateMovementAnimation, type MovementAnimationState } from '../movementAnimationStore';
 import { playMovementAnimation } from './animationPlayback';
 import { showOtherPlayerTurnBanner } from '../turnBannerStore';

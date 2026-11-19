@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { processWebHockeyAI } from '$lib/game/ai/WebHockeyAI';
-import { malletHomePosition } from '$lib/game/table/buildTable';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { simulateTick } from '$lib/game/simulation/tick';
+import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
+import { processWebHockeyAI } from '#lib/game/ai/WebHockeyAI.js';
+import { malletHomePosition } from '#lib/game/table/buildTable.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
 
 function meanStepLength(path: { x: number; y: number }[]): number {
     if (path.length < 2) return 0;

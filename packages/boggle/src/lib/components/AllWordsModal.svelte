@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { PuzzleWord } from '$lib/game/types';
+    import type { PuzzleWord } from '#lib/game/types.js';
     import { Modal } from 'shared-ui';
 
     interface Props {

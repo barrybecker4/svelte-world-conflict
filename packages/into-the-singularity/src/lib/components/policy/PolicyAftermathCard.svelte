@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { PolicyResolvedAftermathCardFields } from '$lib/game/policy/policyAftermath';
+    import type { PolicyResolvedAftermathCardFields } from '#lib/game/policy/policyAftermath.js';
 
     let {
         aftermath,

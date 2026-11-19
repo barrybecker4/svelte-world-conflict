@@ -1,7 +1,7 @@
 <script lang="ts">
     import { FeedbackButton, AudioButton, IconButton } from 'shared-ui';
     import type { AudioSystem } from 'shared-ui';
-    import BankruptcyIcon from '$lib/components/icons/BankruptcyIcon.svg?raw';
+    import BankruptcyIcon from '#lib/components/icons/BankruptcyIcon.svg?raw';
     import {
         LayoutGrid,
         Building2,

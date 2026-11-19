@@ -1,12 +1,12 @@
 import { json } from '@sveltejs/kit';
-import type { Player, AiDifficulty } from '$lib/game/entities/gameTypes';
-import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+import type { Player, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+import { getPlayerColor, getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 import { logger, isPendingVersionConflict } from 'multiplayer-framework/shared';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 import { generateShortGameId } from 'shared-ui';
-import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
-import { resolvePlayMode } from '$lib/game/playMode';
+import { createInitialState } from '#lib/game/state/TankBattleStateFactory.js';
+import { resolvePlayMode } from '#lib/game/playMode.js';
 
 export function generateGameId(): string {
     return generateShortGameId('tb');
@@ -83,7 +83,7 @@ export async function startGame(
     gameStorage: GameStorage
 ): Promise<{
     success: boolean;
-    gameState?: import('$lib/game/entities/gameTypes').TankBattleState;
+    gameState?: import('#lib/game/entities/gameTypes.js').TankBattleState;
     game?: GameRecord;
 }> {
     try {

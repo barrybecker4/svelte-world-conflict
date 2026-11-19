@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { Planet, Player } from '$lib/game/entities/gameTypes';
-    import { getPlanetRadius } from '$lib/game/entities/Planet';
-    import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+    import type { Planet, Player } from '#lib/game/entities/gameTypes.js';
+    import { getPlanetRadius } from '#lib/game/entities/Planet.js';
+    import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
     import { createEventDispatcher } from 'svelte';
 
     export let planet: Planet;

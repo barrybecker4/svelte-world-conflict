@@ -1,5 +1,5 @@
-import { COUNTDOWN_WARNING_SECONDS } from '$lib/game/constants';
-import { secsUntilEndsAt } from '$lib/game/timer';
+import { COUNTDOWN_WARNING_SECONDS } from '#lib/game/constants.js';
+import { secsUntilEndsAt } from '#lib/game/timer.js';
 
 export type CountdownSoundAction = 'tick' | 'timeUp' | null;
 

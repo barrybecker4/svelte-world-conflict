@@ -5,11 +5,11 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { pickAiMove } from './AiDecisionMaker';
-import { AiDifficulty } from '$lib/game/entities/aiPersonalities';
-import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
-import { BuildCommand } from '$lib/game/commands/BuildCommand';
-import { EndTurnCommand } from '$lib/game/commands/EndTurnCommand';
-import { ArmyMoveCommand } from '$lib/game/commands/ArmyMoveCommand';
+import { AiDifficulty } from '#lib/game/entities/aiPersonalities.js';
+import { TEMPLE_UPGRADES_BY_NAME } from '#lib/game/constants/templeUpgradeDefinitions.js';
+import { BuildCommand } from '#lib/game/commands/BuildCommand.js';
+import { EndTurnCommand } from '#lib/game/commands/EndTurnCommand.js';
+import { ArmyMoveCommand } from '#lib/game/commands/ArmyMoveCommand.js';
 import {
     createMockGameState,
     createMockPlayer,
@@ -17,7 +17,7 @@ import {
     createMockTemple,
     createSimpleTwoPlayerGame
 } from './AiTestUtils';
-import type { GameState, Player } from '$lib/game/state/GameState';
+import type { GameState, Player } from '#lib/game/state/GameState.js';
 
 vi.mock('./MiniMaxSearch', async importOriginal => {
     const actual = await importOriginal<typeof import('./MiniMaxSearch')>();

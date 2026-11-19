@@ -1,7 +1,7 @@
-import type { InvestmentOrder } from '$lib/game/types';
-import { BTC_TRANSITION_CLOCK_STARTER_IDS } from '$lib/game/macro/bitcoinTransitionPath';
-import { addDays } from '$lib/game/utils/dateUtils';
-import { getBitcoinStandardTriggerDate } from '$lib/game/utils/bitcoinStandardSchedule';
+import type { InvestmentOrder } from '#lib/game/types.js';
+import { BTC_TRANSITION_CLOCK_STARTER_IDS } from '#lib/game/macro/bitcoinTransitionPath.js';
+import { addDays } from '#lib/game/utils/dateUtils.js';
+import { getBitcoinStandardTriggerDate } from '#lib/game/utils/bitcoinStandardSchedule.js';
 import type { AIDecisionContext } from '../../shared/context';
 
 const MIN_CASH_FOR_BITCOIN_STANDARD_CONVERSION = 1000;

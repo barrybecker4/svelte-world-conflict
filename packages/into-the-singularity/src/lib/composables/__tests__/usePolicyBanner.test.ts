@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState, MacroState } from '$lib/game/types';
+import type { GameState, MacroState } from '#lib/game/types.js';
 import {
     formatPolicyCountdown,
     getEarliestPolicyDeadlineAt,

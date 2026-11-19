@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, InvestmentOrder, MacroState } from '$lib/game/types';
+import type { Company, InvestmentOrder, MacroState } from '#lib/game/types.js';
 import { shouldExecuteLimitOrder } from '../investments/limitOrders';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
 
 function macro(prices: Partial<MacroState['assetPrices']> = {}): MacroState {
     return {

@@ -6,10 +6,10 @@ import {
     holeScreenPosition,
     STEAL_FEEDBACK_DEBOUNCE_MS
 } from './stealFeedback';
-import type { SplashState } from '$lib/game/entities/gameTypes';
-import { packSoupBase64 } from '$lib/mpm/pack';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
+import { packSoupBase64 } from '#lib/mpm/pack.js';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { holeCentersForPlayers } from '#lib/game/simulation/arenaLayout.js';
 
 function makeState(overrides: {
     phase?: SplashState['phase'];

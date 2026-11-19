@@ -2,13 +2,13 @@
  * Serialize game state for transmission/storage. Converts Maps and Dates to JSON-serializable formats.
  */
 
-import type { GameState, GameStateData, PlayerId, Company } from '$lib/game/types';
-import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
-import { mapToObject } from '$lib/game/utils/serializationUtils';
+import type { GameState, GameStateData, PlayerId, Company } from '#lib/game/types.js';
+import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '#lib/game/policy/policyQueue.js';
+import { mapToObject } from '#lib/game/utils/serializationUtils.js';
 import { getPublicCompaniesInfo } from '../company/playerVisibility.js';
-import { BROADCAST_EVENT_LOG_ENTRIES, BROADCAST_MACRO_HISTORY_RECENT_ENTRIES } from '$lib/game/constants/gameConstants';
-import { snapshotTechMilestoneCatalogForSave } from '$lib/game/techTree/techMilestoneCatalogSync';
-import type { TechMilestone } from '$lib/game/techTree/techTreeMilestonesTypes';
+import { BROADCAST_EVENT_LOG_ENTRIES, BROADCAST_MACRO_HISTORY_RECENT_ENTRIES } from '#lib/game/constants/gameConstants.js';
+import { snapshotTechMilestoneCatalogForSave } from '#lib/game/techTree/techMilestoneCatalogSync.js';
+import type { TechMilestone } from '#lib/game/techTree/techTreeMilestonesTypes.js';
 
 function serializePolicyState(macro: GameState['macro']): GameStateData['macro'] {
     if (!macro) return macro as GameStateData['macro'];

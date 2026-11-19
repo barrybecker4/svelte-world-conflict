@@ -1,10 +1,10 @@
 import type { RequestHandler } from './$types';
 import { createHostStartHandler } from 'multiplayer-framework/server';
-import { GameStorage } from '$lib/server/GameStorage';
-import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { activateGameFromLobby, canHostStart } from '$lib/game/lifecycle/startFromLobby';
-import { redactGameForApi } from '$lib/game/wire/redact';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { handleApiError } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { activateGameFromLobby, canHostStart } from '#lib/game/lifecycle/startFromLobby.js';
+import { redactGameForApi } from '#lib/game/wire/redact.js';
 
 export const POST: RequestHandler = createHostStartHandler({
     createStorage: platform => GameStorage.create(platform as App.Platform),

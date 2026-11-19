@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getPolicyScenarioResolution } from '../policyScenarios';
-import type { PolicyQuestion } from '$lib/game/types/policy';
+import type { PolicyQuestion } from '#lib/game/types/policy.js';
 
 function q(overrides: Partial<PolicyQuestion> = {}): PolicyQuestion {
     return {

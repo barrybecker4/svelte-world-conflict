@@ -1,1 +1,1 @@
-export * from '$lib/game/ai';
+export * from '#lib/game/ai/index.js';

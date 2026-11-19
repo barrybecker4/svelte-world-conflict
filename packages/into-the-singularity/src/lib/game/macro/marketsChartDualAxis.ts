@@ -1,5 +1,5 @@
 import type { AggregatedDataPoint } from './macroHistory';
-import type { Dataset } from '$lib/game/charts/chartViewTypes';
+import type { Dataset } from '#lib/game/charts/chartViewTypes.js';
 import type { AssetPriceKey } from './marketsChartAssets';
 
 export function buildDualAxisAssetDatasets(

@@ -9,8 +9,8 @@ import {
     teamLabel,
     validateTeamSetup
 } from './teams';
-import { makeTestState } from '$lib/game/state/testStateFactory';
-import type { PlayerSlot } from '$lib/game/entities/gameTypes';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
+import type { PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 describe('teams helpers', () => {
     it('treats same team as allied and different teams as hostile', () => {

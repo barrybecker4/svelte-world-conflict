@@ -5,7 +5,7 @@ import {
     applyLevelUpCommittedToGame,
     applyLevelUpDeltasToGame,
     mergePendingLevelUpIntoGame
-} from '$lib/client/game/applyIncomingGameState';
+} from '#lib/client/game/applyIncomingGameState.js';
 import type { DmSessionHandlerContext } from './dmSessionContext';
 
 export function onLevelUpPending(

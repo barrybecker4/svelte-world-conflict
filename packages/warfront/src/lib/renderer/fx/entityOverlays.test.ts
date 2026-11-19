@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { StructureState } from '$lib/game/entities/gameTypes';
-import { structureOverlayMode } from '$lib/renderer/fx/entityOverlays';
+import type { StructureState } from '#lib/game/entities/gameTypes.js';
+import { structureOverlayMode } from '#lib/renderer/fx/entityOverlays.js';
 
 function structure(
     partial: Partial<StructureState> & Pick<StructureState, 'type'>

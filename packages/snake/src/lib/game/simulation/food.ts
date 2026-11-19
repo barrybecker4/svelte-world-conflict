@@ -1,5 +1,5 @@
-import type { FoodItem, Point, SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
-import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
+import type { FoodItem, Point, SnakeEntity, SnakeState } from '#lib/game/entities/gameTypes.js';
+import { getStateRng, persistRngState } from '#lib/game/ai/stateRng.js';
 import {
     distanceToPolylineSkippingNeck,
     isPathBreak,

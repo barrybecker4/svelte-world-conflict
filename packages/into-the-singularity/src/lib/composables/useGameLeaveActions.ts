@@ -3,7 +3,7 @@
  */
 import { goto } from '$app/navigation';
 import { logger } from 'multiplayer-framework/shared';
-import { fetchWithConflictRetry } from '$lib/utils/fetchWithConflictRetry';
+import { fetchWithConflictRetry } from '#lib/utils/fetchWithConflictRetry.js';
 
 export interface GameLeaveActionsDeps {
     getGameId(): string | null;

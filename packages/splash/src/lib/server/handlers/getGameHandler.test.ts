@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { getGamePayload } from './getGameHandler';
-import type { GameRecord } from '$lib/server/storage/types';
+import type { GameRecord } from '#lib/server/storage/types.js';
 
 function pending(): GameRecord {
     return {

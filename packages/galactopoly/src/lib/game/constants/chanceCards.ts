@@ -2,7 +2,7 @@
  * Random Events Cards (Chance equivalent)
  * Space-themed cards focused on movement and high-stakes opportunities
  */
-import type { Card } from '$lib/game/entities/gameTypes';
+import type { Card } from '#lib/game/entities/gameTypes.js';
 import { shuffleCards } from './cardShuffler';
 
 export const CHANCE_CARDS: Card[] = [

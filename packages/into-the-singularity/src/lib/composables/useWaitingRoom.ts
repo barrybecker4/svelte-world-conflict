@@ -1,16 +1,16 @@
 import { logger } from 'multiplayer-framework/shared';
-import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
-import type { PlayerRecord } from '$lib/game/types';
-import { fetchWaitingRoomGame } from '$lib/composables/waitingRoomApi';
+import { GameWebSocketClient } from '#lib/client/websocket/GameWebSocketClient.js';
+import type { PlayerRecord } from '#lib/game/types.js';
+import { fetchWaitingRoomGame } from '#lib/composables/waitingRoomApi.js';
 import {
     performLeaveWaitingRoomRequest,
     performStartWaitingRoomGame
-} from '$lib/composables/waiting-room/waitingRoomActions';
-import { fireWaitingRoomLeft, fireWaitingRoomStarted } from '$lib/composables/waiting-room/waitingRoomEvents';
-import { loadWaitingRoomCreator } from '$lib/composables/waiting-room/waitingRoomCreator';
-import { registerWaitingRoomConnectionHandlers } from '$lib/composables/waiting-room/waitingRoomConnection';
-import { startWaitingRoomPolling } from '$lib/composables/waiting-room/waitingRoomPolling';
-import type { WaitingRoomGame } from '$lib/composables/waiting-room/waitingRoomTypes';
+} from '#lib/composables/waiting-room/waitingRoomActions.js';
+import { fireWaitingRoomLeft, fireWaitingRoomStarted } from '#lib/composables/waiting-room/waitingRoomEvents.js';
+import { loadWaitingRoomCreator } from '#lib/composables/waiting-room/waitingRoomCreator.js';
+import { registerWaitingRoomConnectionHandlers } from '#lib/composables/waiting-room/waitingRoomConnection.js';
+import { startWaitingRoomPolling } from '#lib/composables/waiting-room/waitingRoomPolling.js';
+import type { WaitingRoomGame } from '#lib/composables/waiting-room/waitingRoomTypes.js';
 
 export type { WaitingRoomGame };
 

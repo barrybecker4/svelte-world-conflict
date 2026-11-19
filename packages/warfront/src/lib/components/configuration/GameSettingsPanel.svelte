@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import type { MatchMode, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
+    import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import type { MatchMode, ScorchedEarthFade } from '#lib/game/entities/gameTypes.js';
 
     interface Props {
         fogOfWar: boolean;

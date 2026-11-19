@@ -7,66 +7,66 @@ import {
     Texture,
     TilingSprite
 } from 'pixi.js';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { isEconomyUpgradeActive } from '$lib/game/constants/researchEligibility';
-import { STRUCTURE_TYPES, structureHasAimingTurret, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { ARENAS } from '$lib/game/maps/arenaDefs';
-import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
-import { areAllied } from '$lib/game/teams/teams';
-import { clampCamera, createCamera, type CameraState } from '$lib/client/camera/camera';
-import { ART_SCALE, drawMine } from '$lib/renderer/terrain/mineArt';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { isEconomyUpgradeActive } from '#lib/game/constants/researchEligibility.js';
+import { STRUCTURE_TYPES, structureHasAimingTurret, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { ARENAS } from '#lib/game/maps/arenaDefs.js';
+import { isPointVisible, type VisionGrid } from '#lib/game/simulation/map/vision.js';
+import { areAllied } from '#lib/game/teams/teams.js';
+import { clampCamera, createCamera, type CameraState } from '#lib/client/camera/camera.js';
+import { ART_SCALE, drawMine } from '#lib/renderer/terrain/mineArt.js';
 import {
     drawBuildBeams,
     drawTracers,
     ExplosionGlowPool,
     ExplosionSpritePool
-} from '$lib/renderer/fx/combatFx';
-import { updateEconomyIdleFx } from '$lib/renderer/fx/economyIdleFx';
+} from '#lib/renderer/fx/combatFx.js';
+import { updateEconomyIdleFx } from '#lib/renderer/fx/economyIdleFx.js';
 import {
     economyStructureGlowStyle,
     syncEconomyUpgradeFx,
     updateEconomyUpgradeFx
-} from '$lib/renderer/fx/economyUpgradeFx';
-import { updateExperimentalBodyFx } from '$lib/renderer/fx/experimentalBodyFx';
-import { updateStructureOverlay, updateUnitOverlay } from '$lib/renderer/fx/entityOverlays';
-import { ProjectileLayer } from '$lib/renderer/fx/projectileLayer';
-import { phaseOffset } from '$lib/renderer/fx/phaseOffset';
-import { hashString, lerpAngle } from '$lib/renderer/helpers/renderHelpers';
-import { generateGlowTexture, generateScorchTexture } from '$lib/renderer/terrain/textures';
+} from '#lib/renderer/fx/economyUpgradeFx.js';
+import { updateExperimentalBodyFx } from '#lib/renderer/fx/experimentalBodyFx.js';
+import { updateStructureOverlay, updateUnitOverlay } from '#lib/renderer/fx/entityOverlays.js';
+import { ProjectileLayer } from '#lib/renderer/fx/projectileLayer.js';
+import { phaseOffset } from '#lib/renderer/fx/phaseOffset.js';
+import { hashString, lerpAngle } from '#lib/renderer/helpers/renderHelpers.js';
+import { generateGlowTexture, generateScorchTexture } from '#lib/renderer/terrain/textures.js';
 import {
     committedOrderPaths,
     type CommittedOrderPath,
     type OrderPathPreview
-} from '$lib/game/ui/orderPathFeedback';
-import { rallyMarkersForSelection } from '$lib/game/ui/rallyPoints';
+} from '#lib/game/ui/orderPathFeedback.js';
+import { rallyMarkersForSelection } from '#lib/game/ui/rallyPoints.js';
 import {
     loadWarfrontArt,
     structureGlowTexture,
     warmExplosionFrames
-} from '$lib/renderer/assets/spriteAssets';
-import { THEMES, type ThemePalette } from '$lib/renderer/terrain/themes';
+} from '#lib/renderer/assets/spriteAssets.js';
+import { THEMES, type ThemePalette } from '#lib/renderer/terrain/themes.js';
 import {
     advanceEntityPose,
     buildBodySprites,
     createEntityVisual,
     interpolatedPos,
     type EntityVisual
-} from '$lib/renderer/core/entityVisual';
+} from '#lib/renderer/core/entityVisual.js';
 import {
     experimentalAttackPulseDurationSec,
     isExperimentalUnitType,
     shouldTriggerAttackPulse
-} from '$lib/renderer/core/experimentalUnits';
+} from '#lib/renderer/core/experimentalUnits.js';
 import {
     filterLiveScorchStamps,
     pruneSeenExplosions,
     scorchFadeAlpha,
     scorchStampScale,
     type ScorchStamp
-} from '$lib/renderer/core/scorchDecals';
-import { ghostSpriteVisible, shouldDropGhostOnStructureGone } from '$lib/renderer/core/fogGhosts';
-import { buildWorldTerrain } from '$lib/renderer/terrain/buildWorldTerrain';
+} from '#lib/renderer/core/scorchDecals.js';
+import { ghostSpriteVisible, shouldDropGhostOnStructureGone } from '#lib/renderer/core/fogGhosts.js';
+import { buildWorldTerrain } from '#lib/renderer/terrain/buildWorldTerrain.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 /** Below this zoom entities switch to strategic icons. */

@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { calculateDailyRevenue } from '../revenue';
 import { calculateDailyCosts } from '../costs';
 import { makeCompany, makeWeeklyBudget } from '../../testUtils/factories';
-import { createInitialMacroState } from '$lib/game/state/initialMacroState';
-import type { GameConfiguration } from '$lib/game/types';
+import { createInitialMacroState } from '#lib/game/state/initialMacroState.js';
+import type { GameConfiguration } from '#lib/game/types.js';
 
 function minimalConfig(): GameConfiguration {
     return {

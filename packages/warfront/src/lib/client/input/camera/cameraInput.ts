@@ -1,7 +1,7 @@
-import { fitZoom, zoomAt } from '$lib/client/camera/camera';
-import { panDeltaFromKeys } from '$lib/client/input/camera/cameraPan';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
+import { fitZoom, zoomAt } from '#lib/client/camera/camera.js';
+import { panDeltaFromKeys } from '#lib/client/input/camera/cameraPan.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { WarfrontRenderer } from '#lib/renderer/WarfrontRenderer.js';
 
 /** Camera pan/zoom/overview + middle/right drag + key-pan rAF loop. */
 export class CameraInput {

@@ -4,8 +4,8 @@
  */
 import { createClientStorage, type GameCreatorInfo as BaseGameCreatorInfo } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { PlayerSlot } from '$lib/game/entities/gameTypes';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 // Galactic Conflict extends the base type with an isCreator flag
 export interface GameCreatorInfo extends BaseGameCreatorInfo {

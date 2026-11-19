@@ -5,7 +5,7 @@ import {
     hasPlayerPolicyVote,
     questionIdHasRecordedDecision
 } from '../policyShape';
-import type { PendingPolicyQuestion, PolicyVote } from '$lib/game/types/policy';
+import type { PendingPolicyQuestion, PolicyVote } from '#lib/game/types/policy.js';
 
 function makeQuestion(votes: Map<string, PolicyVote> | Record<string, PolicyVote>): PendingPolicyQuestion {
     return {

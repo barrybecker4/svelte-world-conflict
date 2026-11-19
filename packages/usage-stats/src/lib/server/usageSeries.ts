@@ -1,4 +1,4 @@
-import type { GameUsageSeries, StoredDailyStats, UsageSummaryKpis } from '$lib/types';
+import type { GameUsageSeries, StoredDailyStats, UsageSummaryKpis } from '#lib/types.js';
 
 export function gamesStartedCount(stats: StoredDailyStats | null): number {
     return stats?.gamesStarted ?? 0;

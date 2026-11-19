@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ActiveEvent } from '$lib/game/types';
+import type { ActiveEvent } from '#lib/game/types.js';
 import {
     calculateAIWorkforcePercentage,
     calculateAggregateWealth,

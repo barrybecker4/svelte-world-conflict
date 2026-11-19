@@ -3,7 +3,7 @@ import {
     RESEARCH_PROJECT_IDS,
     type ResearchProjectDef,
     type ResearchProjectId
-} from '$lib/game/constants/researchProjects';
+} from '#lib/game/constants/researchProjects.js';
 
 export interface TechTreeLayoutNode {
     project: ResearchProjectDef;

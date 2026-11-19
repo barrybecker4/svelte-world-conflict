@@ -1,8 +1,8 @@
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { AiDifficulty, GoalDef, WebHockeyState } from '$lib/game/entities/gameTypes';
-import { malletHomePosition } from '$lib/game/table/buildTable';
-import { clampToVoronoiZone } from '$lib/game/table/malletZone';
-import { moveMallet } from '$lib/game/physics/malletContact';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { AiDifficulty, GoalDef, WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import { malletHomePosition } from '#lib/game/table/buildTable.js';
+import { clampToVoronoiZone } from '#lib/game/table/malletZone.js';
+import { moveMallet } from '#lib/game/physics/malletContact.js';
 
 interface AiConfig {
     maxSpeed: number;

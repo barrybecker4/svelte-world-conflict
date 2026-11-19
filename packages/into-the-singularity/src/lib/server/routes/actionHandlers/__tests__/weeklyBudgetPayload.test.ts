@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validateAndMergeWeeklyBudget } from '../weeklyBudgetPayload';
-import type { WeeklyBudget } from '$lib/game/types';
+import type { WeeklyBudget } from '#lib/game/types.js';
 
 const basePrevious: WeeklyBudget = {
     rdPercent: 10,

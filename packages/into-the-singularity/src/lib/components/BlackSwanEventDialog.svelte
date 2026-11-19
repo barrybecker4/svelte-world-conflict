@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type { ActiveEvent } from '$lib/game/types';
-    import { getCascadePreviewDisplay } from '$lib/game/events/cascadePreviewDisplay';
-    import { findBlackSwanEvent } from '$lib/game/events/processor/core';
-    import { formatGameDate } from '$lib/stores/gameState';
-    import { getBlackSwanEventImagePath } from '$lib/client/eventImages';
+    import type { ActiveEvent } from '#lib/game/types.js';
+    import { getCascadePreviewDisplay } from '#lib/game/events/cascadePreviewDisplay.js';
+    import { findBlackSwanEvent } from '#lib/game/events/processor/core.js';
+    import { formatGameDate } from '#lib/stores/gameState.js';
+    import { getBlackSwanEventImagePath } from '#lib/client/eventImages.js';
     import { speak, cancel } from 'multiplayer-framework/shared';
-    import { audioSystem, getBlackSwanSoundForEvent, playSoundSafe } from '$lib/client/audio';
+    import { audioSystem, getBlackSwanSoundForEvent, playSoundSafe } from '#lib/client/audio/index.js';
 
     let { event = null, onClose = () => {} }: { event?: ActiveEvent | null; onClose?: () => void } = $props();
 

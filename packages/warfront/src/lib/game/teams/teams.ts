@@ -1,4 +1,4 @@
-import type { MatchMode, Player, PlayerSlot, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { MatchMode, Player, PlayerSlot, WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 /** Display labels for team ids 0–7 (Team A … Team H). */
 const TEAM_LETTERS = 'ABCDEFGH';

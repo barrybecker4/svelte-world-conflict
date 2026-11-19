@@ -1,4 +1,4 @@
-import type { GameState } from '$lib/game/types';
+import type { GameState } from '#lib/game/types.js';
 
 /**
  * Strip wire-only ephemeral fields before KV/DO persistence.

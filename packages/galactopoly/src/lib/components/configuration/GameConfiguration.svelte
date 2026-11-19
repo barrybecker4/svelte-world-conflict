@@ -2,10 +2,10 @@
     import { Button, Panel, Section, SoundTestModal } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
     import { NameInput } from 'shared-ui';
-    import type { PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
-    import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-    import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
+    import type { PlayerSlot, GameSettings } from '#lib/game/entities/gameTypes.js';
+    import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
+    import { audioSystem, SOUNDS, SOUND_ICONS } from '#lib/client/audio/index.js';
     import PlayerSlotsSection from './PlayerSlotsSection.svelte';
     import GameSettingsSection from './GameSettingsSection.svelte';
     import { generateUniqueAiName, updateAllAiNames } from './aiNameUtils';

@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import type { BattleAnimationState } from '$lib/client/stores/battleAnimationStore';
-    import type { Planet } from '$lib/game/entities/gameTypes';
-    import { removeBattleAnimation } from '$lib/client/stores/battleAnimationStore';
+    import type { BattleAnimationState } from '#lib/client/stores/battleAnimationStore.js';
+    import type { Planet } from '#lib/game/entities/gameTypes.js';
+    import { removeBattleAnimation } from '#lib/client/stores/battleAnimationStore.js';
     import { DiceDisplay } from 'shared-ui';
     import ShipCountDisplay from './ShipCountDisplay.svelte';
 

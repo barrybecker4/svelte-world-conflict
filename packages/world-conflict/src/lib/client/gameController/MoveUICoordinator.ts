@@ -1,6 +1,6 @@
 import { writable, type Writable } from 'svelte/store';
-import type { MoveState } from '$lib/game/mechanics/moveTypes';
-import { IDLE, ADJUST_SOLDIERS, CANCEL } from '$lib/game/mechanics/moveConstants';
+import type { MoveState } from '#lib/game/mechanics/moveTypes.js';
+import { IDLE, ADJUST_SOLDIERS, CANCEL } from '#lib/game/mechanics/moveConstants.js';
 import { ModalManager } from './ModalManager';
 
 /**

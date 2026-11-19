@@ -1,6 +1,6 @@
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
-import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
+import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
 import {
     assertPendingVersionUnchanged,
     createWorkerGameRecordStore,
@@ -9,7 +9,7 @@ import {
     persistPendingLobbyRecord,
     type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 const OPEN_GAMES_KEY = 'qttt_open_games';
 const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000;

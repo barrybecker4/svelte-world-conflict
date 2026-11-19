@@ -1,7 +1,7 @@
 import type { GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
 import { appendTheaterBatch } from '@dnd/game-core/dice/theaterRolls';
-import { latestBatch, mergeRollBatch, REVEAL_STAGGER_MS, syncBatchesFromGame } from '$lib/client/dice/theaterState';
-import { playTheaterRollSound } from '$lib/client/audio/playTheaterRollSound';
+import { latestBatch, mergeRollBatch, REVEAL_STAGGER_MS, syncBatchesFromGame } from '#lib/client/dice/theaterState.js';
+import { playTheaterRollSound } from '#lib/client/audio/playTheaterRollSound.js';
 
 export type TheaterRevealCallbacks = {
     getPlayerSlot: () => number;

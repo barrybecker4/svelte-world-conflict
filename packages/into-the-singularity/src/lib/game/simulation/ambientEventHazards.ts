@@ -1,4 +1,4 @@
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 function clamp01(x: number): number {
     return Math.min(1, Math.max(0, x));

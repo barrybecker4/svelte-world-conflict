@@ -1,13 +1,13 @@
-// AI test helpers. Shared minimal-state fixtures live in `$lib/game/fixtures/minimalGameStateFixture`
+// AI test helpers. Shared minimal-state fixtures live in `#lib/game/fixtures/minimalGameStateFixture.js`
 // so non-test code (e.g. the singularity timeline batch runner) can import them without depending on
 // a `__tests__` directory. AI-specific helpers (e.g. `minimalAiDecisionContext`) stay here.
 
-import { DEFAULT_AI_STANCE } from '$lib/game/constants';
+import { DEFAULT_AI_STANCE } from '#lib/game/constants/index.js';
 import type { AIDecisionContext } from '../shared/context';
 
-export { minimalCompany, minimalGameState, minimalMacro } from '$lib/game/fixtures/minimalGameStateFixture';
+export { minimalCompany, minimalGameState, minimalMacro } from '#lib/game/fixtures/minimalGameStateFixture.js';
 
-import { minimalMacro } from '$lib/game/fixtures/minimalGameStateFixture';
+import { minimalMacro } from '#lib/game/fixtures/minimalGameStateFixture.js';
 
 export function minimalAiDecisionContext(
     partial: Partial<AIDecisionContext> & Pick<AIDecisionContext, 'company'>

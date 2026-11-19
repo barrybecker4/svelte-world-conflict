@@ -1,9 +1,9 @@
 <script lang="ts">
     import { GameInstructionsModal } from 'shared-ui';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
-    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '#lib/config/gameBranding.js';
+    import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
 
     interface Props {
         open: boolean;

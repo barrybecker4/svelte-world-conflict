@@ -1,8 +1,8 @@
 import { createLocalTickSession, type LocalTickSession } from 'multiplayer-framework/client';
-import type { TankBattleAction } from '$lib/game/actions/types';
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { TankBattleSyncClient } from '$lib/client/sync/TankBattleSyncClient';
+import type { TankBattleAction } from '#lib/game/actions/types.js';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { TankBattleSyncClient } from '#lib/client/sync/TankBattleSyncClient.js';
 
 export type LocalTankBattleSession = LocalTickSession<TankBattleAction>;
 

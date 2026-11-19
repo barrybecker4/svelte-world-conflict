@@ -4,23 +4,23 @@ import {
     processPresentation,
     resetPresentationTracking
 } from './processActionPresentation';
-import type { GalactopolyWireAction } from '$lib/game/actions/types';
+import type { GalactopolyWireAction } from '#lib/game/actions/types.js';
 
-vi.mock('$lib/client/stores/movementAnimationStore', () => ({
+vi.mock('#lib/client/stores/movementAnimationStore.js', () => ({
     processNewMovementReplays: vi.fn()
 }));
 
-vi.mock('$lib/client/stores/playerEventStore', () => ({
+vi.mock('#lib/client/stores/playerEventStore.js', () => ({
     addEvent: vi.fn()
 }));
 
-import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
-import { addEvent } from '$lib/client/stores/playerEventStore';
+import { processNewMovementReplays } from '#lib/client/stores/movementAnimationStore.js';
+import { addEvent } from '#lib/client/stores/playerEventStore.js';
 import {
     stashOpeningPresentation,
     takeOpeningPresentation,
     clearOpeningPresentation
-} from '$lib/client/stores/pendingOpeningPresentation';
+} from '#lib/client/stores/pendingOpeningPresentation.js';
 
 describe('processActionPresentation', () => {
     beforeEach(() => {

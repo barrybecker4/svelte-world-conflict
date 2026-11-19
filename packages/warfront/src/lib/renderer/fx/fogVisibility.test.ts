@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
     isPointVisibleUnderFog,
     isSegmentVisibleUnderFog
-} from '$lib/renderer/fx/fogVisibility';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
+} from '#lib/renderer/fx/fogVisibility.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
 
 function vision(cols: number, rows: number, on: number[]): VisionGrid {
     const visible = new Uint8Array(cols * rows);

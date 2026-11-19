@@ -8,7 +8,7 @@ import type {
     ReinforcementEvent,
     ConquestEvent,
     PlayerEliminationEvent
-} from '$lib/game/entities/gameTypes';
+} from '#lib/game/entities/gameTypes.js';
 import { logger } from 'multiplayer-framework/shared';
 import { v4 as uuidv4 } from 'uuid';
 

@@ -2,23 +2,23 @@
  * AI Turn Processor
  * Handles complete AI player turns
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { DiceRoller } from '#lib/game/mechanics/DiceRoller.js';
 import type { AiAction } from './AiDecisionMaker';
 import { AiJailHandler } from './AiJailHandler';
 import { AiActionExecutor } from './AiActionExecutor';
 import { AiMovementReplayHandler } from './AiMovementReplayHandler';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { wouldPassHyperwarp } from '#lib/game/constants/movementOrder.js';
 import { logger } from 'multiplayer-framework/shared';
-import { TradeManager } from '$lib/game/mechanics/TradeManager';
+import { TradeManager } from '#lib/game/mechanics/TradeManager.js';
 import { AiDecisionMaker, type AiDifficulty } from './AiDecisionMaker';
 import { AiBuildingStrategy } from './AiBuildingStrategy';
 import { AiTradeProposal, type TradeCandidate } from './AiTradeProposal';
-import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
-import { formatCredits } from '$lib/utils/formatUtils';
-import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
-import { formatRollDiceMessage, formatHyperwarpPassMessage } from '$lib/game/utils/movementLogEvents';
+import { getPropertyByAnyType } from '#lib/game/mechanics/propertyUtils.js';
+import { formatCredits } from '#lib/utils/formatUtils.js';
+import { formatPlayerNameForLog } from '#lib/utils/logMessageUtils.js';
+import { formatRollDiceMessage, formatHyperwarpPassMessage } from '#lib/game/utils/movementLogEvents.js';
 
 export interface AiTurnResult {
     success: boolean;

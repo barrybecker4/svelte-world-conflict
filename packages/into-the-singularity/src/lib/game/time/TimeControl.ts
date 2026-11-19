@@ -1,4 +1,4 @@
-import type { PlayerId, TimeControl } from '$lib/game/types';
+import type { PlayerId, TimeControl } from '#lib/game/types.js';
 
 function getVotesFromHumanPlayers(playerVotes: Map<PlayerId, number>, humanPlayerIds: Set<PlayerId>): number[] {
     const entries = Array.from(playerVotes.entries());

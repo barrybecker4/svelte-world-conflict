@@ -6,7 +6,7 @@ import {
     createMultiTouchSession,
     midpointAndDistance,
     TWO_FINGER_TAP_MS
-} from '$lib/client/input/pointer/multiTouchCamera';
+} from '#lib/client/input/pointer/multiTouchCamera.js';
 
 describe('multiTouchCamera', () => {
     it('computes midpoint and distance', () => {

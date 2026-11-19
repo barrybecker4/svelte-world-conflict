@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playerCanCommand } from '$lib/game/ui/matchCommand';
+import { playerCanCommand } from '#lib/game/ui/matchCommand.js';
 
 describe('playerCanCommand', () => {
     it('allows commanding only while playing with a live local seat', () => {

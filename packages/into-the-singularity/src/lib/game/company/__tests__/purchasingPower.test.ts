@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { MacroState } from '$lib/game/types';
-import type { Company } from '$lib/game/types';
-import { getDayOfYear } from '$lib/game/utils/dateUtils';
+import type { MacroState } from '#lib/game/types.js';
+import type { Company } from '#lib/game/types.js';
+import { getDayOfYear } from '#lib/game/utils/dateUtils.js';
 import {
     getPurchasingPowerMultiplier,
     getBaselineSharePriceForWarning,
@@ -9,7 +9,7 @@ import {
     getPurchasingPowerTooltipSentence,
     getSharePriceTooltipCoreExplanation,
     getSharePriceMonetaryTooltipSupplement
-} from '$lib/game/company/purchasingPower';
+} from '#lib/game/company/purchasingPower.js';
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
     return {

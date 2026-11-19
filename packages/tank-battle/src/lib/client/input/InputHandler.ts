@@ -1,5 +1,5 @@
-import type { TankControl } from '$lib/game/entities/gameTypes';
-import { NEUTRAL_TANK_CONTROL } from '$lib/game/constants/tankControl';
+import type { TankControl } from '#lib/game/entities/gameTypes.js';
+import { NEUTRAL_TANK_CONTROL } from '#lib/game/constants/tankControl.js';
 import { keysFirePressed, keysToTankControl } from './keysToTankControl';
 
 const PREVENT_DEFAULT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ']);

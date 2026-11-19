@@ -5,7 +5,7 @@ import {
     resolvePendingPolicyQuestion,
     type PolicyModalDisplayInputs
 } from '../policyModalResolution';
-import type { Company, GameState, MacroState, PendingPolicyQuestion, PolicyVote } from '$lib/game/types';
+import type { Company, GameState, MacroState, PendingPolicyQuestion, PolicyVote } from '#lib/game/types.js';
 
 function makePending(id: string, votes: Map<string, PolicyVote> = new Map()): PendingPolicyQuestion {
     return {

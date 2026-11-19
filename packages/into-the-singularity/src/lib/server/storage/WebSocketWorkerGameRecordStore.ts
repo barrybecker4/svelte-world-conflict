@@ -11,12 +11,12 @@
  * - Transient network latency
  */
 
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 import { logger, getWorkerHttpUrl } from 'multiplayer-framework/shared';
 import { isConnectionError, isTimeoutError } from '../networkUtils';
 import { isLocalNodeDev } from '../runtimeUtils';
 import { RemoteVersionConflictError } from './versionConflict';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import {
     interpretPutStateSaveResponse,
     parseGetStateGameRecordResponse,

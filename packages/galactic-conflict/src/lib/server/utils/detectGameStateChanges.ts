@@ -2,7 +2,7 @@
  * Utility functions for detecting changes in game state
  */
 
-import type { GalacticGameState } from '$lib/game/state/GalacticGameState';
+import type { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
 import { compareEndResult, type EndResult } from './compareEndResult';
 
 export interface GameStateSnapshot {

@@ -1,8 +1,8 @@
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyDamageToStructure, applyDamageToUnit, spawnExplosion } from '$lib/game/simulation/combat/damage';
-import type { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { isUnit } from '$lib/game/simulation/spatialHash';
-import { areAllied } from '$lib/game/teams/teams';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { applyDamageToStructure, applyDamageToUnit, spawnExplosion } from '#lib/game/simulation/combat/damage.js';
+import type { SpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { isUnit } from '#lib/game/simulation/spatialHash.js';
+import { areAllied } from '#lib/game/teams/teams.js';
 
 /** Advance all arcing shells; detonate with area damage on landing. */
 export function stepProjectiles(state: WarfrontState, hash: SpatialHash): void {

@@ -1,4 +1,4 @@
-import type { PolicyQuestion } from '$lib/game/types';
+import type { PolicyQuestion } from '#lib/game/types.js';
 
 export const POLICY_QUESTIONS_BTC_MONETARY_FRAMEWORK: PolicyQuestion[] = [
     {

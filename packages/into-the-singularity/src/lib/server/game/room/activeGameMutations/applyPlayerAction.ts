@@ -1,12 +1,12 @@
-import { executeAction } from '$lib/server/routes/actionHandlers';
-import { buildActionPayload, parseActionType } from '$lib/server/routes/actionRouteHelpers';
-import { getHumanPlayerIds, serializeGameStateForResponse } from '$lib/server/api-utils';
-import { buildPolicySyncPresentationAfterVote } from '$lib/game/state/policySyncPresentation';
-import type { GameStorage } from '$lib/server/storage/GameStorage';
-import type { ActionType, ExecuteActionResult } from '$lib/server/routes/actionHandlers';
-import type { SingularityWireAction } from '$lib/game/actions/types';
-import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
-import { VersionConflictError } from '$lib/server/storage/GameStorage';
+import { executeAction } from '#lib/server/routes/actionHandlers.js';
+import { buildActionPayload, parseActionType } from '#lib/server/routes/actionRouteHelpers.js';
+import { getHumanPlayerIds, serializeGameStateForResponse } from '#lib/server/api-utils.js';
+import { buildPolicySyncPresentationAfterVote } from '#lib/game/state/policySyncPresentation.js';
+import type { GameStorage } from '#lib/server/storage/GameStorage.js';
+import type { ActionType, ExecuteActionResult } from '#lib/server/routes/actionHandlers.js';
+import type { SingularityWireAction } from '#lib/game/actions/types.js';
+import type { ReduceSingularityResult } from '#lib/game/actions/reduce.js';
+import { VersionConflictError } from '#lib/server/storage/GameStorage.js';
 import { logger } from 'multiplayer-framework/shared';
 import { persistMutationWithAction } from './persistAndBroadcast';
 import type { MutationLoopContext, MutationResult } from './types';
@@ -112,7 +112,7 @@ async function retryAfterConflict(
 }
 
 function runExecuteAction(
-    game: import('$lib/game/types').GameRecord,
+    game: import('#lib/game/types.js').GameRecord,
     playerId: string,
     action: ActionType,
     data: unknown
@@ -150,7 +150,7 @@ function buildActionSuccessResult(
 function getGameStatePayloadForAction(
     actionType: ActionType,
     loop: MutationLoopContext
-): import('$lib/game/types').GameStateData | undefined {
+): import('#lib/game/types.js').GameStateData | undefined {
     if (!ACTIONS_RETURNING_GAME_STATE.includes(actionType)) {
         return undefined;
     }

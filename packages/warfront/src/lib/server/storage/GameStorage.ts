@@ -2,9 +2,9 @@
  * GameStorage - Persistence layer for Warfront games
  */
 
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import { KVStorage } from './KVStorage';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     logger,
     VersionConflictError as FrameworkVersionConflictError,
@@ -29,8 +29,8 @@ import {
 } from './GameRecordOperations';
 import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
-import { WarfrontRoomClient } from '$lib/server/room/WarfrontRoomClient';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { WarfrontRoomClient } from '#lib/server/room/WarfrontRoomClient.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { recordGameStatsAfterSave } from './gameStatsAfterSave';
 
 const GAME_KEY_PREFIX = 'wf_game:';

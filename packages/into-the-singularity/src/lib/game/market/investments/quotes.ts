@@ -1,5 +1,5 @@
-import type { Company, InvestmentOrder, MacroState } from '$lib/game/types';
-import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
+import type { Company, InvestmentOrder, MacroState } from '#lib/game/types.js';
+import { getCompanyByFounderId } from '#lib/game/utils/companyUtils.js';
 import { getAssetPrice, isTradableAsset, minTradableAssetQuoteBtc } from '../assetKeys';
 import type { InvestmentTradeFailureReason } from './tradeTypes';
 import { tradeFailureMessage } from './tradeTypes';

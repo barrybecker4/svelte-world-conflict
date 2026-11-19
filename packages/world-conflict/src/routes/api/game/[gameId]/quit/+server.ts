@@ -1,13 +1,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
-import { GameState, type Player } from '$lib/game/state/GameState';
-import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
+import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
+import { GameState, type Player } from '#lib/game/state/GameState.js';
+import { checkGameEnd } from '#lib/game/mechanics/endGameLogic.js';
 import { logger } from 'multiplayer-framework/shared';
-import { eliminateAndAdvanceTurn, getActiveSlots } from '$lib/server/utils/playerGameUtils';
+import { eliminateAndAdvanceTurn, getActiveSlots } from '#lib/server/utils/playerGameUtils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
-import { removePlayerFromPendingGame, validatePendingLeaveIdentity } from '$lib/server/routes/pendingRoster';
+import { removePlayerFromPendingGame, validatePendingLeaveIdentity } from '#lib/server/routes/pendingRoster.js';
 
 interface QuitGameRequest {
     playerId: string;

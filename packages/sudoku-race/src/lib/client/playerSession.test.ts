@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { createNewGameRecord } from '$lib/game/lifecycle/createGameRecord';
-import { activateGameFromLobby } from '$lib/game/lifecycle/startFromLobby';
-import { PLAYER_COLORS } from '$lib/game/constants';
+import { createNewGameRecord } from '#lib/game/lifecycle/createGameRecord.js';
+import { activateGameFromLobby } from '#lib/game/lifecycle/startFromLobby.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
 import { canEditBoard } from './playerSession';
 
 describe('playerSession helpers', () => {

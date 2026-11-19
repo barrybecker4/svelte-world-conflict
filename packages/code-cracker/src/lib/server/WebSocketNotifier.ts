@@ -1,8 +1,8 @@
-import type { GameRecord, CodeCrackerState } from '$lib/game/types';
+import type { GameRecord, CodeCrackerState } from '#lib/game/types.js';
 import { createRedactedGameWebSocketNotifier } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
-import { redactGameForSlot } from '$lib/game/redact';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import { gameRecordToLobbySummary } from '#lib/server/lobby/lobbySummary.js';
+import { redactGameForSlot } from '#lib/game/redact.js';
 
 const GAME_IDENTIFIER = 'code-cracker';
 

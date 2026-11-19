@@ -1,4 +1,4 @@
-import type { GameEvent, GameRecord } from '$lib/game/types';
+import type { GameEvent, GameRecord } from '#lib/game/types.js';
 
 export interface WhatIfEventContext {
     eventLog: readonly GameEvent[];

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
-import type { GameEvent, MacroState } from '$lib/game/types';
+import type { AggregatedDataPoint } from '#lib/game/macro/macroHistory.js';
+import type { GameEvent, MacroState } from '#lib/game/types.js';
 import { dateToChartXIndex, buildChartVerticalMarkers, eventMarkerDirective } from '../chartVerticalMarkers';
 
 function point(iso: string, label: string): AggregatedDataPoint {

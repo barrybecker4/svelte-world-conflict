@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { TTTState } from '$lib/game/types';
-    import { getWinningLine } from '$lib/game/logic';
+    import type { TTTState } from '#lib/game/types.js';
+    import { getWinningLine } from '#lib/game/logic.js';
 
     interface PlayerInfo {
         slotIndex: number;

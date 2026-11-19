@@ -1,5 +1,5 @@
-import type { SplashAction } from '$lib/game/actions/types';
-import type { SplashState } from '$lib/game/entities/gameTypes';
+import type { SplashAction } from '#lib/game/actions/types.js';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
 
 type TickFrameAction = Extract<SplashAction, { type: 'tickFrame' }>;
 

@@ -1,16 +1,16 @@
-import type { GameState, MacroState } from '$lib/game/types';
+import type { GameState, MacroState } from '#lib/game/types.js';
 import {
     shouldUpdateAnnually,
     shouldUpdateFedMeeting,
     shouldUpdateMonthly,
     shouldUpdateQuarterly
-} from '$lib/game/utils/dateUtils';
+} from '#lib/game/utils/dateUtils.js';
 import {
     aggregatePortfolioBtcExcludedFromInGameSupply,
     getPortfolioBitcoinBtcForSupplyAccounting
-} from '$lib/game/company/btcSupplyAccounting';
-import { getMaxGameBtcHoldings } from '$lib/game/market/bitcoin/btcAllocableSupply';
-import { runGradualMultiYearQuarterlySlices } from '$lib/game/events/processor/multiYearGradualBlackSwan';
+} from '#lib/game/company/btcSupplyAccounting.js';
+import { getMaxGameBtcHoldings } from '#lib/game/market/bitcoin/btcAllocableSupply.js';
+import { runGradualMultiYearQuarterlySlices } from '#lib/game/events/processor/multiYearGradualBlackSwan.js';
 import {
     decayBtcCirculatingSupply,
     updateDebtToGdp,

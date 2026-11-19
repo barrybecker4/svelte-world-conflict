@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { BulletState, Player, WallSegment } from '$lib/game/entities/gameTypes';
-import { MAP_DEFINITIONS } from '$lib/game/maps';
-import type { MapDefinition } from '$lib/game/maps/types';
-import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { BulletState, Player, WallSegment } from '#lib/game/entities/gameTypes.js';
+import { MAP_DEFINITIONS } from '#lib/game/maps/index.js';
+import type { MapDefinition } from '#lib/game/maps/types.js';
+import { createInitialState } from '#lib/game/state/TankBattleStateFactory.js';
 import { advanceBulletWithCollisions, circleInsideArena, sweptCircleRectCollision, type Rect } from './collisions';
 
 function makePlayers(): Player[] {

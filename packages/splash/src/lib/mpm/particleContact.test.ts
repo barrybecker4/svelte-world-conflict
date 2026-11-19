@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ParticleContact } from '$lib/mpm/particleContact';
+import { ParticleContact } from '#lib/mpm/particleContact.js';
 
 function makeSoa(positions: Array<{ x: number; y: number }>) {
     const count = positions.length;

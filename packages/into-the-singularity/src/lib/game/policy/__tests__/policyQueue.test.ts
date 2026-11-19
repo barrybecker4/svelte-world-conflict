@@ -10,9 +10,9 @@ import {
     queuePolicyQuestionsForMilestone,
     requeuePolicyQuestionsFromAchievedMilestones
 } from '../policyQueue';
-import type { PendingPolicyQuestion, PolicyDecision, PolicyQuestion } from '$lib/game/types/policy';
-import { minimalMacro, minimalGameState, minimalCompany } from '$lib/game/ai/__tests__/aiTestHelpers';
-import { MAX_POLICY_DECISIONS } from '$lib/game/constants/gameConstants';
+import type { PendingPolicyQuestion, PolicyDecision, PolicyQuestion } from '#lib/game/types/policy.js';
+import { minimalMacro, minimalGameState, minimalCompany } from '#lib/game/ai/__tests__/aiTestHelpers.js';
+import { MAX_POLICY_DECISIONS } from '#lib/game/constants/gameConstants.js';
 import * as policyQuestions from '../policyQuestions';
 
 function stubRng(v: number): RandomNumberGenerator {

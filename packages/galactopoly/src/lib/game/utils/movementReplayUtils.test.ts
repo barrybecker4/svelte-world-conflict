@@ -4,8 +4,8 @@ import {
     createGoToPrisonReplays,
     addReplayToState,
     type DiceRoll
-} from '$lib/game/utils/movementReplayUtils';
-import type { MovementReplay } from '$lib/game/entities/gameTypes';
+} from '#lib/game/utils/movementReplayUtils.js';
+import type { MovementReplay } from '#lib/game/entities/gameTypes.js';
 
 describe('movementReplayUtils', () => {
     describe('createMovementReplay', () => {

@@ -5,7 +5,7 @@ import {
     muzzleOffsetsLocal,
     muzzleWorldPosition,
     muzzleWorldPositions
-} from '$lib/game/simulation/combat/combatVisuals';
+} from '#lib/game/simulation/combat/combatVisuals.js';
 
 describe('muzzleOffsetLocal', () => {
     it('places tower / heavy tower muzzles well past the structure center', () => {

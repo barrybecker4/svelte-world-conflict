@@ -6,10 +6,10 @@
 import { describe, it, expect } from 'vitest';
 import { ArmyMoveCommand } from './ArmyMoveCommand';
 import { CommandProcessor } from './CommandProcessor';
-import type { AttackEvent } from '$lib/game/mechanics/AttackSequenceGenerator';
-import { GameState } from '$lib/game/state/GameState';
-import { Region } from '$lib/game/entities/Region';
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { AttackEvent } from '#lib/game/mechanics/AttackSequenceGenerator.js';
+import { GameState } from '#lib/game/state/GameState.js';
+import { Region } from '#lib/game/entities/Region.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 function createPlayer(slotIndex: number, name: string): Player {
     return {

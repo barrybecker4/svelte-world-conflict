@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { nextSoldierIdForState } from './soldierIdGenerator';
-import { GameStateAccessors } from '$lib/game/state/GameStateAccessors';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import { GameStateAccessors } from '#lib/game/state/GameStateAccessors.js';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 
 function stateWith(soldiersByRegion: Record<number, { i: number }[]>): GameStateData {
     return { soldiersByRegion } as unknown as GameStateData;

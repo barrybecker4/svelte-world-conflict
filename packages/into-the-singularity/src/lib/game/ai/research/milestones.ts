@@ -1,4 +1,4 @@
-import type { Industry } from '$lib/game/types';
+import type { Industry } from '#lib/game/types.js';
 
 export const INDUSTRY_MILESTONE_ORDER: Partial<Record<Industry, string[]>> = {
     ai_ml: ['advanced_llms', 'ai_workers_viable', 'multimodal_agents', 'proto_agi', 'agi'],

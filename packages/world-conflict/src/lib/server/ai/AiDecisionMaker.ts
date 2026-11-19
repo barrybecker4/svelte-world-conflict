@@ -2,18 +2,18 @@
  * AI Decision Maker
  * High-level AI decision logic for soldiers, upgrades, and movement
  */
-import type { GameState, Player } from '$lib/game/state/GameState';
-import type { Command } from '$lib/game/commands/Command';
-import type { AiPersonalityData } from '$lib/game/entities/AiPersonality';
-import { BuildCommand } from '$lib/game/commands/BuildCommand';
-import { EndTurnCommand } from '$lib/game/commands/EndTurnCommand';
-import { ArmyMoveCommand } from '$lib/game/commands/ArmyMoveCommand';
+import type { GameState, Player } from '#lib/game/state/GameState.js';
+import type { Command } from '#lib/game/commands/Command.js';
+import type { AiPersonalityData } from '#lib/game/entities/AiPersonality.js';
+import { BuildCommand } from '#lib/game/commands/BuildCommand.js';
+import { EndTurnCommand } from '#lib/game/commands/EndTurnCommand.js';
+import { ArmyMoveCommand } from '#lib/game/commands/ArmyMoveCommand.js';
 import { miniMaxSearch } from './MiniMaxSearch';
 import { templeDangerousness } from './AiHeuristics';
-import { TEMPLE_UPGRADES_BY_NAME, type TempleUpgradeDefinition } from '$lib/game/constants/templeUpgradeDefinitions';
-import { AI_LEVELS, AI_PERSONALITIES, type AiLevel } from '$lib/game/entities/aiPersonalities';
-import { maxBy, minBy } from '$lib/game/utils/arrayUtils';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { TEMPLE_UPGRADES_BY_NAME, type TempleUpgradeDefinition } from '#lib/game/constants/templeUpgradeDefinitions.js';
+import { AI_LEVELS, AI_PERSONALITIES, type AiLevel } from '#lib/game/entities/aiPersonalities.js';
+import { maxBy, minBy } from '#lib/game/utils/arrayUtils.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 /**
  * Get AI level for a player from their personality (for per-player difficulty)

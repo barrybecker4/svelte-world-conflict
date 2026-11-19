@@ -5,7 +5,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { AnimationStateCoordinator } from './AnimationStateCoordinator';
-import type { GameStateData, Soldier } from '$lib/game/entities/gameTypes';
+import type { GameStateData, Soldier } from '#lib/game/entities/gameTypes.js';
 
 describe('AnimationStateCoordinator', () => {
     let coordinator: AnimationStateCoordinator;

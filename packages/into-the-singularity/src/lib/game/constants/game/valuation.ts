@@ -1,4 +1,4 @@
-import type { Industry, MacroState } from '$lib/game/types';
+import type { Industry, MacroState } from '#lib/game/types.js';
 
 export const INDUSTRY_BASE_PS_RATIOS: Record<Industry, number> = {
     ai_ml: 20,

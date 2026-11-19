@@ -1,5 +1,5 @@
-import type { ShipControl } from '$lib/game/entities/gameTypes';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
+import type { ShipControl } from '#lib/game/entities/gameTypes.js';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
 import { keysFirePhaser, keysFirePhoton, keysHyperspace, keysToShipControl } from './keysToShipControl';
 
 const PREVENT_DEFAULT_KEYS = new Set([

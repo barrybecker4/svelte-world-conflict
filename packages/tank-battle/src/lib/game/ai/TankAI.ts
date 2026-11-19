@@ -1,4 +1,4 @@
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
 import { getAiConfig } from './aiDifficultyConfig';
 import { getStateRng, persistRngState } from './stateRng';
 import { normalizeAngle, dist2d } from 'multiplayer-framework/shared';

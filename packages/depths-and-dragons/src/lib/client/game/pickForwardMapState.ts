@@ -1,7 +1,7 @@
 import type { CampaignLevelsState, ExplorationMap, GameRecord } from '@dnd/game-core/types';
 import { connectionKey } from '@dnd/game-core/map/directions/mapDirections';
 import { getLevelConstraints } from '@dnd/game-core/level/constraints/levelConstraints';
-import { shouldReplaceSceneUrl } from '$lib/client/game/displayedSceneUrl';
+import { shouldReplaceSceneUrl } from '#lib/client/game/displayedSceneUrl.js';
 
 function connectionDoorStates(map: ExplorationMap): Map<string, boolean | undefined> {
     const out = new Map<string, boolean | undefined>();

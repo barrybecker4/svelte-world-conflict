@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { runEconomy } from '$lib/game/simulation/economy/economy';
-import { isAtUnitCap } from '$lib/game/simulation/economy/factorySpawn';
-import { makeTestState } from '$lib/game/state/testStateFactory';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { runEconomy } from '#lib/game/simulation/economy/economy.js';
+import { isAtUnitCap } from '#lib/game/simulation/economy/factorySpawn.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 function addCompletedStructure(state: WarfrontState, owner: number, type: StructureState['type']): StructureState {
     const hq = Object.values(state.structures).find(s => s.owner === owner && s.type === 'hq')!;

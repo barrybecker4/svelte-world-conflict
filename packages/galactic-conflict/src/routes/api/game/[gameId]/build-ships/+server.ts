@@ -4,11 +4,11 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
-import { loadActiveGame, persistAndBroadcastAction, withRetry } from '$lib/server/api-utils';
+import { GameStorage, VersionConflictError } from '#lib/server/storage/GameStorage.js';
+import { loadActiveGame, persistAndBroadcastAction, withRetry } from '#lib/server/api-utils.js';
 import { logger } from 'multiplayer-framework/shared';
-import type { GalacticConflictAction } from '$lib/game/actions/types';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { GalacticConflictAction } from '#lib/game/actions/types.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 interface BuildShipsRequest {

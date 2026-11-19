@@ -1,6 +1,6 @@
-import { GameApiClient, type GetGameResponse } from '$lib/client/api/GameApiClient';
-import type { PendingGameData, SnakeState } from '$lib/game/entities/gameTypes';
-import type { SnakePlayMode } from '$lib/game/playMode';
+import { GameApiClient, type GetGameResponse } from '#lib/client/api/GameApiClient.js';
+import type { PendingGameData, SnakeState } from '#lib/game/entities/gameTypes.js';
+import type { SnakePlayMode } from '#lib/game/playMode.js';
 
 export type LoadGamePageResult =
     | { kind: 'pending'; pending: PendingGameData }

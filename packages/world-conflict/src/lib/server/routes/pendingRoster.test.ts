@@ -5,7 +5,7 @@ import {
     restoreMissingSetSlotPlayers,
     validatePendingLeaveIdentity
 } from './pendingRoster';
-import type { GameRecord } from '$lib/server/storage/GameStorage';
+import type { GameRecord } from '#lib/server/storage/GameStorage.js';
 
 const host = { slotIndex: 0, name: 'ChiefOfStaff', color: '#9d9', isAI: false, userId: 'u-host' };
 const crimson = { slotIndex: 1, name: 'Crimson', color: '#f88', isAI: true };

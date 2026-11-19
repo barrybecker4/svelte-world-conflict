@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { BoardSpace } from '$lib/game/entities/gameTypes';
+    import type { BoardSpace } from '#lib/game/entities/gameTypes.js';
     import HyperwarpArrow from './icons/HyperwarpArrow.svelte';
     import LotteryDollar from './icons/LotteryDollar.svelte';
     import PrisonArrow from './icons/PrisonArrow.svelte';

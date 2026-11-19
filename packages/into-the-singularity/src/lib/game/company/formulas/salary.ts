@@ -1,7 +1,7 @@
-import type { Company, MacroState } from '$lib/game/types';
-import { LOCATIONS } from '$lib/game/constants';
-import { BASE_ANNUAL_SALARY } from '$lib/game/constants/gameConstants';
-import { applyMonetaryStandardToDollarAmount } from '$lib/game/company/monetary/monetaryStandard';
+import type { Company, MacroState } from '#lib/game/types.js';
+import { LOCATIONS } from '#lib/game/constants/index.js';
+import { BASE_ANNUAL_SALARY } from '#lib/game/constants/gameConstants.js';
+import { applyMonetaryStandardToDollarAmount } from '#lib/game/company/monetary/monetaryStandard.js';
 
 function applyMonetaryStandardToSalary(salaryInDollars: number, macro: MacroState): number {
     return applyMonetaryStandardToDollarAmount(salaryInDollars, macro);

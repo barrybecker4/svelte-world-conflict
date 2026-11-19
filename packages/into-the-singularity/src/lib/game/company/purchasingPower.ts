@@ -4,13 +4,13 @@
  * with inflation under fiat and deflation under Bitcoin, matching getEffectiveHumanSalary logic.
  */
 
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 import {
     MIN_SHARE_PRICE_BTC_BANKRUPTCY,
     MIN_SHARE_PRICE_BTC_WARNING,
     SHARE_PRICE_WARNING_BASELINE_RATIO
-} from '$lib/game/constants/bitcoinConstants';
-import { getDayOfYear } from '$lib/game/utils/dateUtils';
+} from '#lib/game/constants/bitcoinConstants.js';
+import { getDayOfYear } from '#lib/game/utils/dateUtils.js';
 
 /**
  * Baseline share price for the low-price warning. Under Bitcoin standard, if the transition

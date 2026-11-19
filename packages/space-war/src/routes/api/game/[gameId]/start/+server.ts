@@ -1,8 +1,8 @@
 import type { RequestHandler } from './$types';
 import { createArenaHostStartHandler } from 'multiplayer-framework/server';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError, startGame } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { handleApiError, startGame } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 
 export const POST: RequestHandler = createArenaHostStartHandler({
     createStorage: platform => GameStorage.create(platform as App.Platform),

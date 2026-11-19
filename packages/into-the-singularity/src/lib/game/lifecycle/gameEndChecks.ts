@@ -2,9 +2,9 @@
  * Game end condition checks (last player standing, end year, tie, etc.)
  */
 
-import type { GameRecord, GameState } from '$lib/game/types';
-import { isEndYearOption } from '$lib/game/constants';
-import { enforceBitcoinStandardSanity } from '$lib/game/simulation/bitcoinStandardSanity';
+import type { GameRecord, GameState } from '#lib/game/types.js';
+import { isEndYearOption } from '#lib/game/constants/index.js';
+import { enforceBitcoinStandardSanity } from '#lib/game/simulation/bitcoinStandardSanity.js';
 import {
     getCurrentGameYear,
     areAllCompaniesBankrupt,

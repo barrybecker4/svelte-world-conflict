@@ -4,9 +4,9 @@
  */
 
 import { get } from 'svelte/store';
-import { physicalToLogical, logicalToPhysical } from '$lib/game/constants/movementOrder';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { audioSystem, SOUNDS } from '$lib/client/audio';
+import { physicalToLogical, logicalToPhysical } from '#lib/game/constants/movementOrder.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 import { movementAnimations, updateMovementAnimation } from '../movementAnimationStore';
 import { logger } from 'multiplayer-framework/shared';
 

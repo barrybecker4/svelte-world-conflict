@@ -1,6 +1,6 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { resolveRallyPoint } from '$lib/game/simulation/economy/factorySpawn';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { resolveRallyPoint } from '#lib/game/simulation/economy/factorySpawn.js';
 
 export interface RallyMarker {
     structureId: string;

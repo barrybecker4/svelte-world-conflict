@@ -1,4 +1,4 @@
-import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
+import type { AggregatedDataPoint } from '#lib/game/macro/macroHistory.js';
 import { deserializeTransitionDateIfPresent } from './bitcoinStandardTransition';
 import { normalizeHistoricalSharePrice } from './sharePriceChartNormalization';
 

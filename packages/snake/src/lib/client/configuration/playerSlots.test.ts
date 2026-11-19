@@ -8,7 +8,7 @@ import {
     setSlot0Name,
     setSlotDifficulty
 } from './playerSlots';
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 describe('playerSlots', () => {
     it('creates a single Set seat for the host', () => {

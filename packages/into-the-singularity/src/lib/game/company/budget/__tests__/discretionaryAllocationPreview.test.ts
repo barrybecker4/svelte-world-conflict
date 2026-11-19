@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Company, MacroState, WeeklyBudget } from '$lib/game/types';
+import type { Company, MacroState, WeeklyBudget } from '#lib/game/types.js';
 import {
     computeAllocationFlowSnapshot,
     computeCumulativeMarginalImpacts,

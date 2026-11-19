@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { stepProjectiles } from '$lib/game/simulation/combat/projectiles';
-import { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { stepProjectiles } from '#lib/game/simulation/combat/projectiles.js';
+import { SpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function addUnit(
     state: WarfrontState,

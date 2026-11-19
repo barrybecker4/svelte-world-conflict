@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GetGameResponse } from '$lib/client/net/GameApiClient';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import type { GetGameResponse } from '#lib/client/net/GameApiClient.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 const getGame = vi.fn();
 
-vi.mock('$lib/client/net/GameApiClient', () => ({
+vi.mock('#lib/client/net/GameApiClient.js', () => ({
     GameApiClient: {
         getGame: (...args: unknown[]) => getGame(...args)
     }

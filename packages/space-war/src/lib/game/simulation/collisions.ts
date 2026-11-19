@@ -1,7 +1,7 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { PhotonState, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { wrapPosition, wrappedDelta } from '$lib/game/simulation/toroidal';
-import { destroyShip } from '$lib/game/simulation/combat';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { PhotonState, ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { wrapPosition, wrappedDelta } from '#lib/game/simulation/toroidal.js';
+import { destroyShip } from '#lib/game/simulation/combat.js';
 
 const DT = SPACE_WAR_CONSTANTS.TICK_MS / 1000;
 

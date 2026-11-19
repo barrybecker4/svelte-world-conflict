@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildMacroWhatIfOneLiner } from '../buildMacroWhatIfOneLiner';
-import type { MacroHistorySnapshot } from '$lib/game/types';
+import type { MacroHistorySnapshot } from '#lib/game/types.js';
 
 function snap(partial: Partial<MacroHistorySnapshot>): MacroHistorySnapshot {
     return {

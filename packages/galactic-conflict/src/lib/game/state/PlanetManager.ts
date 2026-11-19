@@ -2,7 +2,7 @@
  * PlanetManager - Handles planet-related operations
  */
 
-import type { Planet } from '$lib/game/entities/gameTypes';
+import type { Planet } from '#lib/game/entities/gameTypes.js';
 
 export class PlanetManager {
     constructor(private planets: Planet[]) {}

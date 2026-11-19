@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 import {
     computeStateUpdateEffects,
     formatCountdownText,
     isLocalBuildHumActive,
     isPlayerSpectating
-} from '$lib/client/gameSession/warfrontSession';
+} from '#lib/client/gameSession/warfrontSession.js';
 
 function addStructure(
     state: WarfrontState,

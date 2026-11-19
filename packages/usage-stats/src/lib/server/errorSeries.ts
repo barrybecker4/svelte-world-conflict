@@ -1,4 +1,4 @@
-import type { ErrorTypeSeries, StoredDailyStats, StoredStatsError } from '$lib/types';
+import type { ErrorTypeSeries, StoredDailyStats, StoredStatsError } from '#lib/types.js';
 
 const UNKNOWN_ERROR_TYPE = 'Unknown';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { LeaderboardPlayer } from '$lib/game/ui/leaderboard';
+    import type { LeaderboardPlayer } from '#lib/game/ui/leaderboard.js';
 
     interface Props {
         sortedPlayers: LeaderboardPlayer[];

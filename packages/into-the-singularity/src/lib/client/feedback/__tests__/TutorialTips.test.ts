@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('$lib/client/stores/clientStorage', () => ({
+vi.mock('#lib/client/stores/clientStorage.js', () => ({
     hasInstructionBeenShown: vi.fn(),
     markInstructionAsShown: vi.fn()
 }));
 
-import { hasInstructionBeenShown } from '$lib/client/stores/clientStorage';
+import { hasInstructionBeenShown } from '#lib/client/stores/clientStorage.js';
 import { getTutorialTips } from '../TutorialTips';
 
 describe('getTutorialTips', () => {

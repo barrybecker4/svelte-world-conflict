@@ -1,5 +1,5 @@
-import type { Proposal, ProposalTerms } from '$lib/game/types';
-import type { SendProposalResult } from '$lib/client/dealApi';
+import type { Proposal, ProposalTerms } from '#lib/game/types.js';
+import type { SendProposalResult } from '#lib/client/dealApi.js';
 
 /**
  * When the AI counters, the new proposal may be inlined in the response or only arrive in state by id.

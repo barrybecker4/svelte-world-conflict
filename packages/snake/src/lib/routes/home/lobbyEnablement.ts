@@ -1,4 +1,4 @@
-import type { HomeView } from '$lib/routes/home/homeView';
+import type { HomeView } from '#lib/routes/home/homeView.js';
 
 export function shouldEnableLobbyWs(
     currentView: HomeView,

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { GalacticGameStateFactory } from '$lib/game/state/GalacticGameStateFactory';
-import { reduceGalacticConflict, toWireAction } from '$lib/game/actions/reduce';
-import type { GalacticConflictAction } from '$lib/game/actions/types';
-import type { Armada, GalacticGameStateData, PlayerSlot } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GalacticGameStateFactory } from '#lib/game/state/GalacticGameStateFactory.js';
+import { reduceGalacticConflict, toWireAction } from '#lib/game/actions/reduce.js';
+import type { GalacticConflictAction } from '#lib/game/actions/types.js';
+import type { Armada, GalacticGameStateData, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { v4 as uuidv4 } from 'uuid';
 
 function createTestState(seed: string): GalacticGameStateData {

@@ -1,14 +1,14 @@
-import type { Company, GameState } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
+import type { Company, GameState } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
 import {
     BTC_AVAILABLE_SUPPLY,
     BTC_NET_WORTH_MAX_SUPPLY_MULT,
     BTC_PORTFOLIO_NOTIONAL_CAP_SUPPLY_MULT,
     EXTERNAL_BTC_HOLDING_FRACTION
-} from '$lib/game/constants/gameConstants';
-import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
-import { getAssetPrice } from '$lib/game/market/assetKeys';
-import { calculatePortfolioValue } from '$lib/game/market/investments';
+} from '#lib/game/constants/gameConstants.js';
+import { getCompanyByFounderId } from '#lib/game/utils/companyUtils.js';
+import { getAssetPrice } from '#lib/game/market/assetKeys.js';
+import { calculatePortfolioValue } from '#lib/game/market/investments.js';
 
 const PORTFOLIO_MARK_TO_MARKET_ASSETS: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'real_estate'];
 

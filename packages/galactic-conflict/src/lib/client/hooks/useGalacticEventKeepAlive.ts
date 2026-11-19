@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { gameState } from '$lib/client/stores/gameStateStore';
+import { gameState } from '#lib/client/stores/gameStateStore.js';
 import { logger } from 'multiplayer-framework/shared';
 import { getNextArmadaArrivalDelayMs } from './armadaArrivalScheduler';
 

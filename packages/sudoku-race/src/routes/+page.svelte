@@ -3,36 +3,36 @@
     import { goto } from '$app/navigation';
     import { Lobby, Home, GameInstructionsModal, Panel, Button, Spinner, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
     import type { LobbyGameRow } from 'shared-ui';
-    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
+    import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
     import {
         MAX_PLAYERS,
         type Difficulty,
         type GridSize,
         type MistakeLimit,
         type PlayMode
-    } from '$lib/game/constants';
-    import { clampMaxPlayers } from '$lib/game/gameOptions';
+    } from '#lib/game/constants.js';
+    import { clampMaxPlayers } from '#lib/game/gameOptions.js';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { OpenGamesManager, type OpenGameDisplay } from '#lib/OpenGamesManager.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
     import {
         GAME_HOME_TAGLINE,
         GAME_IDENTIFIER,
         GAME_INSTRUCTIONS_SUBTITLE,
         GAME_TITLE
-    } from '$lib/config/gameBranding';
-    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
-    import NewGameOptionsFields from '$lib/components/NewGameOptionsFields.svelte';
+    } from '#lib/config/gameBranding.js';
+    import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
+    import NewGameOptionsFields from '#lib/components/NewGameOptionsFields.svelte';
     import {
         loadGameConfiguration,
         saveGameConfiguration
-    } from '$lib/client/gameConfigStorage';
-    import { joinSudokuGame, saveSudokuPlayerSession } from '$lib/client/playerSession';
-    import { getErrorMessage } from '$lib/errorMessage';
-    import { playWindows } from '$lib/config/playWindows';
+    } from '#lib/client/gameConfigStorage.js';
+    import { joinSudokuGame, saveSudokuPlayerSession } from '#lib/client/playerSession.js';
+    import { getErrorMessage } from '#lib/errorMessage.js';
+    import { playWindows } from '#lib/config/playWindows.js';
 
     let { data } = $props();
 

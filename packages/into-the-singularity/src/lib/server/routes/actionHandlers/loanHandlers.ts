@@ -1,5 +1,5 @@
-import type { Company, GameRecord } from '$lib/game/types';
-import { originateLoan, payoffLoanById } from '$lib/game/market/companyLoanLifecycle';
+import type { Company, GameRecord } from '#lib/game/types.js';
+import { originateLoan, payoffLoanById } from '#lib/game/market/companyLoanLifecycle.js';
 import { refreshCompanyNetWorth } from './shared';
 
 export function handleLoanOriginate(game: GameRecord, company: Company, data: unknown): string | null {

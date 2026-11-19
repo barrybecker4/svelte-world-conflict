@@ -8,12 +8,12 @@ import {
 import {
     processPresentation,
     resetPresentationTracking
-} from '$lib/client/sync/processActionPresentation';
+} from '#lib/client/sync/processActionPresentation.js';
 import {
     clearAllMovementAnimations,
     movementAnimations
-} from '$lib/client/stores/movementAnimationStore';
-import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
+} from '#lib/client/stores/movementAnimationStore.js';
+import type { GalactopolyActionPresentation } from '#lib/game/actions/types.js';
 
 const samplePresentation: GalactopolyActionPresentation = {
     movementReplays: [

@@ -1,8 +1,8 @@
 <script lang="ts">
     import { IconButton } from 'shared-ui';
-    import { formatCredits } from '$lib/utils/formatUtils';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
     import TrashIcon from '../board/icons/TrashIcon.svg?raw';
-    import { extractSvgContent } from '$lib/utils/svgUtils';
+    import { extractSvgContent } from '#lib/utils/svgUtils.js';
 
     interface Props {
         isMortgaged: boolean;

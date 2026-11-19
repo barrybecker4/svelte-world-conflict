@@ -1,6 +1,6 @@
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
-import type { MacroState } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/eventCatalog.js';
+import type { MacroState } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
 
 export function getEventReturnModifiers(asset: TradableAsset, macro: MacroState, currentDate: Date): number {
     let modifier = 0;

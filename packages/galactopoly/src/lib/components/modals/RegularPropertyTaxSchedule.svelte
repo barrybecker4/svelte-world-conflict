@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { formatCredits } from '$lib/utils/formatUtils';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
     import ColonyIcon from '../board/icons/ColonyIcon.svelte';
     import CityIcon from '../board/icons/CityIcon.svelte';
     import TaxSchedule from './TaxSchedule.svelte';

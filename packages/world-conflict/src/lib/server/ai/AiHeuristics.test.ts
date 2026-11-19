@@ -13,8 +13,8 @@ import {
     templeDangerousness,
     heuristicForPlayer
 } from './AiHeuristics';
-import { AI_LEVELS, AiDifficulty } from '$lib/game/entities/aiPersonalities';
-import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
+import { AI_LEVELS, AiDifficulty } from '#lib/game/entities/aiPersonalities.js';
+import { TEMPLE_UPGRADES_BY_NAME } from '#lib/game/constants/templeUpgradeDefinitions.js';
 import {
     createMockGameState,
     createMockPlayer,
@@ -23,7 +23,7 @@ import {
     createGameStateWithSoldierCounts,
     createSimpleTwoPlayerGame
 } from './AiTestUtils';
-import type { Player } from '$lib/game/state/GameState';
+import type { Player } from '#lib/game/state/GameState.js';
 
 describe('AiHeuristics', () => {
     describe('getAiLevelFromDifficulty', () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { MetricTooltip } from 'shared-ui';
-    import { segmentGlossaryText } from '$lib/game/segmentGlossaryText';
+    import { segmentGlossaryText } from '#lib/game/segmentGlossaryText.js';
 
     interface Props {
         text: string;

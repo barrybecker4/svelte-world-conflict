@@ -1,18 +1,18 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import { companyAndMacro, updateGameState } from '$lib/stores/gameState';
-    import { currencyMode } from '$lib/stores/currencyDisplay';
-    import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+    import { companyAndMacro, updateGameState } from '#lib/stores/gameState.js';
+    import { currencyMode } from '#lib/stores/currencyDisplay.js';
+    import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
     import { page } from '$app/stores';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
     import { logger } from 'multiplayer-framework/shared';
-    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil } from '#lib/utils/currencyFormatting.js';
     import {
         INDUSTRY_BUDGET_PREFERENCES,
         getEngMfgOutlierBelow,
         getMarketingOutlierBelow,
         getMinAdvisable
-    } from '$lib/game/constants/industryBudgetPreferences';
+    } from '#lib/game/constants/industryBudgetPreferences.js';
     import { CurrencyAmount } from 'shared-ui';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import AllocateWorkforceSection from './allocate/AllocateWorkforceSection.svelte';
@@ -22,9 +22,9 @@
         computeProjectedWorkforce,
         isFiniteProjectedWorkforce,
         shouldHoldWorkforceProjection
-    } from '$lib/game/company/budget/workforceAllocationProjection';
-    import { computeBuybackPreview, MIN_SHARES_OUTSTANDING } from '$lib/client/allocateHelpers';
-    import { createWeeklyBudgetDraft } from '$lib/composables/allocate/useWeeklyBudgetDraft.svelte';
+    } from '#lib/game/company/budget/workforceAllocationProjection.js';
+    import { computeBuybackPreview, MIN_SHARES_OUTSTANDING } from '#lib/client/allocateHelpers.js';
+    import { createWeeklyBudgetDraft } from '#lib/composables/allocate/useWeeklyBudgetDraft.svelte';
 
     /** EMA toward true smoothed discretionary so ticks (costs, cap, daily noise) do not swing the UI 10x. */
     const DISCRETIONARY_DISPLAY_SMOOTHING = 0.18;

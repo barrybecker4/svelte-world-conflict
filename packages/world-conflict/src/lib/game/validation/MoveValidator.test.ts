@@ -5,8 +5,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { MoveValidator } from './MoveValidator';
-import type { GameStateData, Player } from '$lib/game/entities/gameTypes';
-import { Region } from '$lib/game/entities/Region';
+import type { GameStateData, Player } from '#lib/game/entities/gameTypes.js';
+import { Region } from '#lib/game/entities/Region.js';
 
 // Helper to create a region
 function createRegion(index: number, neighbors: number[]): Region {

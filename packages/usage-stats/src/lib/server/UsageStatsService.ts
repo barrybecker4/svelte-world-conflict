@@ -3,7 +3,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { GAME_STATS_CONFIG, type GameStatsConfigEntry } from './gameStatsConfig';
 import { buildErrorSeriesByType } from './errorSeries';
 import { buildGameCountSeries, computeUsageSummary } from './usageSeries';
-import type { GameUsageSeries, StoredDailyStats, UsageStatsResponse } from '$lib/types';
+import type { GameUsageSeries, StoredDailyStats, UsageStatsResponse } from '#lib/types.js';
 
 function getDateKeyNDaysAgo(daysAgo: number): string {
     const date = new Date();

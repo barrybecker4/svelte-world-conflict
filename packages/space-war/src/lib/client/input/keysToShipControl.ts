@@ -1,5 +1,5 @@
-import type { ShipControl } from '$lib/game/entities/gameTypes';
-import type { RotateDirection, ShiftEnergyDirection } from '$lib/game/actions/types';
+import type { ShipControl } from '#lib/game/entities/gameTypes.js';
+import type { RotateDirection, ShiftEnergyDirection } from '#lib/game/actions/types.js';
 
 export function keysToShipControl(keys: ReadonlySet<string>): ShipControl {
     let rotate: RotateDirection = 'straight';

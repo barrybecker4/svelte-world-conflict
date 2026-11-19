@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
     interface Props {
         planetCount: number;

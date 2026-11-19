@@ -1,10 +1,10 @@
-import type { Company, MacroState } from '$lib/game/types';
-import { getIndustryPriceSalesRatio } from '$lib/game/constants/gameConstants';
-import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
-import { getPatent, isPatentId } from '$lib/game/patents/patents';
-import { getAnnualRevenue } from '$lib/game/company/formulas/revenue';
-import { growthPremiumFromRevenueGrowthRate } from '$lib/game/company/formulas/growthPremium';
-import { clampRevenueGrowthRate, computeRawRevenueGrowthRate } from '$lib/game/company/formulas/revenueGrowth';
+import type { Company, MacroState } from '#lib/game/types.js';
+import { getIndustryPriceSalesRatio } from '#lib/game/constants/gameConstants.js';
+import { getMilestone } from '#lib/game/techTree/techTreeMilestones.js';
+import { getPatent, isPatentId } from '#lib/game/patents/patents.js';
+import { getAnnualRevenue } from '#lib/game/company/formulas/revenue.js';
+import { growthPremiumFromRevenueGrowthRate } from '#lib/game/company/formulas/growthPremium.js';
+import { clampRevenueGrowthRate, computeRawRevenueGrowthRate } from '#lib/game/company/formulas/revenueGrowth.js';
 
 export function suggestedLicenseValue(milestoneId: string, company: Company): number {
     const milestone = getMilestone(milestoneId);

@@ -1,4 +1,4 @@
-import type { Company, GameState, TradeItem } from '$lib/game/types';
+import type { Company, GameState, TradeItem } from '#lib/game/types.js';
 
 function getCashEquivalentForBitcoin(amount: number, macro: GameState['macro']): number {
     if (macro.monetaryStandard === 'bitcoin') return amount;

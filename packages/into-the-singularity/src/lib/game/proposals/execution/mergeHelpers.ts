@@ -1,5 +1,5 @@
 import type { Company } from '../../types';
-import { clampPortfolioBitcoinExcludedReserve } from '$lib/game/company/btcSupplyAccounting';
+import { clampPortfolioBitcoinExcludedReserve } from '#lib/game/company/btcSupplyAccounting.js';
 
 export function addLicensedMilestones(licensee: Company, licensorId: string, milestoneIds: string[]): void {
     if (milestoneIds.length === 0) return;

@@ -1,6 +1,6 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { PhotonState, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { unwrapNearReference, wrappedDelta } from '$lib/game/simulation/toroidal';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { PhotonState, ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { unwrapNearReference, wrappedDelta } from '#lib/game/simulation/toroidal.js';
 
 export interface PhaserFlashDisplay {
     slotIndex: number;

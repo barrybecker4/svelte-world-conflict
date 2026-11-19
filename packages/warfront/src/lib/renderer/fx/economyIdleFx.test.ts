@@ -3,7 +3,7 @@ import {
     createEconomyIdleFx,
     updateEconomyIdleFx,
     type EconomyIdleFxVisual
-} from '$lib/renderer/fx/economyIdleFx';
+} from '#lib/renderer/fx/economyIdleFx.js';
 import { Container, Texture } from 'pixi.js';
 
 function makeVisual(type: string, opts?: { rootVisible?: boolean; upgraded?: boolean }): EconomyIdleFxVisual {

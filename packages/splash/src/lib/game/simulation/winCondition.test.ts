@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state/SplashStateFactory';
+import { createInitialState } from '#lib/game/state/SplashStateFactory.js';
 import {
     forfeitWinners,
     resolveWinners,
     sortPlayersByScore
-} from '$lib/game/simulation/winCondition';
-import type { Player } from '$lib/game/entities/gameTypes';
+} from '#lib/game/simulation/winCondition.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 function players(overrides: Partial<Player>[] = []): Player[] {
     const base: Player[] = [

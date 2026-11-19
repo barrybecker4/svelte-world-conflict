@@ -1,7 +1,7 @@
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
-import type { GameRecord, OpenGameInfo } from '$lib/game/types';
-import { applyTurnTimeoutIfDue } from '$lib/game/turnTimer';
+import type { GameRecord, OpenGameInfo } from '#lib/game/types.js';
+import { applyTurnTimeoutIfDue } from '#lib/game/turnTimer.js';
 import { readOpenGames, removeOpenGame, upsertOpenGame } from './openGamesList';
 import { WebSocketNotifications } from './WebSocketNotifier';
 import {
@@ -13,7 +13,7 @@ import {
     VersionConflictError,
     type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 const GAME_KEY_PREFIX = 'bar_game:';
 

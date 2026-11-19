@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { formatCredits } from '$lib/utils/formatUtils';
-    import PropertyIcon from '$lib/components/property/PropertyIcon.svelte';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
+    import PropertyIcon from '#lib/components/property/PropertyIcon.svelte';
     import TokenIcon from '../board/TokenIcon.svelte';
     import PropertyMetaRow from './PropertyMetaRow.svelte';
     import BuildingActions from './BuildingActions.svelte';
     import MortgageActions from './MortgageActions.svelte';
-    import { getPropertyHeroColorClass } from '$lib/utils/propertyColorUtils';
-    import type { Player } from '$lib/game/entities/gameTypes';
+    import { getPropertyHeroColorClass } from '#lib/utils/propertyColorUtils.js';
+    import type { Player } from '#lib/game/entities/gameTypes.js';
 
     interface Props {
         propertyId?: number;

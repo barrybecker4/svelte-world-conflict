@@ -1,13 +1,13 @@
-import { isStationaryArtillery, STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+import { isStationaryArtillery, STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
 import {
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER,
     type ResearchProjectId
-} from '$lib/game/constants/researchProjects';
-import { hasResearch, isEconomyUpgradeActive } from '$lib/game/constants/researchEligibility';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { formatRate } from '$lib/game/ui/economyDisplay';
+} from '#lib/game/constants/researchProjects.js';
+import { hasResearch, isEconomyUpgradeActive } from '#lib/game/constants/researchEligibility.js';
+import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { formatRate } from '#lib/game/ui/economyDisplay.js';
 
 export interface StructureIncomeLine {
     label: string;

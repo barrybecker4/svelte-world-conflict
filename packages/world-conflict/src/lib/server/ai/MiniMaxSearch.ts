@@ -4,14 +4,14 @@
 
 import type { MinimaxHooks } from 'game-search';
 import { iterativeDeepeningAlphaBeta } from 'game-search';
-import type { GameState, Player, Region } from '$lib/game/state/GameState';
-import type { Command } from '$lib/game/commands/Command';
-import { ArmyMoveCommand } from '$lib/game/commands/ArmyMoveCommand';
-import { EndTurnCommand } from '$lib/game/commands/EndTurnCommand';
-import { CommandProcessor } from '$lib/game/commands/CommandProcessor';
+import type { GameState, Player, Region } from '#lib/game/state/GameState.js';
+import type { Command } from '#lib/game/commands/Command.js';
+import { ArmyMoveCommand } from '#lib/game/commands/ArmyMoveCommand.js';
+import { EndTurnCommand } from '#lib/game/commands/EndTurnCommand.js';
+import { CommandProcessor } from '#lib/game/commands/CommandProcessor.js';
 import { heuristicForPlayer } from './AiHeuristics';
-import { shuffleWithRng } from '$lib/game/utils/arrayUtils';
-import { AI_LEVELS, getAiLevelFromPersonality } from '$lib/game/entities/aiPersonalities';
+import { shuffleWithRng } from '#lib/game/utils/arrayUtils.js';
+import { AI_LEVELS, getAiLevelFromPersonality } from '#lib/game/entities/aiPersonalities.js';
 
 /**
  * Evaluate a terminal state from forPlayer's perspective (so root maximization is correct).

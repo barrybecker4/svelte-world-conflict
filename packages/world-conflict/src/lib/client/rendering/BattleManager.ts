@@ -1,12 +1,12 @@
 import { BattleAnimationSystem } from './BattleAnimationSystem';
 import { AnimationStateCoordinator } from './AnimationStateCoordinator';
 import { BattleTimeoutManager } from './BattleTimeoutManager';
-import type { BattleMove, BattleResult } from '$lib/client/gameController/GameApiClient';
-import { LocalMoveExecutor } from '$lib/client/gameController/LocalMoveExecutor';
-import type { Region, GameStateData } from '$lib/game/entities/gameTypes';
-import type { AttackEvent } from '$lib/game/mechanics/AttackSequenceGenerator';
-import { clearBattleState, isExpectedValidationError } from '$lib/game/utils/GameStateUtils';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { BattleMove, BattleResult } from '#lib/client/gameController/GameApiClient.js';
+import { LocalMoveExecutor } from '#lib/client/gameController/LocalMoveExecutor.js';
+import type { Region, GameStateData } from '#lib/game/entities/gameTypes.js';
+import type { AttackEvent } from '#lib/game/mechanics/AttackSequenceGenerator.js';
+import { clearBattleState, isExpectedValidationError } from '#lib/game/utils/GameStateUtils.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { logger } from 'multiplayer-framework/shared';
 
 // Re-export types for backward compatibility

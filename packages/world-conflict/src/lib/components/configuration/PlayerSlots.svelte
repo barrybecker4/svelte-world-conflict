@@ -2,9 +2,9 @@
     import { createEventDispatcher, onMount } from 'svelte';
     import PlayerConfiguration from './PlayerConfiguration.svelte';
     import { Section } from 'shared-ui';
-    import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import type { PlayerSlot, PlayerSlotType } from '$lib/game/entities/PlayerSlot';
+    import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
+    import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import type { PlayerSlot, PlayerSlotType } from '#lib/game/entities/PlayerSlot.js';
 
     const dispatch = createEventDispatcher();
 

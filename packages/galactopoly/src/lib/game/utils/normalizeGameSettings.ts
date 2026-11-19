@@ -1,5 +1,5 @@
-import type { GameSettings } from '$lib/game/entities/gameTypes';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { GameSettings } from '#lib/game/entities/gameTypes.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 export function normalizeGameSettings(settings?: Partial<GameSettings>): GameSettings {
     return {

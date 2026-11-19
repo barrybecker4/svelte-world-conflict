@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampJ, taitPressure } from '$lib/mpm/math';
+import { clampJ, taitPressure } from '#lib/mpm/math.js';
 
 describe('taitPressure', () => {
     it('is zero at J=1', () => {

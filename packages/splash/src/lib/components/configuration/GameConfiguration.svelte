@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
-    import { SPLASH_CONSTANTS, type RenderMethod } from '$lib/game/constants/gameConstants';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import type { AiDifficulty, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+    import { SPLASH_CONSTANTS, type RenderMethod } from '#lib/game/constants/gameConstants.js';
     import {
         addAISlot,
         addOpenSlot,
@@ -11,10 +11,10 @@
         removeSlot,
         setSlot0Name,
         setSlotDifficulty
-    } from '$lib/client/configuration/playerSlots';
-    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/storage/clientStorage';
-    import { resolveGameplaySettings } from '$lib/game/state/SplashStateFactory';
-    import { SPLASH_COPY } from '$lib/game/constants/splashCopy';
+    } from '#lib/client/configuration/playerSlots.js';
+    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '#lib/client/storage/clientStorage.js';
+    import { resolveGameplaySettings } from '#lib/game/state/SplashStateFactory.js';
+    import { SPLASH_COPY } from '#lib/game/constants/splashCopy.js';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
 

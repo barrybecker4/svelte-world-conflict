@@ -1,4 +1,4 @@
-import type { GameRecord, Player } from '$lib/game/types';
+import type { GameRecord, Player } from '#lib/game/types.js';
 import type { MutateApplyResult } from 'multiplayer-framework/shared';
 
 /** In-memory resign apply for OCC mutate (no I/O). */

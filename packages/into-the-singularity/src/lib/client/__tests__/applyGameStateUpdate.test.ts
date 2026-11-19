@@ -6,7 +6,7 @@ const { updateGameStateMock, getStoreMock } = vi.hoisted(() => ({
     getStoreMock: vi.fn()
 }));
 
-vi.mock('$lib/stores/gameState', () => ({
+vi.mock('#lib/stores/gameState.js', () => ({
     gameState: {},
     updateGameState: updateGameStateMock
 }));

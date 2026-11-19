@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 import type { KVStorageAdapter } from 'multiplayer-framework/server';
 import { OPEN_GAMES_KEY, getOpenGamesCache, removeFromOpenGamesCache, updateOpenGamesCache } from '../OpenGamesCache';
 

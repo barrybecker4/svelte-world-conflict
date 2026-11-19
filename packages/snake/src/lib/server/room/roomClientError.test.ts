@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '$lib/server/api';
+import { ApiError } from '#lib/server/api/index.js';
 import { apiErrorFromRoomFailure } from './roomClientError';
 
 describe('apiErrorFromRoomFailure', () => {

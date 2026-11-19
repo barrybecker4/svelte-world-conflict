@@ -8,11 +8,11 @@ const mocks = vi.hoisted(() => ({
     }
 }));
 
-vi.mock('$lib/utils/fetchWithConflictRetry', () => ({
+vi.mock('#lib/utils/fetchWithConflictRetry.js', () => ({
     fetchWithConflictRetry: mocks.fetchWithConflictRetry
 }));
 
-vi.mock('$lib/composables/timeRateHelpers', async importOriginal => {
+vi.mock('#lib/composables/timeRateHelpers.js', async importOriginal => {
     const original = await importOriginal<typeof import('../timeRateHelpers')>();
     return {
         ...original,
@@ -24,7 +24,7 @@ vi.mock('multiplayer-framework/shared', () => ({
     logger: mocks.logger
 }));
 
-import type { GameState } from '$lib/game/types';
+import type { GameState } from '#lib/game/types.js';
 import { useTimeRate } from '../useTimeRate';
 
 describe('useTimeRate', () => {

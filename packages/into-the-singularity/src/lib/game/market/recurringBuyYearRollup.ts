@@ -1,8 +1,8 @@
-import type { Company, GameState } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
+import type { Company, GameState } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
 import { v4 as uuidv4 } from 'uuid';
-import { appendEvent } from '$lib/game/utils/eventLogUtils';
-import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
+import { appendEvent } from '#lib/game/utils/eventLogUtils.js';
+import { formatCompactCurrency } from '#lib/utils/compactNumberFormatting.js';
 import { calculatePortfolioValue } from './investments';
 import { getAssetName } from './assetLabels';
 import { normalizeCompanyRecurringFields } from './recurringAssetBuyNormalize';

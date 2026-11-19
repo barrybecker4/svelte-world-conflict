@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { createInitialState } from '$lib/game/state/SplashStateFactory';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { createInitialState } from '#lib/game/state/SplashStateFactory.js';
 import {
     beginTickCues,
     cuesFromAudioMetrics,

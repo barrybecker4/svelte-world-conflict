@@ -1,17 +1,17 @@
-import { WEB_HOCKEY_CONSTANTS, frictionValue } from '$lib/game/constants/gameConstants';
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
+import { WEB_HOCKEY_CONSTANTS, frictionValue } from '#lib/game/constants/gameConstants.js';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
 import {
     bouncePuckOffPostsAndVertices,
     bouncePuckOffWalls,
     containPuck,
     effectiveWalls,
     integratePuck
-} from '$lib/game/physics/puckPhysics';
-import type { MalletState } from '$lib/game/entities/gameTypes';
-import { findWinningMalletHit, resolveMalletPuckContact } from '$lib/game/physics/malletContact';
-import { detectGoalScore } from '$lib/game/physics/goalCrossing';
-import { applyGoalScoring } from '$lib/game/match/goalScoring';
-import { beginFaceoff } from '$lib/game/simulation/faceoff';
+} from '#lib/game/physics/puckPhysics.js';
+import type { MalletState } from '#lib/game/entities/gameTypes.js';
+import { findWinningMalletHit, resolveMalletPuckContact } from '#lib/game/physics/malletContact.js';
+import { detectGoalScore } from '#lib/game/physics/goalCrossing.js';
+import { applyGoalScoring } from '#lib/game/match/goalScoring.js';
+import { beginFaceoff } from '#lib/game/simulation/faceoff.js';
 
 function intensityFromSpeed(speed: number): number {
     return Math.max(0.08, Math.min(1, speed / WEB_HOCKEY_CONSTANTS.SFX_FULL_IMPACT_SPEED));

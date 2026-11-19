@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildSyntheticMacroHistoryPoint } from '../syntheticMacroHistoryPoint';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
     return {

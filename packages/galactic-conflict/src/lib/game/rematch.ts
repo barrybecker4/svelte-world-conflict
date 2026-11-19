@@ -1,8 +1,8 @@
-import type { GameRecord } from '$lib/server/storage/types';
-import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { Player, PlayerSlot, GameSettings } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
+import { stateForPersistence } from '#lib/game/actions/stateForPersistence.js';
 import {
     isSeatedPlayer,
     markRematchArrival as markSharedRematchArrival,

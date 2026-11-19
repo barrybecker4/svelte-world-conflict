@@ -1,5 +1,5 @@
-import type { GameRecord, OpenGameInfo, PlacementTile } from '$lib/game/types';
-import type { PlayMode } from '$lib/game/constants';
+import type { GameRecord, OpenGameInfo, PlacementTile } from '#lib/game/types.js';
+import type { PlayMode } from '#lib/game/constants.js';
 import {
     postNamedSeatCreate,
     fetchNamedSeatGameState,

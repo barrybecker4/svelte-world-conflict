@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { computeLoanAnnualRate, computeLoanTerms, computeWeeklyPayment } from '../companyLoanMath';
-import { makeCompany, makeMacro } from '$lib/game/company/testUtils/factories';
+import { makeCompany, makeMacro } from '#lib/game/company/testUtils/factories.js';
 
 describe('companyLoanMath', () => {
     it('computeWeeklyPayment is positive for standard inputs', () => {

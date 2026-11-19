@@ -2,9 +2,9 @@
  * Game Storage for Galactopoly
  * Handles persistence of game state in Cloudflare KV
  */
-import type { GameRecord, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import type { GameRecord, GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
 import { logger } from 'multiplayer-framework/shared';
-import { GameStateStoreClient } from '$lib/server/storage/GameStateStoreClient';
+import { GameStateStoreClient } from '#lib/server/storage/GameStateStoreClient.js';
 
 export class GameStorage {
     private kv: App.Platform['env']['GALACTOPOLY_KV'];

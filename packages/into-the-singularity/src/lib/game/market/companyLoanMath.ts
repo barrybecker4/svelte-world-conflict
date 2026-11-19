@@ -1,5 +1,5 @@
-import type { Company, MacroState } from '$lib/game/types';
-import { WEEKS_PER_YEAR } from '$lib/game/constants/gameConstants';
+import type { Company, MacroState } from '#lib/game/types.js';
+import { WEEKS_PER_YEAR } from '#lib/game/constants/gameConstants.js';
 
 export const LOAN_TERM_MIN_YEARS = 1;
 export const LOAN_TERM_MAX_YEARS = 15;

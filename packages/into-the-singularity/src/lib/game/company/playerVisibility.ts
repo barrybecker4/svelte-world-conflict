@@ -2,8 +2,8 @@
  * Player visibility rules - determines what information is public vs private
  */
 
-import type { Company, PublicCompanyInfo, GameState, Alliance } from '$lib/game/types';
-import { normalizeAiCompanyPreset, normalizeAiStance } from '$lib/game/constants';
+import type { Company, PublicCompanyInfo, GameState, Alliance } from '#lib/game/types.js';
+import { normalizeAiCompanyPreset, normalizeAiStance } from '#lib/game/constants/index.js';
 
 export const MAJOR_MILESTONE_KEYWORDS = ['agi', 'asi', 'singularity', 'fusion', 'quantum'];
 

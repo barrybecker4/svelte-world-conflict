@@ -1,7 +1,7 @@
-import { consumeLastAttacker } from '$lib/game/simulation/collisions';
+import { consumeLastAttacker } from '#lib/game/simulation/collisions.js';
 
 export function awardKillOnDestroy(
-    state: import('$lib/game/entities/gameTypes').SpaceWarState,
+    state: import('#lib/game/entities/gameTypes.js').SpaceWarState,
     victimSlot: number
 ): void {
     const attacker = consumeLastAttacker(victimSlot);

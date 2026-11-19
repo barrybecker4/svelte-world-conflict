@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
-import { validatePlayerSetup } from '$lib/server/players/validatePlayerSetup';
-import { applyJoinGameRequest, validateJoinGameRequest } from '$lib/server/players/joinGameRequest';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { WebSocketNotifications, wsNotifyEnv } from '#lib/server/websocket/WebSocketNotifier.js';
+import { validatePlayerSetup } from '#lib/server/players/validatePlayerSetup.js';
+import { applyJoinGameRequest, validateJoinGameRequest } from '#lib/server/players/joinGameRequest.js';
 import { joinPendingGameWithRetry } from 'multiplayer-framework/shared';
 import type { PlayerSetup } from '@dnd/game-core/types';
 

@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { addDays } from '$lib/game/utils/dateUtils';
-import { advanceGlobalTech, TECH_MILESTONES } from '$lib/game/techTree/techTree';
-import type { TechMilestone } from '$lib/game/techTree/techTreeMilestonesTypes';
-import { createInitialGameState } from '$lib/game/state/gameStateFactory';
-import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
-import { createMacroSnapshotFromMacro } from '$lib/game/utils/macroSnapshotUtils';
-import { executeGameSimulationDay } from '$lib/game/simulation/simulationDay';
-import { hydrateGameState } from '$lib/game/simulation/hydrateGameState';
-import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+import { addDays } from '#lib/game/utils/dateUtils.js';
+import { advanceGlobalTech, TECH_MILESTONES } from '#lib/game/techTree/techTree.js';
+import type { TechMilestone } from '#lib/game/techTree/techTreeMilestonesTypes.js';
+import { createInitialGameState } from '#lib/game/state/gameStateFactory.js';
+import { processBlackSwanEvents } from '#lib/game/events/EventProcessor.js';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/eventCatalog.js';
+import { createMacroSnapshotFromMacro } from '#lib/game/utils/macroSnapshotUtils.js';
+import { executeGameSimulationDay } from '#lib/game/simulation/simulationDay.js';
+import { hydrateGameState } from '#lib/game/simulation/hydrateGameState.js';
+import type { GameConfiguration, PlayerSetup } from '#lib/game/types.js';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {

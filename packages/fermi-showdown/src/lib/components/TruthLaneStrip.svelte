@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
-    import { valueToStep } from '$lib/client/logSliderMap';
+    import { describeFermiNumber, formatFermiNumber } from '#lib/game/formatNumber.js';
+    import { valueToStep } from '#lib/client/logSliderMap.js';
 
     let {
         axisMin,

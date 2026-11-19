@@ -1,11 +1,11 @@
 import { OpenGamesManager as BaseOpenGamesManager, getDefaultPlayerName, getSlotInfoFromGame } from 'shared-ui';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { loadPlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
-import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { loadPlayerName, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
 import { goto } from '$app/navigation';
 import { logger } from 'multiplayer-framework/shared';
-import { GameApiClient, type OpenGame } from '$lib/client/gameController/GameApiClient';
-import { createWorldConflictLobbyMergeOptions, mergeFetchedOpenGamesWithExisting } from '$lib/client/lobby/lobbyState';
+import { GameApiClient, type OpenGame } from '#lib/client/gameController/GameApiClient.js';
+import { createWorldConflictLobbyMergeOptions, mergeFetchedOpenGamesWithExisting } from '#lib/client/lobby/lobbyState.js';
 
 function setTemporaryError(setError: (message: string | null) => void, message: string): void {
     setError(message);

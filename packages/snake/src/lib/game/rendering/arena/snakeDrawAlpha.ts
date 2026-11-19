@@ -1,4 +1,4 @@
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 /** Death fade alpha in [0, 1]. Alive snakes are fully opaque. */
 export function snakeDrawAlpha(alive: boolean, fadeTicksRemaining: number): number {

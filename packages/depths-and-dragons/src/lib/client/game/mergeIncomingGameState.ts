@@ -1,14 +1,14 @@
 import type { CharacterSheet, GameRecord, ScenarioObjectiveProgress } from '@dnd/game-core/types';
-import type { DmPhase } from '$lib/client/dmPhase';
+import type { DmPhase } from '#lib/client/dmPhase.js';
 import {
     incomingChatTailCaughtUp,
     mergeChatTailDuringDmTurn,
     mergeChatTailWithPendingLocalDm
-} from '$lib/client/dmTurnClient';
+} from '#lib/client/dmTurnClient.js';
 import { mergeRollTheaterState } from '@dnd/game-core/dice/theaterRolls';
-import { pickForwardMapState } from '$lib/client/game/pickForwardMapState';
-import { hydrateMapForRender } from '$lib/client/game/hydrateMapForRender';
-import { syncSceneUrlsFromGame } from '$lib/client/game/syncSceneUrls';
+import { pickForwardMapState } from '#lib/client/game/pickForwardMapState.js';
+import { hydrateMapForRender } from '#lib/client/game/hydrateMapForRender.js';
+import { syncSceneUrlsFromGame } from '#lib/client/game/syncSceneUrls.js';
 
 function sheetsMateriallyChanged(
     prev: Record<string, CharacterSheet>,

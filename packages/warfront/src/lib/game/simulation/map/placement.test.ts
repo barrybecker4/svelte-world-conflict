@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
-import { MINE_SNAP_DIST, validatePlacement } from '$lib/game/simulation/map/placement';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { applyPlaceStructure } from '#lib/game/actions/placeStructure.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { normalizeArenaWater } from '#lib/game/maps/normalizeArena.js';
+import { MINE_SNAP_DIST, validatePlacement } from '#lib/game/simulation/map/placement.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function addEngineer(state: WarfrontState, owner: number, x: number, y: number): UnitState {
     const unit: UnitState = {

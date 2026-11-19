@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { Region, Player, GameStateData } from '$lib/game/entities/gameTypes';
-    import { getPlayerMapColor } from '$lib/game/constants/playerConfigs';
+    import type { Region, Player, GameStateData } from '#lib/game/entities/gameTypes.js';
+    import { getPlayerMapColor } from '#lib/game/constants/playerConfigs.js';
     import {
         getBorderColor as getBorderColorFromUtil,
         getBorderWidth as getBorderWidthFromUtil,
@@ -10,12 +10,12 @@
         canInteract as canInteractFromUtil,
         canInteractWithTemple as canInteractWithTempleFromUtil
     } from './mapRegionStyle';
-    import type { TooltipData } from '$lib/client/feedback/TutorialTips';
+    import type { TooltipData } from '#lib/client/feedback/TutorialTips.js';
     import {
         screenToSVGCoordinates,
         findRegionAtPosition,
         getAdjustedTooltipPosition
-    } from '$lib/client/utils/svgCoordinates';
+    } from '#lib/client/utils/svgCoordinates.js';
     import SvgDefinitions from './SvgDefinitions.svelte';
     import RegionRenderer from './RegionRenderer.svelte';
     import Army from './Army.svelte';

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { HistoricalStatsModal } from 'shared-ui';
-    import SplashStatsChartsGrid from '$lib/components/charts/SplashStatsChartsGrid.svelte';
+    import SplashStatsChartsGrid from '#lib/components/charts/SplashStatsChartsGrid.svelte';
 
     interface Props {
         isOpen?: boolean;

@@ -1,5 +1,5 @@
 import type { LobbyGameSummary } from 'multiplayer-framework/shared';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 
 function countSeatedPlayers(players: GameRecord['players']): number {
     return players.filter(p => p.name.trim().length > 0).length;

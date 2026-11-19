@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { generatePlanets, planetMassFromRadius } from '$lib/game/planets/generatePlanets';
-import { wrappedDelta } from '$lib/game/simulation/toroidal';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { generatePlanets, planetMassFromRadius } from '#lib/game/planets/generatePlanets.js';
+import { wrappedDelta } from '#lib/game/simulation/toroidal.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 
 describe('planetMassFromRadius', () => {

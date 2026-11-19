@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { WordScoreBreakdown } from '$lib/game/types';
+    import type { WordScoreBreakdown } from '#lib/game/types.js';
 
     interface Props {
         word: WordScoreBreakdown;

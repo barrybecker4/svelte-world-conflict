@@ -4,9 +4,9 @@ import {
     completeLocalGame,
     validateCompleteLocalBody
 } from './completeLocalGame';
-import { createPlayer } from '$lib/server/api-utils';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
+import { createPlayer } from '#lib/server/api-utils.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
 
 function finishedState(): SpaceWarState {
     return {

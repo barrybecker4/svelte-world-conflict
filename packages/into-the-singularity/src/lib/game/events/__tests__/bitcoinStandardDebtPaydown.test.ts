@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import type { GameState, MacroState } from '$lib/game/types';
-import { applyDebtPaydownAtBitcoinStandard } from '$lib/game/events/processor/bitcoinStandard';
+import type { GameState, MacroState } from '#lib/game/types.js';
+import { applyDebtPaydownAtBitcoinStandard } from '#lib/game/events/processor/bitcoinStandard.js';
 import {
     BTC_AVAILABLE_SUPPLY,
     EXTERNAL_BTC_HOLDING_FRACTION,
     GOVERNMENT_BTC_RESERVE_FRACTION
-} from '$lib/game/constants/bitcoinConstants';
+} from '#lib/game/constants/bitcoinConstants.js';
 
 function minimalState(overrides: { macro?: Partial<MacroState>; eventLog?: GameState['eventLog'] } = {}): GameState {
     const macro: MacroState = {

@@ -1,9 +1,9 @@
 /**
  * Shared utility functions for API calls and error handling in composables
  */
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import type { GalactopolyGameStateData, MovementReplay } from '$lib/game/entities/gameTypes';
-import { queueApiMovementReplays } from '$lib/client/utils/gameStateUtils';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+import type { GalactopolyGameStateData, MovementReplay } from '#lib/game/entities/gameTypes.js';
+import { queueApiMovementReplays } from '#lib/client/utils/gameStateUtils.js';
 
 /**
  * Create a GameApiClient instance for the given game

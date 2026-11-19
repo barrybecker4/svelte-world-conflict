@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
-import type { PlanetState, Player, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
+import type { PlanetState, Player, ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
 import {
     checkPhotonCollisions,
     collectDamagingPlanetContacts,
     resolveShipPlanetContact
-} from '$lib/game/simulation/collisions';
-import { wrappedDelta } from '$lib/game/simulation/toroidal';
+} from '#lib/game/simulation/collisions.js';
+import { wrappedDelta } from '#lib/game/simulation/toroidal.js';
 
 const PLANET: PlanetState = {
     id: 'p0',

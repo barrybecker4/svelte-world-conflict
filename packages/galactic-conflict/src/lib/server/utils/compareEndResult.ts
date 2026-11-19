@@ -3,7 +3,7 @@
  * Handles object equality after JSON serialization
  */
 
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export type EndResult = Player | 'DRAWN_GAME' | null | undefined;

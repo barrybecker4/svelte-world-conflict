@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { SingularitySyncClient } from './SingularitySyncClient';
-import type { GameStateData } from '$lib/game/types';
-import type { SingularityWireAction } from '$lib/game/actions/types';
-import { minimalGameState, minimalCompany } from '$lib/game/fixtures/minimalGameStateFixture';
-import { TimeControlImpl } from '$lib/game/time/TimeControl';
+import type { GameStateData } from '#lib/game/types.js';
+import type { SingularityWireAction } from '#lib/game/actions/types.js';
+import { minimalGameState, minimalCompany } from '#lib/game/fixtures/minimalGameStateFixture.js';
+import { TimeControlImpl } from '#lib/game/time/TimeControl.js';
 
 function makeGameState(overrides: Partial<GameStateData> = {}): GameStateData {
     return {
@@ -75,7 +75,7 @@ describe('SingularitySyncClient', () => {
                     deadline: new Date(Date.now() + 60_000).toISOString(),
                     voteDeadlineAt: Date.now() + 60_000
                 }
-            ] as unknown as import('$lib/game/types').GameStateData['macro']['pendingPolicyQuestions'];
+            ] as unknown as import('#lib/game/types.js').GameStateData['macro']['pendingPolicyQuestions'];
 
             const result = client.applyAction(
                 1,

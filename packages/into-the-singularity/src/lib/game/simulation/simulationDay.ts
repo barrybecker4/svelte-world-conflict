@@ -5,15 +5,15 @@
 
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 
-import type { GameState } from '$lib/game/types';
-import { getDayOfYear } from '$lib/game/utils/dateUtils';
-import { processWeeklyUpdates } from '$lib/game/simulation/weekly/WeeklyUpdateProcessor';
-import { updateGlobalPopulation } from '$lib/game/macro/macroPopulation';
-import { generatePeriodicEvents } from '$lib/game/simulation/EventGenerator';
-import { enforceBitcoinStandardSanity } from '$lib/game/simulation/bitcoinStandardSanity';
-import { updateCompaniesDaily } from '$lib/game/simulation/companyDaily';
-import type { SharePriceBroadcastState } from '$lib/game/simulation/companyDaily';
-import { advanceMacroPipeline } from '$lib/game/simulation/macroPipeline';
+import type { GameState } from '#lib/game/types.js';
+import { getDayOfYear } from '#lib/game/utils/dateUtils.js';
+import { processWeeklyUpdates } from '#lib/game/simulation/weekly/WeeklyUpdateProcessor.js';
+import { updateGlobalPopulation } from '#lib/game/macro/macroPopulation.js';
+import { generatePeriodicEvents } from '#lib/game/simulation/EventGenerator.js';
+import { enforceBitcoinStandardSanity } from '#lib/game/simulation/bitcoinStandardSanity.js';
+import { updateCompaniesDaily } from '#lib/game/simulation/companyDaily.js';
+import type { SharePriceBroadcastState } from '#lib/game/simulation/companyDaily.js';
+import { advanceMacroPipeline } from '#lib/game/simulation/macroPipeline.js';
 
 /** Named steps for documentation, tests, and future per-phase invariants. */
 export enum SimulationDayPhase {

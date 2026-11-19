@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import type { ColorIndex, GameOptions } from '$lib/game/types';
+    import type { ColorIndex, GameOptions } from '#lib/game/types.js';
     import ColorSlotPicker from './ColorSlotPicker.svelte';
     import PegRow from './PegRow.svelte';
 

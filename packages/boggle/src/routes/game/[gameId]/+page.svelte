@@ -11,42 +11,42 @@
         useNamedSeatGameRoom,
         useWaitingRoomSync
     } from 'shared-ui';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
-    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '#lib/config/gameBranding.js';
+    import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import type { GameRecord } from '$lib/game/types';
-    import { getWordsForSlot } from '$lib/game/redact';
-    import BoggleBoard from '$lib/components/BoggleBoard.svelte';
-    import BoggleWaitingView from '$lib/components/BoggleWaitingView.svelte';
-    import { playWindows } from '$lib/config/playWindows';
-    import WordEntry from '$lib/components/WordEntry.svelte';
-    import BoggleResults from '$lib/components/BoggleResults.svelte';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-    import { type BoardCell, wordFromPath } from '$lib/game/boardPath';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import type { GameRecord } from '#lib/game/types.js';
+    import { getWordsForSlot } from '#lib/game/redact.js';
+    import BoggleBoard from '#lib/components/BoggleBoard.svelte';
+    import BoggleWaitingView from '#lib/components/BoggleWaitingView.svelte';
+    import { playWindows } from '#lib/config/playWindows.js';
+    import WordEntry from '#lib/components/WordEntry.svelte';
+    import BoggleResults from '#lib/components/BoggleResults.svelte';
+    import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
+    import { type BoardCell, wordFromPath } from '#lib/game/boardPath.js';
     import {
         isTextInputTarget,
         playKeyAction,
         shouldPreventPlayKeyDefault
-    } from '$lib/game/playKeyboard';
-    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
-    import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
+    } from '#lib/game/playKeyboard.js';
+    import { audioSystem, SOUNDS, playSoundSafe } from '#lib/client/audio/index.js';
+    import { formatTimer, secsUntilPhaseEnd } from '#lib/game/timer.js';
     import {
         INITIAL_COUNTDOWN_SOUND_STATE,
         stepBoggleCountdownSound,
         type CountdownSoundState
-    } from '$lib/client/countdownSound';
-    import { stepPhaseExpiry } from '$lib/client/phaseExpiry';
+    } from '#lib/client/countdownSound.js';
+    import { stepPhaseExpiry } from '#lib/client/phaseExpiry.js';
     import {
         canSubmitWords,
         isWordEntryClosedError,
         joinBoggleGame,
         saveBogglePlayerSession
-    } from '$lib/client/playerSession';
-    import { getErrorMessage } from '$lib/errorMessage';
+    } from '#lib/client/playerSession.js';
+    import { getErrorMessage } from '#lib/errorMessage.js';
 
     const storage = createClientStorage({ prefix: 'boggle_' });
 

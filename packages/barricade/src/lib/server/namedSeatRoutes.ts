@@ -1,9 +1,9 @@
 import { createNamedSeatPartyRouteKit, namedSeatPlayerFromColors } from 'multiplayer-framework/server';
-import { GameStorage } from '$lib/server/GameStorage';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { PLAYER_COLORS } from '$lib/game/constants';
-import { armTurnTimer } from '$lib/game/turnTimer';
-import type { GameRecord, Player } from '$lib/game/types';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
+import { armTurnTimer } from '#lib/game/turnTimer.js';
+import type { GameRecord, Player } from '#lib/game/types.js';
 
 function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Player {
     const newPlayer = namedSeatPlayerFromColors(PLAYER_COLORS, joinSlot, playerName) as Player;

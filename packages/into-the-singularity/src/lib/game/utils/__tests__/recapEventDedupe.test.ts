@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { dedupeRecapEvents } from '../recapEventDedupe';
-import type { GameEvent } from '$lib/game/types';
+import type { GameEvent } from '#lib/game/types.js';
 
 describe('dedupeRecapEvents', () => {
     it('keeps one game_end and one per world event id when newest-first', () => {

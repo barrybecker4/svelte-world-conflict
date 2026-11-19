@@ -5,10 +5,10 @@ import {
     triggerBitcoinStandardEvent,
     triggerBitcoinStandardApproachingEvent,
     triggerBitcoinTransitionClock
-} from '$lib/game/events/EventProcessor';
-import { checkPendingCascades } from '$lib/game/events/processor/cascades';
-import { getAvailableEvents } from '$lib/game/events/eventCatalog';
-import type { GameState, ActiveEvent, MacroState } from '$lib/game/types';
+} from '#lib/game/events/EventProcessor.js';
+import { checkPendingCascades } from '#lib/game/events/processor/cascades.js';
+import { getAvailableEvents } from '#lib/game/events/eventCatalog.js';
+import type { GameState, ActiveEvent, MacroState } from '#lib/game/types.js';
 import { minimalCompany } from '../../ai/__tests__/aiTestHelpers';
 import { createEmptyPortfolio } from '../../market/investments';
 import { calculateValuation } from '../../company/formulas';

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { formatAcquisitionImpactRowAmount } from '../acquisitionImpactFormatting';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 function fiatMacro(btcPrice = 100_000): MacroState {
     return {

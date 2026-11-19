@@ -1,7 +1,7 @@
-import { turnTimerStore } from '$lib/client/stores/turnTimerStore';
-import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import { turnTimerStore } from '#lib/client/stores/turnTimerStore.js';
+import { checkGameEnd } from '#lib/game/mechanics/endGameLogic.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 
 /**
  * Coordinates turn timer management

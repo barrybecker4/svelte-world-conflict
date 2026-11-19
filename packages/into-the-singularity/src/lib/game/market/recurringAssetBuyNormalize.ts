@@ -1,5 +1,5 @@
-import type { Company } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
+import type { Company } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
 
 type LegacyMonthRollup = {
     monthKey?: string;

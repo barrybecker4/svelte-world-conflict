@@ -1,7 +1,7 @@
-import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { WarfrontAction } from '$lib/game/actions/types';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
+import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { WarfrontAction } from '#lib/game/actions/types.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
 
 export type ControllerMode =
     | { kind: 'normal' }

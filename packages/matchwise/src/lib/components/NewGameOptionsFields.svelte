@@ -9,8 +9,8 @@
         MAX_PLAYERS,
         MIN_PLAYERS,
         TIMED_SECONDS_PRESETS
-    } from '$lib/game/constants';
-    import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '$lib/game/types';
+    } from '#lib/game/constants.js';
+    import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '#lib/game/types.js';
 
     interface Props {
         maxPlayers: number;

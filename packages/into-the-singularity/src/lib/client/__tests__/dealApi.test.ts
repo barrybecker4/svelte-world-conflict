@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { respondToProposal, sendProposal } from '../dealApi';
-import type { ProposalType, ProposalTerms } from '$lib/game/types';
+import type { ProposalType, ProposalTerms } from '#lib/game/types.js';
 
 describe('sendProposal', () => {
     const originalFetch = globalThis.fetch;

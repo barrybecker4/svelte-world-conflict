@@ -1,4 +1,4 @@
-import type { ActiveEvent } from '$lib/game/types';
+import type { ActiveEvent } from '#lib/game/types.js';
 
 export interface BlackSwanStateRef {
     seenWorldEventDialogIds: Set<string>;

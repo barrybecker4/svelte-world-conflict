@@ -1,4 +1,4 @@
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 import { getInflationAdjustedBaseline } from '../baselines';
 import { RETURN_BTC_BASELINE_PRICE } from '../bitcoin/constants';
 import { isFiatOrTransitional } from '../monetaryStandard';

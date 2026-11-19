@@ -7,11 +7,11 @@
  * seq-tracked; authoritative state arrives via `gameSnapshot` / resync.
  */
 
-import type { GameStateData, GameState } from '$lib/game/types';
-import type { SingularityWireAction, SingularityActionPresentation } from '$lib/game/actions/types';
+import type { GameStateData, GameState } from '#lib/game/types.js';
+import type { SingularityWireAction, SingularityActionPresentation } from '#lib/game/actions/types.js';
 import { createActionSyncClient, type ActionSyncClient } from 'multiplayer-framework/shared';
-import { serializeGameState } from '$lib/game/state/gameStateSerializer';
-import { applyPolicySyncPresentationToData } from '$lib/game/state/policySyncPresentation';
+import { serializeGameState } from '#lib/game/state/gameStateSerializer.js';
+import { applyPolicySyncPresentationToData } from '#lib/game/state/policySyncPresentation.js';
 
 export interface SingularitySyncState {
     state: GameStateData | null;

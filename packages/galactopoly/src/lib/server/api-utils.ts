@@ -3,15 +3,15 @@
  */
 import { json } from '@sveltejs/kit';
 import { logger } from 'multiplayer-framework/shared';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { reduceGalactopoly, type ReduceGalactopolyResult } from '$lib/game/actions/reduce';
-import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
-import type { GalactopolyAction } from '$lib/game/actions/types';
-import { broadcastGameAction, broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
-import type { GameRecord } from '$lib/game/entities/gameTypes';
-import { VersionConflictError, GAME_SERVER_UNREACHABLE_MESSAGE } from '$lib/server/storage/GameStateStoreClient';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { reduceGalactopoly, type ReduceGalactopolyResult } from '#lib/game/actions/reduce.js';
+import { stateForPersistence } from '#lib/game/actions/stateForPersistence.js';
+import type { GalactopolyAction } from '#lib/game/actions/types.js';
+import { broadcastGameAction, broadcastGameSnapshot } from '#lib/server/websocket/gameBroadcast.js';
+import type { GameRecord } from '#lib/game/entities/gameTypes.js';
+import { VersionConflictError, GAME_SERVER_UNREACHABLE_MESSAGE } from '#lib/server/storage/GameStateStoreClient.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 import { generateShortGameId } from 'shared-ui';
 import { requirePlatform } from 'multiplayer-framework/server';
 

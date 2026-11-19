@@ -3,21 +3,21 @@
     import { get } from 'svelte/store';
     import { goto } from '$app/navigation';
     import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
-    import type { GalacticGameStateData, Planet } from '$lib/game/entities/gameTypes';
+    import type { GalacticGameStateData, Planet } from '#lib/game/entities/gameTypes.js';
     import GalaxyMap from './galaxy/GalaxyMap.svelte';
     import GameInfoPanel from './GameInfoPanel.svelte';
     import SendArmadaModal from './modals/SendArmadaModal.svelte';
     import BuildShipsModal from './modals/BuildShipsModal.svelte';
     import ActionErrorToast from './hud/ActionErrorToast.svelte';
     import ThrottlingIndicator from './hud/ThrottlingIndicator.svelte';
-    import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
-    import { GalacticConflictSyncClient } from '$lib/client/sync/GalacticConflictSyncClient';
-    import { processSimulationPresentation } from '$lib/client/hooks/useBattleCoordinator';
-    import type { GalacticConflictAction } from '$lib/game/actions/types';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { RequestThrottler } from '$lib/client/utils/requestThrottler';
-    import { loadGameCreator, saveGameCreator } from '$lib/client/stores/clientStorage';
-    import { startGalacticEventKeepAlive } from '$lib/client/hooks/useGalacticEventKeepAlive';
+    import { getWebSocketClient } from '#lib/client/websocket/GameWebSocketClient.js';
+    import { GalacticConflictSyncClient } from '#lib/client/sync/GalacticConflictSyncClient.js';
+    import { processSimulationPresentation } from '#lib/client/hooks/useBattleCoordinator.js';
+    import type { GalacticConflictAction } from '#lib/game/actions/types.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { RequestThrottler } from '#lib/client/utils/requestThrottler.js';
+    import { loadGameCreator, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { startGalacticEventKeepAlive } from '#lib/client/hooks/useGalacticEventKeepAlive.js';
     import {
         gameState,
         selectedPlanetId,
@@ -26,13 +26,13 @@
         updateGameState,
         clearGameStores,
         currentPlayer
-    } from '$lib/client/stores/gameStateStore';
+    } from '#lib/client/stores/gameStateStore.js';
     import { logger } from 'multiplayer-framework/shared';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { battleAnimations } from '$lib/client/stores/battleAnimationStore';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { TutorialTips, type TooltipData } from '$lib/client/feedback/TutorialTips';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { battleAnimations } from '#lib/client/stores/battleAnimationStore.js';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { TutorialTips, type TooltipData } from '#lib/client/feedback/TutorialTips.js';
 
     interface Props {
         gameId: string;

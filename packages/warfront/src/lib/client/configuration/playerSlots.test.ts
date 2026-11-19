@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addAISlot, addOpenSlot, createDefaultSlots, getNextSlotIndex, removeSlot } from './playerSlots';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 describe('playerSlots', () => {
     it('finds next unused slot index', () => {

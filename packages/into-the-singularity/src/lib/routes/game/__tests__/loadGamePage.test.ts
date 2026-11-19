@@ -13,13 +13,13 @@ vi.mock('svelte/store', () => ({
     get: mocks.get
 }));
 
-vi.mock('$lib/stores/gameState', () => ({
+vi.mock('#lib/stores/gameState.js', () => ({
     gameState: {},
     getCurrentGameId: mocks.getCurrentGameId,
     initializeGameState: mocks.initializeGameState
 }));
 
-vi.mock('$lib/client/stores/clientStorage', () => ({
+vi.mock('#lib/client/stores/clientStorage.js', () => ({
     loadGameCreator: mocks.loadGameCreator
 }));
 

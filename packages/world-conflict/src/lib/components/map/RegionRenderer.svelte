@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { Region, GameStateData } from '$lib/game/entities/gameTypes';
+    import type { Region, GameStateData } from '#lib/game/entities/gameTypes.js';
     import Temple from './Temple.svelte';
     import Army from './Army.svelte';
     import regionUtil from './regionUtil';
-    import { TEMPLE_UPGRADES } from '$lib/game/constants/templeUpgradeDefinitions';
+    import { TEMPLE_UPGRADES } from '#lib/game/constants/templeUpgradeDefinitions.js';
 
     export let region: Region;
     export let gameState: GameStateData | null = null;

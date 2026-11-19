@@ -4,11 +4,11 @@
  */
 
 import { createGameNotifier, logger } from 'multiplayer-framework/shared';
-import type { GameStateData, GameState, PlayerRecord } from '$lib/game/types';
-import type { SingularityWireAction } from '$lib/game/actions/types';
-import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
-import { toWireAction } from '$lib/game/actions/reduce';
-import { serializeGameState } from '$lib/game/state/gameStateSerializer';
+import type { GameStateData, GameState, PlayerRecord } from '#lib/game/types.js';
+import type { SingularityWireAction } from '#lib/game/actions/types.js';
+import type { ReduceSingularityResult } from '#lib/game/actions/reduce.js';
+import { toWireAction } from '#lib/game/actions/reduce.js';
+import { serializeGameState } from '#lib/game/state/gameStateSerializer.js';
 
 const ROOM_NOTIFY_STUB_CONFIG = { workerUrl: '', localHost: 'localhost:8787' };
 

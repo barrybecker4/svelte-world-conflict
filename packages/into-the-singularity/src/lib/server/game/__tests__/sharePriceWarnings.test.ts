@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { GameState, Company, MacroState } from '$lib/game/types';
+import type { GameState, Company, MacroState } from '#lib/game/types.js';
 import {
     isSharePriceInDangerZone,
     shouldEmitSharePriceWarningCrossing,

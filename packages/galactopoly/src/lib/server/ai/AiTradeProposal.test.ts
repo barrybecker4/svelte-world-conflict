@@ -1,8 +1,8 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { AiTradeProposal } from './AiTradeProposal';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import { TradeManager } from '$lib/game/mechanics/TradeManager';
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import { TradeManager } from '#lib/game/mechanics/TradeManager.js';
+import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 afterEach(() => {
     vi.restoreAllMocks();

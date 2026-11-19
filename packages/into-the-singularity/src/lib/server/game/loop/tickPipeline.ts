@@ -3,7 +3,7 @@
  * See docs/adr/0009-singularity-action-sync.md for the Phase 5 migration rationale.
  */
 
-export { type AdvanceSimulationResult as AdvanceSimulationTickResult } from '$lib/game/simulation/advanceSimulation';
+export { type AdvanceSimulationResult as AdvanceSimulationTickResult } from '#lib/game/simulation/advanceSimulation.js';
 
 /** Minimum real-time interval between Pages /tick polls so N clients do not advance time ~N× faster. */
 export const PAGES_TICK_MIN_INTERVAL_MS = 800;

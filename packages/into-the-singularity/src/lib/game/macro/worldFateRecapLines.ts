@@ -1,5 +1,5 @@
-import type { GameRecord } from '$lib/game/types';
-import type { MonetaryStandard } from '$lib/game/types/core';
+import type { GameRecord } from '#lib/game/types.js';
+import type { MonetaryStandard } from '#lib/game/types/core.js';
 import { deterministicPickVariant } from './whatIfFromEventLog';
 
 const MAX_FATE_LINES = 4;

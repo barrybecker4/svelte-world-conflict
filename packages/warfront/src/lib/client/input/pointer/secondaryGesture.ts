@@ -1,4 +1,4 @@
-import { isOverCanvas } from '$lib/client/input/pointer/mapHitTest';
+import { isOverCanvas } from '#lib/client/input/pointer/mapHitTest.js';
 
 /**
  * Trackpad/Mac secondary-click quirks: button-0 + contextmenu, off-canvas coords,

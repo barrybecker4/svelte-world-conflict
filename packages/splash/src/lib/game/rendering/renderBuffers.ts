@@ -1,4 +1,4 @@
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 export interface RenderBuffers {
     width: number;

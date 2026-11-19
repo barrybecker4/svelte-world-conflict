@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { applyPlaceStructure, resolveBuilders } from '$lib/game/actions/placeStructure';
-import { reduceWarfront } from '$lib/game/actions/reduce';
-import { simulateTick } from '$lib/game/simulation/tick';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { applyPlaceStructure, resolveBuilders } from '#lib/game/actions/placeStructure.js';
+import { reduceWarfront } from '#lib/game/actions/reduce.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 describe('resolveBuilders / place without selection', () => {
     it('auto-assigns nearest idle engineer when builderIds is empty', () => {

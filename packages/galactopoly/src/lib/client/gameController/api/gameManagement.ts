@@ -3,8 +3,8 @@
  * Handles game lifecycle: create, join, start, leave, get state
  */
 
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
-import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
+import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import type { GalactopolyActionPresentation } from '#lib/game/actions/types.js';
 import type { GameApiClient } from '../GameApiClient';
 
 /**

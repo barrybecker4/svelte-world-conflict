@@ -1,7 +1,7 @@
-import type { LocationConfig } from '$lib/game/constants/config/locations';
-import { INDUSTRIES } from '$lib/game/constants';
-import type { Company } from '$lib/game/types/company/interfaces';
-import type { Industry, Location } from '$lib/game/types/core';
+import type { LocationConfig } from '#lib/game/constants/config/locations.js';
+import { INDUSTRIES } from '#lib/game/constants/index.js';
+import type { Company } from '#lib/game/types/company/interfaces.js';
+import type { Industry, Location } from '#lib/game/types/core.js';
 
 export const MAP_MARKER_R_MAX_PX = 17;
 export const MAP_MARKER_R_MIN_PX = 4;

@@ -7,7 +7,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
     resolve: {
         alias: {
-            $lib: resolve(__dirname, 'src/lib'),
             'multiplayer-framework/shared': resolve(
                 __dirname,
                 '../multiplayer-framework/dist/shared/index.js'

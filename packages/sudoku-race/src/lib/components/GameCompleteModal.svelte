@@ -1,11 +1,11 @@
 <script lang="ts">
     import { Button, Modal, RematchActions, TruncatedName } from 'shared-ui';
-    import type { GameRecord, Player } from '$lib/game/types';
+    import type { GameRecord, Player } from '#lib/game/types.js';
     import SudokuGrid from './SudokuGrid.svelte';
-    import { formatElapsedMs } from '$lib/formatElapsed';
-    import { collaborativeContributions } from '$lib/game/completion';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { playSoundSafe } from '$lib/client/audio/playSoundSafe';
+    import { formatElapsedMs } from '#lib/formatElapsed.js';
+    import { collaborativeContributions } from '#lib/game/completion.js';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { playSoundSafe } from '#lib/client/audio/playSoundSafe.js';
 
     interface Props {
         isOpen: boolean;

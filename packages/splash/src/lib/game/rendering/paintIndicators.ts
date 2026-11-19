@@ -1,5 +1,5 @@
-import { SPLASH_CONSTANTS, type PaintMode } from '$lib/game/constants/gameConstants';
-import type { PaintIndicator, Player, SeatRuntime } from '$lib/game/entities/gameTypes';
+import { SPLASH_CONSTANTS, type PaintMode } from '#lib/game/constants/gameConstants.js';
+import type { PaintIndicator, Player, SeatRuntime } from '#lib/game/entities/gameTypes.js';
 
 export interface VisiblePaintIndicator {
     slotIndex: number;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getUniquePresetCompanyName } from '../aiTypeSelection';
-import type { PlayerSlot } from '$lib/game/types';
+import type { PlayerSlot } from '#lib/game/types.js';
 
 describe('getUniquePresetCompanyName', () => {
     it('returns base preset name when unused', () => {

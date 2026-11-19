@@ -1,7 +1,7 @@
 <script lang="ts">
     import { HistoricalStatsModal } from 'shared-ui';
-    import type { DailyGameStats } from '$lib/server/storage/types';
-    import StatsChartsGrid from '$lib/components/charts/StatsChartsGrid.svelte';
+    import type { DailyGameStats } from '#lib/server/storage/types.js';
+    import StatsChartsGrid from '#lib/components/charts/StatsChartsGrid.svelte';
 
     interface Props {
         isOpen?: boolean;

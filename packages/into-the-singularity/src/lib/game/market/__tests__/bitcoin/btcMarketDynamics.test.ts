@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, MacroState, InvestmentOrder } from '$lib/game/types';
+import type { Company, MacroState, InvestmentOrder } from '#lib/game/types.js';
 import { applySubThresholdBtcBuySpotSync, executeMarketOrder } from '../../investments/marketOrderExecution';
 import {
     BTC_SMALL_BUY_VWAP_SYNC_MAX_RATIO,
@@ -11,7 +11,7 @@ import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     BTC_AVAILABLE_SUPPLY,
     BTC_TRADE_FEE_RATE
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 import { applyBtcScarcityPricing, computeBtcTradeImpact } from '../../bitcoin';
 import { executeImmediateAssetTrade } from '../../investments';
 import { createEmptyPortfolio } from '../../investments/portfolio';

@@ -1,8 +1,8 @@
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import type { ReduceGalactopolyResult } from '$lib/game/actions/reduce';
-import { toWireAction } from '$lib/game/actions/reduce';
-import type { GalactopolyAction } from '$lib/game/actions/types';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { ReduceGalactopolyResult } from '#lib/game/actions/reduce.js';
+import { toWireAction } from '#lib/game/actions/reduce.js';
+import type { GalactopolyAction } from '#lib/game/actions/types.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 
 /** Broadcast one authoritative action after reduce (includes presentation on wire only). */
 export async function broadcastGameAction(

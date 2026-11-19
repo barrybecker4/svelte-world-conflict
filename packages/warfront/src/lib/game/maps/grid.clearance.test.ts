@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { ArenaState } from '$lib/game/entities/gameTypes';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { ArenaState } from '#lib/game/entities/gameTypes.js';
 import {
     cellCenterX,
     cellCenterY,
     findNearestClearance,
     hasWorldClearance,
     isWorldPassable
-} from '$lib/game/maps/grid';
-import { normalizeArenaWalkable, normalizeArenaWater, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
-import { packWalkable } from '$lib/game/maps/walkablePack';
+} from '#lib/game/maps/grid.js';
+import { normalizeArenaWalkable, normalizeArenaWater, syncWalkablePacked } from '#lib/game/maps/normalizeArena.js';
+import { packWalkable } from '#lib/game/maps/walkablePack.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 

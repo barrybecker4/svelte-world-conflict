@@ -1,9 +1,9 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import type { UnitTypeId } from '$lib/game/constants/unitTypes';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyQueueUnit, applyReplaceAutoBuild } from '$lib/game/actions/commanderOrders';
-import type { AiView } from '$lib/game/ai/aiView';
-import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import type { UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { applyQueueUnit, applyReplaceAutoBuild } from '#lib/game/actions/commanderOrders.js';
+import type { AiView } from '#lib/game/ai/aiView.js';
+import { isStructureComplete } from '#lib/game/simulation/entityHelpers.js';
 
 const ENGINEER_TARGET = 4;
 

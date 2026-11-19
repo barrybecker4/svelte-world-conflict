@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
-import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { computePhaserBeam } from '$lib/game/simulation/phaserBeam';
-import { reduceSpaceWar } from '$lib/game/actions/reduce';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
+import type { ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { computePhaserBeam } from '#lib/game/simulation/phaserBeam.js';
+import { reduceSpaceWar } from '#lib/game/actions/reduce.js';
 
 function makeShip(overrides: Partial<ShipState> = {}): ShipState {
     const halfCapacity = SPACE_WAR_CONSTANTS.TOTAL_ENERGY_CAPACITY / 2;

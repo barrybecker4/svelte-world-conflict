@@ -1,4 +1,4 @@
-import type { Company, GameState } from '$lib/game/types';
+import type { Company, GameState } from '#lib/game/types.js';
 
 export function resolveCompaniesMap(gameState: GameState): Map<string, Company> {
     if (gameState.companies instanceof Map) {

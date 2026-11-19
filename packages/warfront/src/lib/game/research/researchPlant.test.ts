@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import { effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import { effectiveUnitMaxHp } from '#lib/game/research/researchEffects.js';
 import {
     countCompletedResearchPlants,
     hasCompletedResearchPlant,
@@ -9,10 +9,10 @@ import {
     setResearchActive,
     shouldHideCommandPanelForResearchPlant,
     shouldOpenTechTreeForSelection
-} from '$lib/game/research/researchPlant';
-import type { DrainRequest } from '$lib/game/simulation/economy/factorySpawn';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+} from '#lib/game/research/researchPlant.js';
+import type { DrainRequest } from '#lib/game/simulation/economy/factorySpawn.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function addPlant(state: WarfrontState, id = `s_plant_${state.nextEntityId++}`): StructureState {
     const hq = Object.values(state.structures).find(s => s.type === 'hq')!;

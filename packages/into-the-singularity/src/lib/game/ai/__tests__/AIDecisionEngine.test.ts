@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { decideRDFocus, generateAIBudget } from '../AIDecisionEngine';
-import { getReservePercent } from '$lib/game/types';
-import { getMilestone } from '$lib/game/techTree/techTree';
+import { getReservePercent } from '#lib/game/types.js';
+import { getMilestone } from '#lib/game/techTree/techTree.js';
 import { minimalCompany, minimalGameState, minimalMacro } from './aiTestHelpers';
 import {
     pickBestRDMilestoneFromEligible,

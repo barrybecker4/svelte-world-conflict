@@ -1,4 +1,4 @@
-import type { MatchwiseClaimEvent, MatchwiseGameState } from '$lib/game/types';
+import type { MatchwiseClaimEvent, MatchwiseGameState } from '#lib/game/types.js';
 
 export type ClaimAnimationPhase = 'idle' | 'glow' | 'highlight' | 'exit' | 'shake' | 'deal';
 

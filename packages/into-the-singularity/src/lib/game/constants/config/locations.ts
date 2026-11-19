@@ -1,4 +1,4 @@
-import type { Industry, Location } from '$lib/game/types';
+import type { Industry, Location } from '#lib/game/types.js';
 
 export interface LocationConfig {
     name: string;

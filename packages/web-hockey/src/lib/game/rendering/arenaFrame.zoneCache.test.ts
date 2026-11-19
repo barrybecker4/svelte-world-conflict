@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTable } from '$lib/game/table/buildTable';
+import { buildTable } from '#lib/game/table/buildTable.js';
 import {
     clearMalletZoneLineCache,
     getMalletZoneLinesForRender,

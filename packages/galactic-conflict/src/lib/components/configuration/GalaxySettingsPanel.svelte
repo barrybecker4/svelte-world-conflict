@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
     export let neutralPlanetCount: number;
     export let gameDuration: number;

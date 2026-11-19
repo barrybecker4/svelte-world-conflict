@@ -1,4 +1,4 @@
-import type { Company, GameEvent, MacroState } from '$lib/game/types';
+import type { Company, GameEvent, MacroState } from '#lib/game/types.js';
 import { getGameCurrentDate } from './gameCurrentDate';
 import { findUnseenOtherBankruptcyEvent, findUnseenSharePriceWarning } from './periodicChecksPure';
 import type { PeriodicChecksResultMutable, PeriodicChecksStateRef } from './periodicChecksTypes';

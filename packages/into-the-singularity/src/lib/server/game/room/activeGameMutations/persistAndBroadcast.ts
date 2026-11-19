@@ -1,9 +1,9 @@
-import type { GameRecord } from '$lib/game/types';
-import type { GameStorage } from '$lib/server/storage/GameStorage';
-import type { SingularityWireAction } from '$lib/game/actions/types';
-import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
-import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import { hydrateGameState, createSharePriceSidecar } from '$lib/game/simulation/hydrateGameState';
+import type { GameRecord } from '#lib/game/types.js';
+import type { GameStorage } from '#lib/server/storage/GameStorage.js';
+import type { SingularityWireAction } from '#lib/game/actions/types.js';
+import type { ReduceSingularityResult } from '#lib/game/actions/reduce.js';
+import { deserializeGameState } from '#lib/game/state/gameStateDeserializer.js';
+import { hydrateGameState, createSharePriceSidecar } from '#lib/game/simulation/hydrateGameState.js';
 import { saveGameWithVersionRetry } from '../gameRoomPersistence';
 import { notifyGameActionFromRoom, notifyGameSnapshotFromRoom } from '../roomNotifier';
 import type { MutationLoopContext } from './types';

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { MacroState, GameState, Company } from '$lib/game/types';
+import type { MacroState, GameState, Company } from '#lib/game/types.js';
 import {
     updateBitcoinAdoption,
     decayBtcCirculatingSupply,
@@ -8,8 +8,8 @@ import {
     isMeaningfulBitcoinBuying
 } from '../bitcoinAdoption';
 import { createEmptyPortfolio } from '../../investments';
-import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
-import { DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K } from '$lib/game/constants';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '#lib/game/constants/gameConstants.js';
+import { DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K } from '#lib/game/constants/index.js';
 
 const DEFAULT_ASSET_PRICES = {
     stockIndex: 1000,

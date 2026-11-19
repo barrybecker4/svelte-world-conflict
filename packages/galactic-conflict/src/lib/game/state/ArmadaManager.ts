@@ -2,7 +2,7 @@
  * ArmadaManager - Handles armada-related operations
  */
 
-import type { Armada } from '$lib/game/entities/gameTypes';
+import type { Armada } from '#lib/game/entities/gameTypes.js';
 
 export class ArmadaManager {
     constructor(private armadas: Armada[]) {}

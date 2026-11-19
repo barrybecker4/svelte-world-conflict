@@ -1,6 +1,6 @@
-import type { GameRecord, MacroHistorySnapshot } from '$lib/game/types';
-import type { MonetaryStandard } from '$lib/game/types/core';
-import { getMilestone } from '$lib/game/techTree/techTree';
+import type { GameRecord, MacroHistorySnapshot } from '#lib/game/types.js';
+import type { MonetaryStandard } from '#lib/game/types/core.js';
+import { getMilestone } from '#lib/game/techTree/techTree.js';
 import { appendWorldFateRecapLines } from './worldFateRecapLines';
 
 export const MACRO_RECAP_MAX_LINES = 12;

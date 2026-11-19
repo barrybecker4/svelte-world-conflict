@@ -1,4 +1,4 @@
-import { ApiError } from '$lib/server/api-utils';
+import { ApiError } from '#lib/server/api-utils.js';
 
 /** Maps labeled tick-room client failures like `WarfrontRoom resign failed (404): ...`. */
 export function apiErrorFromRoomFailure(error: unknown, label: string): ApiError | null {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { VersionConflictError, mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
-import { createInitialState } from '$lib/game/logic';
-import type { GameRecord } from '$lib/game/types';
+import { createInitialState } from '#lib/game/logic.js';
+import type { GameRecord } from '#lib/game/types.js';
 import { applyPlaceMutation } from './placeMutation';
 
 function activeGame(overrides: Partial<GameRecord> = {}): GameRecord {

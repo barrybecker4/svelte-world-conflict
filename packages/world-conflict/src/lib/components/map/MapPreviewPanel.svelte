@@ -1,11 +1,11 @@
 <script lang="ts">
     import { Button, LoadingState } from 'shared-ui';
     import { onMount } from 'svelte';
-    import { MapGenerator } from '$lib/game/map/MapGenerator';
-    import { GameStateInitializer } from '$lib/game/state/GameStateInitializer';
-    import GameMap from '$lib/components/map/GameMap.svelte';
-    import type { Region } from '$lib/game/entities/Region';
-    import type { GameStateData, Player, PlayerSlot } from '$lib/game/entities/gameTypes';
+    import { MapGenerator } from '#lib/game/map/MapGenerator.js';
+    import { GameStateInitializer } from '#lib/game/state/GameStateInitializer.js';
+    import GameMap from '#lib/components/map/GameMap.svelte';
+    import type { Region } from '#lib/game/entities/Region.js';
+    import type { GameStateData, Player, PlayerSlot } from '#lib/game/entities/gameTypes.js';
     import { logger } from 'multiplayer-framework/shared';
 
     export let mapSize: 'Small' | 'Medium' | 'Large' = 'Medium';

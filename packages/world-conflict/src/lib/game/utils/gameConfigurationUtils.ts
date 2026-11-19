@@ -1,5 +1,5 @@
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { AI_DIFFICULTY_OPTIONS, AiDifficulty } from '$lib/game/entities/aiPersonalities';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { AI_DIFFICULTY_OPTIONS, AiDifficulty } from '#lib/game/entities/aiPersonalities.js';
 
 export const defaultGameSettings = {
     aiDifficulty: AiDifficulty.RUDE as string,

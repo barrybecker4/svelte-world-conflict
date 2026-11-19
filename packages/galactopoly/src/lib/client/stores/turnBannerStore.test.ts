@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
-import type { TokenType } from '$lib/game/entities/gameTypes';
+import type { TokenType } from '#lib/game/entities/gameTypes.js';
 import {
     configureTurnBanners,
     clearOtherPlayerTurnBannerTracking,

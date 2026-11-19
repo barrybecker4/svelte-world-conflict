@@ -3,8 +3,8 @@ import {
     calculateDiscretionaryBudget,
     calculateSmoothedWeeklyDiscretionary,
     calculateWeeklyFixedCosts
-} from '$lib/game/company/budget/discretionaryBudget';
-import { makeCompany, makeDailyCosts, makeMacro } from '$lib/game/company/testUtils/factories';
+} from '#lib/game/company/budget/discretionaryBudget.js';
+import { makeCompany, makeDailyCosts, makeMacro } from '#lib/game/company/testUtils/factories.js';
 
 describe('discretionaryBudget helpers', () => {
     it('calculates weekly fixed costs from daily company costs', () => {

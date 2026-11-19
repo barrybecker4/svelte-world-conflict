@@ -1,4 +1,4 @@
-import type { TankControl } from '$lib/game/entities/gameTypes';
+import type { TankControl } from '#lib/game/entities/gameTypes.js';
 
 export const NEUTRAL_STEER = 'straight' as const;
 export const NEUTRAL_THRUST = 'parked' as const;

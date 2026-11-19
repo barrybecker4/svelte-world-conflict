@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { GameStatsService } from './GameStatsService';
 import type { GameRecord, DailyGameStats } from './types';
-import type { Player, GameStateData } from '$lib/game/state/GameState';
+import type { Player, GameStateData } from '#lib/game/state/GameState.js';
 
 // Mock KVStorage
 const mockKVData = new Map<string, any>();
@@ -25,7 +25,7 @@ vi.mock('./KVStorage', () => ({
 }));
 
 // Mock logger
-vi.mock('$lib/game/utils/logger', () => ({
+vi.mock('#lib/game/utils/logger', () => ({
     logger: {
         debug: vi.fn(),
         info: vi.fn(),

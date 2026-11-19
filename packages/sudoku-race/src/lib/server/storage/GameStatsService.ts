@@ -1,9 +1,9 @@
 import { KVStorage } from '../KVStorage';
 import type { DailyGameStats } from './types';
-import type { GameRecord } from '$lib/game/types';
-import { isSudokuGameRecord } from '$lib/game/guards';
-import type { GridSize, PlayMode } from '$lib/game/constants';
-import { countNamedPlayers } from '$lib/game/lifecycle/startFromLobby';
+import type { GameRecord } from '#lib/game/types.js';
+import { isSudokuGameRecord } from '#lib/game/guards.js';
+import type { GridSize, PlayMode } from '#lib/game/constants.js';
+import { countNamedPlayers } from '#lib/game/lifecycle/startFromLobby.js';
 import {
     applyCompletionPlayerStats,
     createDailyGameStatsService,

@@ -1,9 +1,9 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
-import { distSq, isConstructionBegun } from '$lib/game/simulation/entityHelpers';
-import { areAllied } from '$lib/game/teams/teams';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { isPointVisible, type VisionGrid } from '#lib/game/simulation/map/vision.js';
+import { distSq, isConstructionBegun } from '#lib/game/simulation/entityHelpers.js';
+import { areAllied } from '#lib/game/teams/teams.js';
 
 const PICK_PAD = 6;
 

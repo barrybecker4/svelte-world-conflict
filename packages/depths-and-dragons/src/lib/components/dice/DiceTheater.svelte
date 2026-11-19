@@ -5,7 +5,7 @@
         partitionTheaterEntries,
         roundNumberForBatch,
         visibleEntryCountForBatch
-    } from '$lib/client/dice/theaterState';
+    } from '#lib/client/dice/theaterState.js';
     import RollTheaterEntry from './RollTheaterEntry.svelte';
 
     interface Props {

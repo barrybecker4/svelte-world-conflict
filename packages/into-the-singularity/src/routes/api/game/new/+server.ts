@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
-import { handleCreateNewGame } from '$lib/server/routes/newGameRouteHandler';
-import type { GameConfiguration, PlayerSetup, PlayerSlot } from '$lib/game/types';
+import { handleApiError, requirePlatform } from '#lib/server/api-utils.js';
+import { handleCreateNewGame } from '#lib/server/routes/newGameRouteHandler.js';
+import type { GameConfiguration, PlayerSetup, PlayerSlot } from '#lib/game/types.js';
 
 type NewGameRequestBody = {
     playerName: string;

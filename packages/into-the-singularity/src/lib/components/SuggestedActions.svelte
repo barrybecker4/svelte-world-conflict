@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { OnboardingProgress } from '$lib/client/feedback/onboardingProgress';
+    import type { OnboardingProgress } from '#lib/client/feedback/onboardingProgress.js';
 
     type PageId =
         | 'dashboard'

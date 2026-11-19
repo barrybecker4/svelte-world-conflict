@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseGetGameResponse } from './loadGamePage';
 import { applyLoadGameResult } from './applyLoadGameResult';
-import type { SnakeState } from '$lib/game/entities/gameTypes';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
 
 describe('parseGetGameResponse', () => {
     it('parses PENDING', () => {

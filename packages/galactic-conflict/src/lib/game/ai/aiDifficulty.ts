@@ -2,7 +2,7 @@
  * AI difficulty allowlist + registered-only perk helpers.
  */
 
-import type { AiDifficulty } from '$lib/game/entities/gameTypes';
+import type { AiDifficulty } from '#lib/game/entities/gameTypes.js';
 
 export const PUBLIC_AI_DIFFICULTIES: AiDifficulty[] = ['easy', 'medium', 'hard'];
 /** Registered platform accounts unlock Expert AI. Guests keep easy/medium/hard. */

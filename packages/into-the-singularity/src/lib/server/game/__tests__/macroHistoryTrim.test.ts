@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MacroHistoryEntry, MacroHistorySnapshot } from '$lib/game/types';
+import type { MacroHistoryEntry, MacroHistorySnapshot } from '#lib/game/types.js';
 import { getHalfYearKey, trimMacroHistoryPreservingHalfYearlyAnchors } from '../macro/macroHistoryTrim';
 
 function snap(): MacroHistorySnapshot {

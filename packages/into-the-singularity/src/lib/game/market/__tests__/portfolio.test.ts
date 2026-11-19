@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 import { createEmptyPortfolio, calculatePortfolioValue } from '../investments/portfolio';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
 
 describe('portfolio', () => {
     it('createEmptyPortfolio zeroes all slots and player_companies', () => {

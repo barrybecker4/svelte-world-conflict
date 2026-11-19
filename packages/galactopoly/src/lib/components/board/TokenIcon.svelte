@@ -1,13 +1,13 @@
 <script lang="ts">
-    import type { TokenType } from '$lib/game/entities/gameTypes';
-    import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+    import type { TokenType } from '#lib/game/entities/gameTypes.js';
+    import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
     import CrescentMoonIcon from './icons/tokens/CrescentMoon.svg?raw';
     import Star4Icon from './icons/tokens/Star4.svg?raw';
     import Star5Icon from './icons/tokens/Star5.svg?raw';
     import RocketIcon from './icons/tokens/Rocket.svg?raw';
     import AstronautIcon from './icons/tokens/Astronaut.svg?raw';
     import AlienIcon from './icons/tokens/Alien.svg?raw';
-    import { extractSvgContent } from '$lib/utils/svgUtils';
+    import { extractSvgContent } from '#lib/utils/svgUtils.js';
 
     /** Dark gold rim — keeps pieces readable on property-color banners */
     const TOKEN_STROKE = '#8B6914';

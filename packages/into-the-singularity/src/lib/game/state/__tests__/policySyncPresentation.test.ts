@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildPolicySyncPresentation, applyPolicySyncPresentationToData } from '../policySyncPresentation';
-import { minimalGameState, minimalMacro, minimalCompany } from '$lib/game/fixtures/minimalGameStateFixture';
-import type { GameStateData, PendingPolicyQuestion, PlayerRecord } from '$lib/game/types';
+import { minimalGameState, minimalMacro, minimalCompany } from '#lib/game/fixtures/minimalGameStateFixture.js';
+import type { GameStateData, PendingPolicyQuestion, PlayerRecord } from '#lib/game/types.js';
 
 const humanPlayer: PlayerRecord = {
     playerId: 'p1',

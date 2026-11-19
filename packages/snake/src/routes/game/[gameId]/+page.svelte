@@ -2,11 +2,11 @@
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import { Button, LoadingState } from 'shared-ui';
-    import SnakeGame from '$lib/components/SnakeGame.svelte';
-    import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
-    import { useGamePageLoad } from '$lib/routes/game/useGamePageLoad.svelte';
-    import { GameApiClient } from '$lib/client/api/GameApiClient';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import SnakeGame from '#lib/components/SnakeGame.svelte';
+    import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
+    import { useGamePageLoad } from '#lib/routes/game/useGamePageLoad.svelte';
+    import { GameApiClient } from '#lib/client/api/GameApiClient.js';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
 
     const gameId = $derived(page.params.gameId);
     const load = useGamePageLoad(() => gameId);

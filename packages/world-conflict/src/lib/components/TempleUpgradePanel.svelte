@@ -1,13 +1,13 @@
 <script lang="ts">
     import { Button, Panel, Section } from 'shared-ui';
-    import type { GameStateData, Player } from '$lib/game/state/GameState';
-    import { Temple } from '$lib/game/entities/Temple';
+    import type { GameStateData, Player } from '#lib/game/state/GameState.js';
+    import { Temple } from '#lib/game/entities/Temple.js';
     import {
         TEMPLE_UPGRADES_BY_NAME,
         type TempleUpgradeDefinition
-    } from '$lib/game/constants/templeUpgradeDefinitions';
-    import { SYMBOLS } from '$lib/game/constants/symbols';
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+    } from '#lib/game/constants/templeUpgradeDefinitions.js';
+    import { SYMBOLS } from '#lib/game/constants/symbols.js';
+    import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
     export let regionIndex: number;
     export let gameState: GameStateData | null = null;
@@ -185,7 +185,7 @@
 </div>
 
 <style>
-    /* Note: Main .game-info-panel styles are in $lib/styles/sidePanel.css */
+    /* Note: Main .game-info-panel styles are in #lib/styles/sidePanel.css */
 
     /* Temple Header Section */
     :global(.temple-section) {

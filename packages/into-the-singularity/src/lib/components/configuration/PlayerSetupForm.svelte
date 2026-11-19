@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { Industry, Location, StartingTier } from '$lib/game/types';
-    import { INDUSTRIES, LOCATIONS, STARTING_TIER_OPTIONS } from '$lib/game/constants';
+    import type { Industry, Location, StartingTier } from '#lib/game/types.js';
+    import { INDUSTRIES, LOCATIONS, STARTING_TIER_OPTIONS } from '#lib/game/constants/index.js';
     import { MetricTooltip } from 'shared-ui';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 

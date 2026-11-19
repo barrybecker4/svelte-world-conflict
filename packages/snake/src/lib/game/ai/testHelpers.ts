@@ -1,5 +1,5 @@
-import type { AiDifficulty, Player, SnakeState } from '$lib/game/entities/gameTypes';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
+import type { AiDifficulty, Player, SnakeState } from '#lib/game/entities/gameTypes.js';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
 import { normalizeAngle } from 'multiplayer-framework/shared';
 
 export const humanAndBot = (difficulty: AiDifficulty = 'medium'): Player[] => [

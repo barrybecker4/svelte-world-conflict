@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button, CurrencyAmount } from 'shared-ui';
-    import type { Company } from '$lib/game/types';
-    import { INDUSTRIES } from '$lib/game/constants';
+    import type { Company } from '#lib/game/types.js';
+    import { INDUSTRIES } from '#lib/game/constants/index.js';
 
     interface Props {
         otherCompanies: Company[];

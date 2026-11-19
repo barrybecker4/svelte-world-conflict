@@ -4,7 +4,7 @@ import {
     calculateReplayDuration,
     calculateExpectedAnimationDuration
 } from './aiTurnProcessingUtils';
-import type { MovementReplay } from '$lib/game/entities/gameTypes';
+import type { MovementReplay } from '#lib/game/entities/gameTypes.js';
 
 describe('aiTurnProcessingUtils', () => {
     describe('ANIMATION_CONSTANTS', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { meetsPolicyMacroRequirements, policyQuestionForMacroGate } from '../policyMacroRequirements';
-import type { PolicyQuestion } from '$lib/game/types/policy';
+import type { PolicyQuestion } from '#lib/game/types/policy.js';
 
 function question(overrides: Partial<PolicyQuestion> = {}): PolicyQuestion {
     return {

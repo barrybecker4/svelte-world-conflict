@@ -1,7 +1,7 @@
 import { goto } from '$app/navigation';
-import { GameApiClient } from '$lib/GameApiClient';
-import type { CreateGameOptions } from '$lib/game/lobby/gameOptions';
-import { saveBabblePlayerSession } from '$lib/client/playerSession';
+import { GameApiClient } from '#lib/GameApiClient.js';
+import type { CreateGameOptions } from '#lib/game/lobby/gameOptions.js';
+import { saveBabblePlayerSession } from '#lib/client/playerSession.js';
 import type { createClientStorage } from 'multiplayer-framework/shared';
 
 type ClientStorage = ReturnType<typeof createClientStorage>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellIndex } from '$lib/mpm/occupancy';
+import { cellIndex } from '#lib/mpm/occupancy/index.js';
 import {
     cellFromNormalized,
     cellsAlongLine,

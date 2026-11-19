@@ -1,5 +1,5 @@
-import type { MacroHistoryEntry, MacroHistorySnapshot } from '$lib/game/types';
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
+import type { MacroHistoryEntry, MacroHistorySnapshot } from '#lib/game/types.js';
+import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
 
 export type TimePeriod = 'week' | 'month' | 'year' | '5years';
 

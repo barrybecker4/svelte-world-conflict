@@ -1,14 +1,14 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
     import GameModal from './GameModal.svelte';
-    import type { GalactopolyGameStateData, TradeOffer, Player } from '$lib/game/entities/gameTypes';
-    import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-    import { getPropertyById } from '$lib/game/constants/properties';
-    import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-    import { getPropertyByAnyType, getTradableProperties } from '$lib/game/mechanics/propertyUtils';
-    import { formatCredits } from '$lib/utils/formatUtils';
-    import type { PropertyColor } from '$lib/utils/propertyColorUtils';
-    import { MOVEMENT_ORDER } from '$lib/game/constants/movementOrder';
+    import type { GalactopolyGameStateData, TradeOffer, Player } from '#lib/game/entities/gameTypes.js';
+    import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+    import { getPropertyById } from '#lib/game/constants/properties.js';
+    import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
+    import { getPropertyByAnyType, getTradableProperties } from '#lib/game/mechanics/propertyUtils.js';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
+    import type { PropertyColor } from '#lib/utils/propertyColorUtils.js';
+    import { MOVEMENT_ORDER } from '#lib/game/constants/movementOrder.js';
     import TradePlayerSelection from './TradePlayerSelection.svelte';
     import TradePanel from './TradePanel.svelte';
 

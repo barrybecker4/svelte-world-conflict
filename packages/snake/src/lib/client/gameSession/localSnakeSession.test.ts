@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
-import { SnakeSyncClient } from '$lib/client/sync/SnakeSyncClient';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
+import { SnakeSyncClient } from '#lib/client/sync/SnakeSyncClient.js';
 import { createLocalSnakeSession } from './localSnakeSession';
 
 describe('createLocalSnakeSession', () => {

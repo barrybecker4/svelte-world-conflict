@@ -1,7 +1,7 @@
-import type { Planet } from '$lib/game/entities/gameTypes';
-import { getPlanetRadius } from '$lib/game/entities/Planet';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { TOOLTIP_WIDTH, TOOLTIP_HEIGHT, TOOLTIP_OFFSET } from '$lib/components/galaxy/tooltipConstants';
+import type { Planet } from '#lib/game/entities/gameTypes.js';
+import { getPlanetRadius } from '#lib/game/entities/Planet.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { TOOLTIP_WIDTH, TOOLTIP_HEIGHT, TOOLTIP_OFFSET } from '#lib/components/galaxy/tooltipConstants.js';
 
 /**
  * Convert screen coordinates to SVG coordinates

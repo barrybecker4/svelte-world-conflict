@@ -1,9 +1,9 @@
-import type { AiCompanyPreset, AiStance } from '$lib/game/types';
+import type { AiCompanyPreset, AiStance } from '#lib/game/types.js';
 import {
     TREASURY_DEFAULT_ALT_ASSET_FRACTION_MULTIPLIER,
     TREASURY_DEFAULT_BITCOIN_FRACTION_MULTIPLIER,
     TREASURY_DEFAULT_INVESTMENT_CAP_MULTIPLIER
-} from '$lib/game/constants/bitcoinTreasuryConstants';
+} from '#lib/game/constants/bitcoinTreasuryConstants.js';
 
 export type InvestmentProfile = 'easy' | 'medium' | 'hard';
 

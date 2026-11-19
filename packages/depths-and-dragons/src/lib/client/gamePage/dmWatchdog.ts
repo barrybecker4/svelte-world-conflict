@@ -1,4 +1,4 @@
-import type { DmPhase } from '$lib/client/dmPhase';
+import type { DmPhase } from '#lib/client/dmPhase.js';
 import { DM_CLIENT_WATCHDOG_MS } from '@dnd/game-core/turn/sessionConstants';
 import { DM_WATCHDOG_CHECK_MS, POST_DM_SYNC_DELAY_MS } from './constants';
 

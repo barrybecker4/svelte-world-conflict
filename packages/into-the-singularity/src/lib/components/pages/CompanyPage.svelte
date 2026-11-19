@@ -1,33 +1,33 @@
 <script lang="ts">
     import { browser } from '$app/environment';
     import { onMount, onDestroy } from 'svelte';
-    import { gameState, currentCompany, macroState } from '$lib/stores/gameState';
-    import { currencyMode } from '$lib/stores/currencyDisplay';
+    import { gameState, currentCompany, macroState } from '#lib/stores/gameState.js';
+    import { currencyMode } from '#lib/stores/currencyDisplay.js';
     import { page } from '$app/stores';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import type { Company, GameState, MacroState, PlayerRecord } from '$lib/game/types';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
+    import type { Company, GameState, MacroState, PlayerRecord } from '#lib/game/types.js';
     import {
         getChartCurrentDate,
         getChartMacroHistory,
         useMacroHistoryPageSync
-    } from '$lib/composables/useMacroHistory';
-    import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
+    } from '#lib/composables/useMacroHistory.js';
+    import type { CurrencyMode } from '#lib/game/utils/currencyDisplay.js';
     import {
         formatCurrency as formatCurrencyUtil,
         formatSharePrice as formatSharePriceUtil
-    } from '$lib/utils/currencyFormatting';
-    import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
-    import { deserializeDate } from '$lib/game/utils/serializationUtils';
-    import { buildSharePriceChartData, type SharePriceChartResult } from '$lib/game/charts/sharePriceChartData';
-    import { buildChartVerticalMarkers } from '$lib/game/charts/chartVerticalMarkers';
-    import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+    } from '#lib/utils/currencyFormatting.js';
+    import { getHistoryForPeriod, type TimePeriod } from '#lib/game/macro/macroHistory.js';
+    import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
+    import { buildSharePriceChartData, type SharePriceChartResult } from '#lib/game/charts/sharePriceChartData.js';
+    import { buildChartVerticalMarkers } from '#lib/game/charts/chartVerticalMarkers.js';
+    import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
     import { logger } from 'multiplayer-framework/shared';
-    import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
-    import CompanyOverview from '$lib/components/pages/company/CompanyOverview.svelte';
-    import FinancialMetrics from '$lib/components/pages/company/FinancialMetrics.svelte';
-    import StockPriceSection from '$lib/components/pages/company/StockPriceSection.svelte';
-    import CostBreakdownSection from '$lib/components/pages/company/CostBreakdownSection.svelte';
-    import PortfolioPanel from '$lib/components/PortfolioPanel.svelte';
+    import CompanySelector from '#lib/components/pages/CompanySelector.svelte';
+    import CompanyOverview from '#lib/components/pages/company/CompanyOverview.svelte';
+    import FinancialMetrics from '#lib/components/pages/company/FinancialMetrics.svelte';
+    import StockPriceSection from '#lib/components/pages/company/StockPriceSection.svelte';
+    import CostBreakdownSection from '#lib/components/pages/company/CostBreakdownSection.svelte';
+    import PortfolioPanel from '#lib/components/PortfolioPanel.svelte';
 
     const gameStateSnapshot = $derived<GameState | null>($gameState);
     const company = $derived<Company | null>($currentCompany);
@@ -165,7 +165,7 @@
 
     // Macro history from API (on-demand, period-based refresh). Fallback to broadcast data.
     let macroHistoryForCharts = $state<{
-        macroHistory: import('$lib/game/types').MacroHistoryEntry[];
+        macroHistory: import('#lib/game/types.js').MacroHistoryEntry[];
         currentDate: Date | string;
     } | null>(null);
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
@@ -187,7 +187,7 @@
         getChartMacroHistory(
             macroHistoryForCharts,
             ((gameStateSnapshot as GameState | null)?.macroHistory ??
-                []) as import('$lib/game/types').MacroHistoryEntry[]
+                []) as import('#lib/game/types.js').MacroHistoryEntry[]
         )
     );
     const chartCurrentDate = $derived(

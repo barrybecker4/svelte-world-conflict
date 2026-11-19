@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { ApiError } from '$lib/server/api-utils';
-import { createGameRecord, type CreateGameRequest } from '$lib/server/gameCreation';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { ApiError } from '#lib/server/api-utils.js';
+import { createGameRecord, type CreateGameRequest } from '#lib/server/gameCreation.js';
 import { logger } from 'multiplayer-framework/shared';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 import { recordPlatformPlay, requirePlatform } from 'multiplayer-framework/server';
 
 export async function createGameFromRequest(

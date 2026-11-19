@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AggregatedDataPoint } from '../../macroHistory';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 import { DEFAULT_GLOBAL_GDP_USD } from '../../macroConstants';
 import {
     buildGlobalGdpChartWithDualAxis,

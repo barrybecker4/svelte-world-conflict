@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useAuctionActions } from '../useAuctionActions';
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import { addEvent as addEventStore } from '$lib/client/stores/playerEventStore';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+import { addEvent as addEventStore } from '#lib/client/stores/playerEventStore.js';
 
 const mockGameState = { gameId: 'g1', status: 'active' } as unknown as GalactopolyGameStateData;
 const mockPlayerEvent = { type: 'auction-bid', data: {} };
@@ -13,11 +13,11 @@ const createMockApiClient = () => ({
     endAuction: vi.fn().mockResolvedValue({ gameState: mockGameState })
 });
 
-vi.mock('$lib/client/gameController/GameApiClient', () => ({
+vi.mock('#lib/client/gameController/GameApiClient.js', () => ({
     GameApiClient: vi.fn()
 }));
 
-vi.mock('$lib/client/stores/playerEventStore', () => ({
+vi.mock('#lib/client/stores/playerEventStore.js', () => ({
     addEvent: vi.fn()
 }));
 

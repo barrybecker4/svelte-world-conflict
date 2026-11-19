@@ -1,5 +1,5 @@
-import type { Player, SpaceWarState, PendingGameConfiguration } from '$lib/game/entities/gameTypes';
-import type { SpaceWarPlayMode } from '$lib/game/playMode';
+import type { Player, SpaceWarState, PendingGameConfiguration } from '#lib/game/entities/gameTypes.js';
+import type { SpaceWarPlayMode } from '#lib/game/playMode.js';
 
 export interface GameRecord {
     gameId: string;

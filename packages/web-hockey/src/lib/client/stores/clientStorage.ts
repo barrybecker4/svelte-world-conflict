@@ -1,6 +1,6 @@
-import type { PlayerSlot } from '$lib/game/entities/gameTypes';
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
-import type { FrictionOption, ScoreToOption } from '$lib/game/constants/gameConstants';
+import type { PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import type { FrictionOption, ScoreToOption } from '#lib/game/constants/gameConstants.js';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
 

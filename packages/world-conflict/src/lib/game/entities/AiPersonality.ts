@@ -2,7 +2,7 @@
  * AI Personality class for World Conflict
  * Defines how AI players behave in the game
  */
-import { TEMPLE_UPGRADES } from '$lib/game/constants/templeUpgradeDefinitions';
+import { TEMPLE_UPGRADES } from '#lib/game/constants/templeUpgradeDefinitions.js';
 import { getAiLevelByValue, type AiLevel } from './aiPersonalities';
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 

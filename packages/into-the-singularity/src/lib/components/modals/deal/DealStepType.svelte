@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import type { ProposalType } from '$lib/game/types';
-    import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';
+    import type { ProposalType } from '#lib/game/types.js';
+    import { PROPOSAL_TYPE_LABELS } from '#lib/game/constants/dealConstants.js';
 
     interface Props {
         onSelectType: (type: ProposalType) => void;

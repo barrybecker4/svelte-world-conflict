@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { GuesserBoard, ScoringMode } from '$lib/game/types';
+    import type { GuesserBoard, ScoringMode } from '#lib/game/types.js';
     import PegRow from './PegRow.svelte';
     import ScoreBadges from './ScoreBadges.svelte';
     import { Button } from 'shared-ui';

@@ -1,5 +1,5 @@
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { AiDifficulty, SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { AiDifficulty, SnakeEntity, SnakeState } from '#lib/game/entities/gameTypes.js';
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { getAiConfig, type AiConfig } from './aiDifficultyConfig';
 import { bodyAwayBonus, wallAwayBonus } from './clearance';

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { SteerDirection, ThrustDirection } from '$lib/game/actions/types';
+    import type { SteerDirection, ThrustDirection } from '#lib/game/actions/types.js';
 
     interface Props {
         enabled?: boolean;

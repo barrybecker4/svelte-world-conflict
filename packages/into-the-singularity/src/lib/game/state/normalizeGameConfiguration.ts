@@ -1,4 +1,4 @@
-import type { GameConfiguration } from '$lib/game/types';
+import type { GameConfiguration } from '#lib/game/types.js';
 import {
     BLACK_SWAN_MULTIPLIER_MAX,
     BLACK_SWAN_MULTIPLIER_MIN,
@@ -19,15 +19,15 @@ import {
     NEGATIVE_OUTCOME_BIAS_MAX,
     NEGATIVE_OUTCOME_BIAS_MIN,
     clampMaxTimeRateToAllowed
-} from '$lib/game/constants';
-import { normalizePolicyScenarioId } from '$lib/game/policy/policyScenarios';
+} from '#lib/game/constants/index.js';
+import { normalizePolicyScenarioId } from '#lib/game/policy/policyScenarios/index.js';
 import {
     AMBIENT_EVENT_DAILY_P_CAP,
     AMBIENT_EVENT_SENSITIVITY_MAX,
     DEFAULT_AMBIENT_EVENT_STRESS_SENSITIVITY,
     DEFAULT_AMBIENT_MACRO_BULLETIN_DAILY_P,
     DEFAULT_AMBIENT_WORLD_EVENT_DAILY_P
-} from '$lib/game/constants/ambientEvents';
+} from '#lib/game/constants/ambientEvents.js';
 
 function clamp(n: number, min: number, max: number): number {
     return Math.min(max, Math.max(min, n));

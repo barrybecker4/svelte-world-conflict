@@ -1,4 +1,4 @@
-import { getMergedServerEnv } from '$lib/server/auth/authConfig';
+import { getMergedServerEnv } from '#lib/server/auth/authConfig.js';
 
 export function nearLevelUpStartFromEnv(env: Record<string, unknown>): boolean {
     if (env.DND_NEAR_LEVEL_UP_START === 'false') return false;

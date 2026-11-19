@@ -1,4 +1,4 @@
-export type { AiDifficulty as AIDifficulty } from '$lib/game/types';
+export type { AiDifficulty as AIDifficulty } from '#lib/game/types.js';
 export type { AIDecisionContext } from './shared/context';
 export {
     calculateCashRatio,

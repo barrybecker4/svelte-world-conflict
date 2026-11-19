@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
-import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
-import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
+import { createInitialState } from '#lib/game/state/TankBattleStateFactory.js';
+import { getStateRng, persistRngState } from '#lib/game/ai/stateRng.js';
 import { cloneGameState, TankBattleSyncClient } from './TankBattleSyncClient';
 
 function minimalState(): TankBattleState {

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { PLAYER_COLORS } from '$lib/game/constants';
+    import { PLAYER_COLORS } from '#lib/game/constants.js';
 
     type Player = 'X' | 'O';
 

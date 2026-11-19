@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildTable } from '$lib/game/table/buildTable';
-import { clampToVoronoiZone, malletZoneBoundarySegments } from '$lib/game/table/malletZone';
-import { viewRotationForSlot } from '$lib/game/table/viewTransform';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { reduceWebHockey } from '$lib/game/actions/reduce';
+import { buildTable } from '#lib/game/table/buildTable.js';
+import { clampToVoronoiZone, malletZoneBoundarySegments } from '#lib/game/table/malletZone.js';
+import { viewRotationForSlot } from '#lib/game/table/viewTransform.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
+import { reduceWebHockey } from '#lib/game/actions/reduce.js';
 
 describe('table geometry', () => {
     it('builds 2p rectangle with 2 goals', () => {

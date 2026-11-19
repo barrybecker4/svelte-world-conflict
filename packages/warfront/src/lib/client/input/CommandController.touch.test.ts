@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CommandController } from '$lib/client/input/CommandController';
-import { LONG_PRESS_MS } from '$lib/client/input/pointer/touchGestures';
+import { CommandController } from '#lib/client/input/CommandController.js';
+import { LONG_PRESS_MS } from '#lib/client/input/pointer/touchGestures.js';
 import {
     FakeCanvas,
     dispatch,
     installControllerTestEnv,
     makeRenderer
-} from '$lib/client/input/testing/testHarness';
-import type { WarfrontAction } from '$lib/game/actions/types';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { validatePlacement } from '$lib/game/simulation/map/placement';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+} from '#lib/client/input/testing/testHarness.js';
+import type { WarfrontAction } from '#lib/game/actions/types.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { validatePlacement } from '#lib/game/simulation/map/placement.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function firstUnit(state: WarfrontState, owner: number) {
     return Object.values(state.units).find(u => u.owner === owner)!;

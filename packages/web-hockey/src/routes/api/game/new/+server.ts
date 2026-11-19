@@ -1,15 +1,15 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
-import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
-import { generateGameId, createPlayer, handleApiError } from '$lib/server/api-utils';
-import { WEB_HOCKEY_CONSTANTS, isFrictionOption } from '$lib/game/constants/gameConstants';
+import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
+import type { Player, PlayerSlot, GameSettings } from '#lib/game/entities/gameTypes.js';
+import { generateGameId, createPlayer, handleApiError } from '#lib/server/api-utils.js';
+import { WEB_HOCKEY_CONSTANTS, isFrictionOption } from '#lib/game/constants/gameConstants.js';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
+import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
-import { resolvePlayMode, type WebHockeyPlayMode } from '$lib/game/playMode';
-import type { ScoreToOption } from '$lib/game/constants/gameConstants';
+import { resolvePlayMode, type WebHockeyPlayMode } from '#lib/game/playMode.js';
+import type { ScoreToOption } from '#lib/game/constants/gameConstants.js';
 
 interface CreateGameRequest {
     playerName?: string;

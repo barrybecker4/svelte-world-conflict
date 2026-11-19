@@ -1,13 +1,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { applyAddWordMutation } from '$lib/server/addWordMutation';
-import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { redactGameForApi } from '$lib/game/redact';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { applyAddWordMutation } from '#lib/server/addWordMutation.js';
+import { handleApiError } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { redactGameForApi } from '#lib/game/redact.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

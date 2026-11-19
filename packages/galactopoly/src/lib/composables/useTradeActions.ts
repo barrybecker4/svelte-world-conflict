@@ -1,9 +1,9 @@
 /**
  * Composable for managing trade actions
  */
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import type { TradeOffer } from '$lib/game/entities/gameTypes';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { TradeOffer } from '#lib/game/entities/gameTypes.js';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface UseTradeActionsState {

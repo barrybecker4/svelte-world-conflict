@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { Modal } from 'shared-ui';
-    import type { PlayerSetup, Industry, Location, StartingTier } from '$lib/game/types';
-    import { INDUSTRIES, LOCATIONS, STARTING_TIER_OPTIONS } from '$lib/game/constants';
-    import { formatCompactCurrency, getCompactNumberTooltip } from '$lib/utils/compactNumberFormatting';
+    import type { PlayerSetup, Industry, Location, StartingTier } from '#lib/game/types.js';
+    import { INDUSTRIES, LOCATIONS, STARTING_TIER_OPTIONS } from '#lib/game/constants/index.js';
+    import { formatCompactCurrency, getCompactNumberTooltip } from '#lib/utils/compactNumberFormatting.js';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     interface Props {

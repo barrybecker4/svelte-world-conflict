@@ -6,16 +6,16 @@
 
 import { WebSocketClient } from 'multiplayer-framework/client';
 import { logger } from 'multiplayer-framework/shared';
-import type { GameStateData } from '$lib/game/types';
+import type { GameStateData } from '#lib/game/types.js';
 import type {
     SingularityGameActionMessage,
     SingularityGameSnapshotMessage
-} from '$lib/client/websocket/GameWebSocketClient';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
-import { processActionPresentation } from '$lib/client/sync/processActionPresentation';
-import type { GameEndRecord } from '$lib/composables/connection/gameConnectionTypes';
-import { extractRecordFromUnknown } from '$lib/composables/connection/gameConnectionTypes';
+} from '#lib/client/websocket/GameWebSocketClient.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import { SingularitySyncClient } from '#lib/client/sync/SingularitySyncClient.js';
+import { processActionPresentation } from '#lib/client/sync/processActionPresentation.js';
+import type { GameEndRecord } from '#lib/composables/connection/gameConnectionTypes.js';
+import { extractRecordFromUnknown } from '#lib/composables/connection/gameConnectionTypes.js';
 
 export interface UseGameWebSocketCallbacks {
     onConnectionRestored?: () => void;

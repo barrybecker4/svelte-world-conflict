@@ -1,10 +1,10 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
     import { FloatingTextMessage } from 'shared-ui';
     import { tick, onDestroy } from 'svelte';
     import type { ActionReturn } from 'svelte/action';
     import { logger } from 'multiplayer-framework/shared';
-    import { isPlayerAnimating } from '$lib/client/stores/movementAnimationStore';
+    import { isPlayerAnimating } from '#lib/client/stores/movementAnimationStore.js';
 
     // Constants
     const HORIZONTAL_OFFSET = 40; // Pixels to the right of credit display for floating text

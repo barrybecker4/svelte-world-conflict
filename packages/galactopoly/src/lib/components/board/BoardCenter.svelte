@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
     import BoardCenterPanel from './BoardCenterPanel.svelte';
 
     interface Props {

@@ -1,10 +1,10 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
 import {
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER
-} from '$lib/game/constants/researchProjects';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
+} from '#lib/game/constants/researchProjects.js';
+import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { isStructureComplete, sortedIds } from '#lib/game/simulation/entityHelpers.js';
 
 export interface IncomeTotals {
     massIncome: number;

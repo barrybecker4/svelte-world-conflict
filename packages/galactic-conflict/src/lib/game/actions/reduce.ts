@@ -1,6 +1,6 @@
-import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
-import { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import { processGameState } from '$lib/game/processing/GameLoop';
+import type { GalacticGameStateData } from '#lib/game/entities/gameTypes.js';
+import { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
+import { processGameState } from '#lib/game/processing/GameLoop.js';
 import { applyBuildShips, applyResign, applySendArmada } from './commands';
 import type { AdvanceSimulationPresentation, GalacticConflictAction } from './types';
 import { stateForPersistence } from './stateForPersistence';

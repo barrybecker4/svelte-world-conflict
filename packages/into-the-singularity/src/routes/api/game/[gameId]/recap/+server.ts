@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { buildPostGameRecapPayload } from '$lib/server/routes/postGameRecapPayload';
-import { handleGameIdRoute } from '$lib/server/routes/gameRouteShell';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { buildPostGameRecapPayload } from '#lib/server/routes/postGameRecapPayload.js';
+import { handleGameIdRoute } from '#lib/server/routes/gameRouteShell.js';
 
 export const GET: RequestHandler = handleGameIdRoute('getting post-game recap', async ({ gameId, platform }) => {
     const storage = GameStorage.create(platform);

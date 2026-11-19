@@ -1,4 +1,4 @@
-import { ApiError } from '$lib/server/api';
+import { ApiError } from '#lib/server/api/index.js';
 
 /** Maps labeled tick-room client failures like `SnakeRoom resign failed (404): ...`. */
 export function apiErrorFromRoomFailure(error: unknown, label: string): ApiError | null {

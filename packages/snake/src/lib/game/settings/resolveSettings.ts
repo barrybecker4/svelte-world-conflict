@@ -4,8 +4,8 @@ import {
     type FoodKind,
     type HeadOnMode,
     type SpeedPreset
-} from '$lib/game/constants/gameConstants';
-import type { GameSettings, ResolvedGameplaySettings } from '$lib/game/entities/gameTypes';
+} from '#lib/game/constants/gameConstants.js';
+import type { GameSettings, ResolvedGameplaySettings } from '#lib/game/entities/gameTypes.js';
 
 function clamp(n: number, min: number, max: number): number {
     return Math.min(max, Math.max(min, n));

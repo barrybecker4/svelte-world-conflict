@@ -1,7 +1,7 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { Home } from 'shared-ui';
-    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
+    import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
     import { Button } from 'shared-ui';
     import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
 

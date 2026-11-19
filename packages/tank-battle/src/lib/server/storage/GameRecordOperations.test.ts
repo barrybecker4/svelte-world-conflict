@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { GameRecord } from './GameStorage';
 import { addPlayerToGame, removePlayerFromGame, canGameStart } from './GameRecordOperations';
-import { createPlayer } from '$lib/server/api-utils';
+import { createPlayer } from '#lib/server/api-utils.js';
 
 function makePendingGame(): GameRecord {
     return {

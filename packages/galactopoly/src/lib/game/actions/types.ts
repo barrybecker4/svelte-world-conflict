@@ -1,7 +1,7 @@
-import type { Card, TradeOffer, AuctionState } from '$lib/game/entities/gameTypes';
-import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
-import type { MovementReplay } from '$lib/game/entities/gameTypes';
-import type { PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import type { Card, TradeOffer, AuctionState } from '#lib/game/entities/gameTypes.js';
+import type { LandingAction } from '#lib/game/mechanics/LandingHandler.js';
+import type { MovementReplay } from '#lib/game/entities/gameTypes.js';
+import type { PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
 
 /** Wire-safe presentation metadata (not persisted in KV game state). */
 export interface GalactopolyActionPresentation {

@@ -1,9 +1,9 @@
 <script lang="ts">
     import GameModal from './GameModal.svelte';
     import { Button } from 'shared-ui';
-    import { formatCredits } from '$lib/utils/formatUtils';
-    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-    import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+    import { formatCredits } from '#lib/utils/formatUtils.js';
+    import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+    import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
     import TokenIcon from '../board/TokenIcon.svelte';
 
     let {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { CSCState, Piece } from '$lib/game/types';
+import type { CSCState, Piece } from '#lib/game/types.js';
 import { iterativeDeepeningSearch } from './minimax';
-import { createInitialState } from '$lib/game/logic/boardSetup';
+import { createInitialState } from '#lib/game/logic/boardSetup.js';
 import { allMoves } from './searchHooks';
 
 function emptyBoard(): (Piece | null)[][] {

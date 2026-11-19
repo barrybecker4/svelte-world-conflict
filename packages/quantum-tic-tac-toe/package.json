@@ -3,6 +3,10 @@
     "private": true,
     "version": "1.0.4",
     "type": "module",
+    "imports": {
+        "#lib": "./src/lib",
+        "#lib/*": "./src/lib/*"
+    },
     "scripts": {
         "dev": "vite dev --port 5175",
         "dev:wrangler": "wrangler pages dev --local --kv QUANTUM_TTT_KV -- vite dev --port 5175",

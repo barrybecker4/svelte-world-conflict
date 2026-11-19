@@ -1,13 +1,13 @@
 import { defineTickRoomDurableObject } from 'multiplayer-framework/worker/tickRoomHost';
-import type { SnakeRoomEnv } from '$lib/server/room/roomEnv';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { SnakeState } from '$lib/game/entities/gameTypes';
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { reduceSnake } from '$lib/game/actions/reduce';
-import type { SnakeAction } from '$lib/game/actions/types';
-import { isSnakeQuiescent } from '$lib/game/simulation/quiescence';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { hashSnakeState } from '$lib/game/state/hashSnakeState';
+import type { SnakeRoomEnv } from '#lib/server/room/roomEnv.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { reduceSnake } from '#lib/game/actions/reduce.js';
+import type { SnakeAction } from '#lib/game/actions/types.js';
+import { isSnakeQuiescent } from '#lib/game/simulation/quiescence.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { hashSnakeState } from '#lib/game/state/hashSnakeState.js';
 import { parseClientAction } from './parseClientAction';
 import { validateResign } from './validateResign';
 

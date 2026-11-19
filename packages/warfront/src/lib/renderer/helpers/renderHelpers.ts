@@ -1,9 +1,9 @@
-import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
+import { normalizeArenaWalkable } from '#lib/game/maps/normalizeArena.js';
 
 export {
     collectBuildBeamLinks,
     type BuildBeamLink
-} from '$lib/game/simulation/construction/constructionWork';
+} from '#lib/game/simulation/construction/constructionWork.js';
 
 export interface Point2 {
     x: number;

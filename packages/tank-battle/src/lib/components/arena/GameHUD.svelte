@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { TankBattleState } from '$lib/game/entities/gameTypes';
+    import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
     import { RematchActions } from 'shared-ui';
 
     interface Props {

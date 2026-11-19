@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-import { produceButtonTitle, unitRoleHint } from '$lib/game/ui/unitRoleHint';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import { produceButtonTitle, unitRoleHint } from '#lib/game/ui/unitRoleHint.js';
 
 describe('unitRoleHint', () => {
     it('gives every unit a role sentence', () => {

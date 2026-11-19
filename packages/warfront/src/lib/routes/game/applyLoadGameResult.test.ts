@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyLoadGameResult } from './applyLoadGameResult';
-import type { PendingGameData, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { PendingGameData, WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 const state = { gameId: 'wf_1', phase: 'playing' } as WarfrontState;
 const pending = {

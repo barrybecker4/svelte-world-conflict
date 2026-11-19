@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Player } from '$lib/game/types';
+    import type { Player } from '#lib/game/types.js';
 
     interface Props {
         players: Player[];

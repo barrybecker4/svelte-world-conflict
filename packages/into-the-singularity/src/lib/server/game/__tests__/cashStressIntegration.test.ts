@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { applyAiBankruptcyMitigation } from '../weekly/aiBankruptcyMitigation';
 import { processWorkforceChanges } from '../weekly/WorkforceProcessor';
-import { minimalCompany, minimalGameState, minimalMacro } from '$lib/game/ai/__tests__/aiTestHelpers';
-import { WEEKS_PER_YEAR } from '$lib/game/constants';
+import { minimalCompany, minimalGameState, minimalMacro } from '#lib/game/ai/__tests__/aiTestHelpers.js';
+import { WEEKS_PER_YEAR } from '#lib/game/constants/index.js';
 
 /**
  * End-to-end style sanity: a Tesla-like preset company that starts with cash already negative

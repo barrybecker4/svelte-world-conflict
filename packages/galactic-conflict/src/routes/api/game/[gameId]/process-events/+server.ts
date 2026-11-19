@@ -4,9 +4,9 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { processGameEvents } from '$lib/server/processing/EventProcessor';
-import { handleApiError } from '$lib/server/api-utils';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { processGameEvents } from '#lib/server/processing/EventProcessor.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {

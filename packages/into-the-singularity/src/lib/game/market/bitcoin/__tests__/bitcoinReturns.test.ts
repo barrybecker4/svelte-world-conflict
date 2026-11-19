@@ -3,8 +3,8 @@ import { getBtcScarcityUtilizationPremium, calculateBitcoinReturnAdjustment } fr
 import { getHalvingCycleBoost, findLastHalvingYearAndIndex } from '../returnHalving';
 import { getLateFiatBitcoinHedgeRegimeWeight } from '../lateFiatHedge';
 import { RETURN_BTC_BASELINE_PRICE, HALVING_YEARS, HALVING_BOOST_YEARS_CAP } from '../constants';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
-import type { MacroState } from '$lib/game/types';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
+import type { MacroState } from '#lib/game/types.js';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
     return {

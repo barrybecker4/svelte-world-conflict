@@ -1,10 +1,10 @@
 <script lang="ts">
-    import type { MatchMode, PlayerSlot } from '$lib/game/entities/gameTypes';
-    import { getPlayerColor } from '$lib/game/constants/playerConfigs';
-    import { ARENAS, type ArenaId } from '$lib/game/maps/arenaDefs';
-    import { teamLabel } from '$lib/game/teams/teams';
-    import { drawArenaPreview } from '$lib/renderer/overview/arenaPreview';
-    import { moveOrSwapSpawn } from '$lib/game/maps/spawnAssignments';
+    import type { MatchMode, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+    import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
+    import { ARENAS, type ArenaId } from '#lib/game/maps/arenaDefs.js';
+    import { teamLabel } from '#lib/game/teams/teams.js';
+    import { drawArenaPreview } from '#lib/renderer/overview/arenaPreview.js';
+    import { moveOrSwapSpawn } from '#lib/game/maps/spawnAssignments.js';
 
     interface Props {
         arenaId: ArenaId;

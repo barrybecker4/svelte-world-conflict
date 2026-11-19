@@ -1,6 +1,6 @@
-import { decideRDFocus, generateAIBudget } from '$lib/game/ai/AIDecisionEngine';
-import { applyAiLoanFinancing } from '$lib/game/ai/budget/financing';
-import type { GameState } from '$lib/game/types';
+import { decideRDFocus, generateAIBudget } from '#lib/game/ai/AIDecisionEngine.js';
+import { applyAiLoanFinancing } from '#lib/game/ai/budget/financing.js';
+import type { GameState } from '#lib/game/types.js';
 
 export function applyAiWeeklyBudgets(state: GameState): void {
     for (const company of state.companies.values()) {

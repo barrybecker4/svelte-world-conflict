@@ -1,8 +1,8 @@
 import { createLocalTickSession, type LocalTickSession } from 'multiplayer-framework/client';
-import type { WebHockeyAction } from '$lib/game/actions/types';
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { WebHockeySyncClient } from '$lib/client/sync/WebHockeySyncClient';
+import type { WebHockeyAction } from '#lib/game/actions/types.js';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { WebHockeySyncClient } from '#lib/client/sync/WebHockeySyncClient.js';
 
 export type LocalWebHockeySession = LocalTickSession<WebHockeyAction>;
 

@@ -2,9 +2,9 @@
     import { onDestroy, onMount, untrack } from 'svelte';
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
-    import { solveResult } from '$lib/client/matchResult';
-    import { rematchDestinationId } from '$lib/client/rematchEntry';
-    import ResultDialog from '$lib/components/ResultDialog.svelte';
+    import { solveResult } from '#lib/client/matchResult.js';
+    import { rematchDestinationId } from '#lib/client/rematchEntry.js';
+    import ResultDialog from '#lib/components/ResultDialog.svelte';
     import {
         LoadingState,
         Button,
@@ -13,20 +13,20 @@
         ConfirmationModal,
         useWaitingRoomSync
     } from 'shared-ui';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
-    import { creatorRecordWithHostFlag } from '$lib/waitingRoom/pendingView';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
+    import { creatorRecordWithHostFlag } from '#lib/waitingRoom/pendingView.js';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import type { ColorIndex, GameRecord, CodeCrackerState } from '$lib/game/types';
-    import GuesserNav from '$lib/components/GuesserNav.svelte';
-    import GuessStack from '$lib/components/GuessStack.svelte';
-    import GuessComposer from '$lib/components/GuessComposer.svelte';
-    import MasterSecretBar from '$lib/components/MasterSecretBar.svelte';
-    import MasterColumns from '$lib/components/MasterColumns.svelte';
-    import { clearAiTimers, scheduleAiGuesses } from '$lib/client/aiActor';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import type { ColorIndex, GameRecord, CodeCrackerState } from '#lib/game/types.js';
+    import GuesserNav from '#lib/components/GuesserNav.svelte';
+    import GuessStack from '#lib/components/GuessStack.svelte';
+    import GuessComposer from '#lib/components/GuessComposer.svelte';
+    import MasterSecretBar from '#lib/components/MasterSecretBar.svelte';
+    import MasterColumns from '#lib/components/MasterColumns.svelte';
+    import { clearAiTimers, scheduleAiGuesses } from '#lib/client/aiActor.js';
 
     const storage = createClientStorage({ prefix: 'cc_' });
 

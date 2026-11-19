@@ -16,8 +16,8 @@ import type {
     GameSettings,
     StateUpdate,
     PlanetUpdate
-} from '$lib/game/entities/gameTypes';
-import { GAME_STATUS } from '$lib/game/constants/gameConstants';
+} from '#lib/game/entities/gameTypes.js';
+import { GAME_STATUS } from '#lib/game/constants/gameConstants.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { PlanetManager } from './PlanetManager';
 import { PlayerManager } from './PlayerManager';

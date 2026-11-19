@@ -3,7 +3,7 @@ import type {
     FoodKind,
     GamePhase,
     HeadOnMode
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 

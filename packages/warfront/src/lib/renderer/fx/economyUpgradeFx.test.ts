@@ -5,7 +5,7 @@ import {
     syncEconomyUpgradeFx,
     updateEconomyUpgradeFx,
     type EconomyUpgradeFxVisual
-} from '$lib/renderer/fx/economyUpgradeFx';
+} from '#lib/renderer/fx/economyUpgradeFx.js';
 import { Container, Texture } from 'pixi.js';
 
 function makeVisual(

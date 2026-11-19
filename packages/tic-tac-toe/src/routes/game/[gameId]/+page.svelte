@@ -11,11 +11,11 @@
         useWaitingRoomSync
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import TTTBoard from '$lib/components/TTTBoard.svelte';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { GameRecord, TTTState } from '$lib/game/types';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import TTTBoard from '#lib/components/TTTBoard.svelte';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import type { GameRecord, TTTState } from '#lib/game/types.js';
 
     const storage = createClientStorage({ prefix: 'ttt_' });
 

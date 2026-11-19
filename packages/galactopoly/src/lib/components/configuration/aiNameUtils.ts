@@ -1,4 +1,4 @@
-import type { PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 /**
  * Generate base AI name from difficulty level

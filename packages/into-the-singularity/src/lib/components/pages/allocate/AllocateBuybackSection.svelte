@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { Company, MacroState } from '$lib/game/types';
+    import type { Company, MacroState } from '#lib/game/types.js';
     import { MetricTooltip, CurrencyAmount, CashAmountSlider } from 'shared-ui';
-    import { MIN_SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
+    import { MIN_SHARES_OUTSTANDING } from '#lib/game/constants/gameConstants.js';
 
     const TOOLTIP_BUYBACK =
         'Spend cash to repurchase and retire shares. Reduces shares outstanding and raises the price per share.';

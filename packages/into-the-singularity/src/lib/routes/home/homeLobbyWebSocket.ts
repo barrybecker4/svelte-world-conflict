@@ -1,8 +1,8 @@
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { reduceLobbyGames } from 'multiplayer-framework/shared';
 import type { LobbyGameRow } from 'shared-ui';
-import type { LobbyGame } from '$lib/routes/home/lobbyState';
-import { createItsLobbyMergeOptions, isGameCreatedMessage } from '$lib/routes/home/lobbyState';
+import type { LobbyGame } from '#lib/routes/home/lobbyState.js';
+import { createItsLobbyMergeOptions, isGameCreatedMessage } from '#lib/routes/home/lobbyState.js';
 
 export { isGameCreatedMessage };
 

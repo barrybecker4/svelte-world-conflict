@@ -1,4 +1,4 @@
-import type { CSCState } from '$lib/game/types';
+import type { CSCState } from '#lib/game/types.js';
 
 /**
  * Creates a canonical position hash for threefold-repetition detection.

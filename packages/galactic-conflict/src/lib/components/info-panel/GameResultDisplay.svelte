@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
+    import type { GalacticGameStateData } from '#lib/game/entities/gameTypes.js';
 
     export let gameState: GalacticGameStateData;
     export let currentPlayerId: number | null;

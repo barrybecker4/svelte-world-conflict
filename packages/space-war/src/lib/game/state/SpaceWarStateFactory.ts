@@ -1,8 +1,8 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { GameSettings, Player, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { generatePlanets, findRandomSafePosition } from '$lib/game/planets/generatePlanets';
+import type { GameSettings, Player, ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { generatePlanets, findRandomSafePosition } from '#lib/game/planets/generatePlanets.js';
 
 export function createInitialState(gameId: string, players: Player[], settings?: Partial<GameSettings>): SpaceWarState {
     const cfg = SPACE_WAR_CONSTANTS.CONFIG;

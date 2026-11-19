@@ -1,11 +1,11 @@
-import type { AiDifficulty, Industry } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
+import type { AiDifficulty, Industry } from '#lib/game/types.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+import { getEffectiveHumanSalary } from '#lib/game/company/formulas.js';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
     getMinAdvisable,
     type BudgetGuidance
-} from '$lib/game/constants/industryBudgetPreferences';
+} from '#lib/game/constants/industryBudgetPreferences.js';
 import { getWeeklyFinancials, isInHiringDistress } from '../workforce/financials';
 import { isHardMaximalist, type AIDecisionContext } from '../shared/context';
 import { applyNetWorthTilt } from './percentages/netWorthTilt';

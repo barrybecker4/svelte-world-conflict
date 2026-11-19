@@ -1,5 +1,5 @@
-import type { Region, Player, GameStateData } from '$lib/game/entities/gameTypes';
-import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
+import type { Region, Player, GameStateData } from '#lib/game/entities/gameTypes.js';
+import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
 
 export function getBorderColor(region: Region, selectedRegion: Region | null): string {
     if (selectedRegion && selectedRegion.index === region.index) return '#facc15';

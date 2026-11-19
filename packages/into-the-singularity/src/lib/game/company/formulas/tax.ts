@@ -1,10 +1,10 @@
-import type { Company, MacroState } from '$lib/game/types';
-import { DAYS_PER_YEAR, CORPORATE_TAX_FLAT_RATE } from '$lib/game/constants/gameConstants';
+import type { Company, MacroState } from '#lib/game/types.js';
+import { DAYS_PER_YEAR, CORPORATE_TAX_FLAT_RATE } from '#lib/game/constants/gameConstants.js';
 import {
     getCorporateAnnualBaseFee,
     getInflationAdjustedBracketThreshold,
     CORPORATE_TAX_PROGRESSIVE_BRACKETS
-} from '$lib/game/constants/game/corporateTax';
+} from '#lib/game/constants/game/corporateTax.js';
 
 export interface CorporateTaxBreakdown {
     dailyIncomeTax: number;

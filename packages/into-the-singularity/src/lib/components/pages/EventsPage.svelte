@@ -1,19 +1,19 @@
 <script lang="ts">
     import { browser } from '$app/environment';
-    import { gameState, macroState, currentCompany, formatGameDate } from '$lib/stores/gameState';
-    import type { GameEvent } from '$lib/game/types';
-    import { getEventLogHoverImagePath } from '$lib/client/eventImages';
-    import { getEventLogIconPath } from '$lib/client/eventIconPaths';
-    import EventLogImageHover from '$lib/components/pages/EventLogImageHover.svelte';
+    import { gameState, macroState, currentCompany, formatGameDate } from '#lib/stores/gameState.js';
+    import type { GameEvent } from '#lib/game/types.js';
+    import { getEventLogHoverImagePath } from '#lib/client/eventImages.js';
+    import { getEventLogIconPath } from '#lib/client/eventIconPaths.js';
+    import EventLogImageHover from '#lib/components/pages/EventLogImageHover.svelte';
     import {
         getEventLogAftermathCardFields,
         getGameEventLogBodyDescription,
         getGameEventLogDescription,
         getGameEventLogTitle
-    } from '$lib/client/gameEventLogDisplay';
-    import PolicyAftermathCard from '$lib/components/policy/PolicyAftermathCard.svelte';
-    import { getSystemThemeForEvent } from '$lib/client/visualSystemTheme';
-    import { findCompanyById } from '$lib/game/utils/companyUtils';
+    } from '#lib/client/gameEventLogDisplay.js';
+    import PolicyAftermathCard from '#lib/components/policy/PolicyAftermathCard.svelte';
+    import { getSystemThemeForEvent } from '#lib/client/visualSystemTheme.js';
+    import { findCompanyById } from '#lib/game/utils/companyUtils.js';
 
     const STORAGE_FILTER = 'its_events_log_filter_type';
     const STORAGE_SEARCH = 'its_events_log_search';

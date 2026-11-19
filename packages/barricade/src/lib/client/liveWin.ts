@@ -1,4 +1,4 @@
-import type { BarricadeState } from '$lib/game/types';
+import type { BarricadeState } from '#lib/game/types.js';
 
 export function shouldCelebrateLiveWin(input: {
     phase: string;

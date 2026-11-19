@@ -7,7 +7,7 @@ import {
     stateToPositionSnapshot,
     type PositionSnapshot
 } from './snapshotInterpolation';
-import type { BulletState, TankBattleState, TankState } from '$lib/game/entities/gameTypes';
+import type { BulletState, TankBattleState, TankState } from '#lib/game/entities/gameTypes.js';
 
 function makeTankState(overrides: Partial<TankState> = {}): TankState {
     return {

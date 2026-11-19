@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectilePose } from 'multiplayer-framework/client';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { BulletState, WallSegment } from '$lib/game/entities/gameTypes';
-import { advanceBulletWithCollisions, bulletCircleRectCollision } from '$lib/game/simulation/collisions';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { BulletState, WallSegment } from '#lib/game/entities/gameTypes.js';
+import { advanceBulletWithCollisions, bulletCircleRectCollision } from '#lib/game/simulation/collisions.js';
 import { createBulletCoastSmoother } from './bulletCoastSmoother';
 import { sampleRenderSnapshot, type TimedPositionSnapshot } from './snapshotInterpolation';
 

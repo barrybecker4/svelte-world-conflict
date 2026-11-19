@@ -10,15 +10,15 @@
         formatGameDate,
         updateGameState,
         setCurrentPlayerId
-    } from '$lib/stores/gameState';
-    import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
+    } from '#lib/stores/gameState.js';
+    import { currencyMode, toggleCurrencyMode } from '#lib/stores/currencyDisplay.js';
     import {
         formatCurrency as formatCurrencyUtil,
         formatSharePrice as formatSharePriceUtil
-    } from '$lib/utils/currencyFormatting';
-    import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
-    import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    } from '#lib/utils/currencyFormatting.js';
+    import { formatBitcoinAmountOrThrow } from '#lib/game/utils/currencyDisplay.js';
+    import { formatCompactCurrency } from '#lib/utils/compactNumberFormatting.js';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
     import type {
         GameStateData,
         GameState,
@@ -28,28 +28,28 @@
         Proposal,
         GameEvent,
         AcquisitionImpactReport
-    } from '$lib/game/types';
+    } from '#lib/game/types.js';
     import { logger } from 'multiplayer-framework/shared';
-    import { asMap, keysOf } from '$lib/game/utils/mapOrRecord';
-    import { findCompanyById } from '$lib/game/utils/companyUtils';
-    import { createPolicyModalState } from '$lib/composables/policy/usePolicyModalState.svelte';
-    import { usePolicyVoteActions } from '$lib/composables/policy/usePolicyVoteActions';
-    import { useGameLeaveActions } from '$lib/composables/useGameLeaveActions';
-    import { applyGameStateUpdate } from '$lib/client/applyGameStateUpdate';
+    import { asMap, keysOf } from '#lib/game/utils/mapOrRecord.js';
+    import { findCompanyById } from '#lib/game/utils/companyUtils.js';
+    import { createPolicyModalState } from '#lib/composables/policy/usePolicyModalState.svelte';
+    import { usePolicyVoteActions } from '#lib/composables/policy/usePolicyVoteActions.js';
+    import { useGameLeaveActions } from '#lib/composables/useGameLeaveActions.js';
+    import { applyGameStateUpdate } from '#lib/client/applyGameStateUpdate.js';
     import {
         resolveGameAndPlayerId,
         getRequestedTimeRateFromState,
         getExistingBankruptcyEventIds
-    } from '$lib/client/gameViewInit';
-    import { runPeriodicGameChecks } from '$lib/client/periodic/runPeriodicGameChecks';
-    import { applyPeriodicChecksResult } from '$lib/client/gameViewUpdateHandler';
-    import { getGameOverWinnerName } from '$lib/client/gameOverWinner';
-    import { useGameConnection } from '$lib/composables/useGameConnection';
-    import { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
-    import { useTimeRate } from '$lib/composables/useTimeRate';
-    import { formatOtherPlayersTimeRateTooltip } from '$lib/composables/timeRateHelpers';
-    import { getHasDealPending, getEarliestDealRespondDeadlineAt, formatPolicyCountdown } from '$lib/composables/usePolicyBanner';
-    import { setupPolicyCountdownTick } from '$lib/composables/policy/policyCountdown';
+    } from '#lib/client/gameViewInit.js';
+    import { runPeriodicGameChecks } from '#lib/client/periodic/runPeriodicGameChecks.js';
+    import { applyPeriodicChecksResult } from '#lib/client/gameViewUpdateHandler.js';
+    import { getGameOverWinnerName } from '#lib/client/gameOverWinner.js';
+    import { useGameConnection } from '#lib/composables/useGameConnection.js';
+    import { SingularitySyncClient } from '#lib/client/sync/SingularitySyncClient.js';
+    import { useTimeRate } from '#lib/composables/useTimeRate.js';
+    import { formatOtherPlayersTimeRateTooltip } from '#lib/composables/timeRateHelpers.js';
+    import { getHasDealPending, getEarliestDealRespondDeadlineAt, formatPolicyCountdown } from '#lib/composables/usePolicyBanner.js';
+    import { setupPolicyCountdownTick } from '#lib/composables/policy/policyCountdown.js';
     import {
         computeWeWonLastStanding,
         computeWeWon,
@@ -57,8 +57,8 @@
         computeShowBankruptcyButton,
         updateGameEndFromRecord,
         startGameEndPoll
-    } from '$lib/composables/useGameEndState';
-    import { getEndGameStandings, getMyEndStats } from '$lib/composables/game-end/endGameSummary';
+    } from '#lib/composables/useGameEndState.js';
+    import { getEndGameStandings, getMyEndStats } from '#lib/composables/game-end/endGameSummary.js';
     import DashboardPage from './pages/DashboardPage.svelte';
     import CompanyPage from './pages/CompanyPage.svelte';
     import AllocatePage from './pages/AllocatePage.svelte';
@@ -77,13 +77,13 @@
     import AcquisitionImpactModal from './modals/AcquisitionImpactModal.svelte';
     import PolicyQuestionModal from './PolicyQuestionModal.svelte';
     import { CollapsibleSidePanel, FeedbackDialog, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
-    import { getEventsToToast } from '$lib/client/toastEvents';
-    import { findNextUnseenAcquisitionImpactForAcquirer } from '$lib/client/acquisitionImpactFromEventLog';
-    import { computeMilestonePatentSoundDelta } from '$lib/client/gameView/milestonePatentSoundDelta';
-    import { buildGameEventToastPlan } from '$lib/client/gameView/buildGameEventToastPlan';
-    import { bumpEngagementMetric } from '$lib/client/engagementMetrics';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
+    import { getEventsToToast } from '#lib/client/toastEvents.js';
+    import { findNextUnseenAcquisitionImpactForAcquirer } from '#lib/client/acquisitionImpactFromEventLog.js';
+    import { computeMilestonePatentSoundDelta } from '#lib/client/gameView/milestonePatentSoundDelta.js';
+    import { buildGameEventToastPlan } from '#lib/client/gameView/buildGameEventToastPlan.js';
+    import { bumpEngagementMetric } from '#lib/client/engagementMetrics.js';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
     import GameTopBar from './layout/GameTopBar.svelte';
     import PolicyBanner from './layout/PolicyBanner.svelte';
     import AwayBanner from './layout/AwayBanner.svelte';
@@ -96,20 +96,20 @@
     import HeadlineFloatingText from './HeadlineFloatingText.svelte';
     import TutorialTipBanner from './TutorialTipBanner.svelte';
     import SuggestedActions from './SuggestedActions.svelte';
-    import { TutorialCoordinator } from '$lib/client/feedback/TutorialCoordinator';
+    import { TutorialCoordinator } from '#lib/client/feedback/TutorialCoordinator.js';
     import {
         getOnboardingProgress,
         setOnboardingProgress,
         onboardingProgressVersion as onboardingProgressVersionStore
-    } from '$lib/client/feedback/onboardingProgress';
-    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
+    } from '#lib/client/feedback/onboardingProgress.js';
+    import { audioSystem, SOUNDS, playSoundSafe } from '#lib/client/audio/index.js';
     import {
         captureMacroMultiplierSnapshot,
         formatMultiplierFloatingText,
         getMultiplierDeltas,
         getMultiplierDeltaDedupeKey,
         inferMultiplierReasonFromEventTypes
-    } from '$lib/game/macro/multiplierFeedback';
+    } from '#lib/game/macro/multiplierFeedback.js';
 
     type PageId =
         | 'dashboard'

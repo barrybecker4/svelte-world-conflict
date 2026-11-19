@@ -10,7 +10,7 @@ import {
     isBankruptCompanyInMap,
     isUnseenOtherBankruptLogEntry
 } from '../periodic/periodicChecksHelpers';
-import type { Company, ActiveEvent, GameEvent } from '$lib/game/types';
+import type { Company, ActiveEvent, GameEvent } from '#lib/game/types.js';
 
 function makeCompany(
     overrides: Partial<Company> & { id: string; founderId: string; status: Company['status'] }

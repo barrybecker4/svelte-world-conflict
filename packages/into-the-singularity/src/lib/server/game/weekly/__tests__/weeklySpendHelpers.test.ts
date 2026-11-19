@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calculateWeeklySpending } from '../weeklySpendHelpers';
-import { makeCompany, makeWeeklyBudget } from '$lib/game/company/testUtils/factories';
+import { makeCompany, makeWeeklyBudget } from '#lib/game/company/testUtils/factories.js';
 
 describe('calculateWeeklySpending', () => {
     it('uses weeklyBudgetRemaining when defined', () => {

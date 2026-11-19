@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { makeStructureState } from '$lib/game/actions/makeStructureState';
-import { effectiveStructureMaxHp } from '$lib/game/research/researchEffects';
-import { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { stepBuildOrder } from '$lib/game/simulation/units/unitBuild';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { makeStructureState } from '#lib/game/actions/makeStructureState.js';
+import { effectiveStructureMaxHp } from '#lib/game/research/researchEffects.js';
+import { SpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { stepBuildOrder } from '#lib/game/simulation/units/unitBuild.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function addUnit(
     state: WarfrontState,

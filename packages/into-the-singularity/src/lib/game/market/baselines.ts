@@ -1,4 +1,4 @@
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 export function getInflationAdjustedBaseline(
     macro: MacroState,

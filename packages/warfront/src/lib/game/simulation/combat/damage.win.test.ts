@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyDamageToStructure } from '$lib/game/simulation/combat/damage';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { applyDamageToStructure } from '#lib/game/simulation/combat/damage.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function makePlayingState(playerCount = 2): WarfrontState {
     const state = makeTestState(playerCount);

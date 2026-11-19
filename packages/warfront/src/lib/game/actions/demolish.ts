@@ -1,13 +1,13 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { FactoryProduction, StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { ownedStructure, ownedUnits } from '$lib/game/actions/ownership';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { FactoryProduction, StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { ownedStructure, ownedUnits } from '#lib/game/actions/ownership.js';
 import {
     effectiveStructureMaxHp,
     effectiveUnitMaxHp
-} from '$lib/game/research/researchEffects';
-import { destroyStructure, destroyUnit } from '$lib/game/simulation/combat/damage';
+} from '#lib/game/research/researchEffects.js';
+import { destroyStructure, destroyUnit } from '#lib/game/simulation/combat/damage.js';
 
 function clamp01(n: number): number {
     return Math.min(1, Math.max(0, n));

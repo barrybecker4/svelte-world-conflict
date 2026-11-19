@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { AI_DIFFICULTY_OPTIONS } from '$lib/game/entities/aiPersonalities';
-    import type { GameConfiguration } from '$lib/client/stores/clientStorage';
+    import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { AI_DIFFICULTY_OPTIONS } from '#lib/game/entities/aiPersonalities.js';
+    import type { GameConfiguration } from '#lib/client/stores/clientStorage.js';
 
     export let gameSettings: Omit<GameConfiguration, 'playerSlots'>;
 

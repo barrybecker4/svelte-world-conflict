@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GameState } from '$lib/game/state/GameState';
-import { handleApiError } from '$lib/server/api-utils';
-import { flushPendingUpdate } from '$lib/server/storage/PendingGameUpdates';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { GameState } from '#lib/game/state/GameState.js';
+import { handleApiError } from '#lib/server/api-utils.js';
+import { flushPendingUpdate } from '#lib/server/storage/PendingGameUpdates.js';
 import {
     type EndTurnRequest,
     validateRequest,
@@ -12,7 +12,7 @@ import {
     processPendingMoves,
     executeEndTurnCommand,
     runPostHumanTurn
-} from '$lib/server/endTurnHandlers';
+} from '#lib/server/endTurnHandlers.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 /**

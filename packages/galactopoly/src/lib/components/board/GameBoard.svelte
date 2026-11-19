@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData, BoardSpace as BoardSpaceType } from '$lib/game/entities/gameTypes';
-    import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
-    import { isPlayerAnimating, movementAnimations } from '$lib/client/stores/movementAnimationStore';
+    import type { GalactopolyGameStateData, BoardSpace as BoardSpaceType } from '#lib/game/entities/gameTypes.js';
+    import { BOARD_LAYOUT } from '#lib/game/constants/boardLayout.js';
+    import { isPlayerAnimating, movementAnimations } from '#lib/client/stores/movementAnimationStore.js';
     import { fromStore } from 'svelte/store';
     import {
         isCorner,
@@ -9,7 +9,7 @@
         getSpaceportBannerColor,
         getPropertyColor,
         getPropertyPrice
-    } from '$lib/utils/boardLayoutUtils';
+    } from '#lib/utils/boardLayoutUtils.js';
     import { logger } from 'multiplayer-framework/shared';
     import BoardSpace from './BoardSpace.svelte';
     import BoardCenter from './BoardCenter.svelte';
@@ -21,7 +21,7 @@
         resolveActiveMovementAnimation,
         snapshotActiveMovement,
         getArrowPositionFromSnapshot
-    } from '$lib/utils/tokenPointerArrow';
+    } from '#lib/utils/tokenPointerArrow.js';
 
     let {
         gameState = $bindable(null),

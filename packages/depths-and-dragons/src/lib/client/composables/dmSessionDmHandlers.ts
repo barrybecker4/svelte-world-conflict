@@ -1,6 +1,6 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { activeThreadIdForSlot, MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';
-import { filterIncomingGame } from '$lib/client/game/applyIncomingGameState';
+import { filterIncomingGame } from '#lib/client/game/applyIncomingGameState.js';
 import type { DmSessionHandlerContext } from './dmSessionContext';
 
 export function onDmStart(ctx: DmSessionHandlerContext, model: string): void {

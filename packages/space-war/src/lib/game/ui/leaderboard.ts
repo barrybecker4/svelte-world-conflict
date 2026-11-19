@@ -1,4 +1,4 @@
-import type { Player, ShipState } from '$lib/game/entities/gameTypes';
+import type { Player, ShipState } from '#lib/game/entities/gameTypes.js';
 
 export function countAliveShips(players: Player[], ships: Record<number, ShipState>): number {
     return players.filter(p => {

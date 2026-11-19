@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LOCATIONS } from '$lib/game/constants';
-import { makeCompany } from '$lib/game/company/testUtils/factories';
+import { LOCATIONS } from '#lib/game/constants/index.js';
+import { makeCompany } from '#lib/game/company/testUtils/factories.js';
 import {
     buildCompanyMapMarkers,
     colorForFounder,

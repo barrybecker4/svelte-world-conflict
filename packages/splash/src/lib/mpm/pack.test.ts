@@ -4,7 +4,7 @@ import {
     packSoupBase64,
     unpackParticleSoup,
     unpackSoupBase64
-} from '$lib/mpm/pack';
+} from '#lib/mpm/pack.js';
 
 describe('pack soup', () => {
     it('roundtrips positions and colors', () => {

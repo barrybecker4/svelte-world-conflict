@@ -1,5 +1,5 @@
-import type { GameSettings, PendingGameData, PlayerSlot, SnakeState } from '$lib/game/entities/gameTypes';
-import type { SnakePlayMode } from '$lib/game/playMode';
+import type { GameSettings, PendingGameData, PlayerSlot, SnakeState } from '#lib/game/entities/gameTypes.js';
+import type { SnakePlayMode } from '#lib/game/playMode.js';
 
 export interface CreateGameRequest {
     playerName: string;

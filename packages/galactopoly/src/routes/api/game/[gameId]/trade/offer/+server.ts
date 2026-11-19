@@ -3,9 +3,9 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { validateAndLoadGame, handleApiError } from '$lib/server/api-utils';
-import { executeGameAction } from '$lib/server/executeGameAction';
-import { AiDecisionMaker } from '$lib/server/ai/AiDecisionMaker';
+import { validateAndLoadGame, handleApiError } from '#lib/server/api-utils.js';
+import { executeGameAction } from '#lib/server/executeGameAction.js';
+import { AiDecisionMaker } from '#lib/server/ai/AiDecisionMaker.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {

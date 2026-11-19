@@ -13,12 +13,12 @@ import {
 } from './movementAnimationStore';
 import { isActiveAnimation } from './movementAnimation/queueManager';
 import { resetTurnBannerStoreForTests } from './turnBannerStore';
-import type { MovementReplay } from '$lib/game/entities/gameTypes';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { physicalToLogical, logicalToPhysical } from '$lib/game/constants/movementOrder';
+import type { MovementReplay } from '#lib/game/entities/gameTypes.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { physicalToLogical, logicalToPhysical } from '#lib/game/constants/movementOrder.js';
 
 // Mock the audio system
-vi.mock('$lib/client/audio', () => ({
+vi.mock('#lib/client/audio/index.js', () => ({
     audioSystem: {
         playSound: vi.fn().mockResolvedValue(undefined)
     },

@@ -1,9 +1,9 @@
-import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
-import type { TechTreeLayoutNode } from '$lib/game/ui/research/techTreeLayout';
+import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
+import type { TechTreeLayoutNode } from '#lib/game/ui/research/techTreeLayout.js';
 import {
     TECH_TREE_NODE_HEIGHT,
     TECH_TREE_NODE_WIDTH
-} from '$lib/game/ui/research/techTreeLayout';
+} from '#lib/game/ui/research/techTreeLayout.js';
 
 const NODE_HALF_W = TECH_TREE_NODE_WIDTH / 2;
 const NODE_HALF_H = TECH_TREE_NODE_HEIGHT / 2;

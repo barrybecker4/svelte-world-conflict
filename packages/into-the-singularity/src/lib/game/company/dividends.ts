@@ -13,7 +13,7 @@
  * tested for value-conservation under randomized inputs.
  */
 
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 
 export interface DividendHolder {
     /**

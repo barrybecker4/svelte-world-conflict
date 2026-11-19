@@ -10,7 +10,7 @@ import {
     CONFIRM_MOVE,
     ENTER_BUILD_MODE
 } from './moveConstants';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 import { logger } from 'multiplayer-framework/shared';
 import { canSelectSourceRegion, canSelectTargetRegion, getValidTargetRegions } from './moveSystemValidation';
 

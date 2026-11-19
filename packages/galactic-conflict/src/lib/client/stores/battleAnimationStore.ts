@@ -6,9 +6,9 @@
  */
 
 import { writable, get, type Writable } from 'svelte/store';
-import type { BattleReplay, BattleReplayRound } from '$lib/game/entities/gameTypes';
-import { audioSystem, SOUNDS } from '$lib/client/audio';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { BattleReplay, BattleReplayRound } from '#lib/game/entities/gameTypes.js';
+import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { notifyBattleUnmask, resetPresentationUi } from './presentationUiStore';
 
 /**

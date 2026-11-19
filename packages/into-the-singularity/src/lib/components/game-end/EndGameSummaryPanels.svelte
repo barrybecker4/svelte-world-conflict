@@ -1,7 +1,7 @@
 <script lang="ts">
     import { CurrencyAmount } from 'shared-ui';
     import type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
-    import type { StandingRow, MyEndStats } from '$lib/composables/game-end/endGameSummary';
+    import type { StandingRow, MyEndStats } from '#lib/composables/game-end/endGameSummary.js';
 
     interface Props {
         variant: 'victory' | 'defeat';

@@ -12,8 +12,8 @@
         "esModuleInterop": true,
         "forceConsistentCasingInFileNames": true,
         "paths": {
-            "$lib": ["../src/lib"],
-            "$lib/*": ["../src/lib/*"],
+            "#lib": ["../src/lib"],
+            "#lib/*": ["../src/lib/*"],
             "shared-ui": ["../../shared-ui/src/index.ts"],
             "shared-ui/*": ["../../shared-ui/src/*"],
             "multiplayer-framework/shared": ["../../multiplayer-framework/src/shared/index.ts"]

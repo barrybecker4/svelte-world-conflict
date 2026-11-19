@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { parseCssColor } from '$lib/game/rendering/splatKernels';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { parseCssColor } from '#lib/game/rendering/splatKernels.js';
 import { soupPaletteFromPlayers, spigotColorFromPlayer, structureTintFromPlayer } from './playerVisuals';
 
 function relativeLuminance(hex: string): number {

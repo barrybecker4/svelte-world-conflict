@@ -1,9 +1,9 @@
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { NEUTRAL_TANK_CONTROL } from '$lib/game/constants/tankControl';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { NEUTRAL_TANK_CONTROL } from '#lib/game/constants/tankControl.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { GameSettings, Player, TankBattleState, TankState } from '$lib/game/entities/gameTypes';
-import { buildWallsFromMap, getArenaDimensions, getMapById } from '$lib/game/maps';
-import { resolveTankSpawnPositions } from '$lib/game/simulation/collisions';
+import type { GameSettings, Player, TankBattleState, TankState } from '#lib/game/entities/gameTypes.js';
+import { buildWallsFromMap, getArenaDimensions, getMapById } from '#lib/game/maps/index.js';
+import { resolveTankSpawnPositions } from '#lib/game/simulation/collisions.js';
 
 export function createInitialState(
     gameId: string,

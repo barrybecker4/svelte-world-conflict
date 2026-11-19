@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
     loggerInfo: vi.fn()
 }));
 
-vi.mock('$lib/server/storage/GameStorage', () => ({
+vi.mock('#lib/server/storage/GameStorage.js', () => ({
     GameStorage: {
         create: () => ({
             getGame: mocks.getGame,
@@ -21,7 +21,7 @@ vi.mock('$lib/server/storage/GameStorage', () => ({
     }
 }));
 
-vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
+vi.mock('#lib/server/websocket/WebSocketNotifications.js', () => ({
     WebSocketNotifications: {
         playerLeft: mocks.playerLeft,
         lobbyGameUpdated: mocks.lobbyGameUpdated,

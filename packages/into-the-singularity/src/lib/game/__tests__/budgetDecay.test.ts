@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, Industry } from '$lib/game/types';
-import { computeGuidanceBonus } from '$lib/game/constants/budget/budgetEfficiencyBonuses';
+import type { Company, Industry } from '#lib/game/types.js';
+import { computeGuidanceBonus } from '#lib/game/constants/budget/budgetEfficiencyBonuses.js';
 import {
     getManufacturingEfficiencyMultiplier,
     getEngineeringEfficiencyMultiplier,
@@ -14,14 +14,14 @@ import {
     getMaxAchievableQuality,
     getMaxAchievableBrand,
     getAboveAdequateMultiplier
-} from '$lib/game/constants/industryBudgetPreferences';
-import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/game/weekly/brandQualityDecay';
+} from '#lib/game/constants/industryBudgetPreferences.js';
+import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '#lib/game/weekly/brandQualityDecay.js';
 import {
     BRAND_DECAY_PER_MONTH,
     QUALITY_DECAY_PER_MONTH,
     QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG,
     WEEKS_PER_MONTH
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 
 function makeCompanyForDecay(overrides: {
     industry?: Industry;

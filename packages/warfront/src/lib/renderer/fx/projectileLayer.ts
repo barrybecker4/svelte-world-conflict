@@ -1,9 +1,9 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
-import type { ProjectileState } from '$lib/game/entities/gameTypes';
-import { projectileFlightPose } from '$lib/renderer/helpers/renderHelpers';
-import { trailTexture } from '$lib/renderer/assets/spriteAssets';
-import { isPointVisibleUnderFog } from '$lib/renderer/fx/fogVisibility';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
+import type { ProjectileState } from '#lib/game/entities/gameTypes.js';
+import { projectileFlightPose } from '#lib/renderer/helpers/renderHelpers.js';
+import { trailTexture } from '#lib/renderer/assets/spriteAssets.js';
+import { isPointVisibleUnderFog } from '#lib/renderer/fx/fogVisibility.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
 
 const TRAIL_MAX = 10;
 

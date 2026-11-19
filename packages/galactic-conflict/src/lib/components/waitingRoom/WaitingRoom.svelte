@@ -9,18 +9,18 @@
         REMATCH_WAITING_TEXT,
         useWaitingRoomSync
     } from 'shared-ui';
-    import type { PendingGameData } from '$lib/game/entities/gameTypes';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import {
         loadGameCreator,
         loadPlayerName,
         saveGameCreator,
         savePlayerName,
         clearGameCreator
-    } from '$lib/client/stores/clientStorage';
+    } from '#lib/client/stores/clientStorage.js';
     import { logger } from 'multiplayer-framework/shared';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { playWindows } from '$lib/config/playWindows';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { playWindows } from '#lib/config/playWindows.js';
     import PlayerSlotsList from './PlayerSlotsList.svelte';
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
 

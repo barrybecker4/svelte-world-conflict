@@ -67,18 +67,18 @@ const mocks = vi.hoisted(() => {
     };
 });
 
-vi.mock('$lib/composables/waitingRoomApi', () => ({
+vi.mock('#lib/composables/waitingRoomApi.js', () => ({
     fetchWaitingRoomGame: mocks.fetchWaitingRoomGame,
     startWaitingRoomGame: mocks.startWaitingRoomGame,
     leaveWaitingRoomGame: mocks.leaveWaitingRoomGame
 }));
 
-vi.mock('$lib/composables/waiting-room/waitingRoomCreator', () => ({
+vi.mock('#lib/composables/waiting-room/waitingRoomCreator.js', () => ({
     loadWaitingRoomCreator: mocks.loadWaitingRoomCreator,
     clearWaitingRoomCreator: mocks.clearWaitingRoomCreator
 }));
 
-vi.mock('$lib/client/websocket/GameWebSocketClient', () => ({
+vi.mock('#lib/client/websocket/GameWebSocketClient.js', () => ({
     GameWebSocketClient: mocks.MockGameWebSocketClient
 }));
 

@@ -1,6 +1,6 @@
 // Stock bubble/burst and depressed recovery logic
 
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 import { getStockRecoveryDailyReturn, getStockBaselineInPriceUnits } from './assetReturns';
 
 const STOCK_MOMENTUM_DAYS = 90;

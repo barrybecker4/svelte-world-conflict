@@ -1,4 +1,4 @@
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 
 export type ActionType =
     | 'budget_update'

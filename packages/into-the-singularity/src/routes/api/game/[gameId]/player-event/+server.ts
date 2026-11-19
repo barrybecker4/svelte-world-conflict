@@ -1,8 +1,8 @@
 import type { RequestHandler } from './$types';
 import { logger } from 'multiplayer-framework/shared';
-import { handlePlayerEventPost } from '$lib/server/routes/playerEventPostHandler';
-import { parsePlayerEventRequest } from '$lib/server/routes/playerEventRequest';
-import { handleGameIdPostRoute } from '$lib/server/routes/gameRouteShell';
+import { handlePlayerEventPost } from '#lib/server/routes/playerEventPostHandler.js';
+import { parsePlayerEventRequest } from '#lib/server/routes/playerEventRequest.js';
+import { handleGameIdPostRoute } from '#lib/server/routes/gameRouteShell.js';
 
 export const POST: RequestHandler = handleGameIdPostRoute(
     'handling player event',

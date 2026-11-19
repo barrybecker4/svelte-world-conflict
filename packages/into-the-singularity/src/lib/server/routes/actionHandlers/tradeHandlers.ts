@@ -1,8 +1,8 @@
-import { normalizeCompanyRecurringFields } from '$lib/game/market/recurringAssetBuyWeekly';
-import { executeImmediateAssetTrade, executeImmediateStakeSell } from '$lib/game/market/investments';
-import { MIN_SHARES_OUTSTANDING, isTradableIndexAsset } from '$lib/game/constants/gameConstants';
-import type { Company, GameRecord, GameState } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
+import { normalizeCompanyRecurringFields } from '#lib/game/market/recurringAssetBuyWeekly.js';
+import { executeImmediateAssetTrade, executeImmediateStakeSell } from '#lib/game/market/investments.js';
+import { MIN_SHARES_OUTSTANDING, isTradableIndexAsset } from '#lib/game/constants/gameConstants.js';
+import type { Company, GameRecord, GameState } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
 import type { AssetTradePayload } from './types';
 import { refreshCompanyNetWorth } from './shared';
 

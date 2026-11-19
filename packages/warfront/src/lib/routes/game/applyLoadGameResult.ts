@@ -1,6 +1,6 @@
-import type { PendingGameData, WarfrontState } from '$lib/game/entities/gameTypes';
-import type { WarfrontPlayMode } from '$lib/game/playMode';
-import type { LoadGamePageResult } from '$lib/routes/game/loadGamePage';
+import type { PendingGameData, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { WarfrontPlayMode } from '#lib/game/playMode.js';
+import type { LoadGamePageResult } from '#lib/routes/game/loadGamePage.js';
 
 export type AppliedGamePageState = {
     gameState: WarfrontState | null;

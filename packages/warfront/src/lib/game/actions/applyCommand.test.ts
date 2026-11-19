@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyCommand } from '$lib/game/actions/commanderOrders';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { applyCommand } from '#lib/game/actions/commanderOrders.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function makePlayingState(): WarfrontState {
     const state = makeTestState(2);

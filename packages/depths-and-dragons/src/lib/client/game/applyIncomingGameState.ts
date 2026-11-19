@@ -4,13 +4,13 @@ import { applySheetDelta } from '@dnd/game-core/sheet/apply/applySheetDelta';
 import { normalizeCharacterSheet } from '@dnd/game-core/sheet/apply/sheetDefaults';
 import { resolveSheetKey } from '@dnd/game-core/sheet/sheetKeys';
 import type { GameRecord, PendingLevelUp } from '@dnd/game-core/types';
-import type { DmPhase } from '$lib/client/dmPhase';
-import { isDmTurnInProgress } from '$lib/client/dmTurnClient';
+import type { DmPhase } from '#lib/client/dmPhase.js';
+import { isDmTurnInProgress } from '#lib/client/dmTurnClient.js';
 import { filterGameRecordForSlot } from '@dnd/game-core/chat/chatVisibility';
-import { mergeGameDuringDmTurn, mergeGameWhenIdle } from '$lib/client/game/mergeIncomingGameState';
+import { mergeGameDuringDmTurn, mergeGameWhenIdle } from '#lib/client/game/mergeIncomingGameState.js';
 
-export { explorationMapLayoutChanged } from '$lib/client/game/pickForwardMapState';
-export { syncSceneUrlsFromGame } from '$lib/client/game/syncSceneUrls';
+export { explorationMapLayoutChanged } from '#lib/client/game/pickForwardMapState.js';
+export { syncSceneUrlsFromGame } from '#lib/client/game/syncSceneUrls.js';
 
 export function mergePendingLevelUpIntoGame(game: GameRecord, sheetId: string, pending: PendingLevelUp): GameRecord {
     return {

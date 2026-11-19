@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
+import type { AggregatedDataPoint } from '#lib/game/macro/macroHistory.js';
 import {
     buildFallbackSharePricePoints,
     buildHistoricalSharePricePoints,

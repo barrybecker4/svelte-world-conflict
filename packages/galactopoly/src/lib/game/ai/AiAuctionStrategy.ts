@@ -2,13 +2,13 @@
  * AI Auction Strategy
  * Handles AI decision logic for bidding in property auctions
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
-import { getPropertyByAnyType, getPropertyPrice } from '$lib/game/mechanics/propertyUtils';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-import type { Property } from '$lib/game/entities/gameTypes';
-import { getActivePlayers } from '$lib/game/mechanics/playerUtils';
-import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { AuctionManager } from '#lib/game/mechanics/AuctionManager.js';
+import { getPropertyByAnyType, getPropertyPrice } from '#lib/game/mechanics/propertyUtils.js';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
+import type { Property } from '#lib/game/entities/gameTypes.js';
+import { getActivePlayers } from '#lib/game/mechanics/playerUtils.js';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '#lib/utils/logMessageUtils.js';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 

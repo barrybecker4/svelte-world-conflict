@@ -2,7 +2,7 @@
  * PlayerManager - Handles player-related operations
  */
 
-import type { Player, Planet, Armada } from '$lib/game/entities/gameTypes';
+import type { Player, Planet, Armada } from '#lib/game/entities/gameTypes.js';
 
 export class PlayerManager {
     constructor(

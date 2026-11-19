@@ -1,14 +1,14 @@
 <script lang="ts">
     import { page } from '$app/state';
     import { FeedbackDialog } from 'shared-ui';
-    import GameLoadingView from '$lib/components/session/GameLoadingView.svelte';
-    import GameErrorView from '$lib/components/session/GameErrorView.svelte';
-    import GamePickPlayerView from '$lib/components/session/GamePickPlayerView.svelte';
-    import GameWaitingView from '$lib/components/session/GameWaitingView.svelte';
-    import GamePlayingView from '$lib/components/session/GamePlayingView.svelte';
-    import { useGamePageSession } from '$lib/client/composables/useGamePageSession.svelte';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
-    import { VERSION } from '$lib/version';
+    import GameLoadingView from '#lib/components/session/GameLoadingView.svelte';
+    import GameErrorView from '#lib/components/session/GameErrorView.svelte';
+    import GamePickPlayerView from '#lib/components/session/GamePickPlayerView.svelte';
+    import GameWaitingView from '#lib/components/session/GameWaitingView.svelte';
+    import GamePlayingView from '#lib/components/session/GamePlayingView.svelte';
+    import { useGamePageSession } from '#lib/client/composables/useGamePageSession.svelte';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
+    import { VERSION } from '#lib/version.js';
 
     const gameId = $derived(page.params.gameId as string);
     const session = useGamePageSession(() => gameId);

@@ -1,8 +1,8 @@
 import { get } from 'svelte/store';
-import { gameState } from '$lib/stores/gameState';
-import { updateGameState } from '$lib/stores/gameState';
-import type { GameState, PlayerRecord } from '$lib/game/types';
-import { DEFAULT_MAX_TIME_RATE, MAX_MAX_TIME_RATE } from '$lib/game/constants';
+import { gameState } from '#lib/stores/gameState.js';
+import { updateGameState } from '#lib/stores/gameState.js';
+import type { GameState, PlayerRecord } from '#lib/game/types.js';
+import { DEFAULT_MAX_TIME_RATE, MAX_MAX_TIME_RATE } from '#lib/game/constants/index.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export const MIN_TIME_RATE = 0;

@@ -1,4 +1,4 @@
-import type { AiDifficulty } from '$lib/game/types';
+import type { AiDifficulty } from '#lib/game/types.js';
 
 export function getAiPayrollTargetPercent(
     difficulty: AiDifficulty,

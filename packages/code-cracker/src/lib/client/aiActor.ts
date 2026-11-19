@@ -1,6 +1,6 @@
-import type { GameRecord } from '$lib/game/types';
-import { pickAiGuess } from '$lib/game/ai/pickGuess';
-import { GameApiClient } from '$lib/GameApiClient';
+import type { GameRecord } from '#lib/game/types.js';
+import { pickAiGuess } from '#lib/game/ai/pickGuess.js';
+import { GameApiClient } from '#lib/GameApiClient.js';
 
 /**
  * Client-side AI for seats this browser is responsible for hosting

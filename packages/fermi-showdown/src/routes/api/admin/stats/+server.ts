@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
 import { createAdminStatsHandler } from 'multiplayer-framework/server';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 
 const STATS_FIX_VERSION = '2026-05-13-v1';
 

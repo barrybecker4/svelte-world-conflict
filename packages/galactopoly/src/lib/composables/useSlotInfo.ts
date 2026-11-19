@@ -1,8 +1,8 @@
 /**
  * Composable for managing slot information in waiting room
  */
-import type { PendingGameData } from '$lib/game/entities/gameTypes';
-import { loadGameCreator } from '$lib/client/stores/clientStorage';
+import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
+import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
 
 export interface SlotInfo {
     slotIndex: number;

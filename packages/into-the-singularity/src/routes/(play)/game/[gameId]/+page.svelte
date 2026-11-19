@@ -2,15 +2,15 @@
     import { page } from '$app/stores';
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import GameView from '$lib/components/GameView.svelte';
-    import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
-    import { loadGamePage } from '$lib/routes/game/loadGamePage';
-    import type { GamePageData, PendingGamePageData } from '$lib/routes/game/loadGamePage';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import GameView from '#lib/components/GameView.svelte';
+    import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
+    import { loadGamePage } from '#lib/routes/game/loadGamePage.js';
+    import type { GamePageData, PendingGamePageData } from '#lib/routes/game/loadGamePage.js';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
 
     let loading = $state(true);
     let error = $state<string | null>(null);
-    let gameData = $state<import('$lib/routes/game/loadGamePage').GamePageData | null>(null);
+    let gameData = $state<import('#lib/routes/game/loadGamePage.js').GamePageData | null>(null);
 
     const gameId = $derived($page.params.gameId);
     const spectate = $derived($page.url.searchParams.get('spectate') === '1');

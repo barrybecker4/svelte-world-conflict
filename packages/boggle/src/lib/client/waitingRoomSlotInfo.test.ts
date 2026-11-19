@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createNewGameRecord } from '$lib/game/initialState';
-import { PLAYER_COLORS } from '$lib/game/constants';
+import { createNewGameRecord } from '#lib/game/initialState.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
 import { getWaitingRoomSlotInfo } from 'shared-ui';
 
 describe('getWaitingRoomSlotInfo', () => {

@@ -1,7 +1,7 @@
-import { applyMove, legalCastleMoves } from '$lib/game/logic';
-import { legalMovesForPlayer } from '$lib/game/logic/moves';
-import type { NormalMove, CastleMove } from '$lib/game/logic';
-import type { GameRecord } from '$lib/game/types';
+import { applyMove, legalCastleMoves } from '#lib/game/logic/index.js';
+import { legalMovesForPlayer } from '#lib/game/logic/moves.js';
+import type { NormalMove, CastleMove } from '#lib/game/logic/index.js';
+import type { GameRecord } from '#lib/game/types.js';
 import type { MutateApplyResult } from 'multiplayer-framework/shared';
 
 export type MoveRequestBody = {

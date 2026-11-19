@@ -1,8 +1,8 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { AiTurnProcessor } from './AiTurnProcessor';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import { DiceRoller } from '#lib/game/mechanics/DiceRoller.js';
+import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 function createFakeGameStorage(gameStateJson: any) {
     const game = { gameState: gameStateJson, lastUpdateAt: Date.now() };

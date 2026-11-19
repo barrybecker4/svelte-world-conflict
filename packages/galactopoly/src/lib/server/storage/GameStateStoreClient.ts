@@ -3,8 +3,8 @@
  *
  * Backed by Durable Object storage, so reads/writes are strongly consistent for a given gameId.
  */
-import type { GameRecord } from '$lib/game/entities/gameTypes';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import type { GameRecord } from '#lib/game/entities/gameTypes.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { logger } from 'multiplayer-framework/shared';
 
 /** Request timeout for worker HTTP calls (connect + response). Node default is 10s; we use 20s for slow networks. */

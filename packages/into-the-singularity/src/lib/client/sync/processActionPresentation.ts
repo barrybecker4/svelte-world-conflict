@@ -8,7 +8,7 @@
  * Replaces the notification path that previously came through merge helpers.
  */
 
-import type { SingularityWireAction } from '$lib/game/actions/types';
+import type { SingularityWireAction } from '#lib/game/actions/types.js';
 
 const processedEventIds = new Set<string>();
 

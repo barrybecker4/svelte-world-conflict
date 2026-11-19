@@ -1,7 +1,7 @@
-import type { Piece, Player, CSCState } from '$lib/game/types';
+import type { Piece, Player, CSCState } from '#lib/game/types.js';
 import { pieceTargets } from './pieces';
 import { legalCastleMoves, type CastleMove } from './castling';
-import { BOARD_ROWS, BOARD_COLS } from '$lib/game/constants';
+import { BOARD_ROWS, BOARD_COLS } from '#lib/game/constants.js';
 
 type Board = (Piece | null)[][];
 

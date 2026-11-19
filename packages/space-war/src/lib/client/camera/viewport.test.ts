@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { updateCamera } from '$lib/client/camera/viewport';
+import { updateCamera } from '#lib/client/camera/viewport.js';
 
 describe('updateCamera', () => {
     const worldWidth = 6000;

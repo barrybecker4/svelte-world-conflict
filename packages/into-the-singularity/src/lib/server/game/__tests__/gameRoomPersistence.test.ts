@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { saveGameWithVersionRetry } from '../room/gameRoomPersistence';
 import { VersionConflictError } from '../../storage/GameStorage';
 import type { GameStorage } from '../../storage/GameStorage';
-import type { GameRecord, GameState } from '$lib/game/types';
+import type { GameRecord, GameState } from '#lib/game/types.js';
 
 describe('saveGameWithVersionRetry', () => {
     it('succeeds on first save and does not call setFromReloaded', async () => {

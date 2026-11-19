@@ -1,6 +1,6 @@
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GamePhase } from '$lib/game/constants/gameConstants';
-import type { WebHockeyState, MalletState, SfxEvent } from '$lib/game/entities/gameTypes';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GamePhase } from '#lib/game/constants/gameConstants.js';
+import type { WebHockeyState, MalletState, SfxEvent } from '#lib/game/entities/gameTypes.js';
 
 export function isPlayerSpectating(localSlotIndex: number | null, mallets: Record<number, MalletState>): boolean {
     if (localSlotIndex === null) return false;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SplashSim } from '$lib/mpm/SplashSim';
-import { canPaintCell, cellIndex, isHoleMouth, isInGutter } from '$lib/mpm/occupancy';
-import { packSoupBase64, unpackSoupBase64 } from '$lib/mpm/pack';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SplashSim } from '#lib/mpm/SplashSim.js';
+import { canPaintCell, cellIndex, isHoleMouth, isInGutter } from '#lib/mpm/occupancy/index.js';
+import { packSoupBase64, unpackSoupBase64 } from '#lib/mpm/pack.js';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 describe('SplashSim', () => {
     it('emits particles and stays under the cap', () => {

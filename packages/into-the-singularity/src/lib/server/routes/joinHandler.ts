@@ -3,11 +3,11 @@
  */
 
 import { json } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { generatePlayerId, validatePlayerSetup } from '$lib/server/api-utils';
-import { tryStartGameRoom } from '$lib/server/game/room/gameRoomClient';
-import type { PlayerSetup, GameRecord, PlayerRecord } from '$lib/game/types';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { generatePlayerId, validatePlayerSetup } from '#lib/server/api-utils.js';
+import { tryStartGameRoom } from '#lib/server/game/room/gameRoomClient.js';
+import type { PlayerSetup, GameRecord, PlayerRecord } from '#lib/game/types.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifications.js';
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import {
     findFirstOpenConfiguredSlot,
@@ -21,7 +21,7 @@ import {
     ensurePlayerSetups,
     shouldAutoStartGame,
     initializeGameForStart
-} from '$lib/server/game/lifecycle/gameStartHelpers';
+} from '#lib/server/game/lifecycle/gameStartHelpers.js';
 
 export type JoinGameBody = {
     playerName: string;

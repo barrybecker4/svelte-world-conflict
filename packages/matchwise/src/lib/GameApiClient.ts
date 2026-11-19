@@ -5,7 +5,7 @@ import type {
     HintLevel,
     OpenGameInfo,
     TimedSeconds
-} from '$lib/game/types';
+} from '#lib/game/types.js';
 import {
     postNamedSeatCreate,
     fetchNamedSeatGameState,

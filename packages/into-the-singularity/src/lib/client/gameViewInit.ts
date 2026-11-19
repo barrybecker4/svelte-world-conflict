@@ -1,9 +1,9 @@
 import { get } from 'svelte/store';
 import { page } from '$app/stores';
-import { gameState, setCurrentPlayerId } from '$lib/stores/gameState';
-import { loadGameCreator } from '$lib/client/stores/clientStorage';
-import type { GameState, Company, GameEvent } from '$lib/game/types';
-import { getById } from '$lib/game/utils/mapOrRecord';
+import { gameState, setCurrentPlayerId } from '#lib/stores/gameState.js';
+import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
+import type { GameState, Company, GameEvent } from '#lib/game/types.js';
+import { getById } from '#lib/game/utils/mapOrRecord.js';
 
 export interface ResolveGameAndPlayerIdResult {
     gameId: string | null;

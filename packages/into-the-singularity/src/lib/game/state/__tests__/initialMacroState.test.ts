@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialMacroState } from '../initialMacroState';
-import type { GameConfiguration } from '$lib/game/types';
+import type { GameConfiguration } from '#lib/game/types.js';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {

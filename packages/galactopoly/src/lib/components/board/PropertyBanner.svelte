@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { TokenType } from '$lib/game/entities/gameTypes';
+    import type { TokenType } from '#lib/game/entities/gameTypes.js';
     import CityIcon from './icons/CityIcon.svelte';
     import ColonyIcon from './icons/ColonyIcon.svelte';
     import PlayerBadge from './PlayerBadge.svelte';

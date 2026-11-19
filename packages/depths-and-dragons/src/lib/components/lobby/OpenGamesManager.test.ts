@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('$lib/client/gameController/GameApiClient', () => ({
+vi.mock('#lib/client/gameController/GameApiClient.js', () => ({
     GameApiClient: {
         listOpenGames: vi.fn(),
         joinGame: vi.fn()
@@ -32,14 +32,14 @@ function mockLocalStorage(): Storage {
 
 describe('OpenGamesManager', () => {
     let OpenGamesManager: typeof import('./OpenGamesManager').OpenGamesManager;
-    let GameApiClient: typeof import('$lib/client/gameController/GameApiClient').GameApiClient;
+    let GameApiClient: typeof import('#lib/client/gameController/GameApiClient.js').GameApiClient;
     let manager: InstanceType<typeof OpenGamesManager>;
 
     beforeEach(async () => {
         vi.stubGlobal('localStorage', mockLocalStorage());
         vi.resetModules();
         ({ OpenGamesManager } = await import('./OpenGamesManager'));
-        ({ GameApiClient } = await import('$lib/client/gameController/GameApiClient'));
+        ({ GameApiClient } = await import('#lib/client/gameController/GameApiClient.js'));
         manager = new OpenGamesManager();
         vi.mocked(GameApiClient.listOpenGames).mockReset();
         vi.mocked(GameApiClient.joinGame).mockReset();

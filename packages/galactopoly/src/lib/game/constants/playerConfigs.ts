@@ -1,4 +1,4 @@
-import type { Player, TokenType } from '$lib/game/entities/gameTypes';
+import type { Player, TokenType } from '#lib/game/entities/gameTypes.js';
 
 export interface PlayerColorConfig {
     slotIndex: number;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatCountdownText, formatMatchClock, isPlayerSpectating, computeStateUpdateEffects } from '$lib/client/gameSession/splashSession';
-import type { SplashState } from '$lib/game/entities/gameTypes';
+import { formatCountdownText, formatMatchClock, isPlayerSpectating, computeStateUpdateEffects } from '#lib/client/gameSession/splashSession.js';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
 
 describe('splashSession helpers', () => {
     it('never marks players as spectating', () => {

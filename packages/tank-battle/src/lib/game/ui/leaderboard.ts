@@ -1,4 +1,4 @@
-import type { Player, TankState } from '$lib/game/entities/gameTypes';
+import type { Player, TankState } from '#lib/game/entities/gameTypes.js';
 
 export interface LeaderboardPlayer extends Player {
     tank: TankState;

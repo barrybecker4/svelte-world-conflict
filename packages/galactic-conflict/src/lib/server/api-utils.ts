@@ -3,17 +3,17 @@
  */
 
 import { json } from '@sveltejs/kit';
-import type { Player, AiDifficulty } from '$lib/game/entities/gameTypes';
-import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+import type { Player, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+import { getPlayerColor, getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 import { logger } from 'multiplayer-framework/shared';
-import { GameStorage, VersionConflictError, type GameRecord } from '$lib/server/storage/GameStorage';
-import { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import { reduceGalacticConflict, type ReduceGalacticConflictResult } from '$lib/game/actions/reduce';
-import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
-import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
-import type { GalacticConflictAction } from '$lib/game/actions/types';
-import { broadcastGameAction, broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { GameStorage, VersionConflictError, type GameRecord } from '#lib/server/storage/GameStorage.js';
+import { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
+import { reduceGalacticConflict, type ReduceGalacticConflictResult } from '#lib/game/actions/reduce.js';
+import { stateForPersistence } from '#lib/game/actions/stateForPersistence.js';
+import type { GalacticGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { GalacticConflictAction } from '#lib/game/actions/types.js';
+import { broadcastGameAction, broadcastGameSnapshot } from '#lib/server/websocket/gameBroadcast.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 import { generateShortGameId } from 'shared-ui';
 
 /**

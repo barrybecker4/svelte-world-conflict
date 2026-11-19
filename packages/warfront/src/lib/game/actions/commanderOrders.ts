@@ -1,14 +1,14 @@
-import { isStationaryArtillery, STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-import type { UnitOrder, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import type { CommandOrder } from '$lib/game/actions/types';
-import { canProduce, ownedStructure, ownedUnits } from '$lib/game/actions/ownership';
-import { refundProduction } from '$lib/game/actions/demolish';
-import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
-import { isBuilderOnSite } from '$lib/game/simulation/construction/constructionWork';
-import { setUnitDestination } from '$lib/game/simulation/units/movement';
-import { dist, isStructureComplete } from '$lib/game/simulation/entityHelpers';
-import { areAllied, isHostile } from '$lib/game/teams/teams';
+import { isStationaryArtillery, STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import type { UnitOrder, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { CommandOrder } from '#lib/game/actions/types.js';
+import { canProduce, ownedStructure, ownedUnits } from '#lib/game/actions/ownership.js';
+import { refundProduction } from '#lib/game/actions/demolish.js';
+import { normalizeAutoBuild } from '#lib/game/maps/normalizeArena.js';
+import { isBuilderOnSite } from '#lib/game/simulation/construction/constructionWork.js';
+import { setUnitDestination } from '#lib/game/simulation/units/movement.js';
+import { dist, isStructureComplete } from '#lib/game/simulation/entityHelpers.js';
+import { areAllied, isHostile } from '#lib/game/teams/teams.js';
 
 /** Skip repath when the unit is already executing the same ground order nearby. */
 const SAME_DEST_SLOP = 220;

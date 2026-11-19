@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
-import { handleApiError } from '$lib/server/api';
-import { createGameFromRequest } from '$lib/server/handlers/createGameHandler';
-import type { CreateGameRequest } from '$lib/server/gameCreation';
+import { handleApiError } from '#lib/server/api/index.js';
+import { createGameFromRequest } from '#lib/server/handlers/createGameHandler.js';
+import type { CreateGameRequest } from '#lib/server/gameCreation.js';
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {

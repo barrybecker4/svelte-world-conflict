@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { WarfrontState } from '$lib/game/entities/gameTypes';
-    import { armySizeBySlot, sortedLeaderboardPlayers } from '$lib/game/ui/leaderboardStats';
-    import { teamLabel } from '$lib/game/teams/teams';
+    import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+    import { armySizeBySlot, sortedLeaderboardPlayers } from '#lib/game/ui/leaderboardStats.js';
+    import { teamLabel } from '#lib/game/teams/teams.js';
 
     interface Props {
         gameState: WarfrontState;

@@ -1,8 +1,8 @@
 // Manages turn transitions, banners, and highlighting
 import { writable, derived, get } from 'svelte/store';
 import type { Readable } from 'svelte/store';
-import type { Player, GameStateData } from '$lib/game/entities/gameTypes';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { Player, GameStateData } from '#lib/game/entities/gameTypes.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { logger } from 'multiplayer-framework/shared';
 
 const BANNER_AUTO_COMPLETE_BUFFER_MS = 100;

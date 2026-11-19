@@ -1,7 +1,7 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { PlanetState } from '$lib/game/entities/gameTypes';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { PlanetState } from '#lib/game/entities/gameTypes.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { wrappedDelta } from '$lib/game/simulation/toroidal';
+import { wrappedDelta } from '#lib/game/simulation/toroidal.js';
 
 const { PLANET_RADIUS, PLANET_RADIUS_MIN, PLANET_RADIUS_MAX, PLANET_MIN_SEPARATION } = SPACE_WAR_CONSTANTS;
 

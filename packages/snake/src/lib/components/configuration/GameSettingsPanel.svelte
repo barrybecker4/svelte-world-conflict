@@ -4,7 +4,7 @@
         type BoardPreset,
         type FoodKind,
         type HeadOnMode
-    } from '$lib/game/constants/gameConstants';
+    } from '#lib/game/constants/gameConstants.js';
 
     interface Props {
         boardPreset: BoardPreset;

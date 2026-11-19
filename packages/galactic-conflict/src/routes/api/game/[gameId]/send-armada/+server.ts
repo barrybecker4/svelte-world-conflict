@@ -4,11 +4,11 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
-import { loadActiveGame, persistAndBroadcastAction, withRetry } from '$lib/server/api-utils';
+import { GameStorage, VersionConflictError } from '#lib/server/storage/GameStorage.js';
+import { loadActiveGame, persistAndBroadcastAction, withRetry } from '#lib/server/api-utils.js';
 import { logger } from 'multiplayer-framework/shared';
-import { processGameEvents } from '$lib/server/processing/EventProcessor';
-import type { GalacticConflictAction } from '$lib/game/actions/types';
+import { processGameEvents } from '#lib/server/processing/EventProcessor.js';
+import type { GalacticConflictAction } from '#lib/game/actions/types.js';
 import { v4 as uuidv4 } from 'uuid';
 import { requirePlatform } from 'multiplayer-framework/server';
 

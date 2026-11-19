@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { appendEvent, dedupeEventLogByIdAndTechUnlockMilestone } from '../eventLogUtils';
-import { MAX_EVENT_LOG_SIZE } from '$lib/game/constants/gameConstants';
-import type { GameState, GameEvent } from '$lib/game/types';
+import { MAX_EVENT_LOG_SIZE } from '#lib/game/constants/gameConstants.js';
+import type { GameState, GameEvent } from '#lib/game/types.js';
 
 function makeEvent(id: string): GameEvent {
     return {

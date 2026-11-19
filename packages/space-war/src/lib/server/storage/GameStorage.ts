@@ -2,9 +2,9 @@
  * GameStorage - Persistence layer for Tank Battle games
  */
 
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import { KVStorage } from './KVStorage';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     logger,
     VersionConflictError as FrameworkVersionConflictError,
@@ -29,8 +29,8 @@ import {
 } from './GameRecordOperations';
 import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
-import { SpaceWarRoomClient } from '$lib/server/room/SpaceWarRoomClient';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { SpaceWarRoomClient } from '#lib/server/room/SpaceWarRoomClient.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { recordGameStatsAfterSave } from './gameStatsAfterSave';
 
 const GAME_KEY_PREFIX = 'sw_game:';

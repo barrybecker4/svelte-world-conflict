@@ -1,5 +1,5 @@
 import { SOUNDS, SOUND_CONFIGS, type SoundType } from './sounds';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { BaseAudioSystem, logger } from 'multiplayer-framework/shared';
 
 /**

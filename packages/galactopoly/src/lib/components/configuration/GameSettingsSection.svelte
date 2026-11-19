@@ -1,8 +1,8 @@
 <script lang="ts">
     import { Button, AudioButton } from 'shared-ui';
-    import type { GameSettings } from '$lib/game/entities/gameTypes';
-    import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import type { GameSettings } from '#lib/game/entities/gameTypes.js';
+    import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
     interface Props {
         settings: GameSettings;

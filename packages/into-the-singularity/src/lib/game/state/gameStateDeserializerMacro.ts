@@ -2,24 +2,24 @@
  * Macro state deserialization (policy Maps, events, cascades, dates).
  */
 
-import type { ActiveEvent, PendingCascade, MacroState, PolicyDecision } from '$lib/game/types';
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
-import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
+import type { ActiveEvent, PendingCascade, MacroState, PolicyDecision } from '#lib/game/types.js';
+import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
+import { TECH_CATEGORIES } from '#lib/game/techTree/techTree.js';
 import {
     readOptionalNumber,
     readOptionalNumberOrUndefined,
     deserializeOptionalDate,
     readOptionalRecordString,
     validateAssetPricesBitcoin
-} from '$lib/game/state/deserializerHelpers';
+} from '#lib/game/state/deserializerHelpers.js';
 import {
     DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY,
     DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION
-} from '$lib/game/constants/config/defaultGameConfig';
-import { deserializeMacroPolicyState } from '$lib/game/state/macroPolicyDeserializer';
-import { mergePolicyOutcomeLedger, migrateRenamedPolicyQuestionIds } from '$lib/game/policy/policyOutcomeLedger';
-import { normalizeMacroWholeUnitFields } from '$lib/game/utils/moneyRounding';
+} from '#lib/game/constants/config/defaultGameConfig.js';
+import { deserializeMacroPolicyState } from '#lib/game/state/macroPolicyDeserializer.js';
+import { mergePolicyOutcomeLedger, migrateRenamedPolicyQuestionIds } from '#lib/game/policy/policyOutcomeLedger.js';
+import { normalizeMacroWholeUnitFields } from '#lib/game/utils/moneyRounding.js';
 
 function normalizePostBtcDriftRegime(raw: unknown): MacroState['postBtcDriftRegime'] {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {

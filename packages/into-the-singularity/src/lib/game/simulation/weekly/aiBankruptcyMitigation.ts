@@ -1,10 +1,10 @@
-import type { AiDifficulty, Company, GameState, WeeklyBudget } from '$lib/game/types';
-import { buildAIDecisionContext } from '$lib/game/ai/shared/context';
-import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
-import { decideStockBuyback } from '$lib/game/ai/budget/financing';
-import { MAX_DIVIDEND_RATE_PERCENT } from '$lib/game/company/dividendRules';
-import { getCashStressLevel, type CashStressLevel } from '$lib/game/ai/shared/cashStress';
-import { INDUSTRY_BUDGET_PREFERENCES, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
+import type { AiDifficulty, Company, GameState, WeeklyBudget } from '#lib/game/types.js';
+import { buildAIDecisionContext } from '#lib/game/ai/shared/context.js';
+import { getDeflationAdjustedBaselineSharePriceForWarning } from '#lib/game/company/purchasingPower.js';
+import { decideStockBuyback } from '#lib/game/ai/budget/financing.js';
+import { MAX_DIVIDEND_RATE_PERCENT } from '#lib/game/company/dividendRules.js';
+import { getCashStressLevel, type CashStressLevel } from '#lib/game/ai/shared/cashStress.js';
+import { INDUSTRY_BUDGET_PREFERENCES, getMinAdvisable } from '#lib/game/constants/industryBudgetPreferences.js';
 
 const SHARE_DISTRESS_RATIO = 0.18;
 const CASH_RUNWAY_WEAK = 1.35;

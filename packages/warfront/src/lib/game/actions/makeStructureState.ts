@@ -1,5 +1,5 @@
-import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { StructureState } from '$lib/game/entities/gameTypes';
+import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { StructureState } from '#lib/game/entities/gameTypes.js';
 
 export interface MakeStructureStateArgs {
     id: string;

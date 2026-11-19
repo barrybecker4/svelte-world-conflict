@@ -1,6 +1,6 @@
 import type { GameRecord } from '@dnd/game-core/types';
 import { logger, getWorkerHttpUrl } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { isConnectionError } from '../networkUtils';
 import { WorkerLoadFailedError, WorkerUnreachableError } from './workerErrors';
 

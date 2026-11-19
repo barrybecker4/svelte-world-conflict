@@ -1,11 +1,11 @@
-import { WARFRONT_CONSTANTS, type GamePhase } from '$lib/game/constants/gameConstants';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { WARFRONT_CONSTANTS, type GamePhase } from '#lib/game/constants/gameConstants.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 export {
     computeStateUpdateEffects,
     isLocalBuildHumActive,
     type StateUpdateEffects
-} from '$lib/client/gameSession/stateUpdateEffects';
+} from '#lib/client/gameSession/stateUpdateEffects.js';
 
 export function isPlayerSpectating(localSlotIndex: number | null, state: WarfrontState): boolean {
     if (localSlotIndex === null) return false;

@@ -9,21 +9,21 @@
         type DiagSnapshot,
         type TickRoomMatchSession
     } from 'multiplayer-framework/client';
-    import type { TankBattleState } from '$lib/game/entities/gameTypes';
-    import type { SteerDirection, TankBattleAction, ThrustDirection } from '$lib/game/actions/types';
-    import { NEUTRAL_STEER, NEUTRAL_THRUST } from '$lib/game/constants/tankControl';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { TankBattleRoomWebSocketClient } from '$lib/client/websocket/TankBattleRoomWebSocketClient';
-    import { TankBattleSyncClient, cloneGameState } from '$lib/client/sync/TankBattleSyncClient';
-    import { InputHandler } from '$lib/client/input/InputHandler';
-    import { loadGameCreator, loadGameConfiguration, saveGameCreator } from '$lib/client/stores/clientStorage';
-    import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
-    import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
-    import { shouldPushRenderSnapshot } from '$lib/client/interpolation/renderSnapshot';
+    import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
+    import type { SteerDirection, TankBattleAction, ThrustDirection } from '#lib/game/actions/types.js';
+    import { NEUTRAL_STEER, NEUTRAL_THRUST } from '#lib/game/constants/tankControl.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { TankBattleRoomWebSocketClient } from '#lib/client/websocket/TankBattleRoomWebSocketClient.js';
+    import { TankBattleSyncClient, cloneGameState } from '#lib/client/sync/TankBattleSyncClient.js';
+    import { InputHandler } from '#lib/client/input/InputHandler.js';
+    import { loadGameCreator, loadGameConfiguration, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import type { ExplosionSpawn } from '#lib/game/rendering/drawExplosion.js';
+    import type { ImpactSpawn } from '#lib/game/rendering/drawImpact.js';
+    import { shouldPushRenderSnapshot } from '#lib/client/interpolation/renderSnapshot.js';
     import {
         advanceRenderSnapshots,
         createBulletCoastSmoother,
@@ -31,21 +31,21 @@
         sampleRenderSnapshot,
         stateToPositionSnapshot,
         type TimedPositionSnapshot
-    } from '$lib/client/interpolation/snapshotInterpolation';
+    } from '#lib/client/interpolation/snapshotInterpolation.js';
     import {
         computeStateUpdateEffects,
         formatCountdownText,
         isPlayerSpectating
-    } from '$lib/client/gameSession/tankBattleSession';
+    } from '#lib/client/gameSession/tankBattleSession.js';
     import {
         createLocalTankBattleSession,
         type LocalTankBattleSession
-    } from '$lib/client/gameSession/localTankBattleSession';
-    import type { TankBattlePlayMode } from '$lib/game/playMode';
-    import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
-    import GameHUD from '$lib/components/arena/GameHUD.svelte';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-    import MobileTankControls from '$lib/components/MobileTankControls.svelte';
+    } from '#lib/client/gameSession/localTankBattleSession.js';
+    import type { TankBattlePlayMode } from '#lib/game/playMode.js';
+    import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
+    import GameHUD from '#lib/components/arena/GameHUD.svelte';
+    import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
+    import MobileTankControls from '#lib/components/MobileTankControls.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 2000;
     const ROOM_WORKER_INSTRUCTIONS =

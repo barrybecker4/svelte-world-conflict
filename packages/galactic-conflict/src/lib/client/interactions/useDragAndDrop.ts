@@ -1,7 +1,7 @@
 import { writable, type Readable } from 'svelte/store';
 import { onDestroy } from 'svelte';
-import type { Planet } from '$lib/game/entities/gameTypes';
-import { screenToSVGCoordinates, findPlanetAtPosition } from '$lib/client/utils/svgCoordinates';
+import type { Planet } from '#lib/game/entities/gameTypes.js';
+import { screenToSVGCoordinates, findPlanetAtPosition } from '#lib/client/utils/svgCoordinates.js';
 
 export interface DragState {
     isDragging: boolean;

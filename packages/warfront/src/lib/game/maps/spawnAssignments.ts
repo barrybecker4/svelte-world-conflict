@@ -1,4 +1,4 @@
-import type { PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 function isValidPad(index: number | undefined, padCount: number): index is number {
     return typeof index === 'number' && Number.isInteger(index) && index >= 0 && index < padCount;

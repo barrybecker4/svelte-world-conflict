@@ -2,8 +2,8 @@
  * Movement Replay Utilities
  * Shared utilities for creating and managing movement replays
  */
-import type { MovementReplay, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import type { DiceRoll } from '$lib/game/mechanics/DiceRoller';
+import type { MovementReplay, GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { DiceRoll } from '#lib/game/mechanics/DiceRoller.js';
 
 export type { DiceRoll };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recallGroup, saveGroup } from '$lib/client/input/commands/controlGroups';
+import { recallGroup, saveGroup } from '#lib/client/input/commands/controlGroups.js';
 import {
     applyClickSelect,
     applyLassoSelect,
@@ -7,11 +7,11 @@ import {
     emptyGroundIntent,
     type ClickSelectMemory,
     viewWorldBounds
-} from '$lib/client/input/pointer/pointerSelection';
-import { SecondaryGesture } from '$lib/client/input/pointer/secondaryGesture';
-import { makeStructureState } from '$lib/game/actions/makeStructureState';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+} from '#lib/client/input/pointer/pointerSelection.js';
+import { SecondaryGesture } from '#lib/client/input/pointer/secondaryGesture.js';
+import { makeStructureState } from '#lib/game/actions/makeStructureState.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 describe('SecondaryGesture', () => {
     it('allows only one command per gesture', () => {

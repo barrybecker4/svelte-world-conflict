@@ -1,4 +1,4 @@
-import { cellCenterX, cellCenterY, worldToCol, worldToRow } from '$lib/game/maps/grid';
+import { cellCenterX, cellCenterY, worldToCol, worldToRow } from '#lib/game/maps/grid.js';
 
 type PaintableGrid = ArrayLike<number> & { [n: number]: number };
 

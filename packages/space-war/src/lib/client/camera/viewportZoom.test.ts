@@ -6,7 +6,7 @@ import {
     recenterCameraForZoom,
     stepZoom,
     worldViewportSize
-} from '$lib/client/camera/viewportZoom';
+} from '#lib/client/camera/viewportZoom.js';
 
 describe('viewportZoom', () => {
     it('clamps zoom to min and max', () => {

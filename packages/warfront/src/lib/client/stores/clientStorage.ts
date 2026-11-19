@@ -1,7 +1,7 @@
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
-import type { PlayerSlot, ScorchedEarthFade, MatchMode } from '$lib/game/entities/gameTypes';
-import type { ArenaId } from '$lib/game/maps/arenaDefs';
+import type { PlayerSlot, ScorchedEarthFade, MatchMode } from '#lib/game/entities/gameTypes.js';
+import type { ArenaId } from '#lib/game/maps/arenaDefs.js';
 
 export interface GameCreatorInfo {
     playerId: string;

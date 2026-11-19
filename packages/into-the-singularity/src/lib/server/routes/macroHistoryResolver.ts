@@ -1,6 +1,6 @@
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { getHumanPlayerIds } from '$lib/server/api-utils';
-import { serializeGameState } from '$lib/game/state/gameStateSerializer';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { getHumanPlayerIds } from '#lib/server/api-utils.js';
+import { serializeGameState } from '#lib/game/state/gameStateSerializer.js';
 
 type MacroPoint = { date: Date | string; indicators: unknown };
 type SerializedMacroPoint = { date: string; indicators: unknown };

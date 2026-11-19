@@ -1,4 +1,4 @@
-import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalacticGameStateData } from '#lib/game/entities/gameTypes.js';
 
 /**
  * Check if the game is completed

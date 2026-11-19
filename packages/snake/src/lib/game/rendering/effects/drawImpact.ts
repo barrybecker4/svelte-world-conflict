@@ -2,7 +2,7 @@ import {
     IMPACT_DURATION_MS,
     impactStillAlive,
     type ImpactEffect
-} from '$lib/game/rendering/effects/impactTypes';
+} from '#lib/game/rendering/effects/impactTypes.js';
 
 function drawImpactFlash(
     ctx: CanvasRenderingContext2D,

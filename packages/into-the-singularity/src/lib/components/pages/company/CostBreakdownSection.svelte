@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { Company, MacroState } from '$lib/game/types';
-    import { getPurchasingPowerTooltipSentence } from '$lib/game/company/purchasingPower';
+    import type { Company, MacroState } from '#lib/game/types.js';
+    import { getPurchasingPowerTooltipSentence } from '#lib/game/company/purchasingPower.js';
     import { PieChart } from 'shared-ui';
     import { MetricTooltip, CurrencyAmount, ComparisonValueTooltip } from 'shared-ui';
-    import { sortCompaniesForComparison, comparisonRowsDailyCostTotal } from '$lib/client/companyComparisonRows';
+    import { sortCompaniesForComparison, comparisonRowsDailyCostTotal } from '#lib/client/companyComparisonRows.js';
 
     interface Props {
         costBreakdownPieData: { labels: string[]; data: number[]; colors: string[]; total: number };

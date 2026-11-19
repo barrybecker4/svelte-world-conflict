@@ -1,4 +1,4 @@
-import type { StartingTier } from '$lib/game/types';
+import type { StartingTier } from '#lib/game/types.js';
 
 export interface StartingTierConfig {
     capitalRange: [number, number];

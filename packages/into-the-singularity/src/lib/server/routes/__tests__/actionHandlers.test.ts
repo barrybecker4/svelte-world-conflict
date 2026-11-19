@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { executeAction } from '../actionHandlers';
-import type { GameRecord } from '$lib/game/types';
-import { createInitialGameState } from '$lib/game/state/gameStateFactory';
-import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
-import type { PendingPolicyQuestion } from '$lib/game/types/policy';
+import type { GameRecord } from '#lib/game/types.js';
+import { createInitialGameState } from '#lib/game/state/gameStateFactory.js';
+import type { GameConfiguration, PlayerSetup } from '#lib/game/types.js';
+import type { PendingPolicyQuestion } from '#lib/game/types/policy.js';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {

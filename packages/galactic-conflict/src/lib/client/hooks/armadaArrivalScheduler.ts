@@ -6,7 +6,7 @@
  * so the wakeup is never earlier than GameLoop will accept the arrival.
  */
 
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 export const ARRIVAL_PROCESS_BUFFER_MS = 50;
 

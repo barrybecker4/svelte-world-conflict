@@ -3,9 +3,9 @@
  * Call this immediately after applyGameEndChecks returns true so the event is saved with the state.
  */
 
-import type { GameRecord, GameState } from '$lib/game/types';
-import { appendEvent } from '$lib/game/utils/eventLogUtils';
-import { getGameEndReasonText } from '$lib/game/gameEndReasons';
+import type { GameRecord, GameState } from '#lib/game/types.js';
+import { appendEvent } from '#lib/game/utils/eventLogUtils.js';
+import { getGameEndReasonText } from '#lib/game/gameEndReasons.js';
 import { getWinnerCompanyName } from './getWinnerCompanyName';
 import { v4 as uuidv4 } from 'uuid';
 

@@ -1,5 +1,5 @@
-import { screenToWorld } from '$lib/client/camera/camera';
-import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
+import { screenToWorld } from '#lib/client/camera/camera.js';
+import type { WarfrontRenderer } from '#lib/renderer/WarfrontRenderer.js';
 
 /** Convert client (viewport) coordinates to world space via the renderer's canvas. */
 export function clientToWorld(

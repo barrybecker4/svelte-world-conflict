@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleActionPost } from '../actionPostHandler';
-import { createInitialGameState } from '$lib/game/state/gameStateFactory';
-import type { GameConfiguration, GameRecord, PlayerSetup } from '$lib/game/types';
+import { createInitialGameState } from '#lib/game/state/gameStateFactory.js';
+import type { GameConfiguration, GameRecord, PlayerSetup } from '#lib/game/types.js';
 
 const forwardMocks = vi.hoisted(() => ({
     forwardActiveMutation: vi.fn()
@@ -11,12 +11,12 @@ const storageMocks = vi.hoisted(() => ({
     getGame: vi.fn()
 }));
 
-vi.mock('$lib/server/game/room/gameRoomClient', () => ({
+vi.mock('#lib/server/game/room/gameRoomClient.js', () => ({
     forwardActiveMutation: forwardMocks.forwardActiveMutation
 }));
 
-vi.mock('$lib/server/storage/GameStorage', async importOriginal => {
-    const actual = await importOriginal<typeof import('$lib/server/storage/GameStorage')>();
+vi.mock('#lib/server/storage/GameStorage.js', async importOriginal => {
+    const actual = await importOriginal<typeof import('#lib/server/storage/GameStorage.js')>();
     return {
         ...actual,
         GameStorage: {

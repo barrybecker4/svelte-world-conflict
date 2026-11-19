@@ -1,7 +1,7 @@
-import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
-import { applyTeamPreset, setSlotTeamId } from '$lib/game/teams/teams';
+import type { AiDifficulty, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
+import { applyTeamPreset, setSlotTeamId } from '#lib/game/teams/teams.js';
 
 export function getNextSlotIndex(slots: PlayerSlot[]): number {
     const used = new Set(slots.map(s => s.slotIndex));

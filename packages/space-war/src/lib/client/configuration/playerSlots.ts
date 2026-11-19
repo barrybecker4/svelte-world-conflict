@@ -1,6 +1,6 @@
-import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+import type { AiDifficulty, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 
 export function getNextSlotIndex(slots: PlayerSlot[]): number {
     const used = new Set(slots.map(s => s.slotIndex));

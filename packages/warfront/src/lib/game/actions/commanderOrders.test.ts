@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
 import {
     applyQueueUnit,
     applyReplaceAutoBuild,
     applySetAutoBuild,
     applySetHoldFire,
     applyStop
-} from '$lib/game/actions/commanderOrders';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+} from '#lib/game/actions/commanderOrders.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function makePlayingState(): WarfrontState {
     const state = makeTestState(2);

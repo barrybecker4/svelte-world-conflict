@@ -1,6 +1,6 @@
-import type { MacroHistorySnapshot, MacroState } from '$lib/game/types';
-import { EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
-import { DEFAULT_GLOBAL_GDP_USD } from '$lib/game/macro/macroConstants';
+import type { MacroHistorySnapshot, MacroState } from '#lib/game/types.js';
+import { EXTERNAL_BTC_HOLDING_FRACTION } from '#lib/game/constants/gameConstants.js';
+import { DEFAULT_GLOBAL_GDP_USD } from '#lib/game/macro/macroConstants.js';
 import {
     btcAmountExceedsDisplayCap,
     getBtcPerDollarForDisplay,

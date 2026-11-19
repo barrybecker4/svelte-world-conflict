@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cloneGameState } from './SplashSyncClient';
-import type { SplashState } from '$lib/game/entities/gameTypes';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
 
 describe('cloneGameState', () => {
     it('isolates mutations from the original state', () => {

@@ -1,4 +1,4 @@
-import type { AiDifficulty, GameRecord, QuantumTTTState, OpenGameInfo } from '$lib/game/types';
+import type { AiDifficulty, GameRecord, QuantumTTTState, OpenGameInfo } from '#lib/game/types.js';
 import {
     postNamedSeatCreate,
     fetchGameById,

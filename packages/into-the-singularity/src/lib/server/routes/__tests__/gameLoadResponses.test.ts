@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { requireGameRecordWithState } from '../gameLoadResponses';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 
 describe('requireGameRecordWithState', () => {
     it('returns 404 when game is null', async () => {

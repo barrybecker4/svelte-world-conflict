@@ -1,4 +1,4 @@
-/** @deprecated Use `$lib/game/simulation/bitcoinStandardSanity` directly. */
+/** @deprecated Use `#lib/game/simulation/bitcoinStandardSanity.js` directly. */
 export {
     getAllocableSupply,
     getMaxBitcoinStandardNetWorth,
@@ -6,4 +6,4 @@ export {
     ensureBitcoinStandardPortfolioSanity,
     ensureBitcoinStandardFinancialSanity,
     enforceBitcoinStandardSanity
-} from '$lib/game/simulation/bitcoinStandardSanity';
+} from '#lib/game/simulation/bitcoinStandardSanity.js';

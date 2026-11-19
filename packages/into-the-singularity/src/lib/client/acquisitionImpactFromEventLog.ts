@@ -1,6 +1,6 @@
-import type { AcquisitionImpactReport, GameEvent } from '$lib/game/types';
-import { isEventFromThisGame } from '$lib/client/eventLog';
-import { getEventTimestamp, sortEventLogByTime } from '$lib/client/eventLogTime';
+import type { AcquisitionImpactReport, GameEvent } from '#lib/game/types.js';
+import { isEventFromThisGame } from '#lib/client/eventLog/index.js';
+import { getEventTimestamp, sortEventLogByTime } from '#lib/client/eventLogTime.js';
 
 export function isAcquisitionImpactReport(v: unknown): v is AcquisitionImpactReport {
     if (!v || typeof v !== 'object') return false;

@@ -1,17 +1,17 @@
 <script lang="ts">
-    import type { SpaceWarState } from '$lib/game/entities/gameTypes';
-    import type { RenderPositionsRef } from '$lib/client/interpolation/snapshotInterpolation';
-    import { renderArenaFrame } from '$lib/game/rendering/arenaFrame';
-    import type { PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
-    import { updateCamera, type CameraState } from '$lib/client/camera/viewport';
-    import { recenterCameraForZoom, worldViewportSize } from '$lib/client/camera/viewportZoom';
-    import { createShipExplosion, type ExplosionEffect, type ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
+    import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
+    import type { RenderPositionsRef } from '#lib/client/interpolation/snapshotInterpolation.js';
+    import { renderArenaFrame } from '#lib/game/rendering/arenaFrame.js';
+    import type { PhaserFlashDisplay } from '#lib/game/simulation/phaserBeam.js';
+    import { updateCamera, type CameraState } from '#lib/client/camera/viewport.js';
+    import { recenterCameraForZoom, worldViewportSize } from '#lib/client/camera/viewportZoom.js';
+    import { createShipExplosion, type ExplosionEffect, type ExplosionSpawn } from '#lib/game/rendering/drawExplosion.js';
     import {
         createPhotonImpact,
         createPhaserImpact,
         type ImpactEffect,
         type ImpactSpawn
-    } from '$lib/game/rendering/drawImpact';
+    } from '#lib/game/rendering/drawImpact.js';
 
     interface Props {
         gameState: SpaceWarState;

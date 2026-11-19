@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { UNOFFICIAL_DISCLAIMER } from '$lib/config/gameBranding';
+    import { UNOFFICIAL_DISCLAIMER } from '#lib/config/gameBranding.js';
 </script>
 
 <footer class="legal-footer legal-footer--modal" aria-label="Legal notices">

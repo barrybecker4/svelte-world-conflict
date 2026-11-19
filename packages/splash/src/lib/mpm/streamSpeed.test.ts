@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { SplashSim } from '$lib/mpm/SplashSim';
-import { SPLASH_CONSTANTS, streamSpeedSimParams } from '$lib/game/constants/gameConstants';
-import { createInitialState } from '$lib/game/state/SplashStateFactory';
-import { ensureHostSim, clearHostSim } from '$lib/game/simulation/simHost';
-import type { Player } from '$lib/game/entities/gameTypes';
+import { SplashSim } from '#lib/mpm/SplashSim.js';
+import { SPLASH_CONSTANTS, streamSpeedSimParams } from '#lib/game/constants/gameConstants.js';
+import { createInitialState } from '#lib/game/state/SplashStateFactory.js';
+import { ensureHostSim, clearHostSim } from '#lib/game/simulation/simHost.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 function firstBottomSimSec(spawnSpeed: number): number {
     const stream = streamSpeedSimParams(spawnSpeed);

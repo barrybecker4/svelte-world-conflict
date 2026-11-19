@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifications.js';
 import { logger } from 'multiplayer-framework/shared';
-import type { GameRecord, PlayerRecord } from '$lib/game/types';
+import type { GameRecord, PlayerRecord } from '#lib/game/types.js';
 
 export type LeaveGameBody = {
     playerId: string;

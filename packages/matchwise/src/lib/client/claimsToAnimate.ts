@@ -1,4 +1,4 @@
-import type { MatchwiseClaimEvent } from '$lib/game/types';
+import type { MatchwiseClaimEvent } from '#lib/game/types.js';
 
 /** Claim events with seq greater than lastSeenSeq, in ascending order. */
 export function claimsToAnimate(

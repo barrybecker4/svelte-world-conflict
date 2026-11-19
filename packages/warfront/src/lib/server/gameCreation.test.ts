@@ -6,8 +6,8 @@ import {
     normalizeGameSettings
 } from './gameCreation';
 import { ApiError, createPlayer } from './api-utils';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Player, PlayerSlot } from '$lib/game/entities/gameTypes';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { Player, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 describe('normalizeGameSettings', () => {
     it('applies defaults', () => {

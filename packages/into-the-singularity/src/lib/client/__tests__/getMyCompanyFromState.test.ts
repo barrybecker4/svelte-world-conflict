@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getMyCompanyFromState, getTimeVoteFromState } from '../getMyCompanyFromState';
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 
 function makeCompany(id: string, founderId: string): Company {
     return {

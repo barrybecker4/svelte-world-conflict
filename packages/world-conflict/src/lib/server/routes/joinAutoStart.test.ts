@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GameRecord } from '$lib/server/storage/GameStorage';
+import type { GameRecord } from '#lib/server/storage/GameStorage.js';
 
 // In-memory stand-in for KV + Durable Object storage.
 const store = new Map<string, GameRecord>();
 
-vi.mock('$lib/server/storage/GameStorage', () => ({
+vi.mock('#lib/server/storage/GameStorage.js', () => ({
     GameStorage: {
         create: () => ({
             getGame: async (id: string) => {
@@ -18,7 +18,7 @@ vi.mock('$lib/server/storage/GameStorage', () => ({
     }
 }));
 
-vi.mock('$lib/server/websocket/WebSocketNotifier', () => {
+vi.mock('#lib/server/websocket/WebSocketNotifier.js', () => {
     const noop = async () => {};
     return {
         WebSocketNotifications: new Proxy({}, { get: () => noop })
@@ -30,7 +30,7 @@ vi.mock('multiplayer-framework/shared', async importOriginal => {
     return { ...actual, notifyLobbyRosterChange: async () => {} };
 });
 
-const { createGameRecord } = await import('$lib/server/gameCreation');
+const { createGameRecord } = await import('#lib/server/gameCreation.js');
 const { handleWorldConflictJoin } = await import('./joinRouteHandler');
 const { fillRemainingSlotsWithAI } = await import('./pendingRoster');
 

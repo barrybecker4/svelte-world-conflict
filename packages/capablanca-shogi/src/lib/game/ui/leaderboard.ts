@@ -1,5 +1,5 @@
-import type { CSCState, Player, Player_ } from '$lib/game/types';
-import { PIECE_VALUES } from '$lib/game/ai/evaluation';
+import type { CSCState, Player, Player_ } from '#lib/game/types.js';
+import { PIECE_VALUES } from '#lib/game/ai/evaluation.js';
 
 /** Sum of PIECE_VALUES over the pieces a player has captured and holds in hand. */
 export function computeCapturedValue(state: CSCState, player: Player): number {

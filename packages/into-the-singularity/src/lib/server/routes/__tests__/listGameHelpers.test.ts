@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
+import { STALE_GAME_TIMEOUT_MS } from '#lib/game/constants/index.js';
 import { filterGamesByStaleness, mapGameToListEntry, cleanupOldGames } from '../listGameHelpers';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 
 function minimalGameRecord(overrides: Partial<GameRecord> = {}): GameRecord {
     return {
@@ -104,7 +104,7 @@ describe('mapGameToListEntry', () => {
 describe('cleanupOldGames', () => {
     it('calls deleteGame for each expired game', async () => {
         const deleteGame = vi.fn().mockResolvedValue(undefined);
-        const storage = { deleteGame } as unknown as import('$lib/server/storage/GameStorage').GameStorage;
+        const storage = { deleteGame } as unknown as import('#lib/server/storage/GameStorage.js').GameStorage;
         const games = [minimalGameRecord({ gameId: 'its-1' }), minimalGameRecord({ gameId: 'its-2' })];
         await cleanupOldGames(games, storage);
         expect(deleteGame).toHaveBeenCalledWith('its-1');
@@ -113,7 +113,7 @@ describe('cleanupOldGames', () => {
 
     it('propagates first deleteGame failure', async () => {
         const deleteGame = vi.fn().mockRejectedValue(new Error('storage down'));
-        const storage = { deleteGame } as unknown as import('$lib/server/storage/GameStorage').GameStorage;
+        const storage = { deleteGame } as unknown as import('#lib/server/storage/GameStorage.js').GameStorage;
         const games = [minimalGameRecord({ gameId: 'its-1' }), minimalGameRecord({ gameId: 'its-2' })];
         await expect(cleanupOldGames(games, storage)).rejects.toThrow('storage down');
         expect(deleteGame).toHaveBeenCalledTimes(1);

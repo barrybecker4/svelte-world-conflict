@@ -1,12 +1,12 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { GalacticGameStateFactory } from '$lib/game/state/GalacticGameStateFactory';
-import type { Armada, GalacticGameStateData, PlayerSlot } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GameRecord } from '$lib/server/storage/types';
-import { VersionConflictError, type GameStorage } from '$lib/server/storage';
+import { GalacticGameStateFactory } from '#lib/game/state/GalacticGameStateFactory.js';
+import type { Armada, GalacticGameStateData, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import { VersionConflictError, type GameStorage } from '#lib/server/storage/index.js';
 import { processGameEvents } from './EventProcessor';
 
-vi.mock('$lib/server/websocket/gameBroadcast', () => ({
+vi.mock('#lib/server/websocket/gameBroadcast.js', () => ({
     broadcastGameAction: vi.fn(async () => undefined),
     broadcastGameSnapshot: vi.fn(async () => undefined)
 }));

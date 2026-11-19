@@ -1,11 +1,11 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { createInitialState } from '$lib/game/logic';
-import type { GameRecord, Player } from '$lib/game/types';
-import { generateGameId, handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { PLAYER_COLORS } from '$lib/game/constants';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { createInitialState } from '#lib/game/logic.js';
+import type { GameRecord, Player } from '#lib/game/types.js';
+import { generateGameId, handleApiError } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {

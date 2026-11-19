@@ -1,7 +1,7 @@
 <script lang="ts">
     import { HistoricalStatsModal } from 'shared-ui';
-    import StatsChartsGrid from '$lib/components/charts/StatsChartsGrid.svelte';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
+    import StatsChartsGrid from '#lib/components/charts/StatsChartsGrid.svelte';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
 
     interface Props {
         isOpen?: boolean;

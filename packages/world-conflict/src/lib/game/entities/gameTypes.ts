@@ -1,6 +1,6 @@
 import type { PlayerSlot } from './PlayerSlot';
-import type { Region } from '$lib/game/entities/Region';
-import type { Regions } from '$lib/game/entities/Regions';
+import type { Region } from '#lib/game/entities/Region.js';
+import type { Regions } from '#lib/game/entities/Regions.js';
 
 // Re-export types that are used throughout the application
 export type { Region, Regions, PlayerSlot };

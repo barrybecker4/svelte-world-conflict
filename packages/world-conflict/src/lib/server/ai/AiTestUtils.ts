@@ -4,11 +4,11 @@
  */
 
 import { vi } from 'vitest';
-import { GameState, type Player, type GameStateData, type Temple } from '$lib/game/state/GameState';
-import { Region } from '$lib/game/entities/Region';
-import type { GameStorage } from '$lib/server/storage/GameStorage';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { AiDifficulty } from '$lib/game/entities/aiPersonalities';
+import { GameState, type Player, type GameStateData, type Temple } from '#lib/game/state/GameState.js';
+import { Region } from '#lib/game/entities/Region.js';
+import type { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { AiDifficulty } from '#lib/game/entities/aiPersonalities.js';
 
 /**
  * Create a mock player with configurable properties

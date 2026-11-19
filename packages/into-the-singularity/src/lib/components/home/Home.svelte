@@ -3,10 +3,10 @@
     import { goto } from '$app/navigation';
     import { page } from '$app/stores';
     import { Home, Button } from 'shared-ui';
-    import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
-    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
-    import { saveGameCreator, loadPlayerName } from '$lib/client/stores/clientStorage';
-    import type { PlayerSetup } from '$lib/game/types';
+    import JoinGameDialog from '#lib/components/lobby/JoinGameDialog.svelte';
+    import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
+    import { saveGameCreator, loadPlayerName } from '#lib/client/stores/clientStorage.js';
+    import type { PlayerSetup } from '#lib/game/types.js';
 
     interface Props {
         openGamesCount?: number;

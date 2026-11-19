@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { CellState, QuantumTTTState } from '$lib/game/types';
-    import { PLAYER_COLORS } from '$lib/game/constants';
-    import { linkPath } from '$lib/components/boardLinkGeometry';
+    import type { CellState, QuantumTTTState } from '#lib/game/types.js';
+    import { PLAYER_COLORS } from '#lib/game/constants.js';
+    import { linkPath } from '#lib/components/boardLinkGeometry.js';
 
     interface Props {
         quantumState: QuantumTTTState;

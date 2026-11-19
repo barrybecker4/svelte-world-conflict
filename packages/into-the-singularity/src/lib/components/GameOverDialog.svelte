@@ -1,9 +1,9 @@
 <script lang="ts">
     import { Modal } from 'shared-ui';
-    import { getGameEndReasonText, formatGameEndDate } from '$lib/composables/useGameEndState';
-    import type { StandingRow, MyEndStats } from '$lib/composables/game-end/endGameSummary';
-    import type { GameEvent } from '$lib/game/types';
-    import { buildHumanityWipeoutExplanation } from '$lib/game/macro/humanityWipeoutExplanation';
+    import { getGameEndReasonText, formatGameEndDate } from '#lib/composables/useGameEndState.js';
+    import type { StandingRow, MyEndStats } from '#lib/composables/game-end/endGameSummary.js';
+    import type { GameEvent } from '#lib/game/types.js';
+    import { buildHumanityWipeoutExplanation } from '#lib/game/macro/humanityWipeoutExplanation.js';
     import EndGameSummaryPanels from './game-end/EndGameSummaryPanels.svelte';
     import type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
 

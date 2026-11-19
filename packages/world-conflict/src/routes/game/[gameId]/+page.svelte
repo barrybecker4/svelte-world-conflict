@@ -3,10 +3,10 @@
     import { LoadingState, Button } from 'shared-ui';
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
-    import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
-    import WorldConflictGame from '$lib/components/WorldConflictGame.svelte';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
+    import WorldConflictGame from '#lib/components/WorldConflictGame.svelte';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
 
     let gameState = 'loading'; // 'loading', 'waiting', 'playing', 'error'
     let game: any = null;

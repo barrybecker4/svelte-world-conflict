@@ -1,7 +1,7 @@
-import type { GameRecord } from '$lib/server/storage/types';
-import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
-import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { resolvePlayMode } from '$lib/game/playMode';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { Player, PlayerSlot, GameSettings } from '#lib/game/entities/gameTypes.js';
+import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
+import { resolvePlayMode } from '#lib/game/playMode.js';
 import {
     isSeatedPlayer,
     markRematchArrival as markSharedRematchArrival,

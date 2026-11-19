@@ -6,8 +6,8 @@ import {
     getForecastProbabilityForVotes
 } from '../policyForecast';
 import { calculateEffectiveProbability } from '../lobbyProbability';
-import type { PendingPolicyQuestion, PolicyQuestion } from '$lib/game/types/policy';
-import { minimalGameState, minimalCompany } from '$lib/game/ai/__tests__/aiTestHelpers';
+import type { PendingPolicyQuestion, PolicyQuestion } from '#lib/game/types/policy.js';
+import { minimalGameState, minimalCompany } from '#lib/game/ai/__tests__/aiTestHelpers.js';
 
 function minimalPolicyQuestion(overrides: Partial<PolicyQuestion> = {}): PolicyQuestion {
     return {

@@ -1,12 +1,12 @@
 <script lang="ts">
-    import type { SpaceWarState } from '$lib/game/entities/gameTypes';
-    import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
+    import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import {
         formatCountdownText,
         formatMatchTimeRemaining,
         formatRespawnCountdown,
         respawnProgressPercent
-    } from '$lib/client/gameSession/spaceWarSession';
+    } from '#lib/client/gameSession/spaceWarSession.js';
     import { RematchActions } from 'shared-ui';
 
     interface Props {

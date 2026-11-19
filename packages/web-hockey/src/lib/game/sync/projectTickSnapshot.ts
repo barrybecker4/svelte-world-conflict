@@ -1,4 +1,4 @@
-import type { TableGeometry, WebHockeyState } from '$lib/game/entities/gameTypes';
+import type { TableGeometry, WebHockeyState } from '#lib/game/entities/gameTypes.js';
 
 /** Tick snapshot tables omit static geometry; clients merge from the last full table. */
 export function isSlimTickTable(table: TableGeometry): boolean {

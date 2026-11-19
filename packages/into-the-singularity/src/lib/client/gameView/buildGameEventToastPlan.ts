@@ -1,14 +1,14 @@
-import type { GameEvent } from '$lib/game/types';
-import { SOUNDS, type SoundType } from '$lib/client/audio/sounds';
+import type { GameEvent } from '#lib/game/types.js';
+import { SOUNDS, type SoundType } from '#lib/client/audio/sounds.js';
 import {
     getToastLabelAndType,
     getToastVariantForEventType,
     type ToastVariant,
     type ToastableEventType,
     type ToastType
-} from '$lib/client/toastEvents';
-import { getToastIconPath } from '$lib/client/eventIconPaths';
-import type { Company } from '$lib/game/types';
+} from '#lib/client/toastEvents.js';
+import { getToastIconPath } from '#lib/client/eventIconPaths.js';
+import type { Company } from '#lib/game/types.js';
 
 export interface GameEventToastPlanItem {
     eventId: string;

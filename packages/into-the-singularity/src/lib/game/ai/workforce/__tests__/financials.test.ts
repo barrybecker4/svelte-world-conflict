@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getWeeklyFinancials, isInHiringDistress } from '../financials';
-import { minimalCompany } from '$lib/game/ai/__tests__/aiTestHelpers';
+import { minimalCompany } from '#lib/game/ai/__tests__/aiTestHelpers.js';
 
 describe('isInHiringDistress', () => {
     it('trips on any revenue shortfall when cash is non-positive (no longer needs costs > 110%)', () => {

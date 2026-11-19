@@ -1,5 +1,5 @@
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { cellIndex, isInBounds } from '$lib/mpm/occupancy';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { cellIndex, isInBounds } from '#lib/mpm/occupancy/index.js';
 
 export interface CanvasCellHit {
     i: number;

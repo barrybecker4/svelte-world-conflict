@@ -1,6 +1,6 @@
-import { applyPawnReplace } from '$lib/game/logic/gameState';
-import { PROMOTABLE_PIECES } from '$lib/game/constants';
-import type { GameRecord, PieceType } from '$lib/game/types';
+import { applyPawnReplace } from '#lib/game/logic/gameState.js';
+import { PROMOTABLE_PIECES } from '#lib/game/constants.js';
+import type { GameRecord, PieceType } from '#lib/game/types.js';
 import type { MutateApplyResult } from 'multiplayer-framework/shared';
 
 export type PawnReplaceRequestBody = {

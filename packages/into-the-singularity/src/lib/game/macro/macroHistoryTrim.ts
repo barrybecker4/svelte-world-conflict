@@ -2,9 +2,9 @@
  * Trim macro history while preserving half-year anchors for multi-year charts.
  */
 
-import type { MacroHistoryEntry } from '$lib/game/types';
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
-import { RECENT_YEAR_DAYS } from '$lib/game/constants/gameConstants';
+import type { MacroHistoryEntry } from '#lib/game/types.js';
+import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
+import { RECENT_YEAR_DAYS } from '#lib/game/constants/gameConstants.js';
 
 /** Half-year key: year * 2 + 0 (Jan–Jun) or 1 (Jul–Dec). */
 export function getHalfYearKey(date: Date): number {

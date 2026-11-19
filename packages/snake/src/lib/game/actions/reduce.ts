@@ -1,8 +1,8 @@
-import type { SnakeState } from '$lib/game/entities/gameTypes';
-import { processSnakeAI } from '$lib/game/ai/SnakeAI';
-import { killSnake } from '$lib/game/simulation/collisions';
-import { checkRoundEnd } from '$lib/game/simulation/rounds';
-import { simulateTick } from '$lib/game/simulation/tick';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
+import { processSnakeAI } from '#lib/game/ai/SnakeAI.js';
+import { killSnake } from '#lib/game/simulation/collisions.js';
+import { checkRoundEnd } from '#lib/game/simulation/rounds.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
 import type { SnakeAction } from './types';
 
 function canAcceptPlayerAction(state: SnakeState, slotIndex: number): boolean {

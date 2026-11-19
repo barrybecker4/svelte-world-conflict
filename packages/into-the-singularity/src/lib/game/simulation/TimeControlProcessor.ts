@@ -3,7 +3,7 @@
  * Shared time-control logic used by GameRoom tick processing
  */
 
-import type { GameState, PlayerRecord, PlayerId } from '$lib/game/types';
+import type { GameState, PlayerRecord, PlayerId } from '#lib/game/types.js';
 
 export interface TimeControlResult {
     daysThisTick: number;

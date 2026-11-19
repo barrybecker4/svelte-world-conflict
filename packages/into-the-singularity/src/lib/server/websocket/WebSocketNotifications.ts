@@ -4,7 +4,7 @@
  */
 
 import { gzipSync } from 'node:zlib';
-import type { GameStateData, GameRecord, GameState, PlayerRecord } from '$lib/game/types';
+import type { GameStateData, GameRecord, GameState, PlayerRecord } from '#lib/game/types.js';
 import type {
     BaseMessage,
     GameUpdateMessage,
@@ -23,14 +23,14 @@ import {
     broadcastGameAction as doBroadcastGameAction,
     broadcastGameSnapshot as doBroadcastGameSnapshot
 } from './gameBroadcast';
-import type { SingularityWireAction } from '$lib/game/actions/types';
-import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
+import type { SingularityWireAction } from '#lib/game/actions/types.js';
+import type { ReduceSingularityResult } from '#lib/game/actions/reduce.js';
 import { isConnectionError } from '../networkUtils';
 import { isLocalNodeDev } from '../runtimeUtils';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { serializeGameStateForBroadcast } from '$lib/game/state/gameStateSerializer';
-import { getWinnerCompanyName } from '$lib/server/game/lifecycle/getWinnerCompanyName';
-import { MAX_PLAYERS_LIMIT } from '$lib/game/constants';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import { serializeGameStateForBroadcast } from '#lib/game/state/gameStateSerializer.js';
+import { getWinnerCompanyName } from '#lib/server/game/lifecycle/getWinnerCompanyName.js';
+import { MAX_PLAYERS_LIMIT } from '#lib/game/constants/index.js';
 
 function shouldUseLocalWorker(): boolean {
     const browserLocal = isLocalDevelopment();

@@ -1,5 +1,5 @@
-import { applyMove } from '$lib/game/logic';
-import type { GameRecord } from '$lib/game/types';
+import { applyMove } from '#lib/game/logic.js';
+import type { GameRecord } from '#lib/game/types.js';
 import type { MutateApplyResult } from 'multiplayer-framework/shared';
 
 /** In-memory place apply for OCC mutate (no I/O). */

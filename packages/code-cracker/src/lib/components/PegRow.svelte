@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { PALETTE } from '$lib/game/constants';
-    import type { ColorIndex, PegMark, ScoringMode } from '$lib/game/types';
+    import { PALETTE } from '#lib/game/constants.js';
+    import type { ColorIndex, PegMark, ScoringMode } from '#lib/game/types.js';
 
     interface Props {
         pegs: ColorIndex[];

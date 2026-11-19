@@ -1,4 +1,4 @@
-import type { Company, ActiveEvent, GameEvent } from '$lib/game/types';
+import type { Company, ActiveEvent, GameEvent } from '#lib/game/types.js';
 
 export interface PeriodicChecksState {
     lastEventCount: number;

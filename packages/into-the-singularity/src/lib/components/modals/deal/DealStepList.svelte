@@ -1,8 +1,8 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import type { GameState, Proposal } from '$lib/game/types';
-    import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';
-    import { formatPolicyCountdown } from '$lib/composables/policy/policyBanner';
+    import type { GameState, Proposal } from '#lib/game/types.js';
+    import { PROPOSAL_TYPE_LABELS } from '#lib/game/constants/dealConstants.js';
+    import { formatPolicyCountdown } from '#lib/composables/policy/policyBanner.js';
 
     interface Props {
         pendingToMe: Proposal[];

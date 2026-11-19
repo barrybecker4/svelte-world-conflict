@@ -1,5 +1,5 @@
-import type { BulletState, TankBattleState, WallSegment } from '$lib/game/entities/gameTypes';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { BulletState, TankBattleState, WallSegment } from '#lib/game/entities/gameTypes.js';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     resolveEntityRenderPose,
     resolveProjectileRenderPos,
@@ -9,7 +9,7 @@ import {
     type ProjectilePose,
     type TimedPositionSnapshot
 } from 'multiplayer-framework/client';
-import { clampProjectileMotionToWalls } from '$lib/game/simulation/collisions';
+import { clampProjectileMotionToWalls } from '#lib/game/simulation/collisions.js';
 import {
     createBulletCoastSmoother,
     type BulletCoastSmoother,

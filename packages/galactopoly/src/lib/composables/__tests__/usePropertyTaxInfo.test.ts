@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { usePropertyTaxInfo } from '../usePropertyTaxInfo';
-import { createTestGameState, createMonopolyScenario } from '$lib/game/mechanics/__tests__/testHelpers';
+import { createTestGameState, createMonopolyScenario } from '#lib/game/mechanics/__tests__/testHelpers.js';
 import { propertyTypeSpaceport, propertyTypeUtility, propertyTypeRegular } from './composableFixtures';
-import { PROPERTIES } from '$lib/game/constants/properties';
-import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
+import { PROPERTIES } from '#lib/game/constants/properties.js';
+import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
 
 vi.mock('multiplayer-framework/shared', async importOriginal => {
     const actual = await importOriginal<typeof import('multiplayer-framework/shared')>();

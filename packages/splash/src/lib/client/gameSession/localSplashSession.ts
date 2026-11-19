@@ -1,8 +1,8 @@
 import { createLocalTickSession, type LocalTickSession } from 'multiplayer-framework/client';
-import type { SplashAction } from '$lib/game/actions/types';
-import type { SplashState } from '$lib/game/entities/gameTypes';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { SplashSyncClient } from '$lib/client/gameSession/SplashSyncClient';
+import type { SplashAction } from '#lib/game/actions/types.js';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { SplashSyncClient } from '#lib/client/gameSession/SplashSyncClient.js';
 
 export type LocalSplashSession = LocalTickSession<SplashAction>;
 

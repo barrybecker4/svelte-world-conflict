@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
-import { filterGamesByStaleness, mapGameToListEntry, cleanupOldGames } from '$lib/server/routes/listGameHelpers';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { handleApiError, requirePlatform } from '#lib/server/api-utils.js';
+import { filterGamesByStaleness, mapGameToListEntry, cleanupOldGames } from '#lib/server/routes/listGameHelpers.js';
 
 export const GET: RequestHandler = async ({ platform }) => {
     try {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
 import {
     BUILD_RANGE_PAD,
     builderSettleRange,
@@ -9,10 +9,10 @@ import {
     collectBuildPower,
     hasActiveBuildWork,
     isBuilderOnSite
-} from '$lib/game/simulation/construction/constructionWork';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { entityRadius } from '$lib/game/simulation/entityHelpers';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+} from '#lib/game/simulation/construction/constructionWork.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { entityRadius } from '#lib/game/simulation/entityHelpers.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function addUnit(
     state: WarfrontState,

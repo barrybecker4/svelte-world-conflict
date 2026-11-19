@@ -1,5 +1,5 @@
-import type { GameEvent, MacroHistorySnapshot } from '$lib/game/types';
-import { getMilestone } from '$lib/game/techTree/techTree';
+import type { GameEvent, MacroHistorySnapshot } from '#lib/game/types.js';
+import { getMilestone } from '#lib/game/techTree/techTree.js';
 import type { MacroRecapContext, MacroRecapHistoryEntry } from './buildMacroRecapHighlights';
 import { deterministicPickVariant, tryWhatIfFromEventLog } from './whatIfFromEventLog';
 

@@ -1,10 +1,10 @@
 // Reactive game state store
 
 import { writable, derived, get, type Writable } from 'svelte/store';
-import type { GameState, Company, MacroState, GameStateData } from '$lib/game/types';
-import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import { dedupeEventLogByIdAndTechUnlockMilestone } from '$lib/game/utils/eventLogUtils';
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
+import type { GameState, Company, MacroState, GameStateData } from '#lib/game/types.js';
+import { deserializeGameState } from '#lib/game/state/gameStateDeserializer.js';
+import { dedupeEventLogByIdAndTechUnlockMilestone } from '#lib/game/utils/eventLogUtils.js';
+import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
 import { mergePendingPolicyVotesFromCurrent, clearLocalPolicyVoteAcksForGame } from './mergePendingPolicyVotes';
 import { mergeEventLogsForUpdate } from './mergeEventLogsForUpdate';
 

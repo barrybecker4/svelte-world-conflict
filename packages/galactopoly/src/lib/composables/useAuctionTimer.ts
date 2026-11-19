@@ -1,8 +1,8 @@
 import { logger } from 'multiplayer-framework/shared';
-import { audioSystem, SOUNDS } from '$lib/client/audio';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { AuctionManager } from '#lib/game/mechanics/AuctionManager.js';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
 
 const WARNING_THRESHOLD = 10; // Seconds before expiration to play warning sound
 

@@ -1,4 +1,4 @@
-import type { AIEmployeeCounts } from '$lib/game/types';
+import type { AIEmployeeCounts } from '#lib/game/types.js';
 
 export type AITier = 'assistant' | 'worker' | 'manager' | 'executive';
 export type AIEmployeeTier = keyof AIEmployeeCounts;

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Modal } from 'shared-ui';
-    import { getGameEndReasonText, formatGameEndDate } from '$lib/composables/useGameEndState';
-    import type { StandingRow, MyEndStats } from '$lib/composables/game-end/endGameSummary';
+    import { getGameEndReasonText, formatGameEndDate } from '#lib/composables/useGameEndState.js';
+    import type { StandingRow, MyEndStats } from '#lib/composables/game-end/endGameSummary.js';
     import EndGameSummaryPanels from './game-end/EndGameSummaryPanels.svelte';
     import type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
 

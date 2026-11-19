@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { WarfrontState } from '$lib/game/entities/gameTypes';
-    import { formatMatchDuration, playerResultLabel, sortedResultsPlayers } from '$lib/game/ui/battleResults';
-    import { playerOnWinningTeam, teamLabel } from '$lib/game/teams/teams';
+    import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+    import { formatMatchDuration, playerResultLabel, sortedResultsPlayers } from '#lib/game/ui/battleResults.js';
+    import { playerOnWinningTeam, teamLabel } from '#lib/game/teams/teams.js';
 
     interface Props {
         gameState: WarfrontState;

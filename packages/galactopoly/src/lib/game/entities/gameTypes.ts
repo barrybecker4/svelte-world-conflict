@@ -3,7 +3,7 @@
  * Core type definitions for the game state and entities
  */
 
-import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
+import type { GalactopolyActionPresentation } from '#lib/game/actions/types.js';
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
 

@@ -12,8 +12,8 @@ import {
     STOCK_DEPRESSED_RECOVERY_REAL_FLOOR,
     applyBitcoinDepressedDailyReturnFloor
 } from '../assetReturns';
-import { applyEventEffect } from '$lib/game/events/eventEffectHandlers';
-import type { MacroState, ActiveEvent } from '$lib/game/types';
+import { applyEventEffect } from '#lib/game/events/eventEffectHandlers.js';
+import type { MacroState, ActiveEvent } from '#lib/game/types.js';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
     return {

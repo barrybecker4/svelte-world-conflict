@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { SnakeState } from '$lib/game/entities/gameTypes';
-    import { lengthInWidths } from '$lib/game/settings/resolveSettings';
-    import { buildLeaderboard } from '$lib/game/ui/leaderboard';
+    import type { SnakeState } from '#lib/game/entities/gameTypes.js';
+    import { lengthInWidths } from '#lib/game/settings/resolveSettings.js';
+    import { buildLeaderboard } from '#lib/game/ui/leaderboard.js';
     import { RematchActions } from 'shared-ui';
 
     interface Props {

@@ -1,5 +1,5 @@
-import type { Region } from '$lib/game/entities/Region';
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Region } from '#lib/game/entities/Region.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface HomeBaseAssignment {

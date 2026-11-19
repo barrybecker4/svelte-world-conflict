@@ -1,4 +1,4 @@
-import type { ProposalType } from '$lib/game/types';
+import type { ProposalType } from '#lib/game/types.js';
 
 export const PROPOSAL_TYPE_LABELS: Record<ProposalType, string> = {
     acquisition: 'Acquisition',

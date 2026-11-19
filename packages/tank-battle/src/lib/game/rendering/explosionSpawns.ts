@@ -1,4 +1,4 @@
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
 import type { ExplosionSpawn } from './drawExplosion';
 
 export function collectNewEliminationExplosions(

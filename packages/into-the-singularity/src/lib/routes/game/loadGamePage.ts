@@ -3,11 +3,11 @@
  */
 
 import { get } from 'svelte/store';
-import { gameState, getCurrentGameId, initializeGameState } from '$lib/stores/gameState';
-import { loadGameCreator } from '$lib/client/stores/clientStorage';
-import type { GameStateData, PendingGameConfiguration, PlayerRecord } from '$lib/game/types';
+import { gameState, getCurrentGameId, initializeGameState } from '#lib/stores/gameState.js';
+import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
+import type { GameStateData, PendingGameConfiguration, PlayerRecord } from '#lib/game/types.js';
 import { logger } from 'multiplayer-framework/shared';
-import { validateGameId } from '$lib/utils/gameId';
+import { validateGameId } from '#lib/utils/gameId.js';
 
 type BaseGamePageData = {
     gameId?: string;

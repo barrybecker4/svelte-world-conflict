@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stateToPositionSnapshot } from './snapshotInterpolation';
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
 
 describe('stateToPositionSnapshot', () => {
     it('maps ships and photons to entities and projectiles', () => {

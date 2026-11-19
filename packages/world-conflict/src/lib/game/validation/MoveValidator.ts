@@ -1,5 +1,5 @@
 import type { MoveValidationResult } from './validation';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 
 export class MoveValidator {
     /**

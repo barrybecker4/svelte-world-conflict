@@ -1,10 +1,10 @@
-import type { GameRecord } from '$lib/server/storage/GameStorage';
-import type { Player } from '$lib/game/state/GameState';
-import { createPlayer } from '$lib/server/api-utils';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { AI_PERSONALITIES } from '$lib/game/entities/aiPersonalities';
-import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
-import { getAiLevelFromDifficulty } from '$lib/server/ai/AiHeuristics';
+import type { GameRecord } from '#lib/server/storage/GameStorage.js';
+import type { Player } from '#lib/game/state/GameState.js';
+import { createPlayer } from '#lib/server/api-utils.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { AI_PERSONALITIES } from '#lib/game/entities/aiPersonalities.js';
+import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
+import { getAiLevelFromDifficulty } from '#lib/server/ai/AiHeuristics.js';
 import { logger } from 'multiplayer-framework/shared';
 
 type PendingSlot = NonNullable<NonNullable<GameRecord['pendingConfiguration']>['playerSlots']>[number];

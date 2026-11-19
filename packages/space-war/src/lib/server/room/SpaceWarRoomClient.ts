@@ -1,5 +1,5 @@
 import { createTickRoomPagesClient, type TickRoomPagesClient } from 'multiplayer-framework/server';
-import type { GameRecord } from '$lib/server/storage/types';
+import type { GameRecord } from '#lib/server/storage/types.js';
 
 export const SPACE_WAR_ROOM_CLIENT_CONFIG = {
     internalOrigin: 'https://space-war-room.internal',

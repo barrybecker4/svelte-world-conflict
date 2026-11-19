@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyClearQueue } from '$lib/game/actions/commanderOrders';
-import { applyDemolish, unitDemolishValueFraction } from '$lib/game/actions/demolish';
-import { makeStructureState } from '$lib/game/actions/makeStructureState';
-import { effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { applyClearQueue } from '#lib/game/actions/commanderOrders.js';
+import { applyDemolish, unitDemolishValueFraction } from '#lib/game/actions/demolish.js';
+import { makeStructureState } from '#lib/game/actions/makeStructureState.js';
+import { effectiveUnitMaxHp } from '#lib/game/research/researchEffects.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function makePlayingState(): WarfrontState {
     const state = makeTestState(2);

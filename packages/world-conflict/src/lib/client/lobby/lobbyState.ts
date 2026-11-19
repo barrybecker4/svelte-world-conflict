@@ -1,5 +1,5 @@
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { OpenGame } from '$lib/client/gameController/GameApiClient';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { OpenGame } from '#lib/client/gameController/GameApiClient.js';
 import {
     defaultIsPendingLobby,
     defaultPreserveLobbySummaryFields,

@@ -1,4 +1,4 @@
-import type { BtcTransitionPath, MacroState } from '$lib/game/types';
+import type { BtcTransitionPath, MacroState } from '#lib/game/types.js';
 
 /** Crisis path: coercive conversion after this many months (≥ 1 year). */
 export const BTC_CRISIS_MONTHS_BEFORE_STANDARD = 12;

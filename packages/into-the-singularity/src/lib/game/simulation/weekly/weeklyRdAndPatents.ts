@@ -1,18 +1,18 @@
-import type { Company, GameState } from '$lib/game/types';
+import type { Company, GameState } from '#lib/game/types.js';
 import { v4 as uuidv4 } from 'uuid';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { applyRDInvestment } from '$lib/game/techTree/techTree';
-import { applyRDToPatents } from '$lib/game/patents/patents';
-import { appendEvent } from '$lib/game/utils/eventLogUtils';
-import { RD_BASE_COST_PER_PATENT, PATENT_COST_GROWTH_PER_UNLOCK } from '$lib/game/constants/gameConstants';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+import { applyRDInvestment } from '#lib/game/techTree/techTree.js';
+import { applyRDToPatents } from '#lib/game/patents/patents.js';
+import { appendEvent } from '#lib/game/utils/eventLogUtils.js';
+import { RD_BASE_COST_PER_PATENT, PATENT_COST_GROWTH_PER_UNLOCK } from '#lib/game/constants/gameConstants.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
     getSpendingEffectivenessMultiplier,
     getMinAdvisable
-} from '$lib/game/constants/industryBudgetPreferences';
-import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
-import { applySafetyScoreWeeklyUpdate } from '$lib/game/company/safetyResearch';
+} from '#lib/game/constants/industryBudgetPreferences.js';
+import { getPurchasingPowerMultiplier } from '#lib/game/company/purchasingPower.js';
+import { applySafetyScoreWeeklyUpdate } from '#lib/game/company/safetyResearch.js';
 import { calculateWeeklySpending } from './weeklySpendHelpers';
 
 export function applyWeeklyRdSafetyPatents(company: Company, state: GameState): void {

@@ -1,13 +1,13 @@
 <script lang="ts">
     import GameModal from './GameModal.svelte';
-    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-    import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
-    import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
-    import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-    import { createPropertyHandler } from '$lib/utils/propertyHandlerUtils';
-    import { usePropertyTaxInfo } from '$lib/composables/usePropertyTaxInfo';
-    import { usePropertyPermissions } from '$lib/composables/usePropertyPermissions';
-    import { useOwnedPropertyCounts } from '$lib/composables/useOwnedPropertyCounts';
+    import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+    import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '#lib/game/constants/boardLayout.js';
+    import { getPropertyByAnyType } from '#lib/game/mechanics/propertyUtils.js';
+    import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+    import { createPropertyHandler } from '#lib/utils/propertyHandlerUtils.js';
+    import { usePropertyTaxInfo } from '#lib/composables/usePropertyTaxInfo.js';
+    import { usePropertyPermissions } from '#lib/composables/usePropertyPermissions.js';
+    import { useOwnedPropertyCounts } from '#lib/composables/useOwnedPropertyCounts.js';
     import PropertyDialogHero from './PropertyDialogHero.svelte';
     import RegularPropertyTaxSchedule from './RegularPropertyTaxSchedule.svelte';
     import SpaceportTaxSchedule from './SpaceportTaxSchedule.svelte';

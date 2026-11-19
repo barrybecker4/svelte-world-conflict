@@ -7,11 +7,11 @@
  * - Applying battle results to game state
  */
 
-import type { Planet, BattleReplay, BattleReplayRound } from '$lib/game/entities/gameTypes';
+import type { Planet, BattleReplay, BattleReplayRound } from '#lib/game/entities/gameTypes.js';
 import { BattleRound } from './BattleRound';
-import type { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import { GALACTIC_CONSTANTS, NEUTRAL_COLOR } from '$lib/game/constants/gameConstants';
-import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+import type { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
+import { GALACTIC_CONSTANTS, NEUTRAL_COLOR } from '#lib/game/constants/gameConstants.js';
+import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
 import { logger } from 'multiplayer-framework/shared';
 import { v4 as uuidv4 } from 'uuid';
 

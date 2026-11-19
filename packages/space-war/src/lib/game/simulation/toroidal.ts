@@ -1,4 +1,4 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 export function wrapCoordinate(value: number, size: number): number {
     let v = value % size;

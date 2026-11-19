@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { drawMapPreview } from './mapPreview';
-import type { MapDefinition } from '$lib/game/maps/types';
+import type { MapDefinition } from '#lib/game/maps/types.js';
 
 describe('drawMapPreview', () => {
     it('draws wall cells from grid', () => {

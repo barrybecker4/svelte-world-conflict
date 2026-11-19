@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getGamePayload } from './getGameHandler';
-import { createPlayer } from '$lib/server/api';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { SnakeState } from '$lib/game/entities/gameTypes';
+import { createPlayer } from '#lib/server/api/index.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
 
 function pendingRecord(): GameRecord {
     return {

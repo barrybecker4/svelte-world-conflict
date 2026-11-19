@@ -5,12 +5,12 @@ import {
     MAX_POLICY_TECH_MULTIPLIER,
     MIN_POLICY_TECH_MULTIPLIER
 } from '../policyEffects';
-import type { MacroState } from '$lib/game/types/macro';
-import type { PolicyQuestion } from '$lib/game/types/policy';
-import type { Industry } from '$lib/game/types/core';
-import { INDUSTRIES } from '$lib/game/constants';
-import { getMaxGdpGrowthCap } from '$lib/game/macro/macroIndicators';
-import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
+import type { MacroState } from '#lib/game/types/macro/index.js';
+import type { PolicyQuestion } from '#lib/game/types/policy.js';
+import type { Industry } from '#lib/game/types/core.js';
+import { INDUSTRIES } from '#lib/game/constants/index.js';
+import { getMaxGdpGrowthCap } from '#lib/game/macro/macroIndicators.js';
+import { TECH_CATEGORIES } from '#lib/game/techTree/techTree.js';
 import { POLICY_QUESTIONS } from '../policyQuestions';
 
 function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {

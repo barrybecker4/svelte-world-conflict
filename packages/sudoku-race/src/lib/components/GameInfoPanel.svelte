@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { GameRecord, ProgressWire } from '$lib/game/types';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
-    import { VERSION } from '$lib/version';
+    import type { GameRecord, ProgressWire } from '#lib/game/types.js';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
+    import { VERSION } from '#lib/version.js';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton, TruncatedName } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
     interface Props {
         game: GameRecord;

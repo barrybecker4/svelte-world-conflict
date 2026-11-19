@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { getAiConfig } from '$lib/game/ai/aiDifficultyConfig';
-import { findAttackTarget, findDefenseThreat, manageArmy } from '$lib/game/ai/aiArmy';
-import { manageEconomy } from '$lib/game/ai/aiEconomy';
-import { manageProduction, pickUnitType } from '$lib/game/ai/aiProduction';
-import { manageResearch } from '$lib/game/ai/aiResearch';
-import { buildView } from '$lib/game/ai/aiView';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { makeTestPlayer, makeTestState } from '$lib/game/state/testStateFactory';
+import { getAiConfig } from '#lib/game/ai/aiDifficultyConfig.js';
+import { findAttackTarget, findDefenseThreat, manageArmy } from '#lib/game/ai/aiArmy.js';
+import { manageEconomy } from '#lib/game/ai/aiEconomy.js';
+import { manageProduction, pickUnitType } from '#lib/game/ai/aiProduction.js';
+import { manageResearch } from '#lib/game/ai/aiResearch.js';
+import { buildView } from '#lib/game/ai/aiView.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { makeTestPlayer, makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function addUnit(state: WarfrontState, partial: Partial<UnitState> & Pick<UnitState, 'owner' | 'type'>): UnitState {
     const unit: UnitState = {

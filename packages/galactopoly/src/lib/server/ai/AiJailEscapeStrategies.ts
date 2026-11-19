@@ -2,17 +2,17 @@
  * AI Jail Escape Strategies
  * Handles different strategies for AI players to escape from jail
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { DiceRoller } from '#lib/game/mechanics/DiceRoller.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import type { AiAction } from './AiDecisionMaker';
 import { AiActionExecutor } from './AiActionExecutor';
 import { AiMovementReplayHandler } from './AiMovementReplayHandler';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { wouldPassHyperwarp } from '#lib/game/constants/movementOrder.js';
 import type { JailTurnResult } from './AiJailHandler';
-import { TurnManager } from '$lib/game/mechanics/TurnManager';
-import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
+import { TurnManager } from '#lib/game/mechanics/TurnManager.js';
+import { formatPlayerNameForLog } from '#lib/utils/logMessageUtils.js';
 
 export class AiJailEscapeStrategies {
     /**

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import { computeVision, isPointVisible } from '$lib/game/simulation/map/vision';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import { computeVision, isPointVisible } from '#lib/game/simulation/map/vision.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 describe('vision', () => {
     it('reveals cells around owned units within vision range', () => {

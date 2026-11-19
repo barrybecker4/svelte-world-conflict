@@ -3,9 +3,9 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import type { Card } from '$lib/game/entities/gameTypes';
-import { validateAndLoadGame, handleApiError } from '$lib/server/api-utils';
-import { executeGameAction } from '$lib/server/executeGameAction';
+import type { Card } from '#lib/game/entities/gameTypes.js';
+import { validateAndLoadGame, handleApiError } from '#lib/server/api-utils.js';
+import { executeGameAction } from '#lib/server/executeGameAction.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

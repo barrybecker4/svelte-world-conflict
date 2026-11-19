@@ -1,5 +1,5 @@
-import type { GameStateData } from '$lib/game/entities/gameTypes';
-import { PlayerEliminationService } from '$lib/game/mechanics/PlayerEliminationService';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
+import { PlayerEliminationService } from '#lib/game/mechanics/PlayerEliminationService.js';
 
 export interface UpdateContext {
     isNewTurn: boolean;

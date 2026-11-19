@@ -1,11 +1,11 @@
-import type { Company, GameState } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import type { Company, GameState } from '#lib/game/types.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
 import {
     QUALITY_RECOVERY_BONUS_PER_WEEK,
     QUALITY_RECOVERY_THRESHOLD,
     BRAND_RECOVERY_BONUS_PER_WEEK,
     BRAND_RECOVERY_THRESHOLD
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
     getSpendingEffectivenessMultiplier,
@@ -14,8 +14,8 @@ import {
     getManufacturingAdequatePercent,
     getMaxAchievableQuality,
     getMaxAchievableBrand
-} from '$lib/game/constants/industryBudgetPreferences';
-import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/game/weekly/brandQualityDecay';
+} from '#lib/game/constants/industryBudgetPreferences.js';
+import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '#lib/game/weekly/brandQualityDecay.js';
 import { calculateWeeklySpending } from './weeklySpendHelpers';
 
 export function applyWeeklyMarketingBrandEngineeringManufacturing(company: Company, state: GameState): void {

@@ -1,10 +1,10 @@
-import { GameStorage } from '$lib/server/GameStorage';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { handleApiError, generateGameId } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { createRematchRecord } from '$lib/game/rematch';
-import { activateGameFromLobby } from '$lib/game/startFromLobby';
-import type { GameRecord } from '$lib/game/types';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { handleApiError, generateGameId } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { createRematchRecord } from '#lib/game/rematch.js';
+import { activateGameFromLobby } from '#lib/game/startFromLobby.js';
+import type { GameRecord } from '#lib/game/types.js';
 import { createRematchRouteKit } from 'multiplayer-framework/server';
 
 export const quantumRematchRoutes = createRematchRouteKit<App.Platform, GameRecord>({

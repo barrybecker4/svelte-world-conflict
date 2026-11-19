@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { Armada, Planet } from '$lib/game/entities/gameTypes';
-    import { getArmadaCurrentPosition } from '$lib/game/entities/Armada';
-    import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+    import type { Armada, Planet } from '#lib/game/entities/gameTypes.js';
+    import { getArmadaCurrentPosition } from '#lib/game/entities/Armada.js';
+    import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
 
     export let armada: Armada;
     export let sourcePlanet: Planet;

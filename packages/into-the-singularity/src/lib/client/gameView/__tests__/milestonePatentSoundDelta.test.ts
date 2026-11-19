@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeMilestonePatentSoundDelta } from '../milestonePatentSoundDelta';
-import type { Company, GameState } from '$lib/game/types';
+import type { Company, GameState } from '#lib/game/types.js';
 
 function companyWithPatents(patents: string[]): Company {
     return {

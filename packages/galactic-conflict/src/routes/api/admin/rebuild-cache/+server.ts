@@ -5,8 +5,8 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { rebuildActiveGamesCache } from '$lib/server/storage/ActiveGamesCache';
-import { KVStorage } from '$lib/server/storage/KVStorage';
+import { rebuildActiveGamesCache } from '#lib/server/storage/ActiveGamesCache.js';
+import { KVStorage } from '#lib/server/storage/KVStorage.js';
 import { logger } from 'multiplayer-framework/shared';
 
 const GAME_KEY_PREFIX = 'gc_game:';

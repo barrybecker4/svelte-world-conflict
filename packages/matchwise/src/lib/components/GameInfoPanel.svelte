@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type { GameRecord } from '$lib/game/types';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
-    import { VERSION } from '$lib/version';
+    import type { GameRecord } from '#lib/game/types.js';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
+    import { VERSION } from '#lib/version.js';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { findAllMatches } from '$lib/game/logic';
-    import { formatTimer } from '$lib/game/timer';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { findAllMatches } from '#lib/game/logic.js';
+    import { formatTimer } from '#lib/game/timer.js';
     import Scoreboard from './Scoreboard.svelte';
     import TriplesCountBadge from './TriplesCountBadge.svelte';
 

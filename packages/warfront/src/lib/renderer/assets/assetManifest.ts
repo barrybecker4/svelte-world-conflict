@@ -1,6 +1,6 @@
-import type { ArenaTheme } from '$lib/game/maps/arenaDefs';
-import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { UnitTypeId } from '$lib/game/constants/unitTypes';
+import type { ArenaTheme } from '#lib/game/maps/arenaDefs.js';
+import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { UnitTypeId } from '#lib/game/constants/unitTypes.js';
 
 /** Public URLs under Vite `static/` (served from `/`). */
 export function artUrl(path: string): string {

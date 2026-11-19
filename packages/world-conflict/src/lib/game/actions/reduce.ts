@@ -1,7 +1,7 @@
-import { ArmyMoveCommand, BuildCommand, CommandProcessor, EndTurnCommand } from '$lib/game/commands';
-import type { AttackEvent } from '$lib/game/mechanics/AttackSequenceGenerator';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
-import { GameState } from '$lib/game/state/GameState';
+import { ArmyMoveCommand, BuildCommand, CommandProcessor, EndTurnCommand } from '#lib/game/commands/index.js';
+import type { AttackEvent } from '#lib/game/mechanics/AttackSequenceGenerator.js';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
+import { GameState } from '#lib/game/state/GameState.js';
 import type { WorldConflictAction } from './types';
 
 export interface ReduceWorldConflictResult {

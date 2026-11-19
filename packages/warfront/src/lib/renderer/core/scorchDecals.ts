@@ -1,4 +1,4 @@
-import type { ExplosionEvent } from '$lib/game/entities/gameTypes';
+import type { ExplosionEvent } from '#lib/game/entities/gameTypes.js';
 
 export interface ScorchStamp {
     x: number;

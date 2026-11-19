@@ -1,11 +1,11 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { effectiveStructureMaxHp, effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { builderSettleRange } from '$lib/game/simulation/construction/constructionWork';
-import { dist } from '$lib/game/simulation/entityHelpers';
-import { setUnitDestination, stepUnitMovement } from '$lib/game/simulation/units/movement';
-import type { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { advanceOrder, chase } from '$lib/game/simulation/units/unitOrders';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { effectiveStructureMaxHp, effectiveUnitMaxHp } from '#lib/game/research/researchEffects.js';
+import type { UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { builderSettleRange } from '#lib/game/simulation/construction/constructionWork.js';
+import { dist } from '#lib/game/simulation/entityHelpers.js';
+import { setUnitDestination, stepUnitMovement } from '#lib/game/simulation/units/movement.js';
+import type { SpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { advanceOrder, chase } from '#lib/game/simulation/units/unitOrders.js';
 
 function faceToward(unit: UnitState, x: number, y: number): void {
     unit.heading = Math.atan2(y - unit.y, x - unit.x);

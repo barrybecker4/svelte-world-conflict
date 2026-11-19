@@ -1,7 +1,7 @@
-import type { CameraInput } from '$lib/client/input/camera/cameraInput';
-import type { ControllerMode } from '$lib/client/input/controllerTypes';
-import { clientToWorld, lassoScreenRect } from '$lib/client/input/pointer/clientToWorld';
-import { isHudTarget, isMapSecondary, isOverCanvas } from '$lib/client/input/pointer/mapHitTest';
+import type { CameraInput } from '#lib/client/input/camera/cameraInput.js';
+import type { ControllerMode } from '#lib/client/input/controllerTypes.js';
+import { clientToWorld, lassoScreenRect } from '#lib/client/input/pointer/clientToWorld.js';
+import { isHudTarget, isMapSecondary, isOverCanvas } from '#lib/client/input/pointer/mapHitTest.js';
 import {
     applyMultiTouchDown,
     applyMultiTouchMove,
@@ -10,27 +10,27 @@ import {
     createMultiTouchSession,
     TOUCH_SLOP_PX,
     type MultiTouchSession
-} from '$lib/client/input/pointer/multiTouchCamera';
+} from '#lib/client/input/pointer/multiTouchCamera.js';
 import {
     applyClickSelect,
     applyLassoSelect,
     DOUBLE_CLICK_MS,
     emptyGroundIntent,
     type ClickSelectMemory
-} from '$lib/client/input/pointer/pointerSelection';
-import { SecondaryGesture } from '$lib/client/input/pointer/secondaryGesture';
+} from '#lib/client/input/pointer/pointerSelection.js';
+import { SecondaryGesture } from '#lib/client/input/pointer/secondaryGesture.js';
 import {
     cancelLongPress,
     createLongPressTracker,
     noteLongPressMove,
     touchAimClientPoint,
     type LongPressTracker
-} from '$lib/client/input/pointer/touchGestures';
-import { hasAnySelection, pickAt, splitSelection } from '$lib/client/input/selection';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
-import { areAllied, isHostile } from '$lib/game/teams/teams';
-import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
+} from '#lib/client/input/pointer/touchGestures.js';
+import { hasAnySelection, pickAt, splitSelection } from '#lib/client/input/selection/index.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
+import { areAllied, isHostile } from '#lib/game/teams/teams.js';
+import type { WarfrontRenderer } from '#lib/renderer/WarfrontRenderer.js';
 
 const LASSO_THRESHOLD = TOUCH_SLOP_PX;
 

@@ -1,4 +1,4 @@
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import type { GameRecord } from './types';
 import { logger } from 'multiplayer-framework/shared';
 

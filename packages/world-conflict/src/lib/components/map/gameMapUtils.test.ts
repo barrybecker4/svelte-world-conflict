@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import regionUtil from './regionUtil';
-import type { Region, Player, GameStateData } from '$lib/game/entities/gameTypes';
+import type { Region, Player, GameStateData } from '#lib/game/entities/gameTypes.js';
 
 describe('GameMap Utilities', () => {
     let mockRegion: Region;

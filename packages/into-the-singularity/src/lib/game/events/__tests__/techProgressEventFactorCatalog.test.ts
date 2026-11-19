@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/definitions';
-import { applyPrimaryEffectsForEvent } from '$lib/game/events/eventEffects';
-import { findBlackSwanEvent } from '$lib/game/events/processor/core';
-import type { BlackSwanEvent, EventEffect, GameState, MacroState } from '$lib/game/types';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/definitions/index.js';
+import { applyPrimaryEffectsForEvent } from '#lib/game/events/eventEffects.js';
+import { findBlackSwanEvent } from '#lib/game/events/processor/core.js';
+import type { BlackSwanEvent, EventEffect, GameState, MacroState } from '#lib/game/types.js';
 
 function primaryHasTechProgressFactor(event: BlackSwanEvent): boolean {
     return event.primaryEffects.some(e => e.type === 'tech_progress_event_factor');

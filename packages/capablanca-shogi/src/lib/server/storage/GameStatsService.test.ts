@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { GameStatsService } from './GameStatsService';
-import type { GameRecord, Player_ } from '$lib/game/types';
+import type { GameRecord, Player_ } from '#lib/game/types.js';
 
 const mockKVData = new Map<string, unknown>();
 

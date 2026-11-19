@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+import type { GameConfiguration, PlayerSetup } from '#lib/game/types.js';
 import {
     SHARES_OUTSTANDING,
     INITIAL_PRODUCT_QUALITY_BY_TIER,
     INITIAL_BRAND_STRENGTH_BY_TIER
-} from '$lib/game/constants/gameConstants';
-import { STARTING_TIERS } from '$lib/game/constants';
+} from '#lib/game/constants/gameConstants.js';
+import { STARTING_TIERS } from '#lib/game/constants/index.js';
 import {
     createCompany,
     drawStartingCapital,
@@ -14,7 +14,7 @@ import {
     buildInitialWeeklyBudget,
     buildInitialTechState,
     buildInitialHumanityMetrics
-} from '$lib/game/company/companyInit';
+} from '#lib/game/company/companyInit.js';
 
 function makeSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
     return {

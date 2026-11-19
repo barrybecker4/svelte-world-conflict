@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampWorldPoint, worldFromMinimapPoint } from '$lib/renderer/overview/minimapCoords';
+import { clampWorldPoint, worldFromMinimapPoint } from '#lib/renderer/overview/minimapCoords.js';
 
 describe('minimapCoords', () => {
     it('maps canvas points to world with stretch mapping', () => {

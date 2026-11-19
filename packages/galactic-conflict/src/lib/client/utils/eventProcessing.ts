@@ -1,4 +1,4 @@
-import type { ConquestEvent, PlayerEliminationEvent, BattleReplay } from '$lib/game/entities/gameTypes';
+import type { ConquestEvent, PlayerEliminationEvent, BattleReplay } from '#lib/game/entities/gameTypes.js';
 
 /**
  * Check if there are new replays that haven't been processed yet

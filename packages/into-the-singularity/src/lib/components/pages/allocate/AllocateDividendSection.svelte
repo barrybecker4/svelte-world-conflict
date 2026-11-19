@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import type { Company, MacroState } from '$lib/game/types';
+    import type { Company, MacroState } from '#lib/game/types.js';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import {
@@ -8,7 +8,7 @@
         computeLiquidTreasury,
         computeWeeklyNetIncome,
         isCompanyInDistressForDividends
-    } from '$lib/game/company/dividendRules';
+    } from '#lib/game/company/dividendRules.js';
 
     interface Props {
         company: Company;

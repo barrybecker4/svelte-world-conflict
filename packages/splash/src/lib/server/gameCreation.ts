@@ -1,12 +1,12 @@
-import type { GameRecord } from '$lib/server/storage/types';
-import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
-import { ApiError, createPlayer, generateGameId } from '$lib/server/api';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { Player, PlayerSlot, GameSettings } from '#lib/game/entities/gameTypes.js';
+import { ApiError, createPlayer, generateGameId } from '#lib/server/api/index.js';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
-import { createInitialState } from '$lib/game/state/SplashStateFactory';
-import { resolveGameplaySettings } from '$lib/game/state/SplashStateFactory';
-import { resolvePlayMode, type SplashPlayMode } from '$lib/game/playMode';
+import { createInitialState } from '#lib/game/state/SplashStateFactory.js';
+import { resolveGameplaySettings } from '#lib/game/state/SplashStateFactory.js';
+import { resolvePlayMode, type SplashPlayMode } from '#lib/game/playMode.js';
 
 export interface CreateGameRequest {
     playerName?: string;

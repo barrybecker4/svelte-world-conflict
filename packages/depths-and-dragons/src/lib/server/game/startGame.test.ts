@@ -25,7 +25,7 @@ function lobbyGameReady() {
     return game;
 }
 
-vi.mock('$lib/server/storage/GameStorage', () => ({
+vi.mock('#lib/server/storage/GameStorage.js', () => ({
     GameStorage: {
         create: vi.fn(() => ({
             getGame: vi.fn(async () => lobbyGameReady()),
@@ -34,7 +34,7 @@ vi.mock('$lib/server/storage/GameStorage', () => ({
     }
 }));
 
-vi.mock('$lib/server/websocket/WebSocketNotifier', () => ({
+vi.mock('#lib/server/websocket/WebSocketNotifier.js', () => ({
     wsNotifyEnv: vi.fn(() => undefined),
     WebSocketNotifications: {
         lobbyGameRemoved: vi.fn(async () => undefined),

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Player } from '$lib/game/entities/gameTypes';
-import { reduceTankBattle } from '$lib/game/actions/reduce';
-import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import { reduceTankBattle } from '#lib/game/actions/reduce.js';
+import { createInitialState } from '#lib/game/state/TankBattleStateFactory.js';
 
 function makePlayers(count: number): Player[] {
     return Array.from({ length: count }, (_, i) => ({

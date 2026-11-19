@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isStorageRecordNewerThan } from '../room/gameRoomFreshness';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 
 function record(lastUpdateAt: number, hasState = true): GameRecord {
     return {

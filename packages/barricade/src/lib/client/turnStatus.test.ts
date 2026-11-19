@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state';
-import { applyPawnMove, applyWall, skipWall } from '$lib/game/rules';
+import { createInitialState } from '#lib/game/state.js';
+import { applyPawnMove, applyWall, skipWall } from '#lib/game/rules.js';
 import { formatTurnStatus } from './turnStatus';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 
 const players: GameRecord['players'] = [
     { slotIndex: 0, name: 'Alice', color: '#f59e0b', isAI: false },

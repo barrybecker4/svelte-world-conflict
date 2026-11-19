@@ -1,6 +1,6 @@
 <script lang="ts">
     import { HistoricalStatsModal } from 'shared-ui';
-    import SpaceWarStatsChartsGrid from '$lib/components/charts/SpaceWarStatsChartsGrid.svelte';
+    import SpaceWarStatsChartsGrid from '#lib/components/charts/SpaceWarStatsChartsGrid.svelte';
 
     interface Props {
         isOpen?: boolean;

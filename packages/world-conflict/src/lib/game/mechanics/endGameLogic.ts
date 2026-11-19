@@ -1,6 +1,6 @@
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GameStateData, Player } from '$lib/game/entities/gameTypes';
-import { ScoreCalculator } from '$lib/game/mechanics/ScoreCalculator';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GameStateData, Player } from '#lib/game/entities/gameTypes.js';
+import { ScoreCalculator } from '#lib/game/mechanics/ScoreCalculator.js';
 
 export interface GameEndResult {
     isGameEnded: boolean;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SnakeEntity } from '$lib/game/entities/gameTypes';
+import type { SnakeEntity } from '#lib/game/entities/gameTypes.js';
 import { formatCountdownText, isPlayerSpectating } from './phaseUi';
 
 function snake(alive: boolean): SnakeEntity {

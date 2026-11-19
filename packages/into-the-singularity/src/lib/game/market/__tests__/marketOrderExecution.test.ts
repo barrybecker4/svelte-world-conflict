@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, MacroState, InvestmentOrder } from '$lib/game/types';
+import type { Company, MacroState, InvestmentOrder } from '#lib/game/types.js';
 import { executeMarketOrder } from '../investments/marketOrderExecution';
 import { createEmptyPortfolio } from '../investments/portfolio';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
 
 describe('marketOrderExecution', () => {
     it('executeMarketOrder fills non-btc market buy using quoted price', () => {

@@ -6,30 +6,30 @@
  * importable by the client-side sync client.
  */
 
-import { executeAction } from '$lib/server/routes/actionHandlers';
-import { advanceSimulation } from '$lib/game/simulation/advanceSimulation';
-import { createProposal } from '$lib/game/proposals/proposals';
-import { respondToProposal } from '$lib/game/proposals/proposals';
-import { evaluateProposalForAI } from '$lib/game/ai/AiProposalDecision';
-import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '$lib/game/proposals/proposalUtils';
-import { applyGameEndChecks } from '$lib/game/lifecycle/gameEndChecks';
-import { appendGameEndEvent } from '$lib/game/lifecycle/appendGameEndEvent';
+import { executeAction } from '#lib/server/routes/actionHandlers.js';
+import { advanceSimulation } from '#lib/game/simulation/advanceSimulation.js';
+import { createProposal } from '#lib/game/proposals/proposals.js';
+import { respondToProposal } from '#lib/game/proposals/proposals.js';
+import { evaluateProposalForAI } from '#lib/game/ai/AiProposalDecision.js';
+import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '#lib/game/proposals/proposalUtils.js';
+import { applyGameEndChecks } from '#lib/game/lifecycle/gameEndChecks.js';
+import { appendGameEndEvent } from '#lib/game/lifecycle/appendGameEndEvent.js';
 import { logger } from 'multiplayer-framework/shared';
-import type { ActiveLoopEntry } from '$lib/server/game/loop/gameLoopMerge';
-import type { GameRecord, GameState, PlayerRecord } from '$lib/game/types';
+import type { ActiveLoopEntry } from '#lib/server/game/loop/gameLoopMerge.js';
+import type { GameRecord, GameState, PlayerRecord } from '#lib/game/types.js';
 import type {
     SingularityReducerServerContext,
     AdvanceSimulationServerResult,
     PlayerActionServerResult,
     ProposalActionServerResult
-} from '$lib/game/actions/reduce';
+} from '#lib/game/actions/reduce.js';
 import type {
     SingularityPlayerAction,
     SingularityProposalAction,
     SingularityActionPresentation
-} from '$lib/game/actions/types';
-import type { GameEvent, SerializedGameEvent } from '$lib/game/types/events/gameEvent';
-import { buildPolicySyncPresentation } from '$lib/game/state/policySyncPresentation';
+} from '#lib/game/actions/types.js';
+import type { GameEvent, SerializedGameEvent } from '#lib/game/types/events/gameEvent.js';
+import { buildPolicySyncPresentation } from '#lib/game/state/policySyncPresentation.js';
 
 function serializeEventEntry(e: GameEvent): SerializedGameEvent {
     return {

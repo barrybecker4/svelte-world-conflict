@@ -12,11 +12,11 @@ import {
     applyTechMilestoneUnlock,
     applyStructuralRegimeShift,
     applyDebtToGdpChange
-} from '$lib/game/events/eventEffectHandlers';
-import type { MacroState } from '$lib/game/types';
-import type { Industry } from '$lib/game/types';
-import { INDUSTRY_IDS } from '$lib/game/constants';
-import { BITCOIN_ADOPTION_FLOOR } from '$lib/game/constants/gameConstants';
+} from '#lib/game/events/eventEffectHandlers.js';
+import type { MacroState } from '#lib/game/types.js';
+import type { Industry } from '#lib/game/types.js';
+import { INDUSTRY_IDS } from '#lib/game/constants/index.js';
+import { BITCOIN_ADOPTION_FLOOR } from '#lib/game/constants/gameConstants.js';
 
 function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
     const reg: Record<Industry, number> = {} as Record<Industry, number>;

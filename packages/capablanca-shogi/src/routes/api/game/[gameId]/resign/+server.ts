@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { handleApiError } from '$lib/server/api-utils';
-import { applyResignMutation } from '$lib/server/resignMutation';
-import type { GameRecord, Player } from '$lib/game/types';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { handleApiError } from '#lib/server/api-utils.js';
+import { applyResignMutation } from '#lib/server/resignMutation.js';
+import type { GameRecord, Player } from '#lib/game/types.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 

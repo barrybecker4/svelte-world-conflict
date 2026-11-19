@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { NEUTRAL_TANK_CONTROL } from '$lib/game/constants/tankControl';
-import type { BulletState, TankState } from '$lib/game/entities/gameTypes';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { NEUTRAL_TANK_CONTROL } from '#lib/game/constants/tankControl.js';
+import type { BulletState, TankState } from '#lib/game/entities/gameTypes.js';
 import {
     advanceBulletWithCollisions,
     bulletCircleRectCollision,
@@ -16,8 +16,8 @@ import {
     tankOverlapsWall
 } from './collisions';
 import { simulateTick } from './tick';
-import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
-import { buildWallsFromMap, getMapById } from '$lib/game/maps';
+import { createInitialState } from '#lib/game/state/TankBattleStateFactory.js';
+import { buildWallsFromMap, getMapById } from '#lib/game/maps/index.js';
 
 function makeTank(overrides: Partial<TankState> = {}): TankState {
     return {

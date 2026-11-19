@@ -4,7 +4,7 @@
     import StudentProgressPanel from './StudentProgressPanel.svelte';
     import Leaderboard from './Leaderboard.svelte';
     import MasteryUnlockOverlay from './MasteryUnlockOverlay.svelte';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
 
     interface StreamingMsg {
         id?: string;

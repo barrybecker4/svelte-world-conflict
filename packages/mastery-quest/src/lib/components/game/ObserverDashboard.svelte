@@ -4,7 +4,7 @@
     import { getStudentSlotIndices, isStruggling, getStrugglingSubSkillIds } from '@mastery-quest/game-core/mastery';
     import { getLeaderboardStandings } from '@mastery-quest/game-core/leaderboard';
     import { countClaimedStudents, isSlotClaimed } from '@mastery-quest/game-core/gameRecord';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
     import { visibleChatForSlot } from '@mastery-quest/game-core/visibility';
 
     interface Props {

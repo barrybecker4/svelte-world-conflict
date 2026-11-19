@@ -2,26 +2,26 @@
  * AI Action Executor
  * Shared utilities for executing AI actions and managing game state
  */
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
-import { BuildingManager } from '$lib/game/mechanics/BuildingManager';
-import { CardManager } from '$lib/game/mechanics/CardManager';
-import { TaxManager } from '$lib/game/mechanics/TaxManager';
-import { LandingHandler, type LandingAction } from '$lib/game/mechanics/LandingHandler';
-import { TurnManager } from '$lib/game/mechanics/TurnManager';
-import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
-import { AiAuctionStrategy } from '$lib/game/ai/AiAuctionStrategy';
-import { GameStorage } from '$lib/server/storage/GameStorage';
+import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { PropertyManager } from '#lib/game/mechanics/PropertyManager.js';
+import { BuildingManager } from '#lib/game/mechanics/BuildingManager.js';
+import { CardManager } from '#lib/game/mechanics/CardManager.js';
+import { TaxManager } from '#lib/game/mechanics/TaxManager.js';
+import { LandingHandler, type LandingAction } from '#lib/game/mechanics/LandingHandler.js';
+import { TurnManager } from '#lib/game/mechanics/TurnManager.js';
+import { AuctionManager } from '#lib/game/mechanics/AuctionManager.js';
+import { AiAuctionStrategy } from '#lib/game/ai/AiAuctionStrategy.js';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
 import { logger } from 'multiplayer-framework/shared';
 import { AiDecisionMaker, type AiAction } from './AiDecisionMaker';
-import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
-import { formatCredits } from '$lib/utils/formatUtils';
-import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
-import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessing';
-import { formatLandingMessage } from '$lib/game/utils/movementLogEvents';
-import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
-import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
-import type { ReduceGalactopolyResult } from '$lib/game/actions/reduce';
+import { getPropertyByAnyType } from '#lib/game/mechanics/propertyUtils.js';
+import { formatCredits } from '#lib/utils/formatUtils.js';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '#lib/utils/logMessageUtils.js';
+import { processAutomaticLandingActions } from '#lib/game/utils/landingProcessing.js';
+import { formatLandingMessage } from '#lib/game/utils/movementLogEvents.js';
+import { stateForPersistence } from '#lib/game/actions/stateForPersistence.js';
+import { broadcastGameSnapshot } from '#lib/server/websocket/gameBroadcast.js';
+import type { ReduceGalactopolyResult } from '#lib/game/actions/reduce.js';
 
 export class AiActionExecutor {
     /**

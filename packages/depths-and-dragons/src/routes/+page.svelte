@@ -2,19 +2,19 @@
     import { goto } from '$app/navigation';
     import { useLobbyHomePage, Home, Button } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { OpenGamesManager, type OpenGameDisplay } from '$lib/components/lobby/OpenGamesManager';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
-    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
-    import DndInstructionsModal from '$lib/components/modals/DndInstructionsModal.svelte';
-    import HostAuthStatus from '$lib/components/lobby/HostAuthStatus.svelte';
-    import HomeNameScreen from '$lib/components/lobby/HomeNameScreen.svelte';
-    import DndLobbyPage from '$lib/components/lobby/DndLobbyPage.svelte';
-    import { resolveHomeNewGameNavigation, resolveJoinByGameIdStatus } from '$lib/client/homeNavigation';
-    import { getClientErrorMessage, persistSlotClaimAndNavigate } from '$lib/client/game/slotClaimNavigation';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { OpenGamesManager, type OpenGameDisplay } from '#lib/components/lobby/OpenGamesManager.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import JoinGameDialog from '#lib/components/lobby/JoinGameDialog.svelte';
+    import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
+    import DndInstructionsModal from '#lib/components/modals/DndInstructionsModal.svelte';
+    import HostAuthStatus from '#lib/components/lobby/HostAuthStatus.svelte';
+    import HomeNameScreen from '#lib/components/lobby/HomeNameScreen.svelte';
+    import DndLobbyPage from '#lib/components/lobby/DndLobbyPage.svelte';
+    import { resolveHomeNewGameNavigation, resolveJoinByGameIdStatus } from '#lib/client/homeNavigation.js';
+    import { getClientErrorMessage, persistSlotClaimAndNavigate } from '#lib/client/game/slotClaimNavigation.js';
     import type { PlayerSetup } from '@dnd/game-core/types';
-    import { GAME_HOME_TAGLINE, GAME_IDENTIFIER, GAME_TITLE } from '$lib/config/gameBranding';
+    import { GAME_HOME_TAGLINE, GAME_IDENTIFIER, GAME_TITLE } from '#lib/config/gameBranding.js';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
 

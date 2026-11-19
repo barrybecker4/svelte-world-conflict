@@ -1,10 +1,10 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
     import GameModal from './GameModal.svelte';
-    import type { Player } from '$lib/game/entities/gameTypes';
-    import { useAudio, SOUNDS } from '$lib/client/audio';
+    import type { Player } from '#lib/game/entities/gameTypes.js';
+    import { useAudio, SOUNDS } from '#lib/client/audio/index.js';
     import TokenIcon from '../board/TokenIcon.svelte';
-    import { parseLogMessageWithTokens } from '$lib/utils/logMessageUtils';
+    import { parseLogMessageWithTokens } from '#lib/utils/logMessageUtils.js';
 
     interface Props {
         isOpen: boolean;

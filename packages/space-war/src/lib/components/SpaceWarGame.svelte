@@ -9,52 +9,52 @@
         type DiagSnapshot,
         type TickRoomMatchSession
     } from 'multiplayer-framework/client';
-    import type { SpaceWarState, ShipControl } from '$lib/game/entities/gameTypes';
-    import type { SpaceWarAction } from '$lib/game/actions/types';
-    import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { SpaceWarRoomWebSocketClient } from '$lib/client/websocket/SpaceWarRoomWebSocketClient';
-    import { SpaceWarSyncClient, cloneGameState } from '$lib/client/sync/SpaceWarSyncClient';
-    import { InputHandler } from '$lib/client/input/InputHandler';
-    import { shouldApplyControlWhileDisabled } from '$lib/client/input/controlSubmit';
-    import { loadGameCreator, loadGameConfiguration, saveGameCreator } from '$lib/client/stores/clientStorage';
-    import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { VERSION } from '$lib/version';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import type { SpaceWarState, ShipControl } from '#lib/game/entities/gameTypes.js';
+    import type { SpaceWarAction } from '#lib/game/actions/types.js';
+    import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { SpaceWarRoomWebSocketClient } from '#lib/client/websocket/SpaceWarRoomWebSocketClient.js';
+    import { SpaceWarSyncClient, cloneGameState } from '#lib/client/sync/SpaceWarSyncClient.js';
+    import { InputHandler } from '#lib/client/input/InputHandler.js';
+    import { shouldApplyControlWhileDisabled } from '#lib/client/input/controlSubmit.js';
+    import { loadGameCreator, loadGameConfiguration, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { VERSION } from '#lib/version.js';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import {
         computeStateUpdateEffects,
         formatCountdownText,
         isPlayerSpectating
-    } from '$lib/client/gameSession/spaceWarSession';
+    } from '#lib/client/gameSession/spaceWarSession.js';
     import {
         createLocalSpaceWarSession,
         type LocalSpaceWarSession
-    } from '$lib/client/gameSession/localSpaceWarSession';
-    import type { SpaceWarPlayMode } from '$lib/game/playMode';
+    } from '#lib/client/gameSession/localSpaceWarSession.js';
+    import type { SpaceWarPlayMode } from '#lib/game/playMode.js';
     import {
         collectNewShipExplosionSpawns,
         collectPhotonImpactSpawns,
         collectPhaserFirerVisuals,
         buildPhaserVisual
-    } from '$lib/game/rendering/effectSpawns';
-    import { predictedShipAngleAfterRotation } from '$lib/game/simulation/shipPhysics';
-    import type { PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
-    import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
-    import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
-    import { shouldPushRenderSnapshot } from '$lib/client/interpolation/renderSnapshot';
+    } from '#lib/game/rendering/effectSpawns.js';
+    import { predictedShipAngleAfterRotation } from '#lib/game/simulation/shipPhysics.js';
+    import type { PhaserFlashDisplay } from '#lib/game/simulation/phaserBeam.js';
+    import type { ExplosionSpawn } from '#lib/game/rendering/drawExplosion.js';
+    import type { ImpactSpawn } from '#lib/game/rendering/drawImpact.js';
+    import { shouldPushRenderSnapshot } from '#lib/client/interpolation/renderSnapshot.js';
     import {
         advanceRenderSnapshots,
         createRenderPositionsRef,
         sampleRenderSnapshot,
         stateToPositionSnapshot,
         type TimedPositionSnapshot
-    } from '$lib/client/interpolation/snapshotInterpolation';
-    import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
-    import GameHUD from '$lib/components/arena/GameHUD.svelte';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-    import MobileShipControls from '$lib/components/MobileShipControls.svelte';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { stepZoom } from '$lib/client/camera/viewportZoom';
+    } from '#lib/client/interpolation/snapshotInterpolation.js';
+    import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
+    import GameHUD from '#lib/components/arena/GameHUD.svelte';
+    import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
+    import MobileShipControls from '#lib/components/MobileShipControls.svelte';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { stepZoom } from '#lib/client/camera/viewportZoom.js';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const ROOM_WORKER_INSTRUCTIONS =

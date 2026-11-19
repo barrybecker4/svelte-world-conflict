@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { determineBankruptcyCause } from '../lifecycle/companyBankruptcyCause';
-import type { Company, GameState, DailyCosts } from '$lib/game/types';
+import type { Company, GameState, DailyCosts } from '#lib/game/types.js';
 
 function minimalCompany(overrides: Partial<Company> = {}): Company {
     return {

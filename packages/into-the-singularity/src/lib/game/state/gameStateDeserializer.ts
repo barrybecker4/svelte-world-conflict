@@ -16,23 +16,23 @@ import type {
     Company,
     Proposal,
     BlackSwanEvent
-} from '$lib/game/types';
-import { TimeControlImpl } from '$lib/game/time/TimeControl';
-import { objectToMap, deserializeDate } from '$lib/game/utils/serializationUtils';
-import { CompanyDeserializer } from '$lib/game/utils/CompanyDeserializer';
-import { deserializeMacroState } from '$lib/game/state/gameStateDeserializerMacro';
-import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
-import type { GameConfiguration } from '$lib/game/types';
-import { DEFAULT_MAX_TIME_RATE } from '$lib/game/constants';
-import { assertPortfolioBitcoinUnits } from '$lib/game/state/portfolioBitcoinInvariant';
+} from '#lib/game/types.js';
+import { TimeControlImpl } from '#lib/game/time/TimeControl.js';
+import { objectToMap, deserializeDate } from '#lib/game/utils/serializationUtils.js';
+import { CompanyDeserializer } from '#lib/game/utils/CompanyDeserializer.js';
+import { deserializeMacroState } from '#lib/game/state/gameStateDeserializerMacro.js';
+import { normalizeGameConfiguration } from '#lib/game/state/normalizeGameConfiguration.js';
+import type { GameConfiguration } from '#lib/game/types.js';
+import { DEFAULT_MAX_TIME_RATE } from '#lib/game/constants/index.js';
+import { assertPortfolioBitcoinUnits } from '#lib/game/state/portfolioBitcoinInvariant.js';
 import {
     applySavedGlobalProgressToTechCatalog,
     backfillAchievedMilestoneDates
-} from '$lib/game/techTree/techMilestoneCatalogSync';
-import type { TechMilestone } from '$lib/game/techTree/techTreeMilestonesTypes';
-import { normalizeCompanyMoneyFields, normalizeMacroWholeUnitFields } from '$lib/game/utils/moneyRounding';
-import { normalizeMacroPolicyShape } from '$lib/game/state/normalizeMacroPolicyShape';
-import { prunePendingPolicyQuestionsByMacroGate } from '$lib/game/policy/policyQueue';
+} from '#lib/game/techTree/techMilestoneCatalogSync.js';
+import type { TechMilestone } from '#lib/game/techTree/techTreeMilestonesTypes.js';
+import { normalizeCompanyMoneyFields, normalizeMacroWholeUnitFields } from '#lib/game/utils/moneyRounding.js';
+import { normalizeMacroPolicyShape } from '#lib/game/state/normalizeMacroPolicyShape.js';
+import { prunePendingPolicyQuestionsByMacroGate } from '#lib/game/policy/policyQueue.js';
 
 interface SerializedGameState {
     companies?: Record<string, Company> | Map<string, Company>;

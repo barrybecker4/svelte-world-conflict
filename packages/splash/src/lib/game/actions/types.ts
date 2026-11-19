@@ -1,5 +1,5 @@
-import type { PaintMode } from '$lib/game/constants/gameConstants';
-import type { SfxEvent } from '$lib/game/entities/gameTypes';
+import type { PaintMode } from '#lib/game/constants/gameConstants.js';
+import type { SfxEvent } from '#lib/game/entities/gameTypes.js';
 
 export type SplashAction =
     | {

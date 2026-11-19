@@ -1,10 +1,10 @@
 import { onDestroy, onMount } from 'svelte';
-import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
-import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-import { createAndEnterGame, type CreateGameDetail } from '$lib/routes/home/createGameFlow';
-import { bindOpenGamesManager, type OpenGamesBindings } from '$lib/routes/home/bindOpenGamesManager';
-import type { HomeView } from '$lib/routes/home/homeView';
-import { shouldEnableLobbyWs } from '$lib/routes/home/lobbyEnablement';
+import { OpenGamesManager, type OpenGame } from '#lib/components/lobby/OpenGamesManager.js';
+import { loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
+import { createAndEnterGame, type CreateGameDetail } from '#lib/routes/home/createGameFlow.js';
+import { bindOpenGamesManager, type OpenGamesBindings } from '#lib/routes/home/bindOpenGamesManager.js';
+import type { HomeView } from '#lib/routes/home/homeView.js';
+import { shouldEnableLobbyWs } from '#lib/routes/home/lobbyEnablement.js';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { resolveLobbyPlayerName } from 'shared-ui';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialCodeCracker, lockSecret, setSecretDraft, submitGuess } from '$lib/game/logic';
-import type { GameRecord, Player } from '$lib/game/types';
+import { createInitialCodeCracker, lockSecret, setSecretDraft, submitGuess } from '#lib/game/logic.js';
+import type { GameRecord, Player } from '#lib/game/types.js';
 import { mutationGuess, mutationResign } from './mutations';
 
 function makeGame(guesserSlots: number[]): GameRecord {

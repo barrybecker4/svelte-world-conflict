@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { reloadActiveLoopIfStorageIsNewer, type ActiveLoopEntry } from '../loop/gameLoopMerge';
-import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import { serializeGameState } from '$lib/game/state/gameStateSerializer';
-import { minimalGameState, minimalCompany } from '$lib/game/ai/__tests__/aiTestHelpers';
-import { TimeControlImpl } from '$lib/game/time/TimeControl';
-import { hydrateGameState, createSharePriceSidecar } from '$lib/game/simulation/hydrateGameState';
-import type { GameRecord } from '$lib/game/types';
-import type { GameStorage } from '$lib/server/storage/GameStorage';
+import { deserializeGameState } from '#lib/game/state/gameStateDeserializer.js';
+import { serializeGameState } from '#lib/game/state/gameStateSerializer.js';
+import { minimalGameState, minimalCompany } from '#lib/game/ai/__tests__/aiTestHelpers.js';
+import { TimeControlImpl } from '#lib/game/time/TimeControl.js';
+import { hydrateGameState, createSharePriceSidecar } from '#lib/game/simulation/hydrateGameState.js';
+import type { GameRecord } from '#lib/game/types.js';
+import type { GameStorage } from '#lib/server/storage/GameStorage.js';
 
 function makeActive(lastUpdateAt: number, tickCount: number): ActiveLoopEntry {
     const state = minimalGameState();

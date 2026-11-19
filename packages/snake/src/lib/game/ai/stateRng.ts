@@ -3,7 +3,7 @@ import {
     persistRngState,
     type RandomNumberGenerator
 } from 'multiplayer-framework/shared';
-import type { SnakeState } from '$lib/game/entities/gameTypes';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
 
 export function getStateRng(state: SnakeState): RandomNumberGenerator {
     return getSharedStateRng(state, { missingSeed: 'throw' });

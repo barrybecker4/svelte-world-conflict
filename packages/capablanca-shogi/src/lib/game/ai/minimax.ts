@@ -1,5 +1,5 @@
 import { iterativeDeepeningAlphaBeta } from 'game-search';
-import type { CSCState } from '$lib/game/types';
+import type { CSCState } from '#lib/game/types.js';
 import {
     allMoves,
     applyAnyMove,

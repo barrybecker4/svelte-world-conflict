@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampCamera, createCamera, fitZoom, screenToWorld, zoomAt } from '$lib/client/camera/camera';
+import { clampCamera, createCamera, fitZoom, screenToWorld, zoomAt } from '#lib/client/camera/camera.js';
 
 describe('camera', () => {
     it('screenToWorld maps viewport center to camera position', () => {

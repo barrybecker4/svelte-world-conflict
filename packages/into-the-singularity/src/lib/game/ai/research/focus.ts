@@ -1,6 +1,6 @@
-import type { AiDifficulty, Company, GameState, Industry } from '$lib/game/types';
-import { getMilestone } from '$lib/game/techTree/techTree';
-import { prerequisitesMetForCompany } from '$lib/game/techTree/techTreePrerequisites';
+import type { AiDifficulty, Company, GameState, Industry } from '#lib/game/types.js';
+import { getMilestone } from '#lib/game/techTree/techTree.js';
+import { prerequisitesMetForCompany } from '#lib/game/techTree/techTreePrerequisites.js';
 import { computeNetWorthStanding } from '../shared/context';
 import { INDUSTRY_MILESTONE_ORDER } from './milestones';
 

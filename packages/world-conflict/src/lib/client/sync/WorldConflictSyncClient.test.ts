@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Region } from '$lib/game/entities/Region';
-import type { GameStateData, Player } from '$lib/game/entities/gameTypes';
+import { Region } from '#lib/game/entities/Region.js';
+import type { GameStateData, Player } from '#lib/game/entities/gameTypes.js';
 import { WorldConflictSyncClient } from './WorldConflictSyncClient';
 
 function createPlayer(slotIndex: number): Player {

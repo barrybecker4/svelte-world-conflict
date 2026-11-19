@@ -1,5 +1,5 @@
-import { leaveWaitingRoomGame, startWaitingRoomGame } from '$lib/composables/waitingRoomApi';
-import { clearWaitingRoomCreator } from '$lib/composables/waiting-room/waitingRoomCreator';
+import { leaveWaitingRoomGame, startWaitingRoomGame } from '#lib/composables/waitingRoomApi.js';
+import { clearWaitingRoomCreator } from '#lib/composables/waiting-room/waitingRoomCreator.js';
 
 export function requireWaitingRoomActiveStatus(status: string | undefined): void {
     if (status === 'ACTIVE') return;

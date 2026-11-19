@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state';
-import { applyPawnMove } from '$lib/game/rules';
+import { createInitialState } from '#lib/game/state.js';
+import { applyPawnMove } from '#lib/game/rules.js';
 import { shouldCelebrateLiveWin } from './liveWin';
 
 describe('shouldCelebrateLiveWin', () => {

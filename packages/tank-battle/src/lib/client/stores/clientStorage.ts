@@ -1,6 +1,6 @@
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
-import type { PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 export interface GameCreatorInfo {
     playerId: string;

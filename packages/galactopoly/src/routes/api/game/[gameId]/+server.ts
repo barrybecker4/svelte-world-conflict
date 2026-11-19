@@ -3,8 +3,8 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export const GET: RequestHandler = async ({ params, platform }) => {

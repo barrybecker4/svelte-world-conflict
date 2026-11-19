@@ -3,22 +3,22 @@
  */
 
 import { json } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { generateGameId, generatePlayerId, serializeGameStateForResponse } from '$lib/server/api-utils';
-import { tryStartGameRoom } from '$lib/server/game/room/gameRoomClient';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { generateGameId, generatePlayerId, serializeGameStateForResponse } from '#lib/server/api-utils.js';
+import { tryStartGameRoom } from '#lib/server/game/room/gameRoomClient.js';
 import {
     createGameRecord,
     createGameStateIfActive,
     createPlayersFromSlots
-} from '$lib/server/game/lifecycle/newGameHelpers';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
-import type { GameState, GameRecord } from '$lib/game/types';
+} from '#lib/server/game/lifecycle/newGameHelpers.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifications.js';
+import type { GameState, GameRecord } from '#lib/game/types.js';
 import { logger } from 'multiplayer-framework/shared';
 import { recordPlatformPlay } from 'multiplayer-framework/server';
-import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
-import { assignSimulationSeedToGameState } from '$lib/game/simulation/simulationRng';
-import { fetchBtcAndGoldForDate } from '$lib/server/market/fetchInitialAssetPrices';
+import { normalizeGameConfiguration } from '#lib/game/state/normalizeGameConfiguration.js';
+import { assignSimulationSeedToGameState } from '#lib/game/simulation/simulationRng.js';
+import { fetchBtcAndGoldForDate } from '#lib/server/market/fetchInitialAssetPrices.js';
 import {
     type NewGameBody,
     validateNewGameBody,

@@ -2,10 +2,10 @@
  * Accessors and helper methods for GameStateData.
  * Extracted from GameState to keep GameState.ts focused on core lifecycle and validation.
  */
-import type { Player, Region, GameStateData, Soldier, Temple } from '$lib/game/entities/gameTypes';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { TEMPLE_UPGRADES, TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
-import { nextSoldierIdForState } from '$lib/game/utils/soldierIdGenerator';
+import type { Player, Region, GameStateData, Soldier, Temple } from '#lib/game/entities/gameTypes.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { TEMPLE_UPGRADES, TEMPLE_UPGRADES_BY_NAME } from '#lib/game/constants/templeUpgradeDefinitions.js';
+import { nextSoldierIdForState } from '#lib/game/utils/soldierIdGenerator.js';
 
 export class GameStateAccessors {
     constructor(public state: GameStateData) {}

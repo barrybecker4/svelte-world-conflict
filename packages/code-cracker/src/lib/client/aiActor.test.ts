@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createInitialCodeCracker, lockSecret, setSecretDraft } from '$lib/game/logic';
-import type { GameRecord } from '$lib/game/types';
+import { createInitialCodeCracker, lockSecret, setSecretDraft } from '#lib/game/logic.js';
+import type { GameRecord } from '#lib/game/types.js';
 import { scheduleAiGuesses } from './aiActor';
 
 const guess = vi.fn();
 
-vi.mock('$lib/GameApiClient', () => ({
+vi.mock('#lib/GameApiClient.js', () => ({
     GameApiClient: class {
         guess = guess;
     }

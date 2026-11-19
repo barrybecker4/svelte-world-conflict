@@ -1,4 +1,4 @@
-import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
+import { OpenGamesManager, type OpenGame } from '#lib/components/lobby/OpenGamesManager.js';
 
 export type OpenGamesBindings = {
     manager: OpenGamesManager;

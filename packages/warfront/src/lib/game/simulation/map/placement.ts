@@ -1,10 +1,10 @@
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { Mine, StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { cellIndex, inBounds, isCellLand, worldToCol, worldToRow } from '$lib/game/maps/grid';
-import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { distSq } from '$lib/game/simulation/entityHelpers';
-import { areAllied } from '$lib/game/teams/teams';
+import { STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { Mine, StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { cellIndex, inBounds, isCellLand, worldToCol, worldToRow } from '#lib/game/maps/grid.js';
+import { normalizeArenaWalkable, syncWalkablePacked } from '#lib/game/maps/normalizeArena.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { distSq } from '#lib/game/simulation/entityHelpers.js';
+import { areAllied } from '#lib/game/teams/teams.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 /**

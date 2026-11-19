@@ -1,5 +1,5 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { ArenaState } from '$lib/game/entities/gameTypes';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { ArenaState } from '#lib/game/entities/gameTypes.js';
 import {
     cellCenterX,
     cellCenterY,
@@ -10,9 +10,9 @@ import {
     isCellWater,
     worldToCol,
     worldToRow
-} from '$lib/game/maps/grid';
-import { MinHeap } from '$lib/game/simulation/map/minHeap';
-import { smoothPath } from '$lib/game/simulation/map/pathSmooth';
+} from '#lib/game/maps/grid.js';
+import { MinHeap } from '#lib/game/simulation/map/minHeap.js';
+import { smoothPath } from '#lib/game/simulation/map/pathSmooth.js';
 
 interface PathNode {
     col: number;

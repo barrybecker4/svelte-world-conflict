@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { loadGame, saveGame, resolveInviteToken as resolveInviteFromKv } from '$lib/server/storage/GameStorage';
+import { loadGame, saveGame, resolveInviteToken as resolveInviteFromKv } from '#lib/server/storage/GameStorage.js';
 import {
     assignSlotClaim,
     activateOnFirstStudent,
@@ -10,7 +10,7 @@ import {
     resolveInviteToken
 } from '@mastery-quest/game-core/gameRecord';
 import { createInitialStudentState } from '@mastery-quest/game-core/mastery';
-import { notifySessionWorker } from '$lib/server/notify';
+import { notifySessionWorker } from '#lib/server/notify.js';
 import {
     findFirstUnclaimedStudentSlot,
     joinPendingGameWithRetry,

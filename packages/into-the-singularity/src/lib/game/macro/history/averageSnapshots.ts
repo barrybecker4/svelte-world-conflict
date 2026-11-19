@@ -1,4 +1,4 @@
-import type { MacroHistorySnapshot } from '$lib/game/types';
+import type { MacroHistorySnapshot } from '#lib/game/types.js';
 import { DEFAULT_GLOBAL_GDP_USD } from '../macroConstants';
 
 interface SnapshotSum {

@@ -2,7 +2,7 @@
  * Utility functions for formatting game state values for logging
  */
 
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 export type EndResult = Player | 'DRAWN_GAME' | null | undefined;
 

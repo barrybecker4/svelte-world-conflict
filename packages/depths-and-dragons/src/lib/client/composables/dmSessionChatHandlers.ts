@@ -1,6 +1,6 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { canSeeMessage } from '@dnd/game-core/chat/chatVisibility';
-import { filterIncomingGame } from '$lib/client/game/applyIncomingGameState';
+import { filterIncomingGame } from '#lib/client/game/applyIncomingGameState.js';
 import type { DmSessionHandlerContext } from './dmSessionContext';
 
 function clearTurnErrors(ctx: DmSessionHandlerContext): void {

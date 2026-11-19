@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button, Modal } from 'shared-ui';
-    import { CELL_NOTE_MAX_LENGTH } from '$lib/client/cellNotesStorage';
+    import { CELL_NOTE_MAX_LENGTH } from '#lib/client/cellNotesStorage.js';
 
     interface Props {
         isOpen: boolean;

@@ -3,8 +3,8 @@ import {
     applyMonetaryStandardToDollarAmount,
     getSimulatedGameYear,
     resolveBtcPerDollar
-} from '$lib/game/company/monetary/monetaryStandard';
-import { makeMacro } from '$lib/game/company/testUtils/factories';
+} from '#lib/game/company/monetary/monetaryStandard.js';
+import { makeMacro } from '#lib/game/company/testUtils/factories.js';
 
 describe('monetaryStandard helpers', () => {
     it('derives simulated game year from yearsElapsed', () => {

@@ -1,9 +1,9 @@
 import type { Fetcher } from '@cloudflare/workers-types';
 import { json } from '@sveltejs/kit';
 import { logger } from 'multiplayer-framework/shared';
-import type { GameRecord } from '$lib/game/types';
-import { toStoredGameRecord } from '$lib/server/storage/gameRecordSerialization';
-import { isLocalNodeDev } from '$lib/server/runtimeUtils';
+import type { GameRecord } from '#lib/game/types.js';
+import { toStoredGameRecord } from '#lib/server/storage/gameRecordSerialization.js';
+import { isLocalNodeDev } from '#lib/server/runtimeUtils.js';
 import type { ActionRequestBody } from './activeGameMutations/applyPlayerAction';
 import type { ProposalPostBody } from './activeGameMutations/applyProposal';
 import type { PlayerEventBody } from './activeGameMutations/applyPlayerEvent';

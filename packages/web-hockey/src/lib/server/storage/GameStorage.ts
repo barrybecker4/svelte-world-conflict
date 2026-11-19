@@ -2,9 +2,9 @@
  * GameStorage - Persistence layer for Web Hockey games
  */
 
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import { KVStorage } from './KVStorage';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     logger,
     VersionConflictError as FrameworkVersionConflictError,
@@ -29,8 +29,8 @@ import {
 } from './GameRecordOperations';
 import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
-import { WebHockeyRoomClient } from '$lib/server/room/WebHockeyRoomClient';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { WebHockeyRoomClient } from '#lib/server/room/WebHockeyRoomClient.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { recordGameStatsAfterSave } from './gameStatsAfterSave';
 
 const GAME_KEY_PREFIX = 'tb_game:';

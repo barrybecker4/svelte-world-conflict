@@ -4,9 +4,9 @@ import {
     CASTLE_KING_QUEENSIDE,
     CASTLE_ROOK_KINGSIDE,
     CASTLE_ROOK_QUEENSIDE
-} from '$lib/game/constants';
-import type { CSCState, Piece } from '$lib/game/types';
-import { applyMove, legalCastleMoves } from '$lib/game/logic';
+} from '#lib/game/constants.js';
+import type { CSCState, Piece } from '#lib/game/types.js';
+import { applyMove, legalCastleMoves } from '#lib/game/logic/index.js';
 
 function emptyBoard(): (Piece | null)[][] {
     return Array.from({ length: 8 }, () => new Array(10).fill(null));

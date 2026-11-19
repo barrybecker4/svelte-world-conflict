@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildTable } from '$lib/game/table/buildTable';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { detectGoalScore } from '$lib/game/physics/goalCrossing';
+import { buildTable } from '#lib/game/table/buildTable.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { detectGoalScore } from '#lib/game/physics/goalCrossing.js';
 
 describe('detectGoalScore', () => {
     it('scores on strict outward crossing through the Goal mouth', () => {

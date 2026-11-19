@@ -1,5 +1,5 @@
-import type { GalactopolyGameStateData, TradeOffer } from '$lib/game/entities/gameTypes';
-import type { GalactopolyWireAction } from '$lib/game/actions/types';
+import type { GalactopolyGameStateData, TradeOffer } from '#lib/game/entities/gameTypes.js';
+import type { GalactopolyWireAction } from '#lib/game/actions/types.js';
 
 function slotsEqual(a: number | undefined, b: number | undefined): boolean {
     if (a === undefined || b === undefined) return false;

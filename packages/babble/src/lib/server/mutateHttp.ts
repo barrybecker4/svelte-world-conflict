@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import { redactGameForSlot } from '$lib/game/redact';
-import type { GameRecord } from '$lib/game/types';
-import type { PlayOutcome } from '$lib/game/play/apply';
+import { redactGameForSlot } from '#lib/game/redact.js';
+import type { GameRecord } from '#lib/game/types.js';
+import type { PlayOutcome } from '#lib/game/play/apply.js';
 import type { MutateApplyResult, MutateGameRecordOutcome } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from './WebSocketNotifier';
 

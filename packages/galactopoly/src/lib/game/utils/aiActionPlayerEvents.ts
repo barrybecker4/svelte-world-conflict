@@ -1,4 +1,4 @@
-import type { PlayerEventType, TokenType } from '$lib/game/entities/gameTypes';
+import type { PlayerEventType, TokenType } from '#lib/game/entities/gameTypes.js';
 import { createPlayerEvent, type PlayerEventPayload } from './playerEventFactory';
 
 export interface AiActionLike {

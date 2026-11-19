@@ -1,11 +1,11 @@
 import type { RequestHandler } from './$types';
 import { createHostStartHandler } from 'multiplayer-framework/server';
-import { GameStorage } from '$lib/server/GameStorage';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { activateGameFromLobby, canHostStart } from '$lib/game/lobby/startFromLobby';
-import { redactGameForSlot } from '$lib/game/redact';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { handleApiError } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { activateGameFromLobby, canHostStart } from '#lib/game/lobby/startFromLobby.js';
+import { redactGameForSlot } from '#lib/game/redact.js';
 
 export const POST: RequestHandler = createHostStartHandler({
     createStorage: platform => GameStorage.create(platform as App.Platform),

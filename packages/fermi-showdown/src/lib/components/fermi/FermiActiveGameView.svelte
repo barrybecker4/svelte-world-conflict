@@ -1,17 +1,17 @@
 <script lang="ts">
     import { Button, GameInfoHeader, ConfirmationModal, GameInstructionsModal } from 'shared-ui';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import LogEstimateSliders from '$lib/components/LogEstimateSliders.svelte';
-    import SharedNumberLine from '$lib/components/SharedNumberLine.svelte';
-    import TruthLaneStrip from '$lib/components/TruthLaneStrip.svelte';
-    import FermiPointsLeaderboard from '$lib/components/FermiPointsLeaderboard.svelte';
-    import GlossaryText from '$lib/components/GlossaryText.svelte';
-    import ImageHoverPreview from '$lib/components/ImageHoverPreview.svelte';
-    import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
-    import { shouldShowQuestionUnit } from '$lib/game/shouldShowQuestionUnit';
-    import { phaseMetaTimerLabel, getFermiWinners } from '$lib/client/fermi/fermiPhaseUi';
-    import type { FermiGameSession } from '$lib/client/fermi/useFermiGameSession.svelte';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import LogEstimateSliders from '#lib/components/LogEstimateSliders.svelte';
+    import SharedNumberLine from '#lib/components/SharedNumberLine.svelte';
+    import TruthLaneStrip from '#lib/components/TruthLaneStrip.svelte';
+    import FermiPointsLeaderboard from '#lib/components/FermiPointsLeaderboard.svelte';
+    import GlossaryText from '#lib/components/GlossaryText.svelte';
+    import ImageHoverPreview from '#lib/components/ImageHoverPreview.svelte';
+    import { describeFermiNumber, formatFermiNumber } from '#lib/game/formatNumber.js';
+    import { shouldShowQuestionUnit } from '#lib/game/shouldShowQuestionUnit.js';
+    import { phaseMetaTimerLabel, getFermiWinners } from '#lib/client/fermi/fermiPhaseUi.js';
+    import type { FermiGameSession } from '#lib/client/fermi/useFermiGameSession.svelte';
 
     let {
         session,

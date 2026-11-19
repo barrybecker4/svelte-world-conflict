@@ -1,21 +1,21 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import { STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
 import {
     muzzleWorldPositions,
     projectileStyleFor,
     tracerStyleFor
-} from '$lib/game/simulation/combat/combatVisuals';
+} from '#lib/game/simulation/combat/combatVisuals.js';
 import {
     effectiveStructureStats,
     effectiveUnitStats
-} from '$lib/game/research/researchEffects';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyDamageToStructure, applyDamageToUnit } from '$lib/game/simulation/combat/damage';
-import { dist, getEntity, isConstructionBegun, nextEntityId } from '$lib/game/simulation/entityHelpers';
-import type { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { isUnit } from '$lib/game/simulation/spatialHash';
-import { areAllied } from '$lib/game/teams/teams';
+} from '#lib/game/research/researchEffects.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { applyDamageToStructure, applyDamageToUnit } from '#lib/game/simulation/combat/damage.js';
+import { dist, getEntity, isConstructionBegun, nextEntityId } from '#lib/game/simulation/entityHelpers.js';
+import type { SpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { isUnit } from '#lib/game/simulation/spatialHash.js';
+import { areAllied } from '#lib/game/teams/teams.js';
 
 const TRACER_TICKS = 2;
 const LASER_TRACER_TICKS = 3;

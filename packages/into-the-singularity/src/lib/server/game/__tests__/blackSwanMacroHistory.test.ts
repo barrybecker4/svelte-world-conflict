@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { createInitialGameState } from '$lib/game/state/gameStateFactory';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
-import { applyPrimaryEffectsForEvent } from '$lib/game/events/eventEffects';
+import { createInitialGameState } from '#lib/game/state/gameStateFactory.js';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/eventCatalog.js';
+import { applyPrimaryEffectsForEvent } from '#lib/game/events/eventEffects.js';
 import { updateLastSnapshotAfterEvents } from '../macro/MacroHistoryManager';
-import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
+import type { GameConfiguration, PlayerSetup } from '#lib/game/types.js';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {

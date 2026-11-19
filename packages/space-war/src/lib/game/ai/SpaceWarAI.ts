@@ -1,7 +1,7 @@
-import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { getAiConfig } from '$lib/game/ai/aiDifficultyConfig';
-import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
-import { wrappedDelta } from '$lib/game/simulation/toroidal';
+import type { ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { getAiConfig } from '#lib/game/ai/aiDifficultyConfig.js';
+import { getStateRng, persistRngState } from '#lib/game/ai/stateRng.js';
+import { wrappedDelta } from '#lib/game/simulation/toroidal.js';
 
 function normalizeAngle(angle: number): number {
     while (angle > Math.PI) angle -= Math.PI * 2;

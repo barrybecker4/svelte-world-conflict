@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { findNextUnseenAcquisitionImpactForAcquirer } from '../acquisitionImpactFromEventLog';
-import type { GameEvent } from '$lib/game/types';
+import type { GameEvent } from '#lib/game/types.js';
 
 const impact = {
     targetCompanyId: 't1',

@@ -1,6 +1,6 @@
-import type { GameRecord } from '$lib/game/types';
-import { isPlayingPhase } from '$lib/game/phases';
-import { validateWordSubmission } from '$lib/game/pathValidation';
+import type { GameRecord } from '#lib/game/types.js';
+import { isPlayingPhase } from '#lib/game/phases.js';
+import { validateWordSubmission } from '#lib/game/pathValidation.js';
 import type { MutateApplyResult } from 'multiplayer-framework/shared';
 
 /** In-memory add-word apply for OCC mutate (no I/O). */

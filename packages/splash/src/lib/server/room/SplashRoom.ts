@@ -1,15 +1,15 @@
 import { defineTickRoomDurableObject } from 'multiplayer-framework/worker/tickRoomHost';
-import type { SplashRoomEnv } from '$lib/server/room/roomEnv';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { SplashState } from '$lib/game/entities/gameTypes';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { decorateSplashTickAction, reduceSplash } from '$lib/game/actions/reduce';
-import type { SplashAction } from '$lib/game/actions/types';
-import { isSplashQuiescent } from '$lib/game/simulation/quiescence';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { parseClientAction } from '$lib/server/room/parseClientAction';
-import { validateResign } from '$lib/server/room/validateResign';
-import { resolvePlayMode } from '$lib/game/playMode';
+import type { SplashRoomEnv } from '#lib/server/room/roomEnv.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { decorateSplashTickAction, reduceSplash } from '#lib/game/actions/reduce.js';
+import type { SplashAction } from '#lib/game/actions/types.js';
+import { isSplashQuiescent } from '#lib/game/simulation/quiescence.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { parseClientAction } from '#lib/server/room/parseClientAction.js';
+import { validateResign } from '#lib/server/room/validateResign.js';
+import { resolvePlayMode } from '#lib/game/playMode.js';
 
 export const SplashRoom = defineTickRoomDurableObject<
     SplashRoomEnv,

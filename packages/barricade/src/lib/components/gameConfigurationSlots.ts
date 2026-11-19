@@ -1,5 +1,5 @@
-import type { CreateGameSeat } from '$lib/GameApiClient';
-import type { AiDifficulty } from '$lib/game/types';
+import type { CreateGameSeat } from '#lib/GameApiClient.js';
+import type { AiDifficulty } from '#lib/game/types.js';
 
 export type LocalSlot = { kind: 'human' } | { kind: 'open' } | { kind: 'ai'; difficulty: AiDifficulty };
 

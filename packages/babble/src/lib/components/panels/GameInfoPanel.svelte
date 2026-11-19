@@ -1,10 +1,10 @@
 <script lang="ts">
-    import type { GameRecord } from '$lib/game/types';
-    import type { HintPlay } from '$lib/game/hints/moveFinder';
-    import { GAME_TITLE } from '$lib/config/gameBranding';
-    import { VERSION } from '$lib/version';
-    import { COUNTDOWN_WARNING_SECONDS } from '$lib/game/constants';
-    import { formatTimer } from '$lib/game/timer';
+    import type { GameRecord } from '#lib/game/types.js';
+    import type { HintPlay } from '#lib/game/hints/moveFinder.js';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
+    import { VERSION } from '#lib/version.js';
+    import { COUNTDOWN_WARNING_SECONDS } from '#lib/game/constants.js';
+    import { formatTimer } from '#lib/game/timer.js';
     import {
         AudioButton,
         Button,
@@ -13,7 +13,7 @@
         FeedbackDialog,
         IconButton
     } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import HintsPanel from './HintsPanel.svelte';
     import PlayerWordHistory from './PlayerWordHistory.svelte';
 

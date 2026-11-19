@@ -1,6 +1,6 @@
-import type { MacroState } from '$lib/game/types';
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
-import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
+import type { MacroState } from '#lib/game/types.js';
+import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
+import { calculateAIWorkforcePercentage } from '#lib/game/macro/macroIndicators.js';
 import type { AggregatedDataPoint } from './history/shared';
 
 /**

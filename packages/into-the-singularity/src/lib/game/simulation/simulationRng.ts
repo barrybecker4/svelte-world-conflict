@@ -2,7 +2,7 @@
  * Persistent simulation RNG: one linear stream per game for reproducible rolls.
  */
 
-import type { GameState } from '$lib/game/types';
+import type { GameState } from '#lib/game/types.js';
 import type { RNGState } from 'multiplayer-framework/shared';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 

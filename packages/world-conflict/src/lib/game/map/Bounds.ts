@@ -1,5 +1,5 @@
-import { Region } from '$lib/game/entities/Region';
-import { RegionMap } from '$lib/game/map/RegionMap';
+import { Region } from '#lib/game/entities/Region.js';
+import { RegionMap } from '#lib/game/map/RegionMap.js';
 import { GRID_WIDTH, GRID_HEIGHT, randomInt } from './mapConstants';
 
 // Bitmap for overlapping parts

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import { turnRepeatIntervalMs } from '$lib/client/input/turnRepeat';
+    import { turnRepeatIntervalMs } from '#lib/client/input/turnRepeat.js';
 
     interface Props {
         enabled?: boolean;

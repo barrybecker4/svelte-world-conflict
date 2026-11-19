@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { applyCellDragEnter, applyCellTap, pathIndex, type BoardCell } from '$lib/game/boardPath';
+    import { applyCellDragEnter, applyCellTap, pathIndex, type BoardCell } from '#lib/game/boardPath.js';
 
     interface Props {
         grid: string[][];

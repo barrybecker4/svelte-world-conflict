@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { PlayerSlot as PlayerSlotType, AiDifficulty, MatchMode } from '$lib/game/entities/gameTypes';
-    import { getPlayerColor } from '$lib/game/constants/playerConfigs';
-    import { teamLabel } from '$lib/game/teams/teams';
+    import type { PlayerSlot as PlayerSlotType, AiDifficulty, MatchMode } from '#lib/game/entities/gameTypes.js';
+    import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
+    import { teamLabel } from '#lib/game/teams/teams.js';
 
     interface Props {
         slot: PlayerSlotType;

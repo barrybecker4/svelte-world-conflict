@@ -1,4 +1,4 @@
-import type { Player, PendingGameConfiguration } from '$lib/game/entities/gameTypes';
+import type { Player, PendingGameConfiguration } from '#lib/game/entities/gameTypes.js';
 import { createOpenGamesCacheHelpers } from 'multiplayer-framework/shared';
 import type { GameRecord } from './types';
 import { hasOpenSlots } from './gameSlots';

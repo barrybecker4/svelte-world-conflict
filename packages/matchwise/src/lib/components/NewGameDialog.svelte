@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Panel, Button } from 'shared-ui';
-    import NewGameOptionsFields from '$lib/components/NewGameOptionsFields.svelte';
-    import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '$lib/game/types';
+    import NewGameOptionsFields from '#lib/components/NewGameOptionsFields.svelte';
+    import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '#lib/game/types.js';
 
     interface Props {
         open: boolean;

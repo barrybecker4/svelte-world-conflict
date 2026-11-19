@@ -1,4 +1,4 @@
-import type { AttackEvent } from '$lib/game/mechanics/AttackSequenceGenerator';
+import type { AttackEvent } from '#lib/game/mechanics/AttackSequenceGenerator.js';
 
 /** Wire-safe presentation metadata (not persisted in KV game state). */
 export interface ArmyMovePresentation {

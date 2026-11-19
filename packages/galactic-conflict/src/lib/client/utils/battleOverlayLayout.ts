@@ -1,6 +1,6 @@
-import type { BattleAnimationState } from '$lib/client/stores/battleAnimationStore';
-import type { Planet } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { BattleAnimationState } from '#lib/client/stores/battleAnimationStore.js';
+import type { Planet } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 const PADDING = 8;
 const MAX_NUDGE_ITERATIONS = 20;

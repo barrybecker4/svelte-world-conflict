@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Player } from '$lib/game/entities/gameTypes';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
 import { killSnake } from './collisions';
 import { checkRoundEnd } from './rounds';
 import { simulateTick } from './tick';

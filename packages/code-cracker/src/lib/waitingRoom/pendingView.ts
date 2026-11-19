@@ -1,4 +1,4 @@
-import type { GameOptions, GameRecord, Player } from '$lib/game/types';
+import type { GameOptions, GameRecord, Player } from '#lib/game/types.js';
 
 export type WaitingSlotType = 'Set' | 'AI' | 'Open' | 'Human';
 

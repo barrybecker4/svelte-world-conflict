@@ -1,6 +1,6 @@
-import type { GameStateData } from '$lib/game/entities/gameTypes';
-import type { WorldConflictAction } from '$lib/game/actions/types';
-import { reduceWorldConflict } from '$lib/game/actions/reduce';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
+import type { WorldConflictAction } from '#lib/game/actions/types.js';
+import { reduceWorldConflict } from '#lib/game/actions/reduce.js';
 import { createActionSyncClient, type ActionSyncClient } from 'multiplayer-framework/shared';
 
 export interface WorldConflictSyncState {

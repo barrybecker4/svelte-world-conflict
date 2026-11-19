@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createTestGameState, createTestPlayer } from '$lib/game/mechanics/__tests__/testHelpers';
-import { getActivePlayers } from '$lib/game/mechanics/playerUtils';
-import { applyPlayerDisconnected, applyPlayerReconnected } from '$lib/game/actions/commands/turn';
-import { TurnManager } from '$lib/game/mechanics/TurnManager';
+import { createTestGameState, createTestPlayer } from '#lib/game/mechanics/__tests__/testHelpers.js';
+import { getActivePlayers } from '#lib/game/mechanics/playerUtils.js';
+import { applyPlayerDisconnected, applyPlayerReconnected } from '#lib/game/actions/commands/turn.js';
+import { TurnManager } from '#lib/game/mechanics/TurnManager.js';
 
 describe('player reconnect turn order', () => {
     it('skips disconnected humans in turn rotation', () => {

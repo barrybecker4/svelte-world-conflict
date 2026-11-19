@@ -2,12 +2,12 @@ import {
     createNamedSeatPartyRouteKit,
     namedSeatPlayerFromColors
 } from 'multiplayer-framework/server';
-import { GameStorage } from '$lib/server/GameStorage';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { PLAYER_COLORS } from '$lib/game/constants';
-import type { GameRecord, Player } from '$lib/game/types';
-import { redactGameForSlot } from '$lib/game/redact';
-import { tryActivateWhenFull } from '$lib/game/startFromLobby';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { PLAYER_COLORS } from '#lib/game/constants.js';
+import type { GameRecord, Player } from '#lib/game/types.js';
+import { redactGameForSlot } from '#lib/game/redact.js';
+import { tryActivateWhenFull } from '#lib/game/startFromLobby.js';
 
 function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Player {
     const existing = game.players.find(p => p.slotIndex === joinSlot);

@@ -1,4 +1,4 @@
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
 
 export function checkWinCondition(state: SpaceWarState): void {
     if (state.phase === 'finished') return;

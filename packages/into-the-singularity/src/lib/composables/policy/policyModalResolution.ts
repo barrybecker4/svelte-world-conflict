@@ -3,7 +3,7 @@
  * so the latch / open-close rules can be tested without a Svelte runtime.
  */
 
-import type { Company, GameState, MacroState, PendingPolicyQuestion } from '$lib/game/types';
+import type { Company, GameState, MacroState, PendingPolicyQuestion } from '#lib/game/types.js';
 import {
     getFirstUnresolvedPendingPolicyQuestion,
     getPendingPolicyQuestion,

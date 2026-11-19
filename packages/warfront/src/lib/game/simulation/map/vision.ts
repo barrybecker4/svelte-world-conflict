@@ -1,9 +1,9 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { effectiveUnitStats } from '$lib/game/research/researchEffects';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
-import { cellCenterX, cellCenterY, worldToCol, worldToRow } from '$lib/game/maps/grid';
-import { areAllied } from '$lib/game/teams/teams';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { effectiveUnitStats } from '#lib/game/research/researchEffects.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { isStructureComplete } from '#lib/game/simulation/entityHelpers.js';
+import { cellCenterX, cellCenterY, worldToCol, worldToRow } from '#lib/game/maps/grid.js';
+import { areAllied } from '#lib/game/teams/teams.js';
 
 export interface VisionGrid {
     cols: number;

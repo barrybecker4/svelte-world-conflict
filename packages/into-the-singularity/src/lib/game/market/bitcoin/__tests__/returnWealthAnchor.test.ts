@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { MacroState } from '$lib/game/types';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import type { MacroState } from '#lib/game/types.js';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
 import { RETURN_WEALTH_ANCHOR_MIN_ADOPTION } from '../constants';
 import { computeWealthShareAnchor } from '../returnWealthAnchor';
 

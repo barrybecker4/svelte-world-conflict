@@ -1,8 +1,8 @@
-import { INDUSTRIES } from '$lib/game/constants';
-import type { Industry, MacroState, PolicyQuestion } from '$lib/game/types';
-import type { EventEffect } from '$lib/game/types/events';
-import type { TechEffect } from '$lib/game/techTree/techTreeMilestonesTypes';
-import { TECH_CATEGORIES, type TechCategory } from '$lib/game/techTree/techTreeMilestonesTypes';
+import { INDUSTRIES } from '#lib/game/constants/index.js';
+import type { Industry, MacroState, PolicyQuestion } from '#lib/game/types.js';
+import type { EventEffect } from '#lib/game/types/events/index.js';
+import type { TechEffect } from '#lib/game/techTree/techTreeMilestonesTypes.js';
+import { TECH_CATEGORIES, type TechCategory } from '#lib/game/techTree/techTreeMilestonesTypes.js';
 
 const EPSILON = 1e-6;
 const TECH_PROGRESS_FIELD_PREFIX = 'techProgressMultiplier_';

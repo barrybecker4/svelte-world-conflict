@@ -1,4 +1,4 @@
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
 
 export class GameApiClient {
     private static async makeApiRequest<T>(url: string, options?: RequestInit, errorMessage?: string): Promise<T> {

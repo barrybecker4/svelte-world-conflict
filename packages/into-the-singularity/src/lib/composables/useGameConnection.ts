@@ -1,17 +1,17 @@
-import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
+import { GameWebSocketClient } from '#lib/client/websocket/GameWebSocketClient.js';
 import { logger } from 'multiplayer-framework/shared';
 import {
     registerGameEndHandler,
     registerGameUpdateHandler,
     registerActionSyncHandlers,
     type ActionSyncStateCallback
-} from '$lib/composables/connection/gameConnectionHandlers';
-import type { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
+} from '#lib/composables/connection/gameConnectionHandlers.js';
+import type { SingularitySyncClient } from '#lib/client/sync/SingularitySyncClient.js';
 import {
     type GameEndCallback,
     type GameUpdateCallback,
     fetchGameStateForResync
-} from '$lib/composables/connection/gameConnectionTypes';
+} from '#lib/composables/connection/gameConnectionTypes.js';
 
 export type { GameEndCallback, GameUpdateCallback, ActionSyncStateCallback };
 

@@ -1,5 +1,5 @@
-import type { MacroHistoryEntry, MacroHistorySnapshot } from '$lib/game/types';
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
+import type { MacroHistoryEntry, MacroHistorySnapshot } from '#lib/game/types.js';
+import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
 
 export type YearAgoBaselineOptions = {
     /** Prefer the latest entry on or before the one-year cutoff whose indicators include this field (for newer snapshot fields). */

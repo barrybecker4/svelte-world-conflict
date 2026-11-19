@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getPolicyQuestionsForMilestone } from '../policyQuestions';
-import type { PolicyDecision } from '$lib/game/types/policy';
+import type { PolicyDecision } from '#lib/game/types/policy.js';
 
 function decision(outcome: 'yes' | 'no', questionId: string): PolicyDecision {
     return {

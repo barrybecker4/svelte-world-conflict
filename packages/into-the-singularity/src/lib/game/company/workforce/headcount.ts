@@ -1,5 +1,5 @@
-import type { AIEmployeeCounts, Company } from '$lib/game/types';
-import { AI_EQUIVALENT_WEIGHTS } from '$lib/game/constants/gameConstants';
+import type { AIEmployeeCounts, Company } from '#lib/game/types.js';
+import { AI_EQUIVALENT_WEIGHTS } from '#lib/game/constants/gameConstants.js';
 
 export function calculateAIEquivalent(aiEmployees: AIEmployeeCounts): number {
     return (

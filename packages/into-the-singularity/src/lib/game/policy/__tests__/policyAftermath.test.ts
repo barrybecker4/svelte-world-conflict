@@ -7,7 +7,7 @@ import {
     getPolicyResolvedAftermathCardFields,
     MAX_POLICY_AFTERMATH_SUMMARY_CHARS
 } from '../policyAftermath';
-import type { PolicyQuestion } from '$lib/game/types/policy';
+import type { PolicyQuestion } from '#lib/game/types/policy.js';
 import { POLICY_QUESTIONS_PROTO_AGI } from '../questions/data/proto_agi';
 import { POLICY_QUESTIONS_AGI } from '../questions/data/agi';
 

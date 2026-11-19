@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { Company } from '$lib/game/types';
-    import { AI_STANCE_LABELS, INDUSTRIES, LOCATIONS, normalizeAiStance } from '$lib/game/constants';
+    import type { Company } from '#lib/game/types.js';
+    import { AI_STANCE_LABELS, INDUSTRIES, LOCATIONS, normalizeAiStance } from '#lib/game/constants/index.js';
     import { MetricTooltip, ComparisonValueTooltip } from 'shared-ui';
     import {
         sortCompaniesForComparison,
@@ -11,8 +11,8 @@
         comparisonRowsBrandStrength,
         comparisonRowsAiStance,
         comparisonRowsAiDifficulty
-    } from '$lib/client/companyComparisonRows';
-    import { getAiDifficultyDisplayValue } from '$lib/game/ai/shared/aiDifficultyDisplay';
+    } from '#lib/client/companyComparisonRows.js';
+    import { getAiDifficultyDisplayValue } from '#lib/game/ai/shared/aiDifficultyDisplay.js';
 
     interface Props {
         selectedCompany: Company;

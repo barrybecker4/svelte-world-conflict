@@ -6,10 +6,10 @@ import {
     isPlayerSpectating,
     isStaleStateUpdate
 } from './tankBattleSession';
-import { mergeRenderState } from '$lib/client/interpolation/snapshotInterpolation';
-import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
-import type { PositionSnapshot } from '$lib/client/interpolation/snapshotInterpolation';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { mergeRenderState } from '#lib/client/interpolation/snapshotInterpolation.js';
+import type { TankBattleState, TankState } from '#lib/game/entities/gameTypes.js';
+import type { PositionSnapshot } from '#lib/client/interpolation/snapshotInterpolation.js';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 function minimalState(overrides: Partial<TankBattleState> = {}): TankBattleState {
     return {

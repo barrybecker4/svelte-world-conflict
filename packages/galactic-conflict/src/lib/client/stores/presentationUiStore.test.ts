@@ -3,7 +3,7 @@ import type {
     ConquestEvent,
     PlayerEliminationEvent,
     ReinforcementEvent
-} from '$lib/game/entities/gameTypes';
+} from '#lib/game/entities/gameTypes.js';
 import {
     appendPresentationEvents,
     createEmptyPendingPresentationUi,

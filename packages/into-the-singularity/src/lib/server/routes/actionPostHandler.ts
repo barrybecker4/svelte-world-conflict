@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
-import { parseActionType } from '$lib/server/routes/actionRouteHelpers';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { forwardActiveMutation } from '$lib/server/game/room/gameRoomClient';
+import { parseActionType } from '#lib/server/routes/actionRouteHelpers.js';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { forwardActiveMutation } from '#lib/server/game/room/gameRoomClient.js';
 import { logger } from 'multiplayer-framework/shared';
-import { isLocalNodeDev } from '$lib/server/runtimeUtils';
-import type { ActionRequestBody } from '$lib/server/game/room/activeGameMutations/applyPlayerAction';
+import { isLocalNodeDev } from '#lib/server/runtimeUtils.js';
+import type { ActionRequestBody } from '#lib/server/game/room/activeGameMutations/applyPlayerAction.js';
 
 export async function handleActionPost(params: {
     gameId: string;

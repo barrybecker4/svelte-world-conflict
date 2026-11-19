@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { TutorialTipData } from '$lib/client/feedback/TutorialTips';
+    import type { TutorialTipData } from '#lib/client/feedback/TutorialTips.js';
 
     interface Props {
         tips: TutorialTipData[];

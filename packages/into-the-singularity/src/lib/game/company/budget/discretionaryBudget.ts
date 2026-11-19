@@ -1,4 +1,4 @@
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 import {
     DAYS_PER_WEEK,
     HUMAN_INFRASTRUCTURE_PERCENT,
@@ -7,9 +7,9 @@ import {
     DISCRETIONARY_CAP_MIN_HEADCOUNT,
     MIN_RESTART_CASH,
     MIN_RESTART_WEEKLY_BUDGET
-} from '$lib/game/constants/gameConstants';
-import { calculateTotalHeadcount } from '$lib/game/company/workforce/headcount';
-import { computeRealizedWeeklyNetIncome, getCashStressLevel } from '$lib/game/ai/shared/cashStress';
+} from '#lib/game/constants/gameConstants.js';
+import { calculateTotalHeadcount } from '#lib/game/company/workforce/headcount.js';
+import { computeRealizedWeeklyNetIncome, getCashStressLevel } from '#lib/game/ai/shared/cashStress.js';
 
 export function calculateWeeklyFixedCosts(company: Company): number {
     const dailyFixedCosts =

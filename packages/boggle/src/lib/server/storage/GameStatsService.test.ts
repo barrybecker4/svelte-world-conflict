@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 import { wordsFoundInGame, possibleWordsInGame } from './GameStatsService';
 
 function makeGame(overrides: Partial<GameRecord> = {}): GameRecord {

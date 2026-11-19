@@ -1,6 +1,6 @@
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { countAlivePlayers } from '$lib/game/ui/selectionSummary';
-import { aliveTeamIds, teamLabel } from '$lib/game/teams/teams';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { countAlivePlayers } from '#lib/game/ui/selectionSummary.js';
+import { aliveTeamIds, teamLabel } from '#lib/game/teams/teams.js';
 
 /** Side-panel match status line for the local commander. */
 export function matchStatusLabel(state: WarfrontState, countdownText: string): string {

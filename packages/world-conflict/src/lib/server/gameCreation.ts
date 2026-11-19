@@ -1,11 +1,11 @@
-import type { GameRecord } from '$lib/server/storage/GameStorage';
-import { GameState } from '$lib/game/state/GameState';
-import type { GameStateData } from '$lib/game/state/GameState';
-import { Region } from '$lib/game/entities/Region';
-import type { Player } from '$lib/game/entities/gameTypes';
-import { generateGameId, createPlayer } from '$lib/server/api-utils';
-import { MapGenerator } from '$lib/game/map/MapGenerator.ts';
-import { validateAiDifficulty, defaultGameSettings } from '$lib/game/utils/gameConfigurationUtils';
+import type { GameRecord } from '#lib/server/storage/GameStorage.js';
+import { GameState } from '#lib/game/state/GameState.js';
+import type { GameStateData } from '#lib/game/state/GameState.js';
+import { Region } from '#lib/game/entities/Region.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import { generateGameId, createPlayer } from '#lib/server/api-utils.js';
+import { MapGenerator } from '#lib/game/map/MapGenerator.ts';
+import { validateAiDifficulty, defaultGameSettings } from '#lib/game/utils/gameConfigurationUtils.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export function createGameRecord(body: any, _platform?: App.Platform): GameRecord {

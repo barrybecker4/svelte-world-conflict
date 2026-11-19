@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
     interface Props {
         bulletDamage: number;

@@ -5,7 +5,7 @@ import {
     collectQuestionsToResolve,
     recordAbstainsForNonVoters
 } from '../policyResolution';
-import type { PendingPolicyQuestion, PolicyQuestion } from '$lib/game/types/policy';
+import type { PendingPolicyQuestion, PolicyQuestion } from '#lib/game/types/policy.js';
 
 function minimalPolicyQuestion(overrides: Partial<PolicyQuestion> = {}): PolicyQuestion {
     return {

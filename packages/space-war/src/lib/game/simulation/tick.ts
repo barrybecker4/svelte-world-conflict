@@ -1,13 +1,13 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
-import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { findRandomSafePosition } from '$lib/game/planets/generatePlanets';
-import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
-import { consumeLastAttacker } from '$lib/game/simulation/collisions';
-import { tryFirePhaser, tryFirePhoton } from '$lib/game/simulation/combat';
-import { checkPhotonCollisions, resolveShipPlanetContact } from '$lib/game/simulation/collisions';
-import { updateCloak, startHyperspace, updateHyperspace } from '$lib/game/simulation/hyperspace';
-import { applyGravityToPhoton, integratePhoton } from '$lib/game/simulation/photonPhysics';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
+import type { ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { findRandomSafePosition } from '#lib/game/planets/generatePlanets.js';
+import { getStateRng, persistRngState } from '#lib/game/ai/stateRng.js';
+import { consumeLastAttacker } from '#lib/game/simulation/collisions.js';
+import { tryFirePhaser, tryFirePhoton } from '#lib/game/simulation/combat.js';
+import { checkPhotonCollisions, resolveShipPlanetContact } from '#lib/game/simulation/collisions.js';
+import { updateCloak, startHyperspace, updateHyperspace } from '#lib/game/simulation/hyperspace.js';
+import { applyGravityToPhoton, integratePhoton } from '#lib/game/simulation/photonPhysics.js';
 import {
     applyShipRotation,
     applyShipThrust,
@@ -15,8 +15,8 @@ import {
     migrateSpaceWarState,
     rechargeShipEnergy,
     shiftShipEnergyCapacity
-} from '$lib/game/simulation/shipPhysics';
-import { checkWinCondition } from '$lib/game/simulation/winCondition';
+} from '#lib/game/simulation/shipPhysics.js';
+import { checkWinCondition } from '#lib/game/simulation/winCondition.js';
 
 export function simulateTick(state: SpaceWarState): void {
     migrateSpaceWarState(state);

@@ -1,15 +1,15 @@
 import { writable, derived } from 'svelte/store';
-import { TurnManager } from '$lib/client/stores/TurnManager';
-import { MoveSystem } from '$lib/game/mechanics/MoveSystem';
-import type { MoveState } from '$lib/game/mechanics/moveTypes';
-import { MoveReplayer } from '$lib/client/feedback/MoveReplayer';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { TurnManager } from '#lib/client/stores/TurnManager.js';
+import { MoveSystem } from '#lib/game/mechanics/MoveSystem.js';
+import type { MoveState } from '#lib/game/mechanics/moveTypes.js';
+import { MoveReplayer } from '#lib/client/feedback/MoveReplayer.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { GameStateUpdater } from './GameStateUpdater';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import type { GameStateData, Player, Region } from '$lib/game/entities/gameTypes';
-import type { WorldConflictAction } from '$lib/game/actions/types';
-import type { MoveMetadata } from '$lib/server/storage/types';
-import type { BattleAnimationSystem } from '$lib/client/rendering/BattleAnimationSystem';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+import type { GameStateData, Player, Region } from '#lib/game/entities/gameTypes.js';
+import type { WorldConflictAction } from '#lib/game/actions/types.js';
+import type { MoveMetadata } from '#lib/server/storage/types.js';
+import type { BattleAnimationSystem } from '#lib/client/rendering/BattleAnimationSystem.js';
 import { logger } from 'multiplayer-framework/shared';
 
 /**

@@ -2,7 +2,7 @@
  * Separate Worker for GameRoom Durable Object
  */
 
-import { GameRoom } from '$lib/server/game/room/GameRoom';
+import { GameRoom } from '#lib/server/game/room/GameRoom.js';
 
 export { GameRoom };
 

@@ -1,26 +1,26 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-import { STRUCTURE_GLOW_TYPES } from '$lib/renderer/assets/assetManifest';
+import { STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import { STRUCTURE_GLOW_TYPES } from '#lib/renderer/assets/assetManifest.js';
 import {
     createEconomyIdleFx,
     type EconomyIdleFxBundle
-} from '$lib/renderer/fx/economyIdleFx';
+} from '#lib/renderer/fx/economyIdleFx.js';
 import {
     createEconomyUpgradeFx,
     economyStructureGlowStyle,
     type EconomyUpgradeFxBundle
-} from '$lib/renderer/fx/economyUpgradeFx';
+} from '#lib/renderer/fx/economyUpgradeFx.js';
 import {
     createExperimentalFx,
     type ExperimentalFxBundle
-} from '$lib/renderer/fx/experimentalBodyFx';
-import { isExperimentalUnitType } from '$lib/renderer/core/experimentalUnits';
+} from '#lib/renderer/fx/experimentalBodyFx.js';
+import { isExperimentalUnitType } from '#lib/renderer/core/experimentalUnits.js';
 import {
     spriteWorldScale,
     structureTextures,
     unitTextures
-} from '$lib/renderer/assets/spriteAssets';
+} from '#lib/renderer/assets/spriteAssets.js';
 
 export interface EntityVisual {
     root: Container;

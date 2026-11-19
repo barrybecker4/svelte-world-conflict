@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameEvent } from '$lib/game/types';
+import type { GameEvent } from '#lib/game/types.js';
 import { getEventsToToast, shouldToastEvent } from '../toastEvents';
 
 function makeEvent(overrides: Partial<GameEvent> & { id: string; type: GameEvent['type'] }): GameEvent {

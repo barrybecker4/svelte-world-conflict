@@ -7,7 +7,7 @@
         MIN_PLAYERS,
         MIN_TURN_SECONDS,
         type PlayMode
-    } from '$lib/game/constants';
+    } from '#lib/game/constants.js';
 
     interface Props {
         maxPlayers: number;

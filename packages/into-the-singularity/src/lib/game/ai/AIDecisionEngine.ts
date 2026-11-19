@@ -17,7 +17,7 @@ import {
     rebalanceHardMaximalistReserveToEngMfg,
     scaleDiscretionaryIfOver100HoldMarketing
 } from './budget/hardMaximalistDiscretionary';
-import { TREASURY_MIN_MARKETING_PERCENT, TREASURY_MIN_RD_PERCENT } from '$lib/game/constants/bitcoinTreasuryConstants';
+import { TREASURY_MIN_MARKETING_PERCENT, TREASURY_MIN_RD_PERCENT } from '#lib/game/constants/bitcoinTreasuryConstants.js';
 
 export type { AIDifficulty } from './aiHeuristicsApi';
 

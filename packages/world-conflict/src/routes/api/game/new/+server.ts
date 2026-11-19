@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { createGameRecord } from '$lib/server/gameCreation';
-import { handleApiError } from '$lib/server/api-utils';
+import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { createGameRecord } from '#lib/server/gameCreation.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 import { logger } from 'multiplayer-framework/shared';
 import { recordPlatformPlay, requirePlatform } from 'multiplayer-framework/server';
 
@@ -34,7 +34,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 
         // Must await on Cloudflare Pages — fire-and-forget is dropped after the response.
         if (gameRecord.status === 'PENDING') {
-            const { WebSocketNotifications } = await import('$lib/server/websocket/WebSocketNotifier');
+            const { WebSocketNotifications } = await import('#lib/server/websocket/WebSocketNotifier.js');
             try {
                 await WebSocketNotifications.lobbyGameCreated(gameRecord);
             } catch (err) {

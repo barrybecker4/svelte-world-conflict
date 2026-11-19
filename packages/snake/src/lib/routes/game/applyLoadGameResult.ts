@@ -1,6 +1,6 @@
-import type { PendingGameData, SnakeState } from '$lib/game/entities/gameTypes';
-import type { SnakePlayMode } from '$lib/game/playMode';
-import type { LoadGamePageResult } from '$lib/routes/game/loadGamePage';
+import type { PendingGameData, SnakeState } from '#lib/game/entities/gameTypes.js';
+import type { SnakePlayMode } from '#lib/game/playMode.js';
+import type { LoadGamePageResult } from '#lib/routes/game/loadGamePage.js';
 
 export type AppliedGamePageState = {
     gameState: SnakeState | null;

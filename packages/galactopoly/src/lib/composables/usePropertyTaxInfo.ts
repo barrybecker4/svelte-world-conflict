@@ -1,11 +1,11 @@
 /**
  * Composable for calculating property tax information
  */
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
-import { SPACEPORT_PROPERTIES } from '$lib/game/constants/boardLayout';
-import type { AnyProperty } from '$lib/game/mechanics/propertyUtils';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import { RentCalculator } from '#lib/game/mechanics/RentCalculator.js';
+import { SPACEPORT_PROPERTIES } from '#lib/game/constants/boardLayout.js';
+import type { AnyProperty } from '#lib/game/mechanics/propertyUtils.js';
 import type { PropertyTypeInfo } from './types';
 import { logger } from 'multiplayer-framework/shared';
 

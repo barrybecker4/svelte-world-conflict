@@ -1,6 +1,6 @@
 import type { LobbyGameSummary } from 'multiplayer-framework/shared';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GameRecord } from '$lib/server/storage/types';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
 
 export function gameRecordToLobbySummary(game: GameRecord): LobbyGameSummary & { gameType?: string } {
     const activeSlots = game.pendingConfiguration?.playerSlots?.filter(s => s.type !== 'Disabled').length;

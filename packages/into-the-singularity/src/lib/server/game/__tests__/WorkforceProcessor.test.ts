@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
-import { WEEKS_PER_YEAR } from '$lib/game/constants';
-import { minimalCompany, minimalGameState, minimalMacro } from '$lib/game/ai/__tests__/aiTestHelpers';
+import { getEffectiveHumanSalary } from '#lib/game/company/formulas.js';
+import { WEEKS_PER_YEAR } from '#lib/game/constants/index.js';
+import { minimalCompany, minimalGameState, minimalMacro } from '#lib/game/ai/__tests__/aiTestHelpers.js';
 import { distributeAITiers, processWorkforceChanges } from '../weekly/WorkforceProcessor';
 
 describe('processWorkforceChanges', () => {

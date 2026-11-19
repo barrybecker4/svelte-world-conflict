@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { makeAlliance, makeCompany, makeGameState, makeTechState } from '$lib/game/company/testUtils/factories';
+import { makeAlliance, makeCompany, makeGameState, makeTechState } from '#lib/game/company/testUtils/factories.js';
 import {
     getPublicCompanyInfo,
     getPublicCompaniesInfo,
     canSeePrivateInfo,
     MAJOR_MILESTONE_KEYWORDS
-} from '$lib/game/company/playerVisibility';
+} from '#lib/game/company/playerVisibility.js';
 
 describe('MAJOR_MILESTONE_KEYWORDS', () => {
     it('includes expected keywords', () => {

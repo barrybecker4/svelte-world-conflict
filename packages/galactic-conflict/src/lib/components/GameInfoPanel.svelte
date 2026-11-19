@@ -1,12 +1,12 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import type { GalacticGameStateData, Player } from '$lib/game/entities/gameTypes';
-    import { isGameCompleted, isPlayerEliminated } from '$lib/client/utils/gameStateChecks';
+    import type { GalacticGameStateData, Player } from '#lib/game/entities/gameTypes.js';
+    import { isGameCompleted, isPlayerEliminated } from '#lib/client/utils/gameStateChecks.js';
     import { AudioButton, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import { battleAnimations } from '$lib/client/stores/battleAnimationStore';
-    import { isConnected as isConnectedStore } from '$lib/client/stores/gameStateStore';
-    import { VERSION } from '$lib/version';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { battleAnimations } from '#lib/client/stores/battleAnimationStore.js';
+    import { isConnected as isConnectedStore } from '#lib/client/stores/gameStateStore.js';
+    import { VERSION } from '#lib/version.js';
     import PlayerStatsDisplay from './info-panel/PlayerStatsDisplay.svelte';
     import Leaderboard from './info-panel/Leaderboard.svelte';
     import GameResultModal from './modals/GameResultModal.svelte';

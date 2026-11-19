@@ -3,7 +3,7 @@
  * Uses two decimal places when the scaled mantissa is in [1, 1000); comma-style for scaled ≥ 1000.
  */
 
-import { formatShortScaleCoefficient, SHORT_SCALE_SUFFIX_TIERS } from '$lib/utils/shortScaleSuffixTiers';
+import { formatShortScaleCoefficient, SHORT_SCALE_SUFFIX_TIERS } from '#lib/utils/shortScaleSuffixTiers.js';
 
 export type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
 export {

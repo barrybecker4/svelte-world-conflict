@@ -1,4 +1,4 @@
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 
 /** Human player IDs (excludes AI) for time rate and serialization. Worker-safe — no SvelteKit/shared-ui imports. */
 export function getHumanPlayerIds(game: GameRecord): Set<string> {

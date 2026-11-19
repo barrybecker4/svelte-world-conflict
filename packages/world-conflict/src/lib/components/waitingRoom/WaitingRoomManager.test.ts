@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { get } from 'svelte/store';
 import { WaitingRoomManager } from './WaitingRoomManager';
-import type { PendingGameData } from '$lib/game/entities/gameTypes';
+import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
 
-vi.mock('$lib/client/gameController/GameApiClient', () => ({
+vi.mock('#lib/client/gameController/GameApiClient.js', () => ({
     GameApiClient: class {
         constructor(_gameId: string) {}
         getGameState = vi.fn();

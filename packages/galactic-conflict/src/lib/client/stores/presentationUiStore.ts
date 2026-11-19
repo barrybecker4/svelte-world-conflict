@@ -7,8 +7,8 @@ import type {
     ConquestEvent,
     PlayerEliminationEvent,
     ReinforcementEvent
-} from '$lib/game/entities/gameTypes';
-import type { AdvanceSimulationPresentation } from '$lib/game/actions/types';
+} from '#lib/game/entities/gameTypes.js';
+import type { AdvanceSimulationPresentation } from '#lib/game/actions/types.js';
 
 export interface FloatingTextItem {
     id: string;

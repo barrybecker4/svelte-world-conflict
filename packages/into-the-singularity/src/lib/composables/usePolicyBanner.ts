@@ -7,4 +7,4 @@ export {
     getHasDealPending,
     getEarliestPolicyDeadlineAt,
     getEarliestDealRespondDeadlineAt
-} from '$lib/composables/policy/policyBanner';
+} from '#lib/composables/policy/policyBanner.js';

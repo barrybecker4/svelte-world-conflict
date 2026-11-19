@@ -1,2 +1,2 @@
-/** @deprecated Use `$lib/game/simulation/macroPipeline` directly. */
-export { advanceMacroPipeline } from '$lib/game/simulation/macroPipeline';
+/** @deprecated Use `#lib/game/simulation/macroPipeline.js` directly. */
+export { advanceMacroPipeline } from '#lib/game/simulation/macroPipeline.js';

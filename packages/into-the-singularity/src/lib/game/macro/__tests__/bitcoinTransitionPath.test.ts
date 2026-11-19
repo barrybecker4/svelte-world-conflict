@@ -5,7 +5,7 @@ import {
     hasBitcoinTransitionClockStarted,
     sampleGradualTransitionSegmentYears
 } from '../bitcoinTransitionPath';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 function macro(overrides: Partial<MacroState> = {}): MacroState {
     return {

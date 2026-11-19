@@ -1,5 +1,5 @@
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { BulletState, TankState, WallSegment } from '$lib/game/entities/gameTypes';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { BulletState, TankState, WallSegment } from '#lib/game/entities/gameTypes.js';
 
 export interface Rect {
     x: number;

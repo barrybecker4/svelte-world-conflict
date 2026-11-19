@@ -1,5 +1,5 @@
-import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
-import type { AiPersonalityData } from '$lib/game/entities/AiPersonality';
+import { TEMPLE_UPGRADES_BY_NAME } from '#lib/game/constants/templeUpgradeDefinitions.js';
+import type { AiPersonalityData } from '#lib/game/entities/AiPersonality.js';
 
 export interface AiLevelConfig {
     value: number;

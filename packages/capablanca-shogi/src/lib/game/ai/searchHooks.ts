@@ -1,12 +1,12 @@
 import type { MinimaxHooks } from 'game-search';
-import type { CSCState } from '$lib/game/types';
-import { legalMovesForPlayer } from '$lib/game/logic/moves';
-import { allLegalDropMoves } from '$lib/game/logic/drops';
-import { applyMove, applyDrop } from '$lib/game/logic/gameState';
+import type { CSCState } from '#lib/game/types.js';
+import { legalMovesForPlayer } from '#lib/game/logic/moves.js';
+import { allLegalDropMoves } from '#lib/game/logic/drops.js';
+import { applyMove, applyDrop } from '#lib/game/logic/gameState.js';
 import { evaluate, PIECE_VALUES } from './evaluation';
-import type { NormalMove, GameMove } from '$lib/game/logic/moves';
-import type { DropMove } from '$lib/game/logic/drops';
-import type { CastleMove } from '$lib/game/logic/castling';
+import type { NormalMove, GameMove } from '#lib/game/logic/moves.js';
+import type { DropMove } from '#lib/game/logic/drops.js';
+import type { CastleMove } from '#lib/game/logic/castling.js';
 
 export type AnyMove = GameMove | DropMove;
 

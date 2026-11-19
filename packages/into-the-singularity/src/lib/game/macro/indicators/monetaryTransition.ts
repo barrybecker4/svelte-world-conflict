@@ -1,5 +1,5 @@
 import type { MacroState, GameState } from '../../types';
-import { updateCreditLine } from '$lib/game/market/loans';
+import { updateCreditLine } from '#lib/game/market/loans.js';
 
 /** True if adoption/confidence would imply Bitcoin standard (used to start the transition clock). */
 export function wouldTransitionToBitcoin(macro: MacroState): boolean {

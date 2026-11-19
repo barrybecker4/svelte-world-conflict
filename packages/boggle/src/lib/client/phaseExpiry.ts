@@ -1,5 +1,5 @@
-import type { GameRecord } from '$lib/game/types';
-import { secsUntilPhaseEnd } from '$lib/game/timer';
+import type { GameRecord } from '#lib/game/types.js';
+import { secsUntilPhaseEnd } from '#lib/game/timer.js';
 
 export type PhaseExpiryFlags = {
     timerExpiredScheduled: boolean;

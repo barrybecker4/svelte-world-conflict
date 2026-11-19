@@ -1,5 +1,5 @@
-import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/types';
-import { BTC_TRADE_FEE_RATE, BTC_BUY_SLICE_BUDGET_EPSILON } from '$lib/game/constants/gameConstants';
+import type { Company, MacroState, InvestmentOrder, Portfolio } from '#lib/game/types.js';
+import { BTC_TRADE_FEE_RATE, BTC_BUY_SLICE_BUDGET_EPSILON } from '#lib/game/constants/gameConstants.js';
 import { computeNextBtcBuySlice } from './btcMarketBuySlice';
 import { executeBuy } from './orderExecution';
 import type { InvestmentTradeFailureReason } from './tradeTypes';

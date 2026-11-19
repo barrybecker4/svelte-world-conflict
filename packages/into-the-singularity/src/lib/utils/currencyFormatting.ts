@@ -1,9 +1,9 @@
-import { CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
-import type { MacroState } from '$lib/game/types';
-import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
-import { btcAmountExceedsDisplayCap, getDisplayCapSupply } from '$lib/game/utils/currencyDisplay';
-import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
-import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+import { CurrencyDisplay } from '#lib/game/utils/currencyDisplay.js';
+import type { MacroState } from '#lib/game/types.js';
+import type { CurrencyMode } from '#lib/game/utils/currencyDisplay.js';
+import { btcAmountExceedsDisplayCap, getDisplayCapSupply } from '#lib/game/utils/currencyDisplay.js';
+import { formatBitcoinAmount } from '#lib/game/utils/currencyDisplay.js';
+import { formatCompactCurrency, formatCompactNumber } from '#lib/utils/compactNumberFormatting.js';
 
 /**
  * Format share price with higher precision for sub-dollar amounts.

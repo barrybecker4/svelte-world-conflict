@@ -1,5 +1,5 @@
 import type { AggregatedDataPoint } from './macroHistory';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 import { buildWorldChartRecord, type ChartData } from './charts/worldChartRegistry';
 
 export interface WorldChartsInput {

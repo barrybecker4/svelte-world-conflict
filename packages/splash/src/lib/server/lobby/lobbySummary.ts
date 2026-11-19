@@ -1,6 +1,6 @@
 import type { LobbyGameSummary } from 'multiplayer-framework/shared';
-import type { GameRecord } from '$lib/server/storage/types';
-import { maxPlayersFromConfiguredSlots } from '$lib/server/storage/maxPlayers';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import { maxPlayersFromConfiguredSlots } from '#lib/server/storage/maxPlayers.js';
 
 export function gameRecordToLobbySummary(game: GameRecord): LobbyGameSummary {
     const configuredMax = maxPlayersFromConfiguredSlots(game.pendingConfiguration?.playerSlots);

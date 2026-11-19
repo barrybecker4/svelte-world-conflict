@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Difficulty, GridSize, MistakeLimit, PlayMode } from '$lib/game/constants';
+    import type { Difficulty, GridSize, MistakeLimit, PlayMode } from '#lib/game/constants.js';
     import {
         DEFAULT_ALLOW_CELL_NOTES,
         DEFAULT_ALLOW_PENCIL_MARKS,
@@ -15,7 +15,7 @@
         MAX_PLAYERS,
         MISTAKE_LIMITS,
         MIN_PLAYERS
-    } from '$lib/game/constants';
+    } from '#lib/game/constants.js';
 
     interface Props {
         maxPlayers?: number;

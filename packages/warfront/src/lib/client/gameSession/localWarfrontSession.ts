@@ -3,10 +3,10 @@ import {
     type LocalTickSession,
     type LocalTickTimingSample
 } from 'multiplayer-framework/client';
-import type { WarfrontAction } from '$lib/game/actions/types';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { WarfrontSyncClient } from '$lib/client/net/WarfrontSyncClient';
+import type { WarfrontAction } from '#lib/game/actions/types.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { WarfrontSyncClient } from '#lib/client/net/WarfrontSyncClient.js';
 
 export type LocalWarfrontSession = LocalTickSession<WarfrontAction>;
 

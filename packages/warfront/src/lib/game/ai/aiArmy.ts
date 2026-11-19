@@ -1,9 +1,9 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyCommand } from '$lib/game/actions/commanderOrders';
-import type { AiView } from '$lib/game/ai/aiView';
-import { dist, distSq, sortedIds } from '$lib/game/simulation/entityHelpers';
-import { isHostile } from '$lib/game/teams/teams';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { applyCommand } from '#lib/game/actions/commanderOrders.js';
+import type { AiView } from '#lib/game/ai/aiView.js';
+import { dist, distSq, sortedIds } from '#lib/game/simulation/entityHelpers.js';
+import { isHostile } from '#lib/game/teams/teams.js';
 
 /** Hostile units this close to the HQ count as a base threat. */
 const DEFENSE_RADIUS = 650;

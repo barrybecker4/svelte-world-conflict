@@ -1,8 +1,8 @@
 <script lang="ts">
-    import type { MatchwiseCard as MatchwiseCardType } from '$lib/game/types';
+    import type { MatchwiseCard as MatchwiseCardType } from '#lib/game/types.js';
     import { Modal } from 'shared-ui';
     import MatchwiseCard from './MatchwiseCard.svelte';
-    import { projectPartialTriadCards } from '$lib/game/hints';
+    import { projectPartialTriadCards } from '#lib/game/hints.js';
 
     interface Props {
         isOpen?: boolean;

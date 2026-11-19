@@ -1,12 +1,12 @@
-import type { GameState } from '$lib/game/types';
-import type { Company, GameEvent, MacroState } from '$lib/game/types';
-import { appendEvent } from '$lib/game/utils/eventLogUtils';
+import type { GameState } from '#lib/game/types.js';
+import type { Company, GameEvent, MacroState } from '#lib/game/types.js';
+import { appendEvent } from '#lib/game/utils/eventLogUtils.js';
 import { v4 as uuidv4 } from 'uuid';
 import {
     STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS,
     SHARE_PRICE_WARNING_POST_BTC_TRANSITION_GRACE_DAYS
-} from '$lib/game/constants/gameConstants';
-import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '$lib/game/constants/bitcoinConstants';
+} from '#lib/game/constants/gameConstants.js';
+import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '#lib/game/constants/bitcoinConstants.js';
 
 const MS_PER_DAY = 86400000;
 

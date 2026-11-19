@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
-import { reduceSnake } from '$lib/game/actions/reduce';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
+import { reduceSnake } from '#lib/game/actions/reduce.js';
 import { resolveCollisions } from './collisions';
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 const players: Player[] = [
     { slotIndex: 0, name: 'A', color: '#f00', isAI: false },

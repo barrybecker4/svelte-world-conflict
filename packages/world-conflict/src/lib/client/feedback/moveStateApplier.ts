@@ -1,4 +1,4 @@
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 import type { DetectedMove } from './MoveDetector.types';
 
 /**

@@ -1,5 +1,5 @@
-import type { AiCompanyPreset, AiDifficulty, AiStance, Company, GameState } from '$lib/game/types';
-import { normalizeAiCompanyPreset, normalizeAiStance } from '$lib/game/constants';
+import type { AiCompanyPreset, AiDifficulty, AiStance, Company, GameState } from '#lib/game/types.js';
+import { normalizeAiCompanyPreset, normalizeAiStance } from '#lib/game/constants/index.js';
 import {
     AI_COMPANY_PRESET_PROFILES,
     type AiCompanyBehaviorProfile,
@@ -8,7 +8,7 @@ import {
 import {
     TREASURY_FULL_BTC_INVEST_RULES_MIN_ADOPTION_PCT,
     TREASURY_FULL_BTC_INVEST_RULES_MIN_YEARS
-} from '$lib/game/constants/bitcoinTreasuryConstants';
+} from '#lib/game/constants/bitcoinTreasuryConstants.js';
 
 export interface AIDecisionContext {
     company: Company;

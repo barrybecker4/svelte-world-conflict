@@ -2,7 +2,7 @@
  * Open Games Cache - Manages cached list of open games for lobby (galactic-conflict pattern)
  */
 
-import type { GameRecord, PlayerRecord, PendingGameConfiguration } from '$lib/game/types';
+import type { GameRecord, PlayerRecord, PendingGameConfiguration } from '#lib/game/types.js';
 import type { KVStorageAdapter } from 'multiplayer-framework/server';
 import { logger } from 'multiplayer-framework/shared';
 

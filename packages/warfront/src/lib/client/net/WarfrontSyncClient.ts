@@ -1,7 +1,7 @@
-import type { ArenaState, WarfrontState } from '$lib/game/entities/gameTypes';
-import type { WarfrontAction } from '$lib/game/actions/types';
-import { reduceWarfront } from '$lib/game/actions/reduce';
-import { normalizeAutoBuild, normalizeWarfrontState } from '$lib/game/maps/normalizeArena';
+import type { ArenaState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { WarfrontAction } from '#lib/game/actions/types.js';
+import { reduceWarfront } from '#lib/game/actions/reduce.js';
+import { normalizeAutoBuild, normalizeWarfrontState } from '#lib/game/maps/normalizeArena.js';
 import {
     createActionSyncClient,
     type ActionSyncApplyResult,

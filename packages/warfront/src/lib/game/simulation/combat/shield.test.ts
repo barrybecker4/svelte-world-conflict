@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState } from '$lib/game/entities/gameTypes';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { StructureState, UnitState } from '#lib/game/entities/gameTypes.js';
 import {
     applyDamageToUnit,
     findCoveringShield,
     initializeShieldPool,
     SHIELD_QUIET_TICKS_BEFORE_REGEN,
     stepShields
-} from '$lib/game/simulation/combat/damage';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+} from '#lib/game/simulation/combat/damage.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function addShield(state: ReturnType<typeof makeTestState>, owner: number, x: number, y: number): StructureState {
     const s: StructureState = {

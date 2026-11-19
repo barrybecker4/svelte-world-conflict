@@ -12,7 +12,7 @@
         NEGATIVE_OUTCOME_BIAS_MAX,
         NEGATIVE_OUTCOME_BIAS_MIN,
         NEGATIVE_OUTCOME_BIAS_STEP
-    } from '$lib/game/constants';
+    } from '#lib/game/constants/index.js';
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {

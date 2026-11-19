@@ -1,13 +1,13 @@
-import type { Industry, WeeklyBudget } from '$lib/game/types';
-import { getReservePercent } from '$lib/game/types';
+import type { Industry, WeeklyBudget } from '#lib/game/types.js';
+import { getReservePercent } from '#lib/game/types.js';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
     getEngineeringAdequatePercent,
     getManufacturingAdequatePercent,
     getMarketingPercentThresholdForZeroBrandDecay,
     getMinAdvisable
-} from '$lib/game/constants/industryBudgetPreferences';
-import { getMinimumMarketingPercentForMaxAchievableBrandFloor } from '$lib/game/constants/budget/guidance';
+} from '#lib/game/constants/industryBudgetPreferences.js';
+import { getMinimumMarketingPercentForMaxAchievableBrandFloor } from '#lib/game/constants/budget/guidance.js';
 
 const MAX_RESERVE_PERCENT = 30;
 

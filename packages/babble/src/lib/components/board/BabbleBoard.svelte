@@ -1,14 +1,14 @@
 <script lang="ts">
     import './babble-tile.css';
-    import { BOARD_SIZE, CENTER, letterValue, type Premium } from '$lib/game/constants';
+    import { BOARD_SIZE, CENTER, letterValue, type Premium } from '#lib/game/constants.js';
     import {
         buildPreviewMap,
         displayAt,
         premiumTitle,
         type CellDisplay
-    } from '$lib/game/ui/displayCell';
-    import type { HintPreviewCell } from '$lib/game/hints/hintPreview';
-    import type { BoardCell, DraftCell } from '$lib/game/types';
+    } from '#lib/game/ui/displayCell.js';
+    import type { HintPreviewCell } from '#lib/game/hints/hintPreview.js';
+    import type { BoardCell, DraftCell } from '#lib/game/types.js';
 
     interface Props {
         board: BoardCell[][];

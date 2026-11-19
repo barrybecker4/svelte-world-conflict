@@ -1,4 +1,4 @@
-import type { CameraState } from '$lib/client/camera/viewport';
+import type { CameraState } from '#lib/client/camera/viewport.js';
 
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 1.75;

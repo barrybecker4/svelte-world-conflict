@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeCapturedValue, sortPlayersByCaptured } from './leaderboard';
-import { createInitialState } from '$lib/game/logic/boardSetup';
-import type { CSCState, Player_ } from '$lib/game/types';
+import { createInitialState } from '#lib/game/logic/boardSetup.js';
+import type { CSCState, Player_ } from '#lib/game/types.js';
 
 function makePlayers(): Player_[] {
     return [

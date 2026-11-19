@@ -1,4 +1,4 @@
-import { SpaceWarRoom } from '$lib/server/room/SpaceWarRoom';
+import { SpaceWarRoom } from '#lib/server/room/SpaceWarRoom.js';
 import type { SpaceWarRoomEnv } from './env';
 
 export { SpaceWarRoom };

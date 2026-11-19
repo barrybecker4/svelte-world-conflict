@@ -2,9 +2,9 @@
  * Utility functions for game state management
  */
 import { tick } from 'svelte';
-import { isPlayerAnimating, processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import type { GalactopolyGameStateData, MovementReplay } from '$lib/game/entities/gameTypes';
+import { isPlayerAnimating, processNewMovementReplays } from '#lib/client/stores/movementAnimationStore.js';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+import type { GalactopolyGameStateData, MovementReplay } from '#lib/game/entities/gameTypes.js';
 
 /**
  * Merge visible eliminated players: add newly eliminated slots (compared to old state) to current set.

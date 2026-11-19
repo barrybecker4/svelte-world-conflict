@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { createInitialGameState } from '$lib/game/state/gameStateFactory';
-import { createMacroSnapshotFromMacro } from '$lib/game/utils/macroSnapshotUtils';
-import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
-import { executeGameSimulationDay } from '$lib/game/simulation/simulationDay';
+import { createInitialGameState } from '#lib/game/state/gameStateFactory.js';
+import { createMacroSnapshotFromMacro } from '#lib/game/utils/macroSnapshotUtils.js';
+import type { GameConfiguration, PlayerSetup } from '#lib/game/types.js';
+import { executeGameSimulationDay } from '#lib/game/simulation/simulationDay.js';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {

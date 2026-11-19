@@ -1,4 +1,4 @@
-import type { GoalDef, TableGeometry, Vec2, WallSegment } from '$lib/game/entities/gameTypes';
+import type { GoalDef, TableGeometry, Vec2, WallSegment } from '#lib/game/entities/gameTypes.js';
 
 /**
  * Keep a disk of `radius` fully inside the convex table polygon

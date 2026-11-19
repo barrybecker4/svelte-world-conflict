@@ -1,7 +1,7 @@
-import { chooseAiMove, depthFor } from '$lib/game/ai';
-import { applyFullMove, applyPawnMove, applyWall, isLegalFullMove, skipWall } from '$lib/game/rules';
-import { applyTurnTimeoutIfDue, armTurnTimer } from '$lib/game/turnTimer';
-import type { Cell, FullMove, GameRecord, Wall } from '$lib/game/types';
+import { chooseAiMove, depthFor } from '#lib/game/ai.js';
+import { applyFullMove, applyPawnMove, applyWall, isLegalFullMove, skipWall } from '#lib/game/rules.js';
+import { applyTurnTimeoutIfDue, armTurnTimer } from '#lib/game/turnTimer.js';
+import type { Cell, FullMove, GameRecord, Wall } from '#lib/game/types.js';
 import type { MutateApplyResult } from 'multiplayer-framework/shared';
 
 function sync(game: GameRecord, now: number): void {

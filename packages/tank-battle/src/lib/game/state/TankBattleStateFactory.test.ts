@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Player } from '$lib/game/entities/gameTypes';
-import { MAP_DEFINITIONS } from '$lib/game/maps';
-import { tankOverlapsWall } from '$lib/game/simulation/collisions';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import { MAP_DEFINITIONS } from '#lib/game/maps/index.js';
+import { tankOverlapsWall } from '#lib/game/simulation/collisions.js';
 import { createInitialState } from './TankBattleStateFactory';
 
 function makePlayers(count: number): Player[] {

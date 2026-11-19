@@ -1,6 +1,6 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { MatchMode, Player, WarfrontState } from '$lib/game/entities/gameTypes';
-import { playerOnWinningTeam } from '$lib/game/teams/teams';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { MatchMode, Player, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { playerOnWinningTeam } from '#lib/game/teams/teams.js';
 
 /** Winning team first, then by units killed descending. */
 export function compareResultsPlayers(

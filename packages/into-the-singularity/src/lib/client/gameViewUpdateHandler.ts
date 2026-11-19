@@ -1,4 +1,4 @@
-import type { Company, GameEvent, ActiveEvent } from '$lib/game/types';
+import type { Company, GameEvent, ActiveEvent } from '#lib/game/types.js';
 import type { PeriodicChecksResult } from './periodic/runPeriodicGameChecks';
 
 export interface ApplyPeriodicChecksResultSetters {

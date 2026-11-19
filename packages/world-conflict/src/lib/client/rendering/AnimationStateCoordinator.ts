@@ -1,8 +1,8 @@
-import type { GameStateData, Soldier } from '$lib/game/entities/gameTypes';
-import { audioSystem } from '$lib/client/audio/AudioSystem';
-import { SOUNDS } from '$lib/client/audio/sounds';
-import { cloneGameState } from '$lib/game/utils/GameStateUtils';
-import { GAME_CONSTANTS } from '$lib/game/constants';
+import type { GameStateData, Soldier } from '#lib/game/entities/gameTypes.js';
+import { audioSystem } from '#lib/client/audio/AudioSystem.js';
+import { SOUNDS } from '#lib/client/audio/sounds.js';
+import { cloneGameState } from '#lib/game/utils/GameStateUtils.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/index.js';
 
 /**
  * Coordinates animation states for battles and peaceful moves

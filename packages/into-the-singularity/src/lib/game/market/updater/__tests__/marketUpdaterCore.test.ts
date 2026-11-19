@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 import { computeNewPrice, type SingleAssetContext } from '../priceComputation';
 import { bondDurationMultiplier, blendBitcoinSpotAgainstNew } from '../singleAssetDailyReturn';
 import {

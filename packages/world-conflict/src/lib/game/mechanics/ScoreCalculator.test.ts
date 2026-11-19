@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { ScoreCalculator } from './ScoreCalculator';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import type { GameStateData } from '#lib/game/entities/gameTypes.js';
 
 // Helper to create minimal game state data for testing
 function createGameStateData(options: {

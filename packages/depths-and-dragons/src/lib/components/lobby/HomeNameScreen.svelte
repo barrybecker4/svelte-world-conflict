@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button, BackToGamesLink } from 'shared-ui';
-    import { GAME_TAGLINE, GAME_TITLE } from '$lib/config/gameBranding';
+    import { GAME_TAGLINE, GAME_TITLE } from '#lib/config/gameBranding.js';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     let {

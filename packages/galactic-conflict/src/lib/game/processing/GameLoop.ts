@@ -7,13 +7,13 @@
  * - Game end conditions
  */
 
-import type { GameEvent } from '$lib/game/entities/gameTypes';
-import { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import { BattleManager } from '$lib/game/mechanics/BattleManager';
-import { GALACTIC_CONSTANTS, GAME_STATUS } from '$lib/game/constants/gameConstants';
+import type { GameEvent } from '#lib/game/entities/gameTypes.js';
+import { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
+import { BattleManager } from '#lib/game/mechanics/BattleManager.js';
+import { GALACTIC_CONSTANTS, GAME_STATUS } from '#lib/game/constants/gameConstants.js';
 import { logger } from 'multiplayer-framework/shared';
-import { processAITurns } from '$lib/game/ai';
-import { hasArmadaArrived } from '$lib/game/entities/Armada';
+import { processAITurns } from '#lib/game/ai/index.js';
+import { hasArmadaArrived } from '#lib/game/entities/Armada.js';
 
 /**
  * Buffer time added to game state's lastUpdateTime when processing events.

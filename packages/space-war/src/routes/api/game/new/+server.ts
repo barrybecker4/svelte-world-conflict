@@ -1,14 +1,14 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
-import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
-import { generateGameId, createPlayer, handleApiError } from '$lib/server/api-utils';
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
+import type { Player, PlayerSlot, GameSettings } from '#lib/game/entities/gameTypes.js';
+import { generateGameId, createPlayer, handleApiError } from '#lib/server/api-utils.js';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { createInitialState } from '$lib/game/state/SpaceWarStateFactory';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
+import { createInitialState } from '#lib/game/state/SpaceWarStateFactory.js';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
-import { resolvePlayMode, type SpaceWarPlayMode } from '$lib/game/playMode';
+import { resolvePlayMode, type SpaceWarPlayMode } from '#lib/game/playMode.js';
 
 interface CreateGameRequest {
     playerName?: string;

@@ -1,12 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { handleApiError } from '$lib/server/api-utils';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { handleApiError } from '#lib/server/api-utils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
-import { mutationLockSecret, mutationSetSecret } from '$lib/server/mutations';
-import { redactGameForSlot } from '$lib/game/redact';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import type { ColorIndex } from '$lib/game/types';
+import { mutationLockSecret, mutationSetSecret } from '#lib/server/mutations.js';
+import { redactGameForSlot } from '#lib/game/redact.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import type { ColorIndex } from '#lib/game/types.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

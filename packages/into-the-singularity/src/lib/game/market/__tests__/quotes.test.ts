@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 import { resolveTradableQuote } from '../investments/quotes';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
 
 function macroWithPrices(overrides: Partial<MacroState['assetPrices']> = {}): MacroState {
     return {

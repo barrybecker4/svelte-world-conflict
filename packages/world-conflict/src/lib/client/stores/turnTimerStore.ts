@@ -1,7 +1,7 @@
 import { writable } from 'svelte/store';
-import { audioSystem } from '$lib/client/audio/AudioSystem';
-import { SOUNDS } from '$lib/client/audio/sounds';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { audioSystem } from '#lib/client/audio/AudioSystem.js';
+import { SOUNDS } from '#lib/client/audio/sounds.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 interface TimerState {
     timeRemaining: number;

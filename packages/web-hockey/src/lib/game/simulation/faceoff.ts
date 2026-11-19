@@ -1,7 +1,7 @@
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
-import { malletHomePosition } from '$lib/game/table/buildTable';
-import { getStateRng, persistRngState } from '$lib/game/simulation/stateRng';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import { malletHomePosition } from '#lib/game/table/buildTable.js';
+import { getStateRng, persistRngState } from '#lib/game/simulation/stateRng.js';
 
 /** Reset puck to center with slow drift, mallets to homes, and enter Face-off freeze. */
 export function beginFaceoff(state: WebHockeyState): void {

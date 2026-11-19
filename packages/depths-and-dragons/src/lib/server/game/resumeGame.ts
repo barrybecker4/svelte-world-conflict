@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { WebSocketNotifications, wsNotifyEnv } from '#lib/server/websocket/WebSocketNotifier.js';
 import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
-import { getAuthKv, getDepthsAuthConfig } from '$lib/server/auth/authConfig';
+import { getAuthKv, getDepthsAuthConfig } from '#lib/server/auth/authConfig.js';
 import { requireActiveEntitlement } from 'multiplayer-framework/server';
 
 export async function handleResumeGame(gameId: string, platform: App.Platform): Promise<Response> {

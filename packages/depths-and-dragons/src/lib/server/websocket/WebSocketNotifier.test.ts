@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveNotifyWorkerUrl } from './notifyUrls';
-import { SESSION_WORKER_CONFIG, WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { SESSION_WORKER_CONFIG, WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 describe('resolveNotifyWorkerUrl', () => {
     it('uses SESSION_WORKER_URL from platform env when set', () => {

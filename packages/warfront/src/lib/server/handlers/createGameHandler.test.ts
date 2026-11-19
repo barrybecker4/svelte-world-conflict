@@ -4,13 +4,13 @@ const saveGame = vi.fn();
 const lobbyGameCreated = vi.fn();
 const requirePlatform = vi.fn((platform: unknown) => platform);
 
-vi.mock('$lib/server/storage/GameStorage', () => ({
+vi.mock('#lib/server/storage/GameStorage.js', () => ({
     GameStorage: {
         create: () => ({ saveGame })
     }
 }));
 
-vi.mock('$lib/server/websocket/WebSocketNotifier', () => ({
+vi.mock('#lib/server/websocket/WebSocketNotifier.js', () => ({
     WebSocketNotifications: {
         lobbyGameCreated: (...args: unknown[]) => lobbyGameCreated(...args)
     }

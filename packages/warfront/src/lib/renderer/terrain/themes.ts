@@ -1,4 +1,4 @@
-import type { ArenaTheme } from '$lib/game/maps/arenaDefs';
+import type { ArenaTheme } from '#lib/game/maps/arenaDefs.js';
 
 export interface ThemePalette {
     /** Ground base/detail colors blended by noise. */

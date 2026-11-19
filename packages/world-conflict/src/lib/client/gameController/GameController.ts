@@ -1,9 +1,9 @@
 import { get, writable } from 'svelte/store';
-import { audioSystem } from '$lib/client/audio/AudioSystem';
-import type { Player, GameStateData } from '$lib/game/entities/gameTypes';
-import { useGameWebSocket } from '$lib/client/composables/useGameWebsocket';
-import { WorldConflictSyncClient } from '$lib/client/sync/WorldConflictSyncClient';
-import type { WorldConflictAction } from '$lib/game/actions/types';
+import { audioSystem } from '#lib/client/audio/AudioSystem.js';
+import type { Player, GameStateData } from '#lib/game/entities/gameTypes.js';
+import { useGameWebSocket } from '#lib/client/composables/useGameWebsocket.js';
+import { WorldConflictSyncClient } from '#lib/client/sync/WorldConflictSyncClient.js';
+import type { WorldConflictAction } from '#lib/game/actions/types.js';
 import { ModalManager } from './ModalManager';
 import { GameApiClient } from './GameApiClient';
 import { UndoManager } from './UndoManager';
@@ -14,9 +14,9 @@ import { TurnTimerCoordinator } from './TurnTimerCoordinator';
 import { BattleCoordinator } from './BattleCoordinator';
 import { MoveUICoordinator } from './MoveUICoordinator';
 import { GameEndCoordinator } from './GameEndCoordinator';
-import { GameState } from '$lib/game/state/GameState';
-import { BuildCommand } from '$lib/game/commands/BuildCommand';
-import { CommandProcessor } from '$lib/game/commands/CommandProcessor';
+import { GameState } from '#lib/game/state/GameState.js';
+import { BuildCommand } from '#lib/game/commands/BuildCommand.js';
+import { CommandProcessor } from '#lib/game/commands/CommandProcessor.js';
 import { logger } from 'multiplayer-framework/shared';
 
 /**

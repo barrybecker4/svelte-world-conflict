@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { overflowSpillDir } from '$lib/mpm/occupancy/overflowSpill';
+import { overflowSpillDir } from '#lib/mpm/occupancy/overflowSpill.js';
 
 describe('overflowSpillDir', () => {
     const n = 40;

@@ -1,6 +1,6 @@
 import type { TutorialCard } from 'shared-ui';
-import fermiSliderTutorialUrl from '$lib/assets/fermi-slider-tutorial.svg?url';
-import { buildScoringTutorialBullets } from '$lib/game/scoringExplain';
+import fermiSliderTutorialUrl from '#lib/assets/fermi-slider-tutorial.svg?url';
+import { buildScoringTutorialBullets } from '#lib/game/scoringExplain.js';
 import {
     ACCURACY_LOG_PENALTY,
     ACCURACY_MAX,
@@ -8,7 +8,7 @@ import {
     INTERVAL_LOSS_SCALE,
     INTERVAL_MAX,
     INTERVAL_MISS_MULTIPLIER
-} from '$lib/game/scoringSpec';
+} from '#lib/game/scoringSpec.js';
 
 const INTERVAL_PCT = Math.round((1 - INTERVAL_ALPHA) * 100);
 

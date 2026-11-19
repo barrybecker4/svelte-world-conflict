@@ -1,6 +1,6 @@
 <script lang="ts">
     import SocialAdminIconSvg from './SocialAdminIcon.svg?raw';
-    import { extractSvgContent } from '$lib/utils/svgUtils';
+    import { extractSvgContent } from '#lib/utils/svgUtils.js';
 
     const socialAdminContent = $derived(extractSvgContent(SocialAdminIconSvg));
 </script>

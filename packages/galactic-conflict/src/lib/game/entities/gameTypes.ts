@@ -2,7 +2,7 @@
  * Core game types for Galactic Conflict
  */
 
-import type { GameStatus } from '$lib/game/constants/gameConstants';
+import type { GameStatus } from '#lib/game/constants/gameConstants.js';
 
 // ==================== AI DIFFICULTY ====================
 

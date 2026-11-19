@@ -1,5 +1,5 @@
-import type { GameEvent } from '$lib/game/types';
-import { dedupeEventLogById, dedupeEventLogByIdAndTechUnlockMilestone } from '$lib/game/utils/eventLogUtils';
+import type { GameEvent } from '#lib/game/types.js';
+import { dedupeEventLogById, dedupeEventLogByIdAndTechUnlockMilestone } from '#lib/game/utils/eventLogUtils.js';
 
 /**
  * Merge a prior client event log with an incoming snapshot (e.g. trimmed WebSocket tail).

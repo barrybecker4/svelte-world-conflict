@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { GameState } from '$lib/game/state/GameState';
-import { handleApiError } from '$lib/server/api-utils';
-import { processAiTurns } from '$lib/server/ai/AiTurnProcessor';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { GameState } from '#lib/game/state/GameState.js';
+import { handleApiError } from '#lib/server/api-utils.js';
+import { processAiTurns } from '#lib/server/ai/AiTurnProcessor.js';
 import { logger } from 'multiplayer-framework/shared';
 import { requirePlatform } from 'multiplayer-framework/server';
 

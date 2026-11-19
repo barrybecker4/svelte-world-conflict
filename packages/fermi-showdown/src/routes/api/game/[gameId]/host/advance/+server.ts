@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { forceHostPhaseSkip } from '$lib/game/phases';
-import type { GameRecord } from '$lib/game/types';
+import { GameStorage } from '#lib/server/GameStorage.js';
+import { handleApiError } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { forceHostPhaseSkip } from '#lib/game/phases.js';
+import type { GameRecord } from '#lib/game/types.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 

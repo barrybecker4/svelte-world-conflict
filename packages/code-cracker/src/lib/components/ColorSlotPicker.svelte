@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, tick } from 'svelte';
-    import { PALETTE } from '$lib/game/constants';
-    import type { ColorIndex } from '$lib/game/types';
+    import { PALETTE } from '#lib/game/constants.js';
+    import type { ColorIndex } from '#lib/game/types.js';
 
     interface Props {
         positions: number;

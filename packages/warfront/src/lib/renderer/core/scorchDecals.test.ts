@@ -4,8 +4,8 @@ import {
     pruneSeenExplosions,
     scorchFadeAlpha,
     scorchStampScale
-} from '$lib/renderer/core/scorchDecals';
-import type { ExplosionEvent } from '$lib/game/entities/gameTypes';
+} from '#lib/renderer/core/scorchDecals.js';
+import type { ExplosionEvent } from '#lib/game/entities/gameTypes.js';
 
 function explosion(id: string): ExplosionEvent {
     return {

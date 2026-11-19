@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { armySizeBySlot, compareLeaderboardPlayers, sortedLeaderboardPlayers } from '$lib/game/ui/leaderboardStats';
-import { makeTestPlayer, makeTestState } from '$lib/game/state/testStateFactory';
+import { armySizeBySlot, compareLeaderboardPlayers, sortedLeaderboardPlayers } from '#lib/game/ui/leaderboardStats.js';
+import { makeTestPlayer, makeTestState } from '#lib/game/state/testStateFactory.js';
 
 describe('leaderboardStats', () => {
     it('counts army sizes in one pass', () => {

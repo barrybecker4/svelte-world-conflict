@@ -4,7 +4,7 @@ import {
     experimentalAttackPulseDurationSec,
     isExperimentalUnitType,
     shouldTriggerAttackPulse
-} from '$lib/renderer/core/experimentalUnits';
+} from '#lib/renderer/core/experimentalUnits.js';
 
 describe('experimental unit helpers', () => {
     it('recognizes the three experimental types', () => {

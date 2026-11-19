@@ -5,7 +5,7 @@ import {
     mergeFetchedTankGamesWithExisting,
     sortTankLobbyGames,
     type TankLobbyGame
-} from '$lib/client/lobby/lobbyState';
+} from '#lib/client/lobby/lobbyState.js';
 
 function makeLobbyGame(overrides: Partial<TankLobbyGame> = {}): TankLobbyGame {
     return {

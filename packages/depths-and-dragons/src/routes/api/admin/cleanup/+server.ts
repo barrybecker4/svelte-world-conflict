@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { verifyServiceAuth } from '$lib/server/auth/serviceAuth';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { verifyServiceAuth } from '#lib/server/auth/serviceAuth.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ request, url, platform }) => {

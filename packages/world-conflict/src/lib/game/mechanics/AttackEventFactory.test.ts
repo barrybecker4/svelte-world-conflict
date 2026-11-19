@@ -5,7 +5,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { AttackEventFactory, type AttackEvent } from './AttackEventFactory';
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 import type { BattleRoundResult } from './BattleRound';
 
 // Helper to create mock players

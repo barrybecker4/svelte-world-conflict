@@ -1,10 +1,10 @@
 import type { ProjectilePose } from 'multiplayer-framework/client';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { WallSegment } from '$lib/game/entities/gameTypes';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { WallSegment } from '#lib/game/entities/gameTypes.js';
 import {
     bulletCircleRectCollision,
     clampProjectileMotionToWalls
-} from '$lib/game/simulation/collisions';
+} from '#lib/game/simulation/collisions.js';
 
 interface BulletCoastEntry {
     x: number;

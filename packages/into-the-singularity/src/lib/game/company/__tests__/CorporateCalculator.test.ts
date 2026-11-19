@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Industry } from '$lib/game/types/core';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { INDUSTRIES, INDUSTRY_IDS, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants';
-import { makeCompany, makeMacro, makeTechState } from '$lib/game/company/testUtils/factories';
+import type { Industry } from '#lib/game/types/core.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+import { INDUSTRIES, INDUSTRY_IDS, BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/index.js';
+import { makeCompany, makeMacro, makeTechState } from '#lib/game/company/testUtils/factories.js';
 
 afterEach(() => {
     vi.useRealTimers();

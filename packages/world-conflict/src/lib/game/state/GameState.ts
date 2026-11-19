@@ -1,10 +1,10 @@
-import type { Player, Region, GameStateData, Soldier, Temple } from '$lib/game/entities/gameTypes';
-import { GameStateInitializer } from '$lib/game/state/GameStateInitializer';
-import { GameStateValidator, MoveValidator, TempleValidator } from '$lib/game/validation';
-import type { ValidationResult, MoveValidationResult } from '$lib/game/validation/validation';
-import { Regions } from '$lib/game/entities/Regions';
+import type { Player, Region, GameStateData, Soldier, Temple } from '#lib/game/entities/gameTypes.js';
+import { GameStateInitializer } from '#lib/game/state/GameStateInitializer.js';
+import { GameStateValidator, MoveValidator, TempleValidator } from '#lib/game/validation/index.js';
+import type { ValidationResult, MoveValidationResult } from '#lib/game/validation/validation.js';
+import { Regions } from '#lib/game/entities/Regions.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { GameStateAccessors } from '$lib/game/state/GameStateAccessors';
+import { GameStateAccessors } from '#lib/game/state/GameStateAccessors.js';
 
 // Re-export types for convenience
 export type { Player, Region, GameStateData, Soldier, Temple };

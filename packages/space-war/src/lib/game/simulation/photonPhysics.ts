@@ -1,6 +1,6 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { PhotonState, PlanetState } from '$lib/game/entities/gameTypes';
-import { wrapPosition } from '$lib/game/simulation/toroidal';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { PhotonState, PlanetState } from '#lib/game/entities/gameTypes.js';
+import { wrapPosition } from '#lib/game/simulation/toroidal.js';
 
 export function applyGravityToPhoton(
     photon: PhotonState,

@@ -1,10 +1,10 @@
-import type { SplashState } from '$lib/game/entities/gameTypes';
-import type { SplashSim } from '$lib/mpm/SplashSim';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { applyOccupancyPaint, canPaintSplashCell } from '$lib/game/simulation/paintOccupancy';
-import { cellIndex, isSolid } from '$lib/mpm/occupancy';
-import { nextStateRandom } from '$lib/game/ai/stateRng';
-import { DIFFICULTY, type AiDifficultyConfig } from '$lib/game/ai/aiDifficultyConfig';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
+import type { SplashSim } from '#lib/mpm/SplashSim.js';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { applyOccupancyPaint, canPaintSplashCell } from '#lib/game/simulation/paintOccupancy.js';
+import { cellIndex, isSolid } from '#lib/mpm/occupancy/index.js';
+import { nextStateRandom } from '#lib/game/ai/stateRng.js';
+import { DIFFICULTY, type AiDifficultyConfig } from '#lib/game/ai/aiDifficultyConfig.js';
 
 /** Tracks per-seat rebuild state: cooldown, own-wall count, and ramp variation seed. */
 const rebuildState = new Map<

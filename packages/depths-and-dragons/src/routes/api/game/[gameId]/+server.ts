@@ -1,13 +1,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { handleApiError, requirePlatform } from '#lib/server/api-utils.js';
 import {
     gamePayloadForFetch,
     parseForSlotParam,
     persistPreparedGameForFetch,
     prepareGameForFetch
-} from '$lib/server/game/prepareGameForFetch';
+} from '#lib/server/game/prepareGameForFetch.js';
 
 export const GET: RequestHandler = async ({ params, platform, url }) => {
     try {

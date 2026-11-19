@@ -1,5 +1,5 @@
-import type { GamePhase } from '$lib/game/constants/gameConstants';
-import type { SteerDirection, ThrustDirection } from '$lib/game/actions/types';
+import type { GamePhase } from '#lib/game/constants/gameConstants.js';
+import type { SteerDirection, ThrustDirection } from '#lib/game/actions/types.js';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 

@@ -11,9 +11,9 @@
         "forceConsistentCasingInFileNames": true,
         "resolveJsonModule": true,
         "paths": {
-            "$lib/server/*": ["../src/lib/server/*"],
-            "$lib/game/*": ["../src/lib/game/*"],
-            "$lib/websocket-config": ["../src/lib/websocket-config.ts"]
+            "#lib/server/*": ["../src/lib/server/*"],
+            "#lib/game/*": ["../src/lib/game/*"],
+            "#lib/websocket-config": ["../src/lib/websocket-config.ts"]
         },
         "baseUrl": "."
     },

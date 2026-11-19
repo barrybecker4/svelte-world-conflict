@@ -8,9 +8,9 @@ import {
     formatLandingMessage,
     formatRollDiceMessage
 } from './movementLogEvents';
-import { createTestGameState, createTestPlayer } from '$lib/game/mechanics/__tests__/testHelpers';
-import { PROPERTIES } from '$lib/game/constants/properties';
-import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
+import { createTestGameState, createTestPlayer } from '#lib/game/mechanics/__tests__/testHelpers.js';
+import { PROPERTIES } from '#lib/game/constants/properties.js';
+import { LandingHandler } from '#lib/game/mechanics/LandingHandler.js';
 
 describe('movementLogEvents', () => {
     const player = createTestPlayer(0, 'Alice');

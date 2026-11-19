@@ -4,11 +4,11 @@
  * Idempotent; safe to call multiple times.
  */
 
-import type { GameState } from '$lib/game/types';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
-import { normalizeMacroPolicyShape } from '$lib/game/state/normalizeMacroPolicyShape';
-import { prunePendingPolicyQuestionsByMacroGate } from '$lib/game/policy/policyQueue';
-import type { SharePriceBroadcastState } from '$lib/game/simulation/companyDaily';
+import type { GameState } from '#lib/game/types.js';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/eventCatalog.js';
+import { normalizeMacroPolicyShape } from '#lib/game/state/normalizeMacroPolicyShape.js';
+import { prunePendingPolicyQuestionsByMacroGate } from '#lib/game/policy/policyQueue.js';
+import type { SharePriceBroadcastState } from '#lib/game/simulation/companyDaily.js';
 
 /**
  * Normalise macro/policy shape and inject static event catalog entries if missing.

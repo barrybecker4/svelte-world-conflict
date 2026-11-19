@@ -1,6 +1,6 @@
 <script lang="ts">
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
-    import type { MacroState } from '$lib/game/types';
+    import type { MacroState } from '#lib/game/types.js';
     interface Props {
         macro: MacroState;
         isBitcoinStandard: boolean;

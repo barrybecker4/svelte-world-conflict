@@ -6,7 +6,7 @@
         PlayerSlotCard,
         WaitingRoomStatusMessage
     } from 'shared-ui';
-    import type { GameRecord } from '$lib/game/types';
+    import type { GameRecord } from '#lib/game/types.js';
 
     let {
         game,

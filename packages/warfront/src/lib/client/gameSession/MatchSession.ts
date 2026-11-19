@@ -1,24 +1,24 @@
 import { logger } from 'multiplayer-framework/shared';
 import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
-import type { WarfrontAction } from '$lib/game/actions/types';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { computeVision, type VisionGrid } from '$lib/game/simulation/map/vision';
-import { WarfrontRoomWebSocketClient } from '$lib/client/net/WarfrontRoomWebSocketClient';
-import { WarfrontSyncClient, cloneGameState, getLastCloneMs } from '$lib/client/net/WarfrontSyncClient';
+import type { WarfrontAction } from '#lib/game/actions/types.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { computeVision, type VisionGrid } from '#lib/game/simulation/map/vision.js';
+import { WarfrontRoomWebSocketClient } from '#lib/client/net/WarfrontRoomWebSocketClient.js';
+import { WarfrontSyncClient, cloneGameState, getLastCloneMs } from '#lib/client/net/WarfrontSyncClient.js';
 import {
     applyMatchUpdateEffects,
     type MatchEffectSinks
-} from '$lib/client/gameSession/matchEffects';
-import { isPlayerSpectating } from '$lib/client/gameSession/warfrontSession';
+} from '#lib/client/gameSession/matchEffects.js';
+import { isPlayerSpectating } from '#lib/client/gameSession/warfrontSession.js';
 import {
     createLocalWarfrontSession,
     type LocalWarfrontSession
-} from '$lib/client/gameSession/localWarfrontSession';
+} from '#lib/client/gameSession/localWarfrontSession.js';
 import {
     startLocalPerfDiagnostics,
     type LocalPerfDiagnostics
-} from '$lib/client/gameSession/localPerfDiagnostics';
-import type { WarfrontPlayMode } from '$lib/game/playMode';
+} from '#lib/client/gameSession/localPerfDiagnostics.js';
+import type { WarfrontPlayMode } from '#lib/game/playMode.js';
 
 const OFFLINE_MESSAGE =
     'Not connected to room worker. Run npm run dev -w warfront from the repo root and confirm the ROOM process is up.';

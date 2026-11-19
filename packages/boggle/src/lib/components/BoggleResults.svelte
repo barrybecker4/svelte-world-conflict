@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { GameRecord, Player } from '$lib/game/types';
-    import { pickWinners } from '$lib/game/scoring';
+    import type { GameRecord, Player } from '#lib/game/types.js';
+    import { pickWinners } from '#lib/game/scoring.js';
     import AllWordsModal from './AllWordsModal.svelte';
     import { Button, RematchActions, TruncatedName } from 'shared-ui';
 

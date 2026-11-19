@@ -1,8 +1,8 @@
-import type { GameRecord } from '$lib/server/storage/types';
-import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
-import { defaultGameSettings } from '$lib/game/settings/resolveSettings';
-import { resolvePlayMode } from '$lib/game/playMode';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { Player, PlayerSlot, GameSettings } from '#lib/game/entities/gameTypes.js';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
+import { defaultGameSettings } from '#lib/game/settings/resolveSettings.js';
+import { resolvePlayMode } from '#lib/game/playMode.js';
 import {
     isSeatedPlayer,
     markRematchArrival as markSharedRematchArrival,

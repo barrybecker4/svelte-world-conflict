@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { GameEvent } from '$lib/game/types';
+    import type { GameEvent } from '#lib/game/types.js';
 
     let {
         event = null,

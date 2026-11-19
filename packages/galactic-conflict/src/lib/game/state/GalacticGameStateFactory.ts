@@ -2,10 +2,10 @@
  * GalacticGameStateFactory - Handles creation and initialization of game states
  */
 
-import type { Player, PlayerSlot, GameSettings, GalacticGameStateData } from '$lib/game/entities/gameTypes';
-import { GALACTIC_CONSTANTS, GAME_STATUS } from '$lib/game/constants/gameConstants';
-import { getPlayerColor } from '$lib/game/constants/playerConfigs';
-import { GalaxyGenerator } from '$lib/game/map/GalaxyGenerator';
+import type { Player, PlayerSlot, GameSettings, GalacticGameStateData } from '#lib/game/entities/gameTypes.js';
+import { GALACTIC_CONSTANTS, GAME_STATUS } from '#lib/game/constants/gameConstants.js';
+import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
+import { GalaxyGenerator } from '#lib/game/map/GalaxyGenerator.js';
 import { logger } from 'multiplayer-framework/shared';
 import { v4 as uuidv4 } from 'uuid';
 import { GalacticGameState } from './GalacticGameState';

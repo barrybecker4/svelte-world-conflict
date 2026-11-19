@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getGameEndCompanies } from '../game-end/gameEndCompanies';
-import type { Company, GameState } from '$lib/game/types';
+import type { Company, GameState } from '#lib/game/types.js';
 
 function company(id: string, status: Company['status']): Company {
     return { id, status, name: id } as Company;

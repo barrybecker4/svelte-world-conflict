@@ -1,7 +1,7 @@
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { ArenaState, Mine } from '$lib/game/entities/gameTypes';
-import type { MineZone } from '$lib/game/maps/arenaDefs';
-import { findNearestLand, isWorldLand } from '$lib/game/maps/grid';
+import type { ArenaState, Mine } from '#lib/game/entities/gameTypes.js';
+import type { MineZone } from '#lib/game/maps/arenaDefs.js';
+import { findNearestLand, isWorldLand } from '#lib/game/maps/grid.js';
 
 const MINE_MIN_SEPARATION = 90;
 /** Guaranteed mines near each spawn so every player can open with extractors. */

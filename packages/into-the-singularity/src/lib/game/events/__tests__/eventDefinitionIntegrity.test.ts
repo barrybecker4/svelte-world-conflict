@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BLACK_SWAN_EVENTS } from '$lib/game/events/definitions';
-import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';
-import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestones';
-import type { TradableAsset } from '$lib/game/types';
+import { BLACK_SWAN_EVENTS } from '#lib/game/events/definitions/index.js';
+import { POLICY_QUESTIONS } from '#lib/game/policy/policyQuestions.js';
+import { TECH_MILESTONES } from '#lib/game/techTree/techTreeMilestones.js';
+import type { TradableAsset } from '#lib/game/types.js';
 
 const VALID_ASSET_TARGETS = new Set<TradableAsset>(['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate']);
 

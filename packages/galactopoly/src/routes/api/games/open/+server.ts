@@ -1,8 +1,8 @@
 import type { RequestHandler } from './$types';
 import { jsonResponse, createStaleOpenGamesHandler } from 'multiplayer-framework/server';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import type { GameRecord } from '$lib/server/storage/types';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import { GALACTOPOLY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 function getCreatorName(game: GameRecord): string {
     const humanPlayer = game.players.find(p => !p.isAI);

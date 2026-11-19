@@ -1,5 +1,5 @@
-import type { Player, PendingGameData, SplashState } from '$lib/game/entities/gameTypes';
-import type { SplashPlayMode } from '$lib/game/playMode';
+import type { Player, PendingGameData, SplashState } from '#lib/game/entities/gameTypes.js';
+import type { SplashPlayMode } from '#lib/game/playMode.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
 

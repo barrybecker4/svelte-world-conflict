@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isSpaceWarQuiescent } from '$lib/game/simulation/quiescence';
-import { createInitialState } from '$lib/game/state/SpaceWarStateFactory';
-import type { Player } from '$lib/game/entities/gameTypes';
+import { isSpaceWarQuiescent } from '#lib/game/simulation/quiescence.js';
+import { createInitialState } from '#lib/game/state/SpaceWarStateFactory.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 function players(): Player[] {
     return [

@@ -2,16 +2,16 @@
  * Manages macro history snapshots and asset price tracking
  */
 
-import type { GameState, MacroHistorySnapshot } from '$lib/game/types';
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
+import type { GameState, MacroHistorySnapshot } from '#lib/game/types.js';
+import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
 import {
     MAX_HISTORY_DAYS,
     MAX_MACRO_HISTORY_ENTRIES,
     RECENT_FULL_MACRO_ENTRIES,
     RECENT_MONTH_DAYS,
     RECENT_YEAR_DAYS
-} from '$lib/game/constants/gameConstants';
-import { createMacroSnapshotFromGameState, shouldRecordByGranularity } from '$lib/game/utils/macroSnapshotUtils';
+} from '#lib/game/constants/gameConstants.js';
+import { createMacroSnapshotFromGameState, shouldRecordByGranularity } from '#lib/game/utils/macroSnapshotUtils.js';
 import { trimMacroHistoryPreservingHalfYearlyAnchors } from './macroHistoryTrim';
 
 /**

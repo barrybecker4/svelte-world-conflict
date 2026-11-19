@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 import { createEmptyPortfolio, executeImmediateAssetTrade } from '../../investments';
 import { applyBtcScarcityPricing, getBtcEffectiveBasePriceForBuy } from '../../bitcoin';
 import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     BTC_AVAILABLE_SUPPLY,
     BTC_TRADE_FEE_RATE
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 import { makeCompany, makeMacro } from './btcIntegrationUtils';
 
 describe('Bitcoin integration — scarcity and supply', () => {

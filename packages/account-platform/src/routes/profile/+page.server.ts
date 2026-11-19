@@ -4,7 +4,7 @@ import {
     derivePlatformMilestones,
     emptyPlatformActivity
 } from 'multiplayer-framework/server';
-import { getAuthKv } from '$lib/server/auth/authConfig';
+import { getAuthKv } from '#lib/server/auth/authConfig.js';
 
 export const load: PageServerLoad = async ({ locals, platform }) => {
     const user = locals.user;

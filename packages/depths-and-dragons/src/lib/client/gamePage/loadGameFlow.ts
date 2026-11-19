@@ -4,7 +4,7 @@ import {
     shouldFetchFullGame,
     type LoadGamePhaseAction,
     type UiPhase
-} from '$lib/client/game/gamePhaseResolver';
+} from '#lib/client/game/gamePhaseResolver.js';
 import { LOAD_TIMEOUT_MS } from './constants';
 import { withTimeout } from './timeouts';
 

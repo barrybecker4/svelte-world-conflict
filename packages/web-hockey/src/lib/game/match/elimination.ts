@@ -1,4 +1,4 @@
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
+import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
 
 /** End the match when fewer than two seats remain, or when no humans remain. */
 export function checkMatchEndByElimination(state: WebHockeyState): void {

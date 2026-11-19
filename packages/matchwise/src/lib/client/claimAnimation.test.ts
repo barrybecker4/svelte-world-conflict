@@ -4,7 +4,7 @@ import {
     getDisplaySlots,
     type ClaimAnimationSnapshot
 } from './claimAnimation';
-import type { MatchwiseClaimEvent, MatchwiseGameState } from '$lib/game/types';
+import type { MatchwiseClaimEvent, MatchwiseGameState } from '#lib/game/types.js';
 
 function makeSnapshot(overrides: Partial<ClaimAnimationSnapshot> = {}): ClaimAnimationSnapshot {
     const claim: MatchwiseClaimEvent = {

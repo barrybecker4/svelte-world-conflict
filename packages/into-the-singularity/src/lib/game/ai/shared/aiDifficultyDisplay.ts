@@ -1,4 +1,4 @@
-import type { AiDifficulty, Company, PublicCompanyInfo } from '$lib/game/types';
+import type { AiDifficulty, Company, PublicCompanyInfo } from '#lib/game/types.js';
 
 type CompanyLike =
     | Pick<Company, 'aiCompanyPreset' | 'aiDifficulty'>

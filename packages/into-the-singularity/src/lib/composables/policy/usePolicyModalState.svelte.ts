@@ -11,21 +11,21 @@
  */
 
 import { get } from 'svelte/store';
-import type { Company, GameState, MacroState, PendingPolicyQuestion } from '$lib/game/types';
+import type { Company, GameState, MacroState, PendingPolicyQuestion } from '#lib/game/types.js';
 import {
     getEarliestPolicyDeadlineAt,
     getFirstUnresolvedPendingPolicyQuestion,
     getPendingPolicyQuestion,
     hasPendingPolicyAwaitingActiveHumanVote,
     formatPolicyCountdown
-} from '$lib/composables/policy/policyBanner';
-import { setupPolicyCountdownTick } from '$lib/composables/policy/policyCountdown';
+} from '#lib/composables/policy/policyBanner.js';
+import { setupPolicyCountdownTick } from '#lib/composables/policy/policyCountdown.js';
 import {
     resolveDisplayPolicyQuestion,
     resolveModalDisplayQuestion,
     resolvePendingPolicyQuestion
-} from '$lib/composables/policy/policyModalResolution';
-import { gameState, macroState, currentCompany } from '$lib/stores/gameState';
+} from '#lib/composables/policy/policyModalResolution.js';
+import { gameState, macroState, currentCompany } from '#lib/stores/gameState.js';
 
 const NO_QUESTION_RETRY_DELAY_MS = 600;
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { PlayerSlot as PlayerSlotType, AiDifficulty } from '$lib/game/entities/gameTypes';
-    import PlayerSlot from '$lib/components/common/PlayerSlot.svelte';
+    import type { PlayerSlot as PlayerSlotType, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+    import PlayerSlot from '#lib/components/common/PlayerSlot.svelte';
 
     interface Props {
         playerSlots: PlayerSlotType[];

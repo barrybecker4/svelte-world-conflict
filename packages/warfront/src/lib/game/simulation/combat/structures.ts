@@ -1,10 +1,10 @@
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { acquireTarget, fireAt, structureWeapon } from '$lib/game/simulation/combat/combat';
-import { entityRadius, getEntity, dist, isConstructionBegun, isStructureComplete } from '$lib/game/simulation/entityHelpers';
-import type { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { isUnit } from '$lib/game/simulation/spatialHash';
-import { areAllied } from '$lib/game/teams/teams';
+import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { acquireTarget, fireAt, structureWeapon } from '#lib/game/simulation/combat/combat.js';
+import { entityRadius, getEntity, dist, isConstructionBegun, isStructureComplete } from '#lib/game/simulation/entityHelpers.js';
+import type { SpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { isUnit } from '#lib/game/simulation/spatialHash.js';
+import { areAllied } from '#lib/game/teams/teams.js';
 
 /** Combat step for towers, artillery emplacements, and the HQ's defense gun. */
 export function stepStructureCombat(state: WarfrontState, structure: StructureState, hash: SpatialHash, dtSec: number): void {

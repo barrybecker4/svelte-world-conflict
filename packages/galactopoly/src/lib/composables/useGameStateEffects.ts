@@ -2,10 +2,10 @@
  * Composable for managing reactive game state effects
  * Note: This composable sets up effects that should be called from $effect in the component
  */
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import type { TradeOffer } from '$lib/game/entities/gameTypes';
-import type { AuctionState } from '$lib/game/entities/gameTypes';
-import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { TradeOffer } from '#lib/game/entities/gameTypes.js';
+import type { AuctionState } from '#lib/game/entities/gameTypes.js';
+import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface UseGameStateEffectsCallbacks {

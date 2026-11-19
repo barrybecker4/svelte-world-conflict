@@ -7,7 +7,7 @@
  * (production code does not depend on test directories).
  */
 
-import type { Company, GameState, Industry, MacroState } from '$lib/game/types';
+import type { Company, GameState, Industry, MacroState } from '#lib/game/types.js';
 
 const defaultDailyCosts = {
     payroll: 0,

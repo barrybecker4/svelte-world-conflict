@@ -6,8 +6,8 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { logger } from 'multiplayer-framework/shared';
 import type { PlayerEventPayload } from 'multiplayer-framework/shared';
-import { validateAndLoadGame, validatePlatform } from '$lib/server/api-utils';
-import { executeGameAction } from '$lib/server/executeGameAction';
+import { validateAndLoadGame, validatePlatform } from '#lib/server/api-utils.js';
+import { executeGameAction } from '#lib/server/executeGameAction.js';
 
 /** Ignore transient WS drops during waiting-room → active-game handoff */
 const GAME_START_DISCONNECT_GRACE_MS = 15_000;

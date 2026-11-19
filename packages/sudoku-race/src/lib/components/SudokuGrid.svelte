@@ -1,16 +1,16 @@
 <script lang="ts">
-    import type { CellValidationState } from '$lib/game/validation';
-    import { findDigitConflicts } from '$lib/game/conflicts';
-    import type { GridSize } from '$lib/game/constants';
-    import type { Player } from '$lib/game/types';
-    import { isTouchLikePointer } from '$lib/client/cellDigitTarget';
+    import type { CellValidationState } from '#lib/game/validation.js';
+    import { findDigitConflicts } from '#lib/game/conflicts.js';
+    import type { GridSize } from '#lib/game/constants.js';
+    import type { Player } from '#lib/game/types.js';
+    import { isTouchLikePointer } from '#lib/client/cellDigitTarget.js';
     import {
         VALIDATION_CORRECT_COLOR,
         VALIDATION_WRONG_COLOR,
         attributionSlot,
         attributionTitle,
         playerBySlot
-    } from '$lib/game/cellAttribution';
+    } from '#lib/game/cellAttribution.js';
 
     interface Props {
         board: number[][];

@@ -1,4 +1,4 @@
-import { SnakeRoom } from '$lib/server/room/SnakeRoom';
+import { SnakeRoom } from '#lib/server/room/SnakeRoom.js';
 import type { SnakeRoomEnv } from './env';
 
 export { SnakeRoom };

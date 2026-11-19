@@ -1,19 +1,19 @@
 <script lang="ts">
     import { WaitingRoomShell, createPendingSlotInfoBuilder, type WaitingRoomAdapter } from 'shared-ui';
-    import type { PendingGameData } from '$lib/game/entities/gameTypes';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import {
         loadGameCreator,
         clearGameCreator,
         loadPlayerName,
         saveGameCreator,
         savePlayerName
-    } from '$lib/client/stores/clientStorage';
-    import { MAP_DEFINITIONS } from '$lib/game/maps';
-    import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { getPlayerColor } from '$lib/game/constants/playerConfigs';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { playWindows } from '$lib/config/playWindows';
+    } from '#lib/client/stores/clientStorage.js';
+    import { MAP_DEFINITIONS } from '#lib/game/maps/index.js';
+    import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { playWindows } from '#lib/config/playWindows.js';
 
     interface Props {
         gameId: string;

@@ -1,6 +1,6 @@
 // Bitcoin expected return and scarcity premium
 
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 import {
     SCARCITY_PREMIUM_CAP,
     AI_DEMAND_PREMIUM_CAP,

@@ -1,4 +1,4 @@
-import type { OpenGame } from '$lib/components/lobby/OpenGamesManager';
+import type { OpenGame } from '#lib/components/lobby/OpenGamesManager.js';
 import {
     defaultIsPendingLobby,
     defaultPreserveLobbySummaryFields,

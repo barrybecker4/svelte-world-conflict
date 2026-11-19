@@ -17,9 +17,9 @@ import type {
     ReinforcementEvent,
     ConquestEvent,
     PlayerEliminationEvent
-} from '$lib/game/entities/gameTypes';
+} from '#lib/game/entities/gameTypes.js';
 import { BattleExecutor } from './BattleExecutor';
-import type { GalacticGameState } from '$lib/game/state/GalacticGameState';
+import type { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
 import { logger } from 'multiplayer-framework/shared';
 import { v4 as uuidv4 } from 'uuid';
 

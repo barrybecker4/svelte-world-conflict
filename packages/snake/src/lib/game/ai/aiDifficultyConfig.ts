@@ -1,4 +1,4 @@
-import type { AiDifficulty } from '$lib/game/entities/gameTypes';
+import type { AiDifficulty } from '#lib/game/entities/gameTypes.js';
 
 export interface AiConfig {
     /** Minimum ticks between voluntary turns (not emergency avoidance). */

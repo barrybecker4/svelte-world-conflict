@@ -1,5 +1,5 @@
-import type { GamePhase } from '$lib/game/constants/gameConstants';
-import type { SfxEvent, SplashState } from '$lib/game/entities/gameTypes';
+import type { GamePhase } from '#lib/game/constants/gameConstants.js';
+import type { SfxEvent, SplashState } from '#lib/game/entities/gameTypes.js';
 
 /** Splash has no respawn/spectate — humans always paint during play. */
 export function isPlayerSpectating(_localSlotIndex: number | null, _phase?: GamePhase): boolean {

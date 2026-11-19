@@ -1,5 +1,5 @@
-import type { TankControl } from '$lib/game/entities/gameTypes';
-import type { SteerDirection, ThrustDirection } from '$lib/game/actions/types';
+import type { TankControl } from '#lib/game/entities/gameTypes.js';
+import type { SteerDirection, ThrustDirection } from '#lib/game/actions/types.js';
 
 export function keysToTankControl(keys: ReadonlySet<string>): TankControl {
     let steer: SteerDirection = 'straight';

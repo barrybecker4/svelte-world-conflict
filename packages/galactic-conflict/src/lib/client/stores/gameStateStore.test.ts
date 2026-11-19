@@ -5,7 +5,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
-import type { GalacticGameStateData, Planet, Armada, Player, Position } from '$lib/game/entities/gameTypes';
+import type { GalacticGameStateData, Planet, Armada, Player, Position } from '#lib/game/entities/gameTypes.js';
 import {
     gameState,
     selectedPlanetId,

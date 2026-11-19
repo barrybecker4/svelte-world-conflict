@@ -1,8 +1,8 @@
 // Investment order processing and portfolio management
 
-import type { Company, MacroState, InvestmentOrder } from '$lib/game/types';
-import type { TradableAsset } from '$lib/game/types/events';
-import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
+import type { Company, MacroState, InvestmentOrder } from '#lib/game/types.js';
+import type { TradableAsset } from '#lib/game/types/events/index.js';
+import { getCompanyByFounderId } from '#lib/game/utils/companyUtils.js';
 import { createEmptyPortfolio, calculatePortfolioValue } from './investments/portfolio';
 import { ensurePortfolio } from './investments/portfolioInit';
 import { guardImmediateTradableAssetTrade } from './investments/immediateTradeGuards';

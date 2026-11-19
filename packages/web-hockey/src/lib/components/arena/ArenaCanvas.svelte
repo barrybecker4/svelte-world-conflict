@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { WebHockeyState } from '$lib/game/entities/gameTypes';
-    import { canvasToWorld, drawArenaFrame, type RenderOverrides } from '$lib/game/rendering/arenaFrame';
-    import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { clampToVoronoiZone } from '$lib/game/table/malletZone';
-    import { viewFitSize } from '$lib/game/table/viewTransform';
+    import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+    import { canvasToWorld, drawArenaFrame, type RenderOverrides } from '#lib/game/rendering/arenaFrame.js';
+    import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { clampToVoronoiZone } from '#lib/game/table/malletZone.js';
+    import { viewFitSize } from '#lib/game/table/viewTransform.js';
 
     interface Props {
         gameState: WebHockeyState;

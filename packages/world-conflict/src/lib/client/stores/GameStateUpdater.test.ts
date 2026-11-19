@@ -6,9 +6,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { writable, get } from 'svelte/store';
 import { GameStateUpdater } from './GameStateUpdater';
-import type { GameStateData, Player, Region } from '$lib/game/entities/gameTypes';
-import type { ITurnManager, TurnState } from '$lib/client/stores/TurnManager';
-import { MoveReplayer } from '$lib/client/feedback/MoveReplayer';
+import type { GameStateData, Player, Region } from '#lib/game/entities/gameTypes.js';
+import type { ITurnManager, TurnState } from '#lib/client/stores/TurnManager.js';
+import { MoveReplayer } from '#lib/client/feedback/MoveReplayer.js';
 
 function createPlayer(slotIndex: number, name: string, isAI = false): Player {
     return {

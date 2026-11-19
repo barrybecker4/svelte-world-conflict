@@ -24,18 +24,7 @@ export default defineConfig({
                     configPath: 'wrangler.toml',
                     persist: { path: '.wrangler/depths-state' }
                 }
-            }),
-            alias: {
-                $lib: './src/lib',
-                'shared-ui': '../shared-ui/src',
-                'shared-ui/*': '../shared-ui/src/*',
-                '@dnd/game-core/data': '../dnd-game-core/data',
-                '@dnd/game-core/data/*': '../dnd-game-core/data/*',
-                '@dnd/game-core': '../dnd-game-core/src/index.ts',
-                '@dnd/game-core/*': '../dnd-game-core/src/*',
-                '$lib/game': '../dnd-game-core/src',
-                '$lib/game/*': '../dnd-game-core/src/*'
-            }
+            })
         })
     ],
     define: {
@@ -54,14 +43,6 @@ export default defineConfig({
             {
                 find: '@dnd/game-core',
                 replacement: resolve(__dirname, '../dnd-game-core/src/index.ts')
-            },
-            {
-                find: /^\$lib\/game\/(.*)/,
-                replacement: resolve(__dirname, '../dnd-game-core/src/$1')
-            },
-            {
-                find: '$lib/game',
-                replacement: resolve(__dirname, '../dnd-game-core/src')
             },
             {
                 find: 'multiplayer-framework/shared',

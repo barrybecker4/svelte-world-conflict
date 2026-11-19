@@ -1,4 +1,4 @@
-import type { Company, GameState } from '$lib/game/types';
+import type { Company, GameState } from '#lib/game/types.js';
 import { applyAiBankruptcyMitigation } from './aiBankruptcyMitigation';
 import { processWorkforceChanges } from './WorkforceProcessor';
 

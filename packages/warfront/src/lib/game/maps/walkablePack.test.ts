@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildArena } from '$lib/game/maps/arenaFactory';
-import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
-import { migrateWalkableToPacked, packWalkable, unpackWalkable } from '$lib/game/maps/walkablePack';
+import { buildArena } from '#lib/game/maps/arenaFactory.js';
+import { normalizeArenaWalkable } from '#lib/game/maps/normalizeArena.js';
+import { migrateWalkableToPacked, packWalkable, unpackWalkable } from '#lib/game/maps/walkablePack.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 
 describe('walkablePack', () => {

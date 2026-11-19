@@ -1,6 +1,6 @@
-import type { SplashAction } from '$lib/game/actions/types';
-import { isPaintMode } from '$lib/game/actions/types';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { SplashAction } from '#lib/game/actions/types.js';
+import { isPaintMode } from '#lib/game/actions/types.js';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 /** Accept cells for any configured grid (up to CONFIG.GRID_N.max). */
 const MAX_GRID = SPLASH_CONSTANTS.CONFIG.GRID_N.max;

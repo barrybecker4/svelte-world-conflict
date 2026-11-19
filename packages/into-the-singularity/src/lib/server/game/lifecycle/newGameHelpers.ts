@@ -2,8 +2,8 @@
  * Helpers for creating new games (extracted from api/game/new route for testability)
  */
 
-import { generatePlayerId } from '$lib/server/api-utils';
-import { createInitialGameState, createInitialGameStateFromSlots } from '$lib/game/state/gameStateFactory';
+import { generatePlayerId } from '#lib/server/api-utils.js';
+import { createInitialGameState, createInitialGameStateFromSlots } from '#lib/game/state/gameStateFactory.js';
 import type {
     GameConfiguration,
     GameRecord,
@@ -12,7 +12,7 @@ import type {
     PlayerRecord,
     PlayerSetup,
     PlayerSlot
-} from '$lib/game/types';
+} from '#lib/game/types.js';
 
 /**
  * Create players from player slots

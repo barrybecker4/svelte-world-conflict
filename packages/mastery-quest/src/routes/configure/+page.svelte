@@ -1,7 +1,7 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { Accordion, AccordionItem, Button } from 'shared-ui';
-    import SubSkillPreview from '$lib/components/configure/SubSkillPreview.svelte';
+    import SubSkillPreview from '#lib/components/configure/SubSkillPreview.svelte';
     import { CURATED_TOPICS } from '@mastery-quest/game-core/topics';
     import type { ClassroomVisibility, SubSkill, TeacherStyle } from '@mastery-quest/game-core/types';
     import {
@@ -12,7 +12,7 @@
         MIN_EXPIRATION_DAYS,
         MAX_EXPIRATION_DAYS,
         DEFAULT_EXPIRATION_DAYS
-    } from '$lib/config/gameBranding';
+    } from '#lib/config/gameBranding.js';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     let { data } = $props();

@@ -1,5 +1,5 @@
-import type { GameRecord, RedactedGameRecord } from '$lib/game/types';
-import type { CellValidationState } from '$lib/game/validation';
+import type { GameRecord, RedactedGameRecord } from '#lib/game/types.js';
+import type { CellValidationState } from '#lib/game/validation.js';
 
 export function getBoardForClient(game: GameRecord | RedactedGameRecord, slot: number | null): number[][] | null {
     const s = game.sudoku;

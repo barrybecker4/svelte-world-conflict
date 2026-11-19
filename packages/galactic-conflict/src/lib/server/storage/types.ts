@@ -1,7 +1,7 @@
 /**
  * Storage types for Galactic Conflict game persistence
  */
-import type { Player, GalacticGameStateData, PendingGameConfiguration } from '$lib/game/entities/gameTypes';
+import type { Player, GalacticGameStateData, PendingGameConfiguration } from '#lib/game/entities/gameTypes.js';
 
 /** Game record stored in KV storage */
 export interface GameRecord {

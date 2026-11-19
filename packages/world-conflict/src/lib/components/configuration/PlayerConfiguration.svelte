@@ -1,6 +1,6 @@
 <script lang="ts">
     import { createEventDispatcher, onMount } from 'svelte';
-    import type { PlayerSlot } from '$lib/game/entities/PlayerSlot';
+    import type { PlayerSlot } from '#lib/game/entities/PlayerSlot.js';
 
     const dispatch = createEventDispatcher();
 

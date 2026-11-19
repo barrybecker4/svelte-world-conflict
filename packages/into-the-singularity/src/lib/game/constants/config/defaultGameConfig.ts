@@ -1,4 +1,4 @@
-import type { AiCompanyPreset, AiDifficulty, AiStance } from '$lib/game/types';
+import type { AiCompanyPreset, AiDifficulty, AiStance } from '#lib/game/types.js';
 import { DEFAULT_BITCOIN_PRICE } from '../bitcoinConstants';
 
 export const DEFAULT_MIN_PLAYERS = 2;

@@ -3,6 +3,10 @@
     "private": true,
     "version": "1.0.6",
     "type": "module",
+    "imports": {
+        "#lib": "./src/lib",
+        "#lib/*": "./src/lib/*"
+    },
     "scripts": {
         "dev": "vite dev --port 5179",
         "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5179\" \"wrangler pages dev --local --kv CAPABLANCA_SHOGI_KV --proxy 5179\"",

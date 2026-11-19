@@ -9,7 +9,7 @@ function pausedGame() {
     return game;
 }
 
-vi.mock('$lib/server/storage/GameStorage', () => ({
+vi.mock('#lib/server/storage/GameStorage.js', () => ({
     GameStorage: {
         create: vi.fn(() => ({
             getGame: vi.fn(async () => pausedGame()),
@@ -18,7 +18,7 @@ vi.mock('$lib/server/storage/GameStorage', () => ({
     }
 }));
 
-vi.mock('$lib/server/websocket/WebSocketNotifier', () => ({
+vi.mock('#lib/server/websocket/WebSocketNotifier.js', () => ({
     wsNotifyEnv: vi.fn(() => undefined),
     WebSocketNotifications: {
         resumeSession: vi.fn(async () => undefined),
@@ -26,7 +26,7 @@ vi.mock('$lib/server/websocket/WebSocketNotifier', () => ({
     }
 }));
 
-vi.mock('$lib/server/auth/authConfig', () => ({
+vi.mock('#lib/server/auth/authConfig.js', () => ({
     getAuthKv: vi.fn(() => null),
     getDepthsAuthConfig: vi.fn(() => ({
         cookieName: 'bb4_auth_session',
@@ -52,7 +52,7 @@ describe('handleResumeGame', () => {
     });
 
     it('returns 503 when hostUserId set but auth KV missing', async () => {
-        const { GameStorage } = await import('$lib/server/storage/GameStorage');
+        const { GameStorage } = await import('#lib/server/storage/GameStorage.js');
         vi.mocked(GameStorage.create).mockReturnValueOnce({
             getGame: vi.fn(async () => {
                 const game = pausedGame();

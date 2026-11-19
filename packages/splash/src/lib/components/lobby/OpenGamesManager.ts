@@ -1,15 +1,15 @@
 import { OpenGamesManager as BaseOpenGamesManager, getDefaultPlayerName, getLobbySlotInfo } from 'shared-ui';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { loadPlayerName, saveGameCreator } from '$lib/client/storage/clientStorage';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { loadPlayerName, saveGameCreator } from '#lib/client/storage/clientStorage.js';
 import { goto } from '$app/navigation';
 import { logger } from 'multiplayer-framework/shared';
-import { GameApiClient } from '$lib/client/api/GameApiClient';
+import { GameApiClient } from '#lib/client/api/GameApiClient.js';
 import {
     apiRowToSplashLobbyGame,
     createSplashLobbyMergeOptions,
     mergeFetchedSplashGamesWithExisting,
     type SplashLobbyGame
-} from '$lib/client/lobby/lobbyState';
+} from '#lib/client/lobby/lobbyState.js';
 
 export type OpenGame = SplashLobbyGame;
 

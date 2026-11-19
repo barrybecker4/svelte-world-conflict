@@ -1,6 +1,6 @@
 import { shuffleCopy } from 'multiplayer-framework/shared';
-import type { Piece, PieceType, CSCState, CastlingRights } from '$lib/game/types';
-import { BOARD_ROWS, BOARD_COLS, WHITE, BLACK } from '$lib/game/constants';
+import type { Piece, PieceType, CSCState, CastlingRights } from '#lib/game/types.js';
+import { BOARD_ROWS, BOARD_COLS, WHITE, BLACK } from '#lib/game/constants.js';
 
 function shuffle<T>(arr: T[], rng: () => number): T[] {
     return shuffleCopy(arr, rng);

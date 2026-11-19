@@ -3,7 +3,7 @@ import type {
     ConquestEvent,
     PlayerEliminationEvent,
     ReinforcementEvent
-} from '$lib/game/entities/gameTypes';
+} from '#lib/game/entities/gameTypes.js';
 
 /** Wire-safe presentation metadata (not persisted in KV game state). */
 export interface AdvanceSimulationPresentation {

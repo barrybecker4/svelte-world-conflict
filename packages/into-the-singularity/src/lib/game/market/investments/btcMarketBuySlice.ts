@@ -1,5 +1,5 @@
-import type { Company, MacroState } from '$lib/game/types';
-import { BTC_BUY_EXECUTION_BATCH_BTC, BTC_BUY_SLICE_BUDGET_HEADROOM } from '$lib/game/constants/gameConstants';
+import type { Company, MacroState } from '#lib/game/types.js';
+import { BTC_BUY_EXECUTION_BATCH_BTC, BTC_BUY_SLICE_BUDGET_HEADROOM } from '#lib/game/constants/gameConstants.js';
 import { applyBtcScarcityPricing, getBtcEffectiveBasePriceForBuy } from '../bitcoin';
 
 export type BtcBuySliceInput = {

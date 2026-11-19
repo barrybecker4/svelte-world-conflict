@@ -8,9 +8,9 @@ import {
     wouldHaveTwoOfThree,
     getCompletedSetValue
 } from './aiPropertyUtils';
-import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
+import { PropertyManager } from '#lib/game/mechanics/PropertyManager.js';
+import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 
 afterEach(() => {
     vi.restoreAllMocks();

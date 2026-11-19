@@ -2,23 +2,23 @@
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
     import { AdBanner, applyLobbyUpdate, GameInstructionsModal, Lobby, PlatformAuthChip, useLobbyWebSocket } from 'shared-ui';
-    import Home from '$lib/components/home/Home.svelte';
-    import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
-    import GameCard from '$lib/components/lobby/GameCard.svelte';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
-    import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-    import { resolveLobbyPlayerName } from '$lib/client/lobbyPlayerName';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import Home from '#lib/components/home/Home.svelte';
+    import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
+    import GameCard from '#lib/components/lobby/GameCard.svelte';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
+    import { saveGameCreator, loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
+    import { resolveLobbyPlayerName } from '#lib/client/lobbyPlayerName.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import { logger, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import {
         apiRowToGalacticLobbyGame,
         createGalacticLobbyMergeOptions,
         mergeFetchedGalacticGamesWithExisting,
         type GalacticLobbyGame
-    } from '$lib/client/lobby/lobbyState';
-    import { playWindows } from '$lib/config/playWindows';
+    } from '#lib/client/lobby/lobbyState.js';
+    import { playWindows } from '#lib/config/playWindows.js';
 
     let { data } = $props();
 

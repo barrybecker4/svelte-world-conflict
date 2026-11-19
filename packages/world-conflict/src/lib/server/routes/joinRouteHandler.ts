@@ -1,11 +1,11 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
 import { requirePlatform } from 'multiplayer-framework/server';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
-import { createPlayer, handleApiError } from '$lib/server/api-utils';
-import { GameState } from '$lib/game/state/GameState';
-import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { validateAiDifficulty, defaultGameSettings } from '$lib/game/utils/gameConfigurationUtils';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
+import { createPlayer, handleApiError } from '#lib/server/api-utils.js';
+import { GameState } from '#lib/game/state/GameState.js';
+import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { validateAiDifficulty, defaultGameSettings } from '#lib/game/utils/gameConfigurationUtils.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 import { restoreMissingSetSlotPlayers } from './pendingRoster';
 import {
     logger,

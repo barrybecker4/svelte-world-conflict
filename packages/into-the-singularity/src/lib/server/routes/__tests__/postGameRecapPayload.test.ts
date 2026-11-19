@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Company, GameRecord, GameState, MacroHistorySnapshot, PlayerRecord } from '$lib/game/types';
+import type { Company, GameRecord, GameState, MacroHistorySnapshot, PlayerRecord } from '#lib/game/types.js';
 import { buildPostGameRecapPayload } from '../postGameRecapPayload';
 
 function snap(partial: Partial<MacroHistorySnapshot>): MacroHistorySnapshot {

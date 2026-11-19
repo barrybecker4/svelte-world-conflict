@@ -3,7 +3,7 @@
  * Server builds messages with {{TOKEN:slotIndex}} after player names; client parses and renders TokenIcon.
  */
 
-import { getPropertyColorHex } from '$lib/game/mechanics/propertyUtils';
+import { getPropertyColorHex } from '#lib/game/mechanics/propertyUtils.js';
 
 /** Placeholder pattern for token icon: {{TOKEN:slotIndex}} */
 const TOKEN_PLACEHOLDER_REGEX = /\{\{TOKEN:(\d+)\}\}/g;

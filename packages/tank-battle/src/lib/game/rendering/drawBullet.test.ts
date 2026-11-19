@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     bulletTrailGeometry,
     bulletTravelTicks,

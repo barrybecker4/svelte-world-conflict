@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     canPaintCell,
     cellIndex,
@@ -10,7 +10,7 @@ import {
     occupancyBlocksSegment,
     packOccupancyBase64,
     unpackOccupancyBase64
-} from '$lib/mpm/occupancy';
+} from '#lib/mpm/occupancy/index.js';
 
 const n = SPLASH_CONSTANTS.GRID_N;
 const side = SPLASH_CONSTANTS.GUTTER_CELLS;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
+import type { AggregatedDataPoint } from '#lib/game/macro/macroHistory.js';
 import { buildSharePriceChartData } from '../sharePriceChartData';
 
 function makeDataPoint(label: string, date: string, companySharePrices: Record<string, number>): AggregatedDataPoint {

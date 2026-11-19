@@ -2,7 +2,7 @@
  * Parsers and response helpers for lobby API (Five Lines refactor).
  */
 
-import { isRecord } from '$lib/utils/apiResponse';
+import { isRecord } from '#lib/utils/apiResponse.js';
 import type { LobbyGame, JoinGameResult, CreateGameResult, GameCreatedPayload } from './lobbyTypes';
 
 export function parseGamesListResponse(data: unknown): LobbyGame[] {

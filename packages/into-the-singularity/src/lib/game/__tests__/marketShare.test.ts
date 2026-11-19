@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import type { Company, Industry } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { MARKET_SHARE_FLOOR_PERCENT, MARKET_SHARE_BASE_CAP_PERCENT } from '$lib/game/constants/gameConstants';
-import { makeCompany, makeMacro as makeBaseMacro } from '$lib/game/company/testUtils/factories';
+import type { Company, Industry } from '#lib/game/types.js';
+import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
+import { MARKET_SHARE_FLOOR_PERCENT, MARKET_SHARE_BASE_CAP_PERCENT } from '#lib/game/constants/gameConstants.js';
+import { makeCompany, makeMacro as makeBaseMacro } from '#lib/game/company/testUtils/factories.js';
 
 function makeMacro(regulatoryOverrides?: Partial<Record<Industry, number>>) {
     const regulatoryEnvironment: Record<Industry, number> = {

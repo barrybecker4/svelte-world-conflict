@@ -1,4 +1,4 @@
-import type { Industry } from '$lib/game/types';
+import type { Industry } from '#lib/game/types.js';
 import {
     getEngineeringAdequatePercent,
     getManufacturingAdequatePercent,

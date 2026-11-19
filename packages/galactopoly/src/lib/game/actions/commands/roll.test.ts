@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyRoll } from '$lib/game/actions/commands/roll';
-import { createTestGameState } from '$lib/game/mechanics/__tests__/testHelpers';
-import { PROPERTIES } from '$lib/game/constants/properties';
-import { logicalToPhysical, physicalToLogical } from '$lib/game/constants/movementOrder';
+import { applyRoll } from '#lib/game/actions/commands/roll.js';
+import { createTestGameState } from '#lib/game/mechanics/__tests__/testHelpers.js';
+import { PROPERTIES } from '#lib/game/constants/properties.js';
+import { logicalToPhysical, physicalToLogical } from '#lib/game/constants/movementOrder.js';
 
 describe('applyRoll movement logging', () => {
     it('logs roll-dice and land-on for own property without pay-rent', () => {

@@ -2,7 +2,7 @@ import { createClientStorage, type GameConfiguration } from 'multiplayer-framewo
 import {
     resolveCreateGameOptions,
     type ResolvedCreateGameOptions
-} from '$lib/game/gameOptions';
+} from '#lib/game/gameOptions.js';
 
 const storage = createClientStorage({ prefix: 'sudoku_race_' });
 

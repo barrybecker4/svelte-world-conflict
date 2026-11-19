@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { minimalCompany, minimalGameState, minimalMacro } from '$lib/game/ai/__tests__/aiTestHelpers';
+import { minimalCompany, minimalGameState, minimalMacro } from '#lib/game/ai/__tests__/aiTestHelpers.js';
 import { applyAiBankruptcyMitigation } from '../weekly/aiBankruptcyMitigation';
 
 function aiPresetCompany(overrides: Parameters<typeof minimalCompany>[0]) {

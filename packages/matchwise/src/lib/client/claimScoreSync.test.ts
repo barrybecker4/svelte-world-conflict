@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MatchwiseClaimEvent } from '$lib/game/types';
+import type { MatchwiseClaimEvent } from '#lib/game/types.js';
 import {
     applyPendingClaimScoreHold,
     createClaimScoreSyncState,

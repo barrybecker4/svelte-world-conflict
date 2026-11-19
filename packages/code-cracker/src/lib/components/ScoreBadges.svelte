@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { ScoreCounts } from '$lib/game/types';
+    import type { ScoreCounts } from '#lib/game/types.js';
 
     interface Props {
         counts: ScoreCounts;

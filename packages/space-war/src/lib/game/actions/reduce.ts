@@ -1,7 +1,7 @@
-import type { SpaceWarState } from '$lib/game/entities/gameTypes';
-import { processSpaceWarAI } from '$lib/game/ai/SpaceWarAI';
-import { checkWinCondition } from '$lib/game/simulation/winCondition';
-import { simulateTick } from '$lib/game/simulation/tick';
+import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { processSpaceWarAI } from '#lib/game/ai/SpaceWarAI.js';
+import { checkWinCondition } from '#lib/game/simulation/winCondition.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
 import type { SpaceWarAction } from './types';
 
 function canAcceptPlayerAction(state: SpaceWarState, slotIndex: number): boolean {

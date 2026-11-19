@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
+import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { WebSocketNotifications, wsNotifyEnv } from '#lib/server/websocket/WebSocketNotifier.js';
 import { activateGameFromLobby, isLobbyReadyToStart } from '@dnd/game-core/lifecycle/phases';
-import { requireSlotClaimAuth } from '$lib/server/auth/gameActionAuth';
+import { requireSlotClaimAuth } from '#lib/server/auth/gameActionAuth.js';
 
 export type StartGameBody = {
     hostSlotIndex?: number;

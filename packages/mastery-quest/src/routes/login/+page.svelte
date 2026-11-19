@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { GAME_TITLE } from '$lib/config/gameBranding';
+    import { GAME_TITLE } from '#lib/config/gameBranding.js';
 </script>
 
 <svelte:head>

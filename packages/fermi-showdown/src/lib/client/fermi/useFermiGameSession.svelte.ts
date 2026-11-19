@@ -2,11 +2,11 @@ import { onDestroy, onMount, untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import { useWaitingRoomSync, useLoadSeqGuard } from 'shared-ui';
 import { createClientStorage } from 'multiplayer-framework/shared';
-import { GameApiClient } from '$lib/GameApiClient';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import type { GameRecord, Submission } from '$lib/game/types';
-import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
-import { isFermiCountdownArmed } from '$lib/game/phases';
+import { GameApiClient } from '#lib/GameApiClient.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import type { GameRecord, Submission } from '#lib/game/types.js';
+import { audioSystem, SOUNDS, playSoundSafe } from '#lib/client/audio/index.js';
+import { isFermiCountdownArmed } from '#lib/game/phases.js';
 import {
     answeringDraftKey,
     fermiCountdownSecsLeft,

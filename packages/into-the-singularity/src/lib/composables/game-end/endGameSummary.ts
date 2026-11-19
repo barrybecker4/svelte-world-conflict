@@ -1,7 +1,7 @@
-import type { GameStateData, Company, GameState, PlayerRecord } from '$lib/game/types';
-import { INDUSTRIES, AI_STANCE_LABELS, AI_DIFFICULTY_LABELS, normalizeAiStance } from '$lib/game/constants';
+import type { GameStateData, Company, GameState, PlayerRecord } from '#lib/game/types.js';
+import { INDUSTRIES, AI_STANCE_LABELS, AI_DIFFICULTY_LABELS, normalizeAiStance } from '#lib/game/constants/index.js';
 import { getGameEndCompanies } from './gameEndCompanies';
-import { getAiDifficultyDisplayValue } from '$lib/game/ai/shared/aiDifficultyDisplay';
+import { getAiDifficultyDisplayValue } from '#lib/game/ai/shared/aiDifficultyDisplay.js';
 
 export interface StandingRow {
     rank: number;

@@ -2,18 +2,18 @@
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
     import { AdBanner, GameInstructionsModal, Lobby, PlatformAuthChip, resolveLobbyPlayerName, useLobbyWebSocket } from 'shared-ui';
-    import Home from '$lib/components/home/Home.svelte';
-    import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
-    import { useAudio } from '$lib/client/audio/useAudio';
-    import { audioSystem } from '$lib/client/audio/AudioSystem';
-    import { SOUNDS } from '$lib/client/audio/sounds';
-    import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { VERSION } from '$lib/version';
+    import Home from '#lib/components/home/Home.svelte';
+    import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
+    import { useAudio } from '#lib/client/audio/useAudio.js';
+    import { audioSystem } from '#lib/client/audio/AudioSystem.js';
+    import { SOUNDS } from '#lib/client/audio/sounds.js';
+    import { saveGameCreator, loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
     import { logger } from 'multiplayer-framework/shared';
-    import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { OpenGamesManager, type OpenGame } from '#lib/components/lobby/OpenGamesManager.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
     let { data } = $props();
 

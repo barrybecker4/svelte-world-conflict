@@ -1,4 +1,4 @@
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '#lib/game/types.js';
 import { logger } from 'multiplayer-framework/shared';
 import { RemoteVersionConflictError } from './versionConflict';
 

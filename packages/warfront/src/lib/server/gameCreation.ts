@@ -1,12 +1,12 @@
-import type { GameRecord } from '$lib/server/storage/GameStorage';
-import type { Player, PlayerSlot, GameSettings, ScorchedEarthFade, MatchMode } from '$lib/game/entities/gameTypes';
-import { ApiError, createPlayer, generateGameId } from '$lib/server/api-utils';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { GameRecord } from '#lib/server/storage/GameStorage.js';
+import type { Player, PlayerSlot, GameSettings, ScorchedEarthFade, MatchMode } from '#lib/game/entities/gameTypes.js';
+import { ApiError, createPlayer, generateGameId } from '#lib/server/api-utils.js';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
-import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
-import { ARENA_IDS, DEFAULT_ARENA_ID, type ArenaId } from '$lib/game/maps/arenaDefs';
-import { resolveMatchMode, resolveSlotTeamId, validateTeamSetup } from '$lib/game/teams/teams';
-import { resolvePlayMode } from '$lib/game/playMode';
+import { createInitialState } from '#lib/game/state/WarfrontStateFactory.js';
+import { ARENA_IDS, DEFAULT_ARENA_ID, type ArenaId } from '#lib/game/maps/arenaDefs.js';
+import { resolveMatchMode, resolveSlotTeamId, validateTeamSetup } from '#lib/game/teams/teams.js';
+import { resolvePlayMode } from '#lib/game/playMode.js';
 
 const SCORCHED_EARTH_FADE_OPTIONS: readonly ScorchedEarthFade[] =
     WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE.options;

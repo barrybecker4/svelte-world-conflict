@@ -1,5 +1,5 @@
-import type { Player, TankBattleState, PendingGameConfiguration } from '$lib/game/entities/gameTypes';
-import type { TankBattlePlayMode } from '$lib/game/playMode';
+import type { Player, TankBattleState, PendingGameConfiguration } from '#lib/game/entities/gameTypes.js';
+import type { TankBattlePlayMode } from '#lib/game/playMode.js';
 
 export interface GameRecord {
     gameId: string;

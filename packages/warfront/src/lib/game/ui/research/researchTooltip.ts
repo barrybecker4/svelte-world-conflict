@@ -1,9 +1,9 @@
 import {
     RESEARCH_PROJECTS,
     type ResearchProjectId
-} from '$lib/game/constants/researchProjects';
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+} from '#lib/game/constants/researchProjects.js';
+import { STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
 
 export interface ResearchTooltipContent {
     title: string;

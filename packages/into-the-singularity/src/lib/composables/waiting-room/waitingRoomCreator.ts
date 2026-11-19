@@ -1,4 +1,4 @@
-import { loadGameCreator, removeGameCreator } from '$lib/client/stores/clientStorage';
+import { loadGameCreator, removeGameCreator } from '#lib/client/stores/clientStorage.js';
 
 export interface WaitingRoomCreatorState {
     playerId: string | null;

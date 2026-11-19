@@ -1,13 +1,13 @@
 import { describe, expect, it, afterEach } from 'vitest';
-import { createInitialState } from '$lib/game/state/SplashStateFactory';
+import { createInitialState } from '#lib/game/state/SplashStateFactory.js';
 import {
     applyOccupancyPaint,
     paintOnState
-} from '$lib/game/simulation/paintOccupancy';
-import { clearHostSim, ensureHostSim } from '$lib/game/simulation/simHost';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { cellIndex, isSolid, unpackOccupancyBase64 } from '$lib/mpm/occupancy';
-import type { Player } from '$lib/game/entities/gameTypes';
+} from '#lib/game/simulation/paintOccupancy.js';
+import { clearHostSim, ensureHostSim } from '#lib/game/simulation/simHost.js';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { cellIndex, isSolid, unpackOccupancyBase64 } from '#lib/mpm/occupancy/index.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 function players(): Player[] {
     return [

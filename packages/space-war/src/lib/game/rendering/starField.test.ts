@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateStarField, getStarField } from '$lib/game/rendering/starField';
+import { generateStarField, getStarField } from '#lib/game/rendering/starField.js';
 
 describe('starField', () => {
     it('generates the same stars for the same game and world size', () => {

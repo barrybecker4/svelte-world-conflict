@@ -1,7 +1,7 @@
-import type { AiCompanyPreset, Company, Industry, Location, StartingTier } from '$lib/game/types';
-import { BASE_ANNUAL_SALARY, DAYS_PER_YEAR, HUMAN_INFRASTRUCTURE_PERCENT } from '$lib/game/constants/gameConstants';
-import { LOCATIONS } from '$lib/game/constants';
-import { clampPortfolioBitcoinExcludedReserve } from '$lib/game/company/btcSupplyAccounting';
+import type { AiCompanyPreset, Company, Industry, Location, StartingTier } from '#lib/game/types.js';
+import { BASE_ANNUAL_SALARY, DAYS_PER_YEAR, HUMAN_INFRASTRUCTURE_PERCENT } from '#lib/game/constants/gameConstants.js';
+import { LOCATIONS } from '#lib/game/constants/index.js';
+import { clampPortfolioBitcoinExcludedReserve } from '#lib/game/company/btcSupplyAccounting.js';
 
 interface PresetInitializationProfile {
     industry: Industry;

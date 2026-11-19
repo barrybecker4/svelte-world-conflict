@@ -1,17 +1,17 @@
 <script lang="ts">
     import { createEventDispatcher, onMount } from 'svelte';
-    import type { PlayerSlot, GameSettings, AiDifficulty } from '$lib/game/entities/gameTypes';
-    import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+    import type { PlayerSlot, GameSettings, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+    import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
     import {
         loadPlayerName,
         savePlayerName,
         saveGameConfiguration,
         loadGameConfiguration
-    } from '$lib/client/stores/clientStorage';
-    import { resolveLobbyPlayerName, withCreatorPlayerName } from '$lib/client/lobbyPlayerName';
+    } from '#lib/client/stores/clientStorage.js';
+    import { resolveLobbyPlayerName, withCreatorPlayerName } from '#lib/client/lobbyPlayerName.js';
     import { AudioButton, NameInput, SoundTestModal } from 'shared-ui';
-    import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
+    import { audioSystem, SOUNDS, SOUND_ICONS } from '#lib/client/audio/index.js';
     import GalaxySettingsPanel from './GalaxySettingsPanel.svelte';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
 

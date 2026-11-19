@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { holeDrainYMax, holeFloorTopY, mpmEdgeY } from '$lib/mpm/holeMouth';
+import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { holeDrainYMax, holeFloorTopY, mpmEdgeY } from '#lib/mpm/holeMouth.js';
 import {
     floorBand,
     fluidRenderHeight,

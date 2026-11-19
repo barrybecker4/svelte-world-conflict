@@ -6,7 +6,7 @@
  */
 
 import { KVStorageAdapter } from 'multiplayer-framework/server';
-import type { GameRecord, PlayerRecord } from '$lib/game/types';
+import type { GameRecord, PlayerRecord } from '#lib/game/types.js';
 import { logger } from 'multiplayer-framework/shared';
 import { hydrateStoredRecord } from './hydrateStoredRecord';
 import { toStoredGameRecord, type StoredGameRecord } from './gameRecordSerialization';
@@ -15,7 +15,7 @@ import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore
 import { GameStatsService } from './GameStatsService';
 import { VersionConflictError } from './versionConflict';
 import { updateOpenGamesCache, removeFromOpenGamesCache, getOpenGamesCache } from './OpenGamesCache';
-import { STALE_ACTIVE_GAME_TIMEOUT_MS } from '$lib/game/constants';
+import { STALE_ACTIVE_GAME_TIMEOUT_MS } from '#lib/game/constants/index.js';
 import {
     getActiveGameIds as getActiveGameIdsFromRegistry,
     addToActiveRegistry as addToActiveRegistryStorage,

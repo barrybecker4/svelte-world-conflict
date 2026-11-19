@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Action } from 'svelte/action';
-    import type { MatchwiseCard as CardType } from '$lib/game/types';
+    import type { MatchwiseCard as CardType } from '#lib/game/types.js';
     import MatchwiseCard from './MatchwiseCard.svelte';
 
     interface Props {

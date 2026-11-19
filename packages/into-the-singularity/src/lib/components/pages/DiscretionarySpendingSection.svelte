@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { Company, Industry, MacroState, WeeklyBudget } from '$lib/game/types';
-    import { INDUSTRY_BUDGET_PREFERENCES, getRecommendedRange } from '$lib/game/constants/industryBudgetPreferences';
-    import { computeCumulativeMarginalImpacts } from '$lib/game/company/budget/discretionaryAllocationPreview';
+    import type { Company, Industry, MacroState, WeeklyBudget } from '#lib/game/types.js';
+    import { INDUSTRY_BUDGET_PREFERENCES, getRecommendedRange } from '#lib/game/constants/industryBudgetPreferences.js';
+    import { computeCumulativeMarginalImpacts } from '#lib/game/company/budget/discretionaryAllocationPreview.js';
     import BudgetSlider from './BudgetSlider.svelte';
     import AllocationImpactRow from './AllocationImpactRow.svelte';
     import { CurrencyAmount, MetricTooltip } from 'shared-ui';

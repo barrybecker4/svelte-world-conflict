@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { TradeOffer } from '$lib/game/entities/gameTypes';
-import type { GalactopolyWireAction } from '$lib/game/actions/types';
+import type { TradeOffer } from '#lib/game/entities/gameTypes.js';
+import type { GalactopolyWireAction } from '#lib/game/actions/types.js';
 import { findIncomingTrade, syncTradeModalFromAction, syncTradeModalFromState } from './tradeModalSync';
 
 const sampleTrade: TradeOffer = {

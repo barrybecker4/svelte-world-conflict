@@ -1,7 +1,7 @@
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './GameStatsService';
 import { cleanupOldGames } from './GameCleanup';
-import type { Player } from '$lib/game/state/GameState';
+import type { Player } from '#lib/game/state/GameState.js';
 import {
     logger,
     createWorkerGameRecordStore,
@@ -9,7 +9,7 @@ import {
     type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
 import { recordPlatformPlayForUsers } from 'multiplayer-framework/server';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 

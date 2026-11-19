@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type { Company, MacroState } from '$lib/game/types';
-    import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
+    import type { Company, MacroState } from '#lib/game/types.js';
+    import { formatBitcoinAmount } from '#lib/game/utils/currencyDisplay.js';
     import { CurrencyAmount, Modal, Button } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
-    import { updateGameState } from '$lib/stores/gameState';
-    import { computeLoanTerms, LOAN_TERM_MAX_YEARS, LOAN_TERM_MIN_YEARS } from '$lib/game/market/companyLoanMath';
-    import { getAvailableCredit } from '$lib/game/market/companyLoanLifecycle';
+    import { updateGameState } from '#lib/stores/gameState.js';
+    import { computeLoanTerms, LOAN_TERM_MAX_YEARS, LOAN_TERM_MIN_YEARS } from '#lib/game/market/companyLoanMath.js';
+    import { getAvailableCredit } from '#lib/game/market/companyLoanLifecycle.js';
 
     interface Props {
         gameId: string | null | undefined;
@@ -68,7 +68,7 @@
             });
             const data = (await response.json().catch(() => ({}))) as {
                 error?: string;
-                gameState?: import('$lib/game/types').GameStateData;
+                gameState?: import('#lib/game/types.js').GameStateData;
             };
             if (!response.ok) {
                 actionError = data.error ?? 'Loan request failed';
@@ -102,7 +102,7 @@
             });
             const data = (await response.json().catch(() => ({}))) as {
                 error?: string;
-                gameState?: import('$lib/game/types').GameStateData;
+                gameState?: import('#lib/game/types.js').GameStateData;
             };
             if (!response.ok) {
                 actionError = data.error ?? 'Payoff failed';

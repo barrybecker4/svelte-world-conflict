@@ -1,8 +1,8 @@
 <script lang="ts">
     import './babble-tile.css';
-    import type { Tile } from '$lib/game/types';
-    import { letterValue } from '$lib/game/constants';
-    import { blankDisplayLetter } from '$lib/game/ui/displayCell';
+    import type { Tile } from '#lib/game/types.js';
+    import { letterValue } from '#lib/game/constants.js';
+    import { blankDisplayLetter } from '#lib/game/ui/displayCell.js';
 
     interface Props {
         rack: Tile[];

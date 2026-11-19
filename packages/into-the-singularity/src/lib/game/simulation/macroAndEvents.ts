@@ -1,39 +1,39 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { appendEvent } from '$lib/game/utils/eventLogUtils';
-import { updateMarketPrices } from '$lib/game/market/MarketUpdater';
-import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
-import { refreshBitcoinSupplyLedgerInMacro } from '$lib/game/macro/runtime/updateCadence';
-import { wouldTransitionToBitcoin } from '$lib/game/macro/indicators/monetaryTransition';
-import { hasBitcoinTransitionClockStarted } from '$lib/game/macro/bitcoinTransitionPath';
+import { appendEvent } from '#lib/game/utils/eventLogUtils.js';
+import { updateMarketPrices } from '#lib/game/market/MarketUpdater.js';
+import { updateMacroEconomy, updateGlobalAIPopulation } from '#lib/game/macro/macroEconomy.js';
+import { refreshBitcoinSupplyLedgerInMacro } from '#lib/game/macro/runtime/updateCadence.js';
+import { wouldTransitionToBitcoin } from '#lib/game/macro/indicators/monetaryTransition.js';
+import { hasBitcoinTransitionClockStarted } from '#lib/game/macro/bitcoinTransitionPath.js';
 import {
     triggerBitcoinTransitionClock,
     processBlackSwanEvents,
     triggerSingularityNearEvent
-} from '$lib/game/events/EventProcessor';
+} from '#lib/game/events/EventProcessor.js';
 import {
     recordSnapshot,
     ensureMacroHistoryHasEntry,
     updateLastSnapshotAfterEvents
-} from '$lib/game/macro/MacroHistoryManager';
+} from '#lib/game/macro/MacroHistoryManager.js';
 import {
     advanceGlobalTech,
     getMilestone,
     descriptionWithMilestoneRamifications,
     TECH_MILESTONES
-} from '$lib/game/techTree/techTree';
+} from '#lib/game/techTree/techTree.js';
 import {
     prunePendingPolicyQuestionsByMacroGate,
     queuePolicyQuestionsForMilestone,
     requeuePolicyQuestionsFromAchievedMilestones
-} from '$lib/game/policy/policyQueue';
-import { rollPolicyNarrativesForNewMilestone } from '$lib/game/policy/policyNarrativeRolls';
-import type { GameState } from '$lib/game/types';
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
+} from '#lib/game/policy/policyQueue.js';
+import { rollPolicyNarrativesForNewMilestone } from '#lib/game/policy/policyNarrativeRolls.js';
+import type { GameState } from '#lib/game/types.js';
+import { deserializeDate } from '#lib/game/utils/serializationUtils.js';
 import {
     buildMultiplierEventLinesFromEventEffects,
     buildMultiplierEventLinesFromTechEffects
-} from '$lib/game/macro/multiplierFeedback';
+} from '#lib/game/macro/multiplierFeedback.js';
 
 /**
  * One-shot daily macro pipeline:

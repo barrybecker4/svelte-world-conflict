@@ -1,11 +1,11 @@
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { ArenaState } from '$lib/game/entities/gameTypes';
-import { ARENAS, type ArenaId } from '$lib/game/maps/arenaDefs';
-import { paintCircle, paintRect } from '$lib/game/maps/gridPaint';
-import { placeArenaMines } from '$lib/game/maps/minePlacement';
-import { packWalkable } from '$lib/game/maps/walkablePack';
-import { paintWaterLayout } from '$lib/game/maps/waterLayout';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { ArenaState } from '#lib/game/entities/gameTypes.js';
+import { ARENAS, type ArenaId } from '#lib/game/maps/arenaDefs.js';
+import { paintCircle, paintRect } from '#lib/game/maps/gridPaint.js';
+import { placeArenaMines } from '#lib/game/maps/minePlacement.js';
+import { packWalkable } from '#lib/game/maps/walkablePack.js';
+import { paintWaterLayout } from '#lib/game/maps/waterLayout.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 const SPAWN_CLEAR_RADIUS = 180;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { updateStockBubbleState, applyStockBubbleEffects } from '../stockBubble';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 const STOCK_MOMENTUM_DAYS = 90;
 

@@ -3,8 +3,8 @@ import {
     countReadyToRevealUnacked,
     countRevealDwellUnacked,
     isFermiCountdownArmed
-} from '$lib/game/phases';
-import type { GameRecord } from '$lib/game/types';
+} from '#lib/game/phases.js';
+import type { GameRecord } from '#lib/game/types.js';
 
 export type FermiUiPhase = 'loading' | 'waiting' | 'playing' | 'completed' | 'error';
 

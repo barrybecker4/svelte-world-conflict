@@ -1,5 +1,5 @@
 import { joinNamedSeatGame, saveNamedSeatPlayerSession } from 'multiplayer-framework/shared';
-import { GameApiClient } from '$lib/GameApiClient';
+import { GameApiClient } from '#lib/GameApiClient.js';
 import type { createClientStorage } from 'multiplayer-framework/shared';
 
 type ClientStorage = ReturnType<typeof createClientStorage>;

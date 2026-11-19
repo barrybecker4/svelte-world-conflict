@@ -1,7 +1,7 @@
-import type { GameState, MacroState, PendingPolicyQuestion } from '$lib/game/types';
-import { getActiveHumanPlayerIds } from '$lib/game/policy/policyQueue';
+import type { GameState, MacroState, PendingPolicyQuestion } from '#lib/game/types.js';
+import { getActiveHumanPlayerIds } from '#lib/game/policy/policyQueue.js';
 import { getProposalValues } from './policyProposalUtils';
-import { hasPlayerPolicyVote, questionIdHasRecordedDecision } from '$lib/game/utils/policyShape';
+import { hasPlayerPolicyVote, questionIdHasRecordedDecision } from '#lib/game/utils/policyShape.js';
 
 const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;

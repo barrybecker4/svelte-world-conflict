@@ -1,8 +1,8 @@
-import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { UnitTypeId } from '$lib/game/constants/unitTypes';
-import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
-import { clientToWorld } from '$lib/client/input/pointer/clientToWorld';
-import { CameraInput } from '$lib/client/input/camera/cameraInput';
+import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
+import { clientToWorld } from '#lib/client/input/pointer/clientToWorld.js';
+import { CameraInput } from '#lib/client/input/camera/cameraInput.js';
 import {
     buildAttackMoveCommand,
     buildContextCommand,
@@ -10,26 +10,26 @@ import {
     buildPlaceStructureAction,
     buildRallyActions,
     isPlacementPreviewOk
-} from '$lib/client/input/commands/commandIssuers';
-import type { ControllerHooks, ControllerMode } from '$lib/client/input/controllerTypes';
-import { recallGroup, saveGroup } from '$lib/client/input/commands/controlGroups';
+} from '#lib/client/input/commands/commandIssuers.js';
+import type { ControllerHooks, ControllerMode } from '#lib/client/input/controllerTypes.js';
+import { recallGroup, saveGroup } from '#lib/client/input/commands/controlGroups.js';
 import {
     handleMapKeyDown,
     type MapKeyboardActions
-} from '$lib/client/input/keyboard/keyboardBindings';
-import { MapPointerRouter, type MapPointerHost } from '$lib/client/input/pointer/mapPointerRouter';
+} from '#lib/client/input/keyboard/keyboardBindings.js';
+import { MapPointerRouter, type MapPointerHost } from '#lib/client/input/pointer/mapPointerRouter.js';
 import {
     nextIdleEngineerId,
     nextIdleFactoryId,
     pickAllMobileUnits,
     splitSelection
-} from '$lib/client/input/selection';
-import { worldToCol, worldToRow } from '$lib/game/maps/grid';
-import { demolishSelection } from '$lib/game/ui/commandPanelModel';
-import { previewOrderPath } from '$lib/game/ui/orderPathFeedback';
-import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
+} from '#lib/client/input/selection/index.js';
+import { worldToCol, worldToRow } from '#lib/game/maps/grid.js';
+import { demolishSelection } from '#lib/game/ui/commandPanelModel.js';
+import { previewOrderPath } from '#lib/game/ui/orderPathFeedback.js';
+import type { WarfrontRenderer } from '#lib/renderer/WarfrontRenderer.js';
 
-export type { ControllerHooks, ControllerMode } from '$lib/client/input/controllerTypes';
+export type { ControllerHooks, ControllerMode } from '#lib/client/input/controllerTypes.js';
 
 /**
  * Map input orchestrator: selection, mode, and command issue.

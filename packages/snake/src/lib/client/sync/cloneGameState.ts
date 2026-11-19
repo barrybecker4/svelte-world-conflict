@@ -1,4 +1,4 @@
-import type { SnakeState } from '$lib/game/entities/gameTypes';
+import type { SnakeState } from '#lib/game/entities/gameTypes.js';
 
 /** Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
  *  JSON round-trip: game state is JSON-serializable and this works on Svelte $state/$props proxies. */

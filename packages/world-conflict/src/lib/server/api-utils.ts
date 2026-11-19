@@ -1,10 +1,10 @@
-import type { Player } from '$lib/game/state/GameState';
-import type { AiPersonalityData } from '$lib/game/entities/AiPersonality';
-import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+import type { Player } from '#lib/game/state/GameState.js';
+import type { AiPersonalityData } from '#lib/game/entities/AiPersonality.js';
+import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
 import { json } from '@sveltejs/kit';
-import { AI_PERSONALITIES } from '$lib/game/entities/aiPersonalities';
-import { getAiLevelFromDifficulty } from '$lib/server/ai/AiHeuristics';
-import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import { AI_PERSONALITIES } from '#lib/game/entities/aiPersonalities.js';
+import { getAiLevelFromDifficulty } from '#lib/server/ai/AiHeuristics.js';
+import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 import { logger } from 'multiplayer-framework/shared';
 
 /**

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { toStoredGameRecord } from '../gameRecordSerialization';
 
-vi.mock('$lib/game/state/gameStateSerializer', () => ({
+vi.mock('#lib/game/state/gameStateSerializer.js', () => ({
     serializeGameState: vi.fn((s: unknown) => ({ serialized: true, source: s }))
 }));
 
@@ -40,7 +40,7 @@ describe('toStoredGameRecord', () => {
     });
 
     it('serializes gameState when present', async () => {
-        const { serializeGameState } = await import('$lib/game/state/gameStateSerializer');
+        const { serializeGameState } = await import('#lib/game/state/gameStateSerializer.js');
         const state = { currentDate: new Date() };
         const game = makeGameRecordInput({
             status: 'ACTIVE',

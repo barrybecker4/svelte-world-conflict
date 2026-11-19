@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button, Modal, RematchActions } from 'shared-ui';
-    import type { GameRecord } from '$lib/game/types';
-    import { buildGameSummaryRows, formatWinnerHeadline } from '$lib/game/gameSummary';
+    import type { GameRecord } from '#lib/game/types.js';
+    import { buildGameSummaryRows, formatWinnerHeadline } from '#lib/game/gameSummary.js';
 
     interface Props {
         open: boolean;

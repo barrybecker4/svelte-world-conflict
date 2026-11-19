@@ -1,17 +1,17 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { IconButton } from 'shared-ui';
-    import type { WarfrontState } from '$lib/game/entities/gameTypes';
-    import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-    import { type UnitTypeId } from '$lib/game/constants/unitTypes';
-    import { summarizeSelection } from '$lib/game/ui/selectionSummary';
+    import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+    import { STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+    import { type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+    import { summarizeSelection } from '#lib/game/ui/selectionSummary.js';
     import {
         artilleryHoldFireSelection,
         demolishSelection,
         producibleUnitsFor,
         structureIncomeLine
-    } from '$lib/game/ui/commandPanelModel';
-    import { shouldHideCommandPanelForResearchPlant } from '$lib/game/research/researchPlant';
+    } from '#lib/game/ui/commandPanelModel.js';
+    import { shouldHideCommandPanelForResearchPlant } from '#lib/game/research/researchPlant.js';
     import BuildPalette from './BuildPalette.svelte';
     import ProducePanel from './ProducePanel.svelte';
 

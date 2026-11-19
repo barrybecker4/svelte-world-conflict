@@ -1,5 +1,5 @@
-import { applyPartyMergeAll } from '$lib/server/party/partyActions';
-import { createPartyPostRoute } from '$lib/server/party/partyRouteFactory';
+import { applyPartyMergeAll } from '#lib/server/party/partyActions.js';
+import { createPartyPostRoute } from '#lib/server/party/partyRouteFactory.js';
 
 type MergeAllBody = {
     playerSlot?: number;

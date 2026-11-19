@@ -1,11 +1,11 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-import { findNearestClearance } from '$lib/game/maps/grid';
-import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
-import { effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { countUnits, nextEntityId } from '$lib/game/simulation/entityHelpers';
-import { setUnitDestination } from '$lib/game/simulation/units/movement';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
+import { findNearestClearance } from '#lib/game/maps/grid.js';
+import { normalizeAutoBuild } from '#lib/game/maps/normalizeArena.js';
+import { effectiveUnitMaxHp } from '#lib/game/research/researchEffects.js';
+import type { StructureState, UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { countUnits, nextEntityId } from '#lib/game/simulation/entityHelpers.js';
+import { setUnitDestination } from '#lib/game/simulation/units/movement.js';
 
 export interface DrainRequest {
     mass: number;

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyPlayerAction } from '../applyPlayerAction';
-import { createInitialGameState } from '$lib/game/state/gameStateFactory';
-import type { GameConfiguration, GameRecord, PlayerSetup } from '$lib/game/types';
+import { createInitialGameState } from '#lib/game/state/gameStateFactory.js';
+import type { GameConfiguration, GameRecord, PlayerSetup } from '#lib/game/types.js';
 import type { MutationLoopContext } from '../types';
 
 const persistMock = vi.hoisted(() => ({
@@ -70,7 +70,7 @@ function mutationContext(playerId: string): MutationLoopContext {
 const storage = {
     saveGame: vi.fn(),
     getGame: vi.fn()
-} as unknown as import('$lib/server/storage/GameStorage').GameStorage;
+} as unknown as import('#lib/server/storage/GameStorage.js').GameStorage;
 
 describe('applyPlayerAction', () => {
     beforeEach(() => {

@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { Company, MacroState } from '$lib/game/types';
-    import { INDUSTRIES, INDUSTRY_TECH_PROGRESS_CATEGORIES } from '$lib/game/constants';
-    import type { TechCategory } from '$lib/game/techTree/techTreeMilestonesTypes';
+    import type { Company, MacroState } from '#lib/game/types.js';
+    import { INDUSTRIES, INDUSTRY_TECH_PROGRESS_CATEGORIES } from '#lib/game/constants/index.js';
+    import type { TechCategory } from '#lib/game/techTree/techTreeMilestonesTypes.js';
 
     interface Props {
         company: Company;

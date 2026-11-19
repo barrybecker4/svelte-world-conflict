@@ -1,7 +1,7 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
-    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
+    import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
     import {
         DEFAULT_HINTS_ENABLED,
         DEFAULT_MAX_PLAYERS,
@@ -9,25 +9,25 @@
         DEFAULT_TURN_SECONDS,
         MAX_PLAYERS,
         type PlayMode
-    } from '$lib/game/constants';
+    } from '#lib/game/constants.js';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
+    import { OpenGamesManager, type OpenGameDisplay } from '#lib/OpenGamesManager.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
     import {
         GAME_HOME_TAGLINE,
         GAME_IDENTIFIER,
         GAME_INSTRUCTIONS_SUBTITLE,
         GAME_TITLE
-    } from '$lib/config/gameBranding';
-    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
-    import NewGameOptionsFields from '$lib/components/NewGameOptionsFields.svelte';
-    import { createBabbleGameAndGoto } from '$lib/client/createGameFlow';
-    import { joinBabbleGame } from '$lib/client/playerSession';
-    import { resolveCreateGameOptions } from '$lib/game/lobby/gameOptions';
-    import { getErrorMessage } from '$lib/errorMessage';
-    import { playWindows } from '$lib/config/playWindows';
+    } from '#lib/config/gameBranding.js';
+    import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
+    import NewGameOptionsFields from '#lib/components/NewGameOptionsFields.svelte';
+    import { createBabbleGameAndGoto } from '#lib/client/createGameFlow.js';
+    import { joinBabbleGame } from '#lib/client/playerSession.js';
+    import { resolveCreateGameOptions } from '#lib/game/lobby/gameOptions.js';
+    import { getErrorMessage } from '#lib/errorMessage.js';
+    import { playWindows } from '#lib/config/playWindows.js';
 
     let { data } = $props();
 

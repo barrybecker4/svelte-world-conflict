@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getBitcoinAnnualVolatility, VOLATILITY_CLUSTER_DAYS } from '../bitcoinVolatility';
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
     return {

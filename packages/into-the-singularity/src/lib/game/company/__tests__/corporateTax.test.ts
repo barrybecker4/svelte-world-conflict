@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { calculateCorporateTaxes, getStatutoryBracketRate } from '$lib/game/company/formulas/tax';
+import { calculateCorporateTaxes, getStatutoryBracketRate } from '#lib/game/company/formulas/tax.js';
 import {
     CORPORATE_TAX_PROGRESSIVE_BRACKETS,
     getInflationAdjustedBracketThreshold
-} from '$lib/game/constants/game/corporateTax';
-import { makeCompany, makeMacro } from '$lib/game/company/testUtils/factories';
+} from '#lib/game/constants/game/corporateTax.js';
+import { makeCompany, makeMacro } from '#lib/game/company/testUtils/factories.js';
 
 describe('calculateCorporateTaxes', () => {
     it('caps base fee at 3% of annual revenue and uses flat income tax when not progressive', () => {

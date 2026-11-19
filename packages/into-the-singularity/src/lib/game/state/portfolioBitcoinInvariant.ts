@@ -1,6 +1,6 @@
-import type { Company } from '$lib/game/types';
-import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
-import { getPortfolioBitcoinBtcForSupplyAccounting } from '$lib/game/company/btcSupplyAccounting';
+import type { Company } from '#lib/game/types.js';
+import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '#lib/game/constants/gameConstants.js';
+import { getPortfolioBitcoinBtcForSupplyAccounting } from '#lib/game/company/btcSupplyAccounting.js';
 
 export function allocableBtcSupply(macro: { btcCirculatingSupply?: number }): number | null {
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;

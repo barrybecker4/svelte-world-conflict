@@ -1,11 +1,11 @@
 /**
  * Composable for loading game state and refreshing on version/connection errors
  */
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
-import { clearEvents } from '$lib/client/stores/playerEventStore';
-import { stashOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { GalactopolyActionPresentation } from '#lib/game/actions/types.js';
+import { clearEvents } from '#lib/client/stores/playerEventStore.js';
+import { stashOpeningPresentation } from '#lib/client/stores/pendingOpeningPresentation.js';
 import { logger } from 'multiplayer-framework/shared';
 
 function delay(ms: number): Promise<void> {

@@ -1,19 +1,19 @@
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 import {
     BTC_AVAILABLE_SUPPLY,
     EXTERNAL_BTC_HOLDING_FRACTION,
     GDP_VELOCITY_AT_BTC_TRANSITION,
     GDP_VELOCITY_MAX_EXTRA_FROM_AI
-} from '$lib/game/constants/bitcoinConstants';
-import { getEffectiveGlobalGdpBtc } from '$lib/game/company/market/tam';
-import { getIndustryPriceSalesRatio } from '$lib/game/constants/gameConstants';
-import { calculateBudgetAllocationEfficiency } from '$lib/game/constants/industryBudgetPreferences';
-import { calculateAIWorkforcePercentage } from '$lib/game/macro/indicators/caps';
+} from '#lib/game/constants/bitcoinConstants.js';
+import { getEffectiveGlobalGdpBtc } from '#lib/game/company/market/tam.js';
+import { getIndustryPriceSalesRatio } from '#lib/game/constants/gameConstants.js';
+import { calculateBudgetAllocationEfficiency } from '#lib/game/constants/industryBudgetPreferences.js';
+import { calculateAIWorkforcePercentage } from '#lib/game/macro/indicators/caps.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { calculateTechAdvantage } from '$lib/game/company/tech/techAdvantage';
-import { getAnnualRevenue } from '$lib/game/company/formulas/revenue';
-import { growthPremiumFromRevenueGrowthRate } from '$lib/game/company/formulas/growthPremium';
-import { clampRevenueGrowthRate, computeRawRevenueGrowthRate } from '$lib/game/company/formulas/revenueGrowth';
+import { calculateTechAdvantage } from '#lib/game/company/tech/techAdvantage.js';
+import { getAnnualRevenue } from '#lib/game/company/formulas/revenue.js';
+import { growthPremiumFromRevenueGrowthRate } from '#lib/game/company/formulas/growthPremium.js';
+import { clampRevenueGrowthRate, computeRawRevenueGrowthRate } from '#lib/game/company/formulas/revenueGrowth.js';
 
 function getMonetaryStandardAdjustment(macro: MacroState): number {
     if (macro.monetaryStandard === 'bitcoin') {

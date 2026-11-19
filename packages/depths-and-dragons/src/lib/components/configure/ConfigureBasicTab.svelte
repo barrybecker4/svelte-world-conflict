@@ -2,7 +2,7 @@
     import { listScenarios } from '@dnd/game-core/scenario/scenarios';
     import { MIN_PLAYERS, MAX_PLAYERS } from '@dnd/game-core/player/limits';
     import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';
-    import CharacterIdentityFields from '$lib/components/character/CharacterIdentityFields.svelte';
+    import CharacterIdentityFields from '#lib/components/character/CharacterIdentityFields.svelte';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     let {

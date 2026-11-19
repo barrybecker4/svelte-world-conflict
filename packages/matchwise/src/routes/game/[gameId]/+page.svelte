@@ -11,42 +11,42 @@
         useWaitingRoomSync
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import type { GameRecord, MatchwiseCard, MatchwiseClaimEvent } from '$lib/game/types';
-    import MatchwiseBoard from '$lib/components/MatchwiseBoard.svelte';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-    import TriadsModal from '$lib/components/TriadsModal.svelte';
-    import TriplesCountBadge from '$lib/components/TriplesCountBadge.svelte';
-    import ClaimFlyLayer from '$lib/components/ClaimFlyLayer.svelte';
-    import MatchwiseWaitingRoom from '$lib/components/MatchwiseWaitingRoom.svelte';
-    import { playWindows } from '$lib/config/playWindows';
-    import MatchwiseInstructionsModal from '$lib/components/MatchwiseInstructionsModal.svelte';
-    import GameSummaryDialog from '$lib/components/GameSummaryDialog.svelte';
-    import MissCoachingPanel from '$lib/components/MissCoachingPanel.svelte';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import type { GameRecord, MatchwiseCard, MatchwiseClaimEvent } from '#lib/game/types.js';
+    import MatchwiseBoard from '#lib/components/MatchwiseBoard.svelte';
+    import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
+    import TriadsModal from '#lib/components/TriadsModal.svelte';
+    import TriplesCountBadge from '#lib/components/TriplesCountBadge.svelte';
+    import ClaimFlyLayer from '#lib/components/ClaimFlyLayer.svelte';
+    import MatchwiseWaitingRoom from '#lib/components/MatchwiseWaitingRoom.svelte';
+    import { playWindows } from '#lib/config/playWindows.js';
+    import MatchwiseInstructionsModal from '#lib/components/MatchwiseInstructionsModal.svelte';
+    import GameSummaryDialog from '#lib/components/GameSummaryDialog.svelte';
+    import MissCoachingPanel from '#lib/components/MissCoachingPanel.svelte';
     import {
         canClaimMatches,
         joinMatchwiseGame,
         saveMatchwisePlayerSession
-    } from '$lib/client/playerSession';
-    import { getErrorMessage } from '$lib/errorMessage';
+    } from '#lib/client/playerSession.js';
+    import { getErrorMessage } from '#lib/errorMessage.js';
     import {
         isPracticeGame,
         findAllMatches,
         normalizeMatchwiseState,
         describeInvalidMatch,
         listInvalidTraitFailures
-    } from '$lib/game/logic';
-    import { pickCoachingTriad, pickNudgeCardId } from '$lib/game/hints';
-    import { formatTimer, secsUntilEndsAt } from '$lib/game/timer';
+    } from '#lib/game/logic.js';
+    import { pickCoachingTriad, pickNudgeCardId } from '#lib/game/hints.js';
+    import { formatTimer, secsUntilEndsAt } from '#lib/game/timer.js';
     import {
         INITIAL_COUNTDOWN_SOUND_STATE,
         stepTimedCountdownSound,
         type CountdownSoundState
-    } from '$lib/client/countdownSound';
-    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
-    import { createIdleAnimationState, getDisplaySlots, type ClaimAnimationState } from '$lib/client/claimAnimation';
-    import { hasPendingClaimAnimation } from '$lib/client/claimsToAnimate';
+    } from '#lib/client/countdownSound.js';
+    import { audioSystem, SOUNDS, playSoundSafe } from '#lib/client/audio/index.js';
+    import { createIdleAnimationState, getDisplaySlots, type ClaimAnimationState } from '#lib/client/claimAnimation.js';
+    import { hasPendingClaimAnimation } from '#lib/client/claimsToAnimate.js';
     import {
         applyPendingClaimScoreHold,
         createClaimScoreSyncState,
@@ -55,12 +55,12 @@
         syncDisplayScores,
         syncScorerTracking,
         type ClaimScoreSyncState
-    } from '$lib/client/claimScoreSync';
+    } from '#lib/client/claimScoreSync.js';
     import {
         collectFlyCardsFromSlots,
         createClaimPlayback,
         resolveRegisteredFlyTargetRect
-    } from '$lib/client/claimPlayback';
+    } from '#lib/client/claimPlayback.js';
 
     const storage = createClientStorage({ prefix: 'matchwise_' });
 

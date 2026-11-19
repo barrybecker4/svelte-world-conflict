@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isNearLevelUpStartEnabled } from '$lib/server/devFlags';
+import { isNearLevelUpStartEnabled } from '#lib/server/devFlags.js';
 import { createNewGameRecord } from '@dnd/game-core/lifecycle/initialState';
 import { tryStartFromLobby } from '@dnd/game-core/lifecycle/startFromLobby';
 import { PLAYER_COLORS } from '@dnd/game-core/player/limits';

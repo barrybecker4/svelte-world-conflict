@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { checkGameEnd } from './endGameLogic';
-import type { GameStateData, Player } from '$lib/game/entities/gameTypes';
+import type { GameStateData, Player } from '#lib/game/entities/gameTypes.js';
 
 // Helper to create a player
 function createPlayer(slotIndex: number, name: string): Player {

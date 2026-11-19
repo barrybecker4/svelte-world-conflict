@@ -8,7 +8,7 @@ import {
     canGameStart
 } from './GameRecordOperations';
 import type { GameRecord } from './types';
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { Player } from '#lib/game/entities/gameTypes.js';
 
 function pendingGame(overrides: Partial<GameRecord> = {}): GameRecord {
     return {

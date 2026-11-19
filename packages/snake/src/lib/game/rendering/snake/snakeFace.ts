@@ -1,4 +1,4 @@
-import type { Point } from '$lib/game/entities/gameTypes';
+import type { Point } from '#lib/game/entities/gameTypes.js';
 
 function drawLocalEye(
     ctx: CanvasRenderingContext2D,

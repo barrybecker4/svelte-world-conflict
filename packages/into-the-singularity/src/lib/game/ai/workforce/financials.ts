@@ -1,5 +1,5 @@
-import type { Company } from '$lib/game/types';
-import { DAYS_PER_WEEK } from '$lib/game/constants/gameConstants';
+import type { Company } from '#lib/game/types.js';
+import { DAYS_PER_WEEK } from '#lib/game/constants/gameConstants.js';
 
 export interface WeeklyFinancials {
     weeklyRevenue: number;

@@ -7,8 +7,8 @@
         AiStance,
         GameConfiguration,
         PlayerSetup
-    } from '$lib/game/types';
-    import type { PolicyScenarioId } from '$lib/game/types/policy';
+    } from '#lib/game/types.js';
+    import type { PolicyScenarioId } from '#lib/game/types/policy.js';
     import {
         DEFAULT_AI_DIFFICULTY,
         AI_COMPANY_PRESET_STANCES,
@@ -29,9 +29,9 @@
         MAX_CONFIGURATION_PLAYER_SLOTS,
         POLICY_VOTE_TIMEOUT_MS,
         STARTING_TIERS
-    } from '$lib/game/constants';
-    import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
-    import type { Industry, Location, StartingTier } from '$lib/game/types';
+    } from '#lib/game/constants/index.js';
+    import { getDefaultPlayerName } from '#lib/game/constants/playerDefaults.js';
+    import type { Industry, Location, StartingTier } from '#lib/game/types.js';
     import { getUniquePresetCompanyName } from './aiTypeSelection';
     import { PRESET_AI_COMPETITION } from './presetAiCompetition';
     import { applyScenarioPreset, SCENARIO_OPTIONS, type HumanPlayerCount, type ScenarioId } from './scenarioPresets';
@@ -47,11 +47,11 @@
     import { MetricTooltip } from 'shared-ui';
     import { AudioButton, SoundTestModal } from 'shared-ui';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
-    import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
-    import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';
-    import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
-    import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestonesData';
-    import { getDiscordInviteUrl } from '$lib/client/discordInvite';
+    import { audioSystem, SOUNDS, SOUND_ICONS } from '#lib/client/audio/index.js';
+    import { POLICY_QUESTIONS } from '#lib/game/policy/policyQuestions.js';
+    import { BLACK_SWAN_EVENTS } from '#lib/game/events/eventCatalog.js';
+    import { TECH_MILESTONES } from '#lib/game/techTree/techTreeMilestonesData.js';
+    import { getDiscordInviteUrl } from '#lib/client/discordInvite.js';
 
     interface Props {
         onclose?: () => void;

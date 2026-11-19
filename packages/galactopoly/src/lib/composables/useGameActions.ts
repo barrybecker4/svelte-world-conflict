@@ -1,12 +1,12 @@
 /**
  * Composable for managing game actions (roll dice, end turn, jail actions, bankrupt)
  */
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import { waitForPlayerAnimations, queueApiMovementReplays } from '$lib/client/utils/gameStateUtils';
-import { addEvent } from '$lib/client/stores/playerEventStore';
-import type { PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { LandingAction } from '#lib/game/mechanics/LandingHandler.js';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+import { waitForPlayerAnimations, queueApiMovementReplays } from '#lib/client/utils/gameStateUtils.js';
+import { addEvent } from '#lib/client/stores/playerEventStore.js';
+import type { PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface UseGameActionsCallbacks {

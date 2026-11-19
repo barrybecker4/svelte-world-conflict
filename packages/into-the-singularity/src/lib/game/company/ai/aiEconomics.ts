@@ -1,7 +1,7 @@
-import type { AIEmployeeCounts, Company, MacroState } from '$lib/game/types';
-import { getAIMonthlyCost } from '$lib/game/constants';
-import { applyBitcoinStandardAmount, getSimulatedGameYear } from '$lib/game/company/monetary/monetaryStandard';
-import { hasEffectiveMilestone } from '$lib/game/company/tech/techAdvantage';
+import type { AIEmployeeCounts, Company, MacroState } from '#lib/game/types.js';
+import { getAIMonthlyCost } from '#lib/game/constants/index.js';
+import { applyBitcoinStandardAmount, getSimulatedGameYear } from '#lib/game/company/monetary/monetaryStandard.js';
+import { hasEffectiveMilestone } from '#lib/game/company/tech/techAdvantage.js';
 
 function getTimeBasedEffectiveness(gameYear: number): number {
     if (gameYear < 2027) {

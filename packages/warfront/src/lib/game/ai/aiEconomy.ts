@@ -1,12 +1,12 @@
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { Mine, WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyCommand } from '$lib/game/actions/commanderOrders';
-import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
-import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
-import type { AiView } from '$lib/game/ai/aiView';
-import { nearestIdleEngineer } from '$lib/game/ai/aiView';
-import { distSq, isStructureComplete } from '$lib/game/simulation/entityHelpers';
-import { validatePlacement } from '$lib/game/simulation/map/placement';
+import { STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
+import type { Mine, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { applyCommand } from '#lib/game/actions/commanderOrders.js';
+import { applyPlaceStructure } from '#lib/game/actions/placeStructure.js';
+import { getStateRng, persistRngState } from '#lib/game/ai/stateRng.js';
+import type { AiView } from '#lib/game/ai/aiView.js';
+import { nearestIdleEngineer } from '#lib/game/ai/aiView.js';
+import { distSq, isStructureComplete } from '#lib/game/simulation/entityHelpers.js';
+import { validatePlacement } from '#lib/game/simulation/map/placement.js';
 
 const TOWER_TARGET = 2;
 

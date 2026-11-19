@@ -1,4 +1,4 @@
-import type { GamePhase, ScoreToOption, FrictionOption } from '$lib/game/constants/gameConstants';
+import type { GamePhase, ScoreToOption, FrictionOption } from '#lib/game/constants/gameConstants.js';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 

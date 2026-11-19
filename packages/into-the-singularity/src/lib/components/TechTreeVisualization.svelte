@@ -1,15 +1,15 @@
 <script lang="ts">
-    import type { Company } from '$lib/game/types';
-    import type { MacroState } from '$lib/game/types';
+    import type { Company } from '#lib/game/types.js';
+    import type { MacroState } from '#lib/game/types.js';
     import {
         TECH_MILESTONES,
         calculateTechTreeLayout,
         getMilestoneUnlockStatus,
         getMilestoneProgress,
         getMilestonesByCategory
-    } from '$lib/game/techTree/techTree';
-    import type { TechMilestone } from '$lib/game/techTree/techTree';
-    import { techCategoryAccentHex } from '$lib/game/techTree/techCategoryAccentHex';
+    } from '#lib/game/techTree/techTree.js';
+    import type { TechMilestone } from '#lib/game/techTree/techTree.js';
+    import { techCategoryAccentHex } from '#lib/game/techTree/techCategoryAccentHex.js';
     import TechMilestoneNode from './TechMilestoneNode.svelte';
     import { ZoomIn, ZoomOut } from 'lucide-svelte';
 

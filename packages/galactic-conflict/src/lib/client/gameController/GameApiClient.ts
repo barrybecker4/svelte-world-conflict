@@ -7,9 +7,9 @@ import type {
     CreateGameResponse,
     GalacticGameStateData,
     JoinGameResponse
-} from '$lib/game/entities/gameTypes';
-import type { AdvanceSimulationPresentation } from '$lib/game/actions/types';
-import { retryWithBackoff } from '$lib/client/utils/retryUtils';
+} from '#lib/game/entities/gameTypes.js';
+import type { AdvanceSimulationPresentation } from '#lib/game/actions/types.js';
+import { retryWithBackoff } from '#lib/client/utils/retryUtils.js';
 
 interface ApiErrorResponse {
     error?: string;

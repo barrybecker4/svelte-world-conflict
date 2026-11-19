@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeCompanyDollarFields } from '../moneyRounding';
-import type { Company, MacroState } from '$lib/game/types';
+import type { Company, MacroState } from '#lib/game/types.js';
 
 describe('normalizeCompanyDollarFields', () => {
     it('preserves fractional averageSalary on Bitcoin standard (sub-1 BTC annual wage)', () => {

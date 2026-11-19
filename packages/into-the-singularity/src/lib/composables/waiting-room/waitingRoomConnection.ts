@@ -1,4 +1,4 @@
-import type { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
+import type { GameWebSocketClient } from '#lib/client/websocket/GameWebSocketClient.js';
 
 export interface WaitingRoomConnectionCallbacks {
     onGameStarted: () => void;

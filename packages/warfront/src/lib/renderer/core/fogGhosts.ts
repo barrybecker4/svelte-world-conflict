@@ -1,5 +1,5 @@
-import type { VisionGrid } from '$lib/game/simulation/map/vision';
-import { isPointVisible } from '$lib/game/simulation/map/vision';
+import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
+import { isPointVisible } from '#lib/game/simulation/map/vision.js';
 
 /**
  * Drop a structure ghost only when the player can see the cell

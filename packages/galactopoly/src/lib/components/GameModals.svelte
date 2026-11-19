@@ -1,8 +1,8 @@
 <script lang="ts">
-    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-    import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
-    import type { TradeOffer } from '$lib/game/entities/gameTypes';
-    import type { AuctionState } from '$lib/game/entities/gameTypes';
+    import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
+    import type { LandingAction } from '#lib/game/mechanics/LandingHandler.js';
+    import type { TradeOffer } from '#lib/game/entities/gameTypes.js';
+    import type { AuctionState } from '#lib/game/entities/gameTypes.js';
     import BuyPropertyModal from './modals/BuyPropertyModal.svelte';
     import PayRentModal from './modals/PayRentModal.svelte';
     import CardModal from './modals/CardModal.svelte';
@@ -11,8 +11,8 @@
     import VictoryModal from './modals/VictoryModal.svelte';
     import AuctionModal from './modals/AuctionModal.svelte';
     import EliminationDialog from './modals/EliminationDialog.svelte';
-    import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-    import type { Player } from '$lib/game/entities/gameTypes';
+    import { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
+    import type { Player } from '#lib/game/entities/gameTypes.js';
 
     interface Props {
         // Modal states

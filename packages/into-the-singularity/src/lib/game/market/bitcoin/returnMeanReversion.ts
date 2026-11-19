@@ -1,4 +1,4 @@
-import type { MacroState } from '$lib/game/types';
+import type { MacroState } from '#lib/game/types.js';
 import { isFiatOrTransitional } from '../monetaryStandard';
 import { getCompanyBtcUtilization } from './btcAllocableSupply';
 import {

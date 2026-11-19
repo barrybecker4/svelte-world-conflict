@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createRematchRecord } from './rematch';
-import { createGameInfo, shouldKeepInOpenCache } from '$lib/server/storage/OpenGamesCache';
-import { apiRowToWarfrontLobbyGame } from '$lib/client/lobby/lobbyState';
+import { createGameInfo, shouldKeepInOpenCache } from '#lib/server/storage/OpenGamesCache.js';
+import { apiRowToWarfrontLobbyGame } from '#lib/client/lobby/lobbyState.js';
 import { getLobbySlotInfo } from 'shared-ui';
-import type { GameRecord } from '$lib/server/storage/types';
-import type { Player, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { GameRecord } from '#lib/server/storage/types.js';
+import type { Player, WarfrontState } from '#lib/game/entities/gameTypes.js';
 
 function completedSource(humans: number, ai = 0): GameRecord {
     const players: Player[] = [];

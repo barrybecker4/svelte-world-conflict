@@ -1,4 +1,4 @@
-import { parseCssColor, type Rgb } from '$lib/game/rendering/splatKernels';
+import { parseCssColor, type Rgb } from '#lib/game/rendering/splatKernels.js';
 
 /** Compact emit-index palette: soup color i matches `players[i]`, not slotIndex. */
 export function soupPaletteFromPlayers(players: readonly { color: string }[]): string[] {

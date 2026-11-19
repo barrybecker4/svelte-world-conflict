@@ -6,19 +6,19 @@ vi.mock('$app/navigation', () => ({
     goto: vi.fn()
 }));
 
-vi.mock('$lib/client/gameController/GameApiClient', () => ({
+vi.mock('#lib/client/gameController/GameApiClient.js', () => ({
     GameApiClient: {
         getOpenGames: vi.fn(),
         joinGame: vi.fn()
     }
 }));
 
-vi.mock('$lib/client/stores/clientStorage', () => ({
+vi.mock('#lib/client/stores/clientStorage.js', () => ({
     loadPlayerName: vi.fn(() => 'Pilot'),
     saveGameCreator: vi.fn()
 }));
 
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
 
 describe('OpenGamesManager', () => {
     beforeEach(() => {

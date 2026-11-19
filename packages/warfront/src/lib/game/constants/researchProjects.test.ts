@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER
-} from '$lib/game/constants/researchProjects';
+} from '#lib/game/constants/researchProjects.js';
 import {
     canContinueResearch,
     canStartResearch,
@@ -11,22 +11,22 @@ import {
     isEconomyUpgradeActive,
     prereqsMet,
     researchCompleteToast
-} from '$lib/game/constants/researchEligibility';
+} from '#lib/game/constants/researchEligibility.js';
 import {
     effectiveUnitStats,
     hpTopUpForUnit,
     researchMultiplier
-} from '$lib/game/research/researchEffects';
+} from '#lib/game/research/researchEffects.js';
 import {
     TECH_TREE_NODE_HEIGHT,
     TECH_TREE_NODE_WIDTH,
     calculateTechTreeLayout
-} from '$lib/game/ui/research/techTreeLayout';
-import { clipEdgeBetweenNodeBoxes, techTreeEdges } from '$lib/game/ui/research/techTreeEdges';
-import { reduceWarfront } from '$lib/game/actions/reduce';
-import { makeTestState } from '$lib/game/state/testStateFactory';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import type { StructureState } from '$lib/game/entities/gameTypes';
+} from '#lib/game/ui/research/techTreeLayout.js';
+import { clipEdgeBetweenNodeBoxes, techTreeEdges } from '#lib/game/ui/research/techTreeEdges.js';
+import { reduceWarfront } from '#lib/game/actions/reduce.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import type { StructureState } from '#lib/game/entities/gameTypes.js';
 
 const NODE_HALF_W = TECH_TREE_NODE_WIDTH / 2;
 const NODE_HALF_H = TECH_TREE_NODE_HEIGHT / 2;

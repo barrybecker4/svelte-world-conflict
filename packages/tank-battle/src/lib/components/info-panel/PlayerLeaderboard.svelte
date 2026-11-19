@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { LeaderboardPlayer } from '$lib/game/ui/leaderboard';
+    import type { LeaderboardPlayer } from '#lib/game/ui/leaderboard.js';
     import TankHealthBar from '../common/TankHealthBar.svelte';
 
     interface Props {

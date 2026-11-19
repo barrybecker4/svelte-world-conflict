@@ -1,4 +1,4 @@
-import type { BarricadeState, GameRecord } from '$lib/game/types';
+import type { BarricadeState, GameRecord } from '#lib/game/types.js';
 
 export type WireBarricadeUpdate = BarricadeState & {
     status?: GameRecord['status'];

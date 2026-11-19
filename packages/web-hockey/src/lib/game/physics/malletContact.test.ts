@@ -4,10 +4,10 @@ import {
     moveMallet,
     speculateMalletHit,
     sweepMalletMove
-} from '$lib/game/physics/malletContact';
-import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { MalletState, PuckState } from '$lib/game/entities/gameTypes';
+} from '#lib/game/physics/malletContact.js';
+import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { MalletState, PuckState } from '#lib/game/entities/gameTypes.js';
 
 function baseState() {
     const state = createInitialState(

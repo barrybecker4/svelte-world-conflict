@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { MatchwiseCard as CardType } from '$lib/game/types';
-    import type { InvalidTraitFailure } from '$lib/game/logic';
+    import type { MatchwiseCard as CardType } from '#lib/game/types.js';
+    import type { InvalidTraitFailure } from '#lib/game/logic.js';
     import MatchwiseCard from './MatchwiseCard.svelte';
 
     interface Props {

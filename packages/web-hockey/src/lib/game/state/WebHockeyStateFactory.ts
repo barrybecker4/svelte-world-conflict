@@ -3,11 +3,11 @@ import {
     isFrictionOption,
     type FrictionOption,
     type ScoreToOption
-} from '$lib/game/constants/gameConstants';
-import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+} from '#lib/game/constants/gameConstants.js';
+import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { GameSettings, Player, WebHockeyState, MalletState } from '$lib/game/entities/gameTypes';
-import { buildTable, malletHomePosition } from '$lib/game/table/buildTable';
+import type { GameSettings, Player, WebHockeyState, MalletState } from '#lib/game/entities/gameTypes.js';
+import { buildTable, malletHomePosition } from '#lib/game/table/buildTable.js';
 
 export function createInitialState(
     gameId: string,

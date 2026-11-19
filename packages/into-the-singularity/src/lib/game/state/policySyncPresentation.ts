@@ -4,10 +4,10 @@
  * pending rows and pause flags or the cyan banner never appears until HTTP refresh.
  */
 
-import type { GameState, GameStateData, PlayerRecord } from '$lib/game/types';
-import type { SingularityActionPresentation } from '$lib/game/actions/types';
-import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
-import { mapToObject } from '$lib/game/utils/serializationUtils';
+import type { GameState, GameStateData, PlayerRecord } from '#lib/game/types.js';
+import type { SingularityActionPresentation } from '#lib/game/actions/types.js';
+import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '#lib/game/policy/policyQueue.js';
+import { mapToObject } from '#lib/game/utils/serializationUtils.js';
 
 export type PolicySyncPresentation = Pick<
     SingularityActionPresentation,

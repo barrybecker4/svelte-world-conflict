@@ -1,4 +1,4 @@
-import type { EconomyState } from '$lib/game/entities/gameTypes';
+import type { EconomyState } from '#lib/game/entities/gameTypes.js';
 
 /** Format a stockpile amount for the Mass/Energy bar. */
 export function formatResourceStock(n: number): string {

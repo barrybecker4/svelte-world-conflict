@@ -1,10 +1,10 @@
 import { OpenGamesManager as BaseOpenGamesManager, simpleHostSlotInfo } from 'shared-ui';
-import { GameApiClient } from '$lib/GameApiClient';
+import { GameApiClient } from '#lib/GameApiClient.js';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
-import { joinBoggleGame } from '$lib/client/playerSession';
-import type { OpenGameInfo } from '$lib/game/types';
-import { createBoggleLobbyMergeOptions, mergeFetchedOpenGamesWithExisting, toOpenGameDisplay } from '$lib/lobbyState';
+import { joinBoggleGame } from '#lib/client/playerSession.js';
+import type { OpenGameInfo } from '#lib/game/types.js';
+import { createBoggleLobbyMergeOptions, mergeFetchedOpenGamesWithExisting, toOpenGameDisplay } from '#lib/lobbyState.js';
 
 export interface OpenGameDisplay {
     gameId: string;

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
     interface Props {
         localWon: boolean;

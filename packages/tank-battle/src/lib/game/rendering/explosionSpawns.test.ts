@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
-import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
+import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
+import { createInitialState } from '#lib/game/state/TankBattleStateFactory.js';
 import { collectNewEliminationExplosions } from './explosionSpawns';
 
 function createState(): TankBattleState {

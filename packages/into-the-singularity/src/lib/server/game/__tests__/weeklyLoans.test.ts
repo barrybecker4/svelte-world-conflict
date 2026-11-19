@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { processWeeklyLoans } from '../weekly/weeklyLoans';
-import type { Company } from '$lib/game/types';
-import { makeMacro } from '$lib/game/company/testUtils/factories';
-import { originateLoan } from '$lib/game/market/companyLoanLifecycle';
+import type { Company } from '#lib/game/types.js';
+import { makeMacro } from '#lib/game/company/testUtils/factories.js';
+import { originateLoan } from '#lib/game/market/companyLoanLifecycle.js';
 
 function baseCompany(overrides: Partial<Company> = {}): Company {
     const macro = makeMacro();

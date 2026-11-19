@@ -1,16 +1,16 @@
 import type { ComparisonTooltipRow } from 'shared-ui';
-import type { Company, MacroState } from '$lib/game/types';
-import { AI_STANCE_LABELS, INDUSTRIES, LOCATIONS, normalizeAiStance } from '$lib/game/constants';
-import { DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
-import { formatCorporateTaxRateDisplay } from '$lib/game/company/corporateTaxRateDisplay';
-import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+import type { Company, MacroState } from '#lib/game/types.js';
+import { AI_STANCE_LABELS, INDUSTRIES, LOCATIONS, normalizeAiStance } from '#lib/game/constants/index.js';
+import { DAYS_PER_YEAR } from '#lib/game/constants/gameConstants.js';
+import { formatCorporateTaxRateDisplay } from '#lib/game/company/corporateTaxRateDisplay.js';
+import { formatCompactNumber } from '#lib/utils/compactNumberFormatting.js';
 import {
     formatBitcoinAmount,
     formatBitcoinAmountOrThrow,
     toNumeraireForDisplay
-} from '$lib/game/utils/currencyDisplay';
-import { formatEmployeeCount, getCompanyByFounderId } from '$lib/game/utils/companyUtils';
-import { getAiDifficultyDisplayValue } from '$lib/game/ai/shared/aiDifficultyDisplay';
+} from '#lib/game/utils/currencyDisplay.js';
+import { formatEmployeeCount, getCompanyByFounderId } from '#lib/game/utils/companyUtils.js';
+import { getAiDifficultyDisplayValue } from '#lib/game/ai/shared/aiDifficultyDisplay.js';
 
 export function sortCompaniesForComparison(companies: Company[], viewerFounderId: string | null): Company[] {
     const list = [...companies];

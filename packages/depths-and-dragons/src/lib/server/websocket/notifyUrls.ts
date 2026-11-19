@@ -1,5 +1,5 @@
 import { getWorkerHttpUrl, isLocalDevelopment, type WebSocketConfig } from 'multiplayer-framework/shared';
-import { WEBSOCKET_CONFIG, SESSION_WORKER_CONFIG } from '$lib/websocket-config';
+import { WEBSOCKET_CONFIG, SESSION_WORKER_CONFIG } from '#lib/websocket-config.js';
 import type { NotifyEnv } from './notifyTypes';
 
 export type { NotifyEnv };

@@ -1,7 +1,7 @@
-import { SplashSim } from '$lib/mpm/SplashSim';
-import { SPLASH_CONSTANTS, streamSpeedSimParams } from '$lib/game/constants/gameConstants';
-import type { SplashState } from '$lib/game/entities/gameTypes';
-import { unpackOccupancyBase64 } from '$lib/mpm/occupancy';
+import { SplashSim } from '#lib/mpm/SplashSim.js';
+import { SPLASH_CONSTANTS, streamSpeedSimParams } from '#lib/game/constants/gameConstants.js';
+import type { SplashState } from '#lib/game/entities/gameTypes.js';
+import { unpackOccupancyBase64 } from '#lib/mpm/occupancy/index.js';
 
 const hostSims = new Map<string, SplashSim>();
 

@@ -1,6 +1,6 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import type { WarfrontAction } from '$lib/game/actions/types';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+import type { WarfrontAction } from '#lib/game/actions/types.js';
 import {
     applyClearQueue,
     applyCommand,
@@ -9,15 +9,15 @@ import {
     applySetHoldFire,
     applySetRally,
     applyStop
-} from '$lib/game/actions/commanderOrders';
-import { applyDemolish } from '$lib/game/actions/demolish';
-import { isPlaying, ownedStructure } from '$lib/game/actions/ownership';
-import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
-import { processWarfrontAI } from '$lib/game/ai/WarfrontAI';
-import { setResearchActive } from '$lib/game/research/researchPlant';
-import { destroyStructure, eliminatePlayer } from '$lib/game/simulation/combat/damage';
-import { runWithPathfindBudget } from '$lib/game/simulation/units/movement';
-import { simulateTick } from '$lib/game/simulation/tick';
+} from '#lib/game/actions/commanderOrders.js';
+import { applyDemolish } from '#lib/game/actions/demolish.js';
+import { isPlaying, ownedStructure } from '#lib/game/actions/ownership.js';
+import { applyPlaceStructure } from '#lib/game/actions/placeStructure.js';
+import { processWarfrontAI } from '#lib/game/ai/WarfrontAI.js';
+import { setResearchActive } from '#lib/game/research/researchPlant.js';
+import { destroyStructure, eliminatePlayer } from '#lib/game/simulation/combat/damage.js';
+import { runWithPathfindBudget } from '#lib/game/simulation/units/movement.js';
+import { simulateTick } from '#lib/game/simulation/tick.js';
 
 export function reduceWarfront(state: WarfrontState, action: WarfrontAction): WarfrontState {
     switch (action.type) {

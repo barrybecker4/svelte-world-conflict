@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { UNIT_TYPES } from '#lib/game/constants/unitTypes.js';
+import type { UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
 import {
     endPathfindBudgetForTests,
     getPathfindStats,
     runWithPathfindBudget,
     setUnitDestination
-} from '$lib/game/simulation/units/movement';
-import { makeTestState } from '$lib/game/state/testStateFactory';
+} from '#lib/game/simulation/units/movement.js';
+import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
 function addUnit(
     state: WarfrontState,

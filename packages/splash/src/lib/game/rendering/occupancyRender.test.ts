@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createEmptyOccupancy, cellIndex } from '$lib/mpm/occupancy';
+import { createEmptyOccupancy, cellIndex } from '#lib/mpm/occupancy/index.js';
 import { drawOwnedOccupancy } from './occupancyRender';
 import { structureTintFromPlayer } from './playerVisuals';
 

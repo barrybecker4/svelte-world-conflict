@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { reduceSnake } from '$lib/game/actions/reduce';
-import type { Player } from '$lib/game/entities/gameTypes';
-import { createInitialState } from '$lib/game/state/SnakeStateFactory';
+import { reduceSnake } from '#lib/game/actions/reduce.js';
+import type { Player } from '#lib/game/entities/gameTypes.js';
+import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
 import { getAiConfig } from './aiDifficultyConfig';
 import { nearestFood } from './scoring';
 import { processSnakeAI } from './SnakeAI';

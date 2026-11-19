@@ -3,15 +3,15 @@
  */
 import { WebSocketClient } from 'multiplayer-framework/client';
 import { logger } from 'multiplayer-framework/shared';
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
 import type {
     GalactopolyGameActionMessage,
     GalactopolyGameSnapshotMessage
-} from '$lib/client/websocket/GameWebSocketClient';
-import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { normalizeGameState } from '$lib/client/gameController/GameApiClient';
-import { GalactopolySyncClient } from '$lib/client/sync/GalactopolySyncClient';
-import { processActionPresentation } from '$lib/client/sync/processActionPresentation';
+} from '#lib/client/websocket/GameWebSocketClient.js';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import { normalizeGameState } from '#lib/client/gameController/GameApiClient.js';
+import { GalactopolySyncClient } from '#lib/client/sync/GalactopolySyncClient.js';
+import { processActionPresentation } from '#lib/client/sync/processActionPresentation.js';
 
 export interface UseGameWebSocketCallbacks {
     onConnectionRestored?: () => void;

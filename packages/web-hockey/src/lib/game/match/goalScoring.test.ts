@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { applyGoalScoring } from '$lib/game/match/goalScoring';
-import { checkMatchEndByElimination } from '$lib/game/match/elimination';
-import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+import { applyGoalScoring } from '#lib/game/match/goalScoring.js';
+import { checkMatchEndByElimination } from '#lib/game/match/elimination.js';
+import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
+import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
 
 function players(n: number, humanCount = 1) {
     return Array.from({ length: n }, (_, i) => ({

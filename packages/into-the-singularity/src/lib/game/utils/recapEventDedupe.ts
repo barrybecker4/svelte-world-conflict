@@ -1,4 +1,4 @@
-import type { GameEvent } from '$lib/game/types';
+import type { GameEvent } from '#lib/game/types.js';
 
 function recapFingerprint(e: GameEvent): string {
     const d = e.data as Record<string, unknown> | undefined;

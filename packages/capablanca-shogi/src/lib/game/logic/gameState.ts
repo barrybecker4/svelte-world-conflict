@@ -1,5 +1,5 @@
-import type { Piece, PieceType, Player, CSCState } from '$lib/game/types';
-import { BOARD_ROWS, BOARD_COLS, PROMOTABLE_PIECES } from '$lib/game/constants';
+import type { Piece, PieceType, Player, CSCState } from '#lib/game/types.js';
+import { BOARD_ROWS, BOARD_COLS, PROMOTABLE_PIECES } from '#lib/game/constants.js';
 import { legalMovesForPlayer } from './moves';
 import { allLegalDropMoves } from './drops';
 import { updateCastlingRights, type CastleMove } from './castling';

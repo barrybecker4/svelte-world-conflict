@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { NEUTRAL_TANK_CONTROL } from '$lib/game/constants/tankControl';
-import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
+import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { NEUTRAL_TANK_CONTROL } from '#lib/game/constants/tankControl.js';
+import type { TankBattleState, TankState } from '#lib/game/entities/gameTypes.js';
 import { applyTankControl, tryFireBullet, updateTankPosition } from './tankPhysics';
 
 const MOVE_SPEED = 4;

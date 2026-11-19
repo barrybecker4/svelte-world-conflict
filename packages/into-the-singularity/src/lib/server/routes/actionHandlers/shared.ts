@@ -1,8 +1,8 @@
-import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import { calculatePortfolioValue } from '$lib/game/market/investments';
-import { appendBankruptEvent } from '$lib/server/game/lifecycle/companyBankruptcy';
-import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
-import type { Company, GameRecord } from '$lib/game/types';
+import { deserializeGameState } from '#lib/game/state/gameStateDeserializer.js';
+import { calculatePortfolioValue } from '#lib/game/market/investments.js';
+import { appendBankruptEvent } from '#lib/server/game/lifecycle/companyBankruptcy.js';
+import { clearCompanyEmployees } from '#lib/game/company/clearCompanyEmployees.js';
+import type { Company, GameRecord } from '#lib/game/types.js';
 
 export function ensureDeserialized(game: GameRecord): void {
     const gameState = game.gameState;

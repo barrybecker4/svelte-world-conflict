@@ -1,4 +1,4 @@
-import type { ShipPlanetContact } from '$lib/game/simulation/collisions';
+import type { ShipPlanetContact } from '#lib/game/simulation/collisions.js';
 
 const SPARK_COUNT = 6;
 

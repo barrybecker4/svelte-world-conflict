@@ -1,4 +1,4 @@
-import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
+import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
 
 export type UnitTypeId =
     | 'engineer'

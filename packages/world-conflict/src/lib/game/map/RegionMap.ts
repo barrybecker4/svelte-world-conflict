@@ -1,4 +1,4 @@
-import type { Region } from '$lib/game/entities/gameTypes';
+import type { Region } from '#lib/game/entities/gameTypes.js';
 import { GRID_WIDTH, GRID_HEIGHT } from './mapConstants.ts';
 
 const directions = [

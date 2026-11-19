@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
-import type { ProposalType, ProposalTerms } from '$lib/game/types';
-import { handleProposalPost } from '$lib/server/routes/proposalPostHandler';
-import { handleGameIdPostRoute } from '$lib/server/routes/gameRouteShell';
+import type { ProposalType, ProposalTerms } from '#lib/game/types.js';
+import { handleProposalPost } from '#lib/server/routes/proposalPostHandler.js';
+import { handleGameIdPostRoute } from '#lib/server/routes/gameRouteShell.js';
 
 type ProposalPostBody = {
     action: 'create' | 'respond';

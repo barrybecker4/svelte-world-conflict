@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { PlayerSlot, AiDifficulty } from '$lib/game/entities/gameTypes';
-    import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import type { PlayerSlot, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+    import { GALACTIC_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import PlayerSlotComponent from '../common/PlayerSlot.svelte';
 
     export let playerSlots: PlayerSlot[];

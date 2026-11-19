@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { AiDifficulty } from '$lib/game/entities/aiPersonalities';
-    import type { PendingGameData } from '$lib/game/entities/gameTypes';
+    import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { AiDifficulty } from '#lib/game/entities/aiPersonalities.js';
+    import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
 
     export let game: PendingGameData;
 

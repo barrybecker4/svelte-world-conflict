@@ -1,7 +1,7 @@
 import { goto } from '$app/navigation';
-import { GameApiClient, type CreateGameResponse } from '$lib/client/api/GameApiClient';
-import { saveGameCreator } from '$lib/client/stores/clientStorage';
-import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import { GameApiClient, type CreateGameResponse } from '#lib/client/api/GameApiClient.js';
+import { saveGameCreator } from '#lib/client/stores/clientStorage.js';
+import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 import { logger } from 'multiplayer-framework/shared';
 
 export type CreateGameDetail = {

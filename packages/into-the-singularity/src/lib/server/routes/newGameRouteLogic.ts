@@ -1,16 +1,16 @@
 import { json } from '@sveltejs/kit';
-import { validateGameConfig, validatePlayerSetup } from '$lib/server/api-utils';
-import { getRandomAISetup } from '$lib/game/ai/aiSetup';
-import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, GameState } from '$lib/game/types';
+import { validateGameConfig, validatePlayerSetup } from '#lib/server/api-utils.js';
+import { getRandomAISetup } from '#lib/game/ai/aiSetup.js';
+import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, GameState } from '#lib/game/types.js';
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
-import { DEFAULT_MIN_PLAYERS } from '$lib/game/constants';
+import { DEFAULT_MIN_PLAYERS } from '#lib/game/constants/index.js';
 import {
     DEFAULT_AI_DIFFICULTY,
     AI_COMPANY_PRESET_STANCES,
     normalizeAiCompanyPreset,
     normalizeAiStance
-} from '$lib/game/constants';
+} from '#lib/game/constants/index.js';
 
 export type NewGameBody = {
     playerName: string;

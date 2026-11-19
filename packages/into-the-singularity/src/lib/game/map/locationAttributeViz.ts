@@ -1,5 +1,5 @@
-import type { Industry } from '$lib/game/types';
-import type { CompanyMapMarkerModel } from '$lib/game/map/buildCompanyMapMarkers';
+import type { Industry } from '#lib/game/types.js';
+import type { CompanyMapMarkerModel } from '#lib/game/map/buildCompanyMapMarkers.js';
 
 export type LocationAttributeId =
     | 'operating_costs'

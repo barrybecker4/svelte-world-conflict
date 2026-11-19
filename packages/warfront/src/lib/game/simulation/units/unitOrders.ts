@@ -1,11 +1,11 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { effectiveUnitStats } from '$lib/game/research/researchEffects';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { entityRadius, getEntity, dist, isConstructionBegun } from '$lib/game/simulation/entityHelpers';
-import { acquireTarget, fireAt, unitWeapon } from '$lib/game/simulation/combat/combat';
-import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '$lib/game/simulation/units/movement';
-import type { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { areAllied } from '$lib/game/teams/teams';
+import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { effectiveUnitStats } from '#lib/game/research/researchEffects.js';
+import type { UnitState, WarfrontState } from '#lib/game/entities/gameTypes.js';
+import { entityRadius, getEntity, dist, isConstructionBegun } from '#lib/game/simulation/entityHelpers.js';
+import { acquireTarget, fireAt, unitWeapon } from '#lib/game/simulation/combat/combat.js';
+import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '#lib/game/simulation/units/movement.js';
+import type { SpatialHash } from '#lib/game/simulation/spatialHash.js';
+import { areAllied } from '#lib/game/teams/teams.js';
 
 const C = WARFRONT_CONSTANTS;
 /** Re-path toward a moving chase target when it strays this far from the path end. */

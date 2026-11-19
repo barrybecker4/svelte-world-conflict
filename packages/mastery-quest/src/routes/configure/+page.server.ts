@@ -5,8 +5,8 @@ import {
     buildAccountPlatformLoginUrl,
     getAccountPlatformBaseUrl
 } from 'multiplayer-framework/server';
-import { requireVerifiedHost } from '$lib/server/auth/hostAuth';
-import { getMergedServerEnv } from '$lib/server/auth/authConfig';
+import { requireVerifiedHost } from '#lib/server/auth/hostAuth.js';
+import { getMergedServerEnv } from '#lib/server/auth/authConfig.js';
 
 export const load: PageServerLoad = async ({ request, platform, url }) => {
     const result = await requireVerifiedHost(request, platform);

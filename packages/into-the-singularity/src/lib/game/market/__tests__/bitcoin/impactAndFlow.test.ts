@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Company } from '$lib/game/types';
+import type { Company } from '#lib/game/types.js';
 import { createEmptyPortfolio, executeImmediateAssetTrade, calculatePortfolioValue } from '../../investments';
 import {
     EXTERNAL_BTC_HOLDING_FRACTION,
@@ -7,7 +7,7 @@ import {
     LARGE_BTC_TRADE_THRESHOLD,
     BTC_TRADE_FEE_RATE,
     BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD
-} from '$lib/game/constants/gameConstants';
+} from '#lib/game/constants/gameConstants.js';
 import { makeCompany, makeMacro } from './btcIntegrationUtils';
 
 describe('Bitcoin integration — impact, flow, and edge cases', () => {

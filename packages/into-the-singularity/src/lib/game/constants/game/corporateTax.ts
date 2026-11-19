@@ -1,5 +1,5 @@
-import type { MacroState } from '$lib/game/types';
-import { getInflationAdjustedBaseline } from '$lib/game/market/baselines';
+import type { MacroState } from '#lib/game/types.js';
+import { getInflationAdjustedBaseline } from '#lib/game/market/baselines.js';
 
 export const CORPORATE_TAX_FLAT_RATE = 0.15;
 export const CORPORATE_ANNUAL_BASE_FEE = 5_000_000;

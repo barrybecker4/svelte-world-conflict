@@ -1,6 +1,6 @@
-import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GamePhase } from '$lib/game/constants/gameConstants';
-import type { SpaceWarState, ShipState } from '$lib/game/entities/gameTypes';
+import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import type { GamePhase } from '#lib/game/constants/gameConstants.js';
+import type { SpaceWarState, ShipState } from '#lib/game/entities/gameTypes.js';
 
 export function isPlayerSpectating(localSlotIndex: number | null, ships: Record<number, ShipState>): boolean {
     if (localSlotIndex === null) return false;

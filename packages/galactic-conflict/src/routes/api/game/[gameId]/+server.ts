@@ -4,18 +4,18 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, VersionConflictError, type GameRecord } from '$lib/server/storage/GameStorage';
-import { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import { handleApiError, persistAndBroadcastAction } from '$lib/server/api-utils';
+import { GameStorage, VersionConflictError, type GameRecord } from '#lib/server/storage/GameStorage.js';
+import { GalacticGameState } from '#lib/game/state/GalacticGameState.js';
+import { handleApiError, persistAndBroadcastAction } from '#lib/server/api-utils.js';
 import { logger } from 'multiplayer-framework/shared';
 import {
     captureGameStateBefore,
     captureGameStateAfter,
     detectGameStateChanges
-} from '$lib/server/utils/detectGameStateChanges';
-import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
-import type { GalacticConflictAction, AdvanceSimulationPresentation } from '$lib/game/actions/types';
-import { reduceGalacticConflict } from '$lib/game/actions/reduce';
+} from '#lib/server/utils/detectGameStateChanges.js';
+import type { GalacticGameStateData } from '#lib/game/entities/gameTypes.js';
+import type { GalacticConflictAction, AdvanceSimulationPresentation } from '#lib/game/actions/types.js';
+import { reduceGalacticConflict } from '#lib/game/actions/reduce.js';
 
 const EVENT_PROCESSING_TIME_BUFFER_MS = 100;
 

@@ -18,7 +18,7 @@ import {
     resolveOneQuestion
 } from './policyResolution';
 import { getPolicyScenarioResolution } from './policyScenarios';
-import { POLICY_VOTE_TIMEOUT_MS, MAX_POLICY_DECISIONS } from '$lib/game/constants';
+import { POLICY_VOTE_TIMEOUT_MS, MAX_POLICY_DECISIONS } from '#lib/game/constants/index.js';
 
 /**
  * Human players who can vote on policy (have an active company). Used so policy resolves
