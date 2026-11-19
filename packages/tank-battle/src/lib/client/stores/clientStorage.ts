@@ -23,6 +23,8 @@ const CREATOR_KEY = 'tb_creator';
 const GAME_CONFIG_KEY = 'tb_game_config';
 const storage = createClientStorage({ prefix: 'tb_' });
 
+type SlotPlayer = { slotIndex: number; name: string; isAI: boolean };
+
 export function loadPlayerName(): string | null {
     return storage.loadPlayerName();
 }
@@ -50,6 +52,44 @@ export function loadGameCreator(gameId: string): GameCreatorInfo | null {
     } catch {
         return null;
     }
+}
+
+function persistLocalSlot(gameId: string, player: SlotPlayer, isCreator: boolean): void {
+    saveGameCreator(gameId, {
+        playerId: String(player.slotIndex),
+        playerSlotIndex: player.slotIndex,
+        playerName: player.name,
+        isCreator
+    });
+}
+
+/**
+ * Resolve which slot this browser controls. Prefers a valid saved creator record, then
+ * matching player name, then the sole human in a skirmish.
+ */
+export function resolveLocalSlotIndex(gameId: string, players: SlotPlayer[]): number | null {
+    const creator = loadGameCreator(gameId);
+    if (creator && players.some(p => p.slotIndex === creator.playerSlotIndex)) {
+        return creator.playerSlotIndex;
+    }
+
+    const name = loadPlayerName();
+    if (name) {
+        const byName = players.find(p => !p.isAI && p.name === name);
+        if (byName) {
+            persistLocalSlot(gameId, byName, false);
+            return byName.slotIndex;
+        }
+    }
+
+    const humans = players.filter(p => !p.isAI);
+    if (humans.length === 1) {
+        const only = humans[0]!;
+        persistLocalSlot(gameId, only, false);
+        return only.slotIndex;
+    }
+
+    return null;
 }
 
 export function saveGameConfiguration(config: TankBattleGameConfiguration): void {

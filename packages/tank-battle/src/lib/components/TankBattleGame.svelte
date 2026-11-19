@@ -16,7 +16,12 @@
     import { TankBattleRoomWebSocketClient } from '#lib/client/websocket/TankBattleRoomWebSocketClient.js';
     import { TankBattleSyncClient, cloneGameState } from '#lib/client/sync/TankBattleSyncClient.js';
     import { InputHandler } from '#lib/client/input/InputHandler.js';
-    import { loadGameCreator, loadGameConfiguration, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import {
+        loadGameCreator,
+        loadGameConfiguration,
+        resolveLocalSlotIndex,
+        saveGameCreator
+    } from '#lib/client/stores/clientStorage.js';
     import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
     import { VERSION } from '#lib/version.js';
@@ -195,10 +200,7 @@
     }
 
     onMount(async () => {
-        const creator = loadGameCreator(gameId);
-        if (creator) {
-            localSlotIndex = creator.playerSlotIndex;
-        }
+        localSlotIndex = resolveLocalSlotIndex(gameId, untrack(() => initialState.players));
 
         diagEnabled = new URLSearchParams(location.search).has('diag');
         if (diagEnabled) {

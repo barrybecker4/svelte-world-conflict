@@ -3,8 +3,10 @@ import {
     clearGameCreator,
     loadGameConfiguration,
     loadGameCreator,
+    resolveLocalSlotIndex,
     saveGameConfiguration,
-    saveGameCreator
+    saveGameCreator,
+    savePlayerName
 } from './clientStorage';
 import type { GameCreatorInfo, TankBattleGameConfiguration } from './clientStorage';
 
@@ -81,6 +83,58 @@ describe('clearGameCreator', () => {
 
     it('does not throw when nothing is stored', () => {
         expect(() => clearGameCreator()).not.toThrow();
+    });
+});
+
+describe('resolveLocalSlotIndex', () => {
+    it('uses saved creator slot when present', () => {
+        saveGameCreator('g1', {
+            playerId: '0',
+            playerSlotIndex: 0,
+            playerName: 'Host',
+            isCreator: true
+        });
+        expect(
+            resolveLocalSlotIndex('g1', [
+                { slotIndex: 0, name: 'Host', isAI: false },
+                { slotIndex: 1, name: 'Bot', isAI: true }
+            ])
+        ).toBe(0);
+    });
+
+    it('falls back to matching player name', () => {
+        savePlayerName('Barry');
+        expect(
+            resolveLocalSlotIndex('g2', [
+                { slotIndex: 0, name: 'Other', isAI: false },
+                { slotIndex: 1, name: 'Barry', isAI: false }
+            ])
+        ).toBe(1);
+    });
+
+    it('ignores a stale creator slot that is not in players', () => {
+        saveGameCreator('g-stale', {
+            playerId: '9',
+            playerSlotIndex: 9,
+            playerName: 'Gone',
+            isCreator: true
+        });
+        savePlayerName('Barry');
+        expect(
+            resolveLocalSlotIndex('g-stale', [
+                { slotIndex: 0, name: 'Other', isAI: false },
+                { slotIndex: 1, name: 'Barry', isAI: false }
+            ])
+        ).toBe(1);
+    });
+
+    it('falls back to the sole human player', () => {
+        expect(
+            resolveLocalSlotIndex('g3', [
+                { slotIndex: 0, name: 'Me', isAI: false },
+                { slotIndex: 1, name: 'Bot', isAI: true }
+            ])
+        ).toBe(0);
     });
 });
 

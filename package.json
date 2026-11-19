@@ -12,7 +12,7 @@
     "build": "npm run build -w multiplayer-framework && npm run build -w world-conflict && npm run build -w fermi-showdown && npm run build -w depths-and-dragons && npm run build -w mastery-quest",
     "deploy:depths-session": "wrangler deploy --env production -c packages/depths-and-dragons/worker/wrangler.toml",
     "deploy:tank-battle": "npm run deploy -w tank-battle",
-    "deploy:tank-battle-room": "wrangler deploy --env production -c packages/tank-battle/worker/wrangler.toml",
+    "deploy:tank-battle-room": "npm run build -w multiplayer-framework && wrangler deploy --env production -c packages/tank-battle/worker/wrangler.toml",
     "deploy:singularity-game-room": "wrangler deploy --env production -c packages/into-the-singularity/worker/wrangler.toml",
     "dev:depths-session": "wrangler dev -c packages/depths-and-dragons/worker/wrangler.toml --port 8788",
     "dev:depths-session:e2e": "npm run e2e:prepare -w depths-and-dragons && wrangler dev -c packages/depths-and-dragons/worker/wrangler.toml --port 8788 --local --var E2E_STUB_LLM:true --var DND_SKIP_BEAT_PLAN:true",

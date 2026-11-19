@@ -20,6 +20,12 @@ export const TankBattleRoom = defineTickRoomDurableObject<
     reduce: reduceTankBattle,
     isQuiescent: isTankBattleQuiescent,
     createTickAction: () => ({ type: 'tickFrame' }),
+    // Snapshot ticks so a missed steer/thrust/fire/tick cannot leave one browser on
+    // stale poses until a manual requestSnapshot (ADR 0013 tickSync).
+    tickSync: 'snapshot',
+    // Host-only inputs: peers adopt tank poses from the next tick snapshot so
+    // dropped client actions cannot open seq-gap freezes during active play.
+    relayClientActions: false,
     parseClientAction,
     idleTimeout: {
         presenceMs: TANK_BATTLE_CONSTANTS.IDLE_PRESENCE_TIMEOUT_MS,
