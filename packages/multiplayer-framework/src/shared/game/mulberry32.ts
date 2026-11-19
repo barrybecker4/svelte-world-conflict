@@ -1,6 +1,6 @@
 /**
  * Lightweight deterministic PRNGs (mulberry32) without seedrandom.
- * Prefer RandomNumberGenerator when you need serializable seedrandom state.
+ * Prefer RandomNumberGenerator when you need serializable ARC4 seedrandom state.
  */
 
 /** Classic mulberry32 from a numeric seed → () => [0, 1). */

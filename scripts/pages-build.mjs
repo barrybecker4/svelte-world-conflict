@@ -13,7 +13,7 @@
  * Usage (from a package directory): node ../../scripts/pages-build.mjs
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,6 +30,10 @@ const shouldVerify =
 // Full browser E2E only when not inside a Pages build machine.
 const shouldRunE2e = shouldVerify && !onCloudflarePages;
 
+/** Matches Node-builtin imports that Cloudflare Pages' upload esbuild cannot resolve. */
+const BARE_NODE_CRYPTO_IMPORT =
+    /^\s*(?:import(?:\s+[\s\S]*?\s+from\s+)?|export\s+[\s\S]*?\s+from\s+|const\s+\w+\s*=\s*require\s*\()\s*['"]crypto['"]/m;
+
 function run(command, { cwd = packageDir } = {}) {
     console.log(`\n[pages-build] ${command}${cwd !== packageDir ? ` (cwd: ${cwd})` : ''}`);
     const result = spawnSync(command, {
@@ -40,6 +44,35 @@ function run(command, { cwd = packageDir } = {}) {
     });
     if (result.status !== 0) {
         process.exit(result.status ?? 1);
+    }
+}
+
+function walkFiles(dir, out = []) {
+    if (!existsSync(dir)) return out;
+    for (const name of readdirSync(dir)) {
+        const full = path.join(dir, name);
+        const st = statSync(full);
+        if (st.isDirectory()) walkFiles(full, out);
+        else if (/\.(js|mjs|cjs)$/.test(name)) out.push(full);
+    }
+    return out;
+}
+
+function assertNoBareNodeCryptoImports(rootDir) {
+    const hits = [];
+    for (const file of walkFiles(rootDir)) {
+        const text = readFileSync(file, 'utf8');
+        if (BARE_NODE_CRYPTO_IMPORT.test(text)) {
+            hits.push(path.relative(packageDir, file));
+        }
+    }
+    if (hits.length > 0) {
+        console.error(
+            '\n[pages-build] Bare Node "crypto" import(s) in worker/SSR output — ' +
+                'Cloudflare Pages upload will fail with "Could not resolve \\"crypto\\"":\n  - ' +
+                hits.join('\n  - ')
+        );
+        process.exit(1);
     }
 }
 
@@ -80,6 +113,12 @@ if (shouldVerify) {
 }
 
 run('vite build');
+
+// Cloudflare Pages rebundles dist/_worker.js with esbuild (wrangler 3.x on CI).
+// Bare `import … from "crypto"` (Node builtin) fails that step. Fail fast here
+// instead of after a long Pages upload.
+assertNoBareNodeCryptoImports(path.join(packageDir, '.svelte-kit'));
+assertNoBareNodeCryptoImports(path.join(packageDir, 'dist'));
 
 // adapter-cloudflare 8's worker entry calls server.respond() without `platform`,
 // so event.platform is missing and KV routes throw "Platform not available".

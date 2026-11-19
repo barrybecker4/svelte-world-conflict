@@ -1,22 +1,19 @@
 /**
  * Seeded Random Number Generator for deterministic gameplay
- * Uses seedrandom library for high-quality, reproducible random number generation
+ * Uses a Workers-safe vendored seedrandom ARC4 build (no Node `crypto` import).
  *
  * This ensures that games with the same seed will produce identical
  * random outcomes, which is essential for reproducible testing.
  */
 
-import seedrandom from 'seedrandom';
+import seedrandom, { type PRNG } from '../../../vendor/seedrandom.js';
 
 export interface RNGState {
     seed: string;
     state: unknown; // seedrandom state object
 }
 
-// Extend the PRNG type to include state method
-interface PRNGWithState extends seedrandom.PRNG {
-    state(): unknown;
-}
+type PRNGWithState = PRNG;
 
 export class RandomNumberGenerator {
     private prng: PRNGWithState;
@@ -31,11 +28,9 @@ export class RandomNumberGenerator {
         this.originalSeed = seed;
 
         if (serializedState) {
-            // Restore from serialized state - cast to any since seedrandom accepts the serialized state object
-            this.prng = seedrandom(seed, { state: serializedState as any }) as PRNGWithState;
+            this.prng = seedrandom(seed, { state: serializedState });
         } else {
-            // Create new PRNG with state tracking enabled
-            this.prng = seedrandom(seed, { state: true }) as PRNGWithState;
+            this.prng = seedrandom(seed, { state: true });
         }
     }
 
