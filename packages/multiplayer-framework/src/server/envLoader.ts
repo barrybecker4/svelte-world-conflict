@@ -30,25 +30,42 @@ async function loadDevVars(): Promise<Record<string, string>> {
         let path: any;
 
         try {
-            // In Vite/ESM environment, we use dynamic imports with string variables to avoid build-time errors
-            const fsModuleName = 'node:fs';
-            const pathModuleName = 'node:path';
-            const urlModuleName = 'node:url';
-            fs = await import(/* @vite-ignore */ fsModuleName);
-            path = await import(/* @vite-ignore */ pathModuleName);
-            const url = await import(/* @vite-ignore */ urlModuleName);
+            // Vite's module runner cannot resolve a variable import('node:fs').
+            // process.getBuiltinModule reads the builtin without a bundle-time import,
+            // so the Cloudflare worker build still does not pull in node:fs.
+            const getBuiltinModule = nodeProcess.process.getBuiltinModule as
+                | ((id: string) => any)
+                | undefined;
+            let fileURLToPath: ((url: string) => string) | undefined;
+            if (typeof getBuiltinModule === 'function') {
+                fs = getBuiltinModule('node:fs');
+                path = getBuiltinModule('node:path');
+                fileURLToPath = getBuiltinModule('node:url')?.fileURLToPath;
+            } else {
+                const fsModuleName = 'node:fs';
+                const pathModuleName = 'node:path';
+                const urlModuleName = 'node:url';
+                fs = await import(/* @vite-ignore */ fsModuleName);
+                path = await import(/* @vite-ignore */ pathModuleName);
+                const url = await import(/* @vite-ignore */ urlModuleName);
+                if (fs.default) fs = fs.default;
+                if (path.default) path = path.default;
+                fileURLToPath = url.fileURLToPath || (url.default && url.default.fileURLToPath);
+            }
 
-            // Handle the case where they are default exports or named exports
-            if (fs.default) fs = fs.default;
-            if (path.default) path = path.default;
-
-            const fileURLToPath = url.fileURLToPath || (url.default && url.default.fileURLToPath);
+            // Workers with nodejs_compat expose process.versions.node, but not a real filesystem.
+            if (typeof fs?.existsSync !== 'function' || typeof path?.resolve !== 'function') {
+                return cachedEnv;
+            }
 
             // Starting points to check for .dev.vars
             const searchPaths: string[] = [];
 
             // Try to find from current file path if available
             try {
+                if (typeof fileURLToPath !== 'function') {
+                    throw new Error('fileURLToPath unavailable');
+                }
                 const currentFile = fileURLToPath(import.meta.url);
                 let currentDir = path.dirname(currentFile);
                 searchPaths.push(currentDir);

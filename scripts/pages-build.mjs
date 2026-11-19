@@ -13,7 +13,7 @@
  * Usage (from a package directory): node ../../scripts/pages-build.mjs
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -80,3 +80,22 @@ if (shouldVerify) {
 }
 
 run('vite build');
+
+// adapter-cloudflare 8's worker entry calls server.respond() without `platform`,
+// so event.platform is missing and KV routes throw "Platform not available".
+// adapter 7 passed { env, ctx, context, caches, cf }. Restore that when absent.
+const workerPath = path.join(packageDir, 'dist', '_worker.js');
+if (existsSync(workerPath)) {
+    const worker = readFileSync(workerPath, 'utf8');
+    const respondCall = 'return await server.respond(req, {\n\t\t\tgetClientAddress() {';
+    if (!worker.includes('platform:') && worker.includes(respondCall) && worker.includes('async fetch(req, env) {')) {
+        const patched = worker
+            .replace('async fetch(req, env) {', 'async fetch(req, env, ctx) {')
+            .replace(
+                respondCall,
+                'return await server.respond(req, {\n\t\t\tplatform: { env, ctx, context: ctx, caches, cf: req.cf },\n\t\t\tgetClientAddress() {'
+            );
+        writeFileSync(workerPath, patched);
+        console.log('[pages-build] Passed event.platform from the Cloudflare worker entry');
+    }
+}

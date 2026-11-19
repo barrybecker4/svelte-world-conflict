@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { getPlatformProxy } from 'wrangler';
 import { defineConfig } from 'vitest/config';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -12,21 +13,61 @@ const __dirname = dirname(__filename);
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'));
 
+const platformProxy = {
+    configPath: 'wrangler.toml',
+    persist: { path: '.wrangler/web-hockey-state' }
+};
+
+// adapter-cloudflare 8 no longer implements `emulate()`, so Vite dev never
+// sets `event.platform`. Restore the adapter 7 behavior.
+function withDevPlatform(base) {
+    return {
+        ...base,
+        emulate() {
+            let emulated;
+            const getEmulated = async () => {
+                const proxy = await getPlatformProxy(platformProxy);
+                const platform = {
+                    env: proxy.env,
+                    ctx: proxy.ctx,
+                    context: proxy.ctx,
+                    caches: proxy.caches,
+                    cf: proxy.cf
+                };
+                const env = {};
+                for (const key of Object.keys(proxy.env)) {
+                    Object.defineProperty(env, key, {
+                        get() {
+                            throw new Error(`Cannot access platform.env.${key} in a prerenderable route`);
+                        }
+                    });
+                }
+                return { platform, prerenderPlatform: { env } };
+            };
+            return {
+                async platform({ prerender }) {
+                    emulated ??= await getEmulated();
+                    return prerender ? emulated.prerenderPlatform : emulated.platform;
+                }
+            };
+        }
+    };
+}
+
 export default defineConfig({
     plugins: [
         tailwindcss(),
         sveltekit({
             preprocess: vitePreprocess(),
-            adapter: adapter({
-                routes: {
-                    include: ['/*'],
-                    exclude: ['<all>']
-                },
-                platformProxy: {
-                    configPath: 'wrangler.toml',
-                    persist: { path: '.wrangler/web-hockey-state' }
-                }
-            })
+            adapter: withDevPlatform(
+                adapter({
+                    routes: {
+                        include: ['/*'],
+                        exclude: ['<all>']
+                    },
+                    platformProxy
+                })
+            )
         })
     ],
     define: {
