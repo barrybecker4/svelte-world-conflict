@@ -76,6 +76,8 @@ function createFakeWebSocketPair(): {
 describe('createTickRoomHost', () => {
     function setup(opts?: {
         quiescent?: boolean;
+        /** When set, overrides static `quiescent` for wake-on-input tests. */
+        isQuiescentFn?: (state: TestState) => boolean;
         withWebSocket?: boolean;
         idlePresenceMs?: number;
         idleActionMs?: number;
@@ -126,7 +128,7 @@ describe('createTickRoomHost', () => {
                     state.endReason = 'idle_timeout';
                 }
             },
-            isQuiescent: () => opts?.quiescent ?? false,
+            isQuiescent: state => opts?.isQuiescentFn?.(state) ?? opts?.quiescent ?? false,
             createTickAction: () => ({ type: 'tickFrame' }),
             parseClientAction(raw) {
                 if (!raw || typeof raw !== 'object') return null;
@@ -674,6 +676,48 @@ describe('createTickRoomHost', () => {
 
         await host.alarm();
         expect(doStorage.getAlarmAt()).not.toBeNull();
+    });
+
+    it('pulls idle-check alarm forward when submitAction leaves quiescence', async () => {
+        const tickMs = 50;
+        const idleCheckMs = 1000;
+        const { host, doStorage, wsPair, advance } = setup({
+            withWebSocket: true,
+            idlePresenceMs: 10_000,
+            // score === 0 → quiescent; bump raises score and wakes the sim.
+            isQuiescentFn: state => state.score === 0
+        });
+
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        // Drop start's tickMs alarm so the next schedule uses idle-check.
+        await doStorage.deleteAlarm();
+        await host.alarm();
+
+        const idleAlarmAt = doStorage.getAlarmAt();
+        expect(idleAlarmAt).toBe(10_000 + idleCheckMs);
+
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+        await wsPair!.sendToServer({
+            type: 'submitAction',
+            action: { type: 'bump', slotIndex: 0 }
+        });
+
+        const wakeAlarmAt = doStorage.getAlarmAt();
+        expect(wakeAlarmAt).toBe(10_000 + tickMs);
+        expect(wakeAlarmAt!).toBeLessThan(idleAlarmAt!);
+
+        advance(tickMs);
+        await host.alarm();
+
+        const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        // bump (+1) then tickFrame (+10)
+        expect(stored?.gameState?.score).toBe(11);
     });
 
     it('does not presence-timeout when no humans remain alive (e.g. crash death)', async () => {

@@ -327,23 +327,32 @@ export function createTickRoomHost<
     async function scheduleNextTickIfActive(): Promise<void> {
         if (!running || !gameRecord?.gameState) return;
 
-        const alarm = await storage.getAlarm();
-        if (alarm !== null) return;
-
         if (isClientDrive) {
             if (adapter.idleTimeout) {
-                await storage.setAlarm(now() + idleCheckMs);
+                const alarm = await storage.getAlarm();
+                if (alarm === null) {
+                    await storage.setAlarm(now() + idleCheckMs);
+                }
             }
             return;
         }
 
+        // When leaving quiescence (e.g. steer/thrust/fire), pull a pending idle-check
+        // alarm forward so the next tickFrame is not delayed by up to idleCheckMs.
         if (!adapter.isQuiescent(gameRecord.gameState)) {
-            await storage.setAlarm(now() + adapter.tickMs);
+            const desired = now() + adapter.tickMs;
+            const alarm = await storage.getAlarm();
+            if (alarm === null || alarm > desired) {
+                await storage.setAlarm(desired);
+            }
             return;
         }
 
         if (adapter.idleTimeout) {
-            await storage.setAlarm(now() + idleCheckMs);
+            const alarm = await storage.getAlarm();
+            if (alarm === null) {
+                await storage.setAlarm(now() + idleCheckMs);
+            }
         }
     }
 
