@@ -2,6 +2,8 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import tailwindcss from '@tailwindcss/vite';
+import adapter from '@sveltejs/adapter-cloudflare';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 
@@ -11,7 +13,22 @@ const __dirname = dirname(__filename);
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'));
 
 export default defineConfig({
-    plugins: [tailwindcss(), sveltekit()],
+    plugins: [
+        tailwindcss(),
+        sveltekit({
+            preprocess: vitePreprocess(),
+            adapter: adapter({
+                routes: {
+                    include: ['/*'],
+                    exclude: ['<all>']
+                },
+                platformProxy: {
+                    configPath: 'wrangler.toml',
+                    persist: { path: '.wrangler/web-hockey-state' }
+                }
+            })
+        })
+    ],
     define: {
         __APP_VERSION__: JSON.stringify(pkg.version)
     },
