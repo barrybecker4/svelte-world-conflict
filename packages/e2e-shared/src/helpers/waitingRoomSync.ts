@@ -13,9 +13,10 @@ import {
 } from './lobbyNavigation.js';
 
 export const WAITING_ROOM_SYNC_PLAYERS = {
-    HOST: 'WRSyncHost',
-    JOINER: 'WRSyncJoiner',
-    LOBBY_OBSERVER: 'WRSyncObserver'
+    // Keep ≤10 chars: PlayerSlotCard truncates display names longer than that.
+    HOST: 'WRHost',
+    JOINER: 'WRJoiner',
+    LOBBY_OBSERVER: 'WRObserver'
 } as const;
 
 export type WaitingRoomGameAdapter = {
@@ -54,6 +55,7 @@ async function waitingRoomShowsPlayer(page: Page, playerName: string): Promise<b
         return false;
     }
     const nameLocators = [
+        waitingRoom.locator(`.player-name[title="${playerName}"]`),
         waitingRoom.locator('.player-name').filter({ hasText: playerName }),
         waitingRoom.locator('.slot-name').filter({ hasText: playerName }),
         waitingRoom.getByText(playerName, { exact: true })

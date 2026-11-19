@@ -27,8 +27,8 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 */
-
-(function (global, pool, math) {
+    
+var seedrandom = (function (global, pool, math) {
 //
 // The following constants are related to IEEE 754 limits.
 //
@@ -231,20 +231,10 @@ function tostring(a) {
 //
 mixkey(math.random(), pool);
 
-//
-// Nodejs and AMD support: export the implementation as a module using
-// either convention.
-//
-if ((typeof module) == 'object' && module.exports) {
-  module.exports = seedrandom;
-  // Node crypto autoseed omitted (Workers-safe vendored build).
-} else if ((typeof define) == 'function' && define.amd) {
-  define(function() { return seedrandom; });
-} else {
   // When included as a plain script, set up Math.seedrandom global.
   math['seed' + rngname] = seedrandom;
-}
 
+  return seedrandom;
 
 // End anonymous scope, and pass initial values.
 })(
@@ -254,3 +244,6 @@ if ((typeof module) == 'object' && module.exports) {
   [],     // pool: entropy pool starts empty
   Math    // math: package containing random, pow, and seedrandom
 );
+
+// ESM default for wrangler/esbuild (CJS module.exports is invisible to ESM).
+export default seedrandom;

@@ -69,7 +69,8 @@
         "@dnd/game-core": "*",
         "marked": "^18.0.14",
         "multiplayer-framework": "*",
-        "shared-ui": "*"
+        "shared-ui": "*",
+        "zod": "^4.6.7"
     },
     "license": "AGPL-3.0-only"
 }

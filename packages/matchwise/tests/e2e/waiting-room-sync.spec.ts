@@ -8,8 +8,8 @@ import {
 } from 'e2e-shared/helpers/lobbyNavigation';
 import { createMatchwiseGame, joinMatchwiseGame, navigateToGame, startMatchwiseGame } from './helpers/game-setup';
 
-const HOST = 'WRSyncHost';
-const JOINER = 'WRSyncJoiner';
+const HOST = 'WRHost';
+const JOINER = 'WRJoiner';
 
 test.describe('Waiting room sync @waiting-room', () => {
     test.setTimeout(120000);

@@ -1,7 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { base } from '$app/paths';
     import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, NameGateScreen, PlatformAuthChip, resolveLobbyPlayerName } from 'shared-ui';
 
     let { data } = $props();
@@ -155,7 +154,6 @@
         subtitle="Linked pairs and loop resolutions"
         userName={playerName || undefined}
         version={VERSION}
-        assetBase={base}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
     />

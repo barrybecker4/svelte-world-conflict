@@ -9,7 +9,7 @@
     },
     "scripts": {
         "dev": "vite dev --port 5192",
-        "dev:wrangler": "wrangler pages dev --local --kv BARRICADE_KV -- vite dev --port 5192",
+        "dev:wrangler": "wrangler pages dev --local --port 6192 --kv BARRICADE_KV -- vite dev --port 5192",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev dist",

@@ -11,7 +11,16 @@ function parseSessionCookie(setCookie: string): { name: string; value: string } 
 
 export async function authenticateTestHost(page: Page): Promise<string> {
     await page.goto('/');
-    const response = await page.request.post('/api/e2e/setup-auth', { timeout: 10000 });
+    // Kit 3 CSRF blocks POSTs without a matching Origin (wrangler pages / dist runs as prod).
+    const origin = new URL(page.url()).origin;
+    const response = await page.request.post('/api/e2e/setup-auth', {
+        timeout: 10000,
+        headers: {
+            Origin: origin,
+            'Content-Type': 'application/json'
+        },
+        data: {}
+    });
     const contentType = response.headers()['content-type'] ?? '';
     const body = await response.text();
     if (!contentType.includes('application/json')) {

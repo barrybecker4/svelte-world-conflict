@@ -2,7 +2,6 @@
     import { tick } from 'svelte';
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
-    import { base } from '$app/paths';
     import {
         LoadingState,
         Button,
@@ -476,7 +475,6 @@
         gameTitle="Quantum tic-tac-toe"
         subtitle="Linked pairs and loop resolutions"
         version={VERSION}
-        assetBase={base}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
     />

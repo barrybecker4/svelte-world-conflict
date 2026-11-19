@@ -48,14 +48,28 @@ for (const name of workspaces) {
         execSync(`npm run ${scriptName} -w ${name}`, {
             cwd: rootDir,
             stdio: 'inherit',
-            env: { ...process.env, E2E_REUSE_SERVERS: 'false' }
+            env: {
+                ...process.env,
+                E2E_REUSE_SERVERS: 'false',
+                // Avoid Playwright html reporter open:'always' hanging the sequential suite.
+                CI: process.env.CI || 'true'
+            }
         });
     } catch {
         failures.push(name);
     } finally {
         // Release vite/wrangler ports so the next package can bind its dev servers.
+        // wrangler pages defaults to 8788; room/session workers use 8790–8796.
         try {
             execSync('npm run dev:kill', { cwd: rootDir, stdio: 'ignore' });
+        } catch {
+            /* ignore */
+        }
+        try {
+            execSync(
+                `for p in $(seq 5173 5195) $(seq 6173 6195) 8787 8788 8790 8791 8792 8793 8794 8795 8796; do lsof -ti:"$p" 2>/dev/null | xargs kill -9 2>/dev/null || true; done; sleep 2`,
+                { cwd: rootDir, stdio: 'ignore', shell: '/bin/bash' }
+            );
         } catch {
             /* ignore */
         }

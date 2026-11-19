@@ -19,10 +19,14 @@ test.describe('Waiting room sync @waiting-room', () => {
                 withAiGuesser: false
             });
             await navigateToGame(page1, gameId);
+            await expect(page1.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
             await joinCodeCrackerGame(page2, gameId, TEST_PLAYERS.PLAYER2);
 
-            await expect(page1.getByText(TEST_PLAYERS.PLAYER2)).toBeVisible({ timeout: 15000 });
-            await expect(page2.getByText(TEST_PLAYERS.PLAYER1)).toBeVisible({ timeout: 15000 });
+            // Two humans fill the lobby and auto-start into play.
+            await expect(page1.getByTestId('game-play')).toBeVisible({ timeout: 30000 });
+            await expect(page2.getByTestId('game-play')).toBeVisible({ timeout: 30000 });
+            // Host (master) roster shows the joiner; guesser UI may not surface the master's callsign.
+            await expect(page1.getByText(TEST_PLAYERS.PLAYER2).first()).toBeVisible({ timeout: 15000 });
         } finally {
             await context1.close();
             await context2.close();

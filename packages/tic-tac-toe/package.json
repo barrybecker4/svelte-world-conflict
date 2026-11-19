@@ -9,7 +9,7 @@
     },
     "scripts": {
         "dev": "vite dev --port 5174",
-        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5174\" \"wrangler pages dev --local --kv TIC_TAC_TOE_KV --proxy 5174\"",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5174\" \"wrangler pages dev --local --port 6174 --kv TIC_TAC_TOE_KV --proxy 5174\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev dist",
