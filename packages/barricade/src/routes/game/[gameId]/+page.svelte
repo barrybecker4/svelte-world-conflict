@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount, tick } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import {
         LoadingState,
@@ -88,7 +88,7 @@
     let turnExpiryFlags = { expiredSessionKey: null as string | null };
     let countdownSoundState: CountdownSoundState = INITIAL_COUNTDOWN_SOUND_STATE;
 
-    const gameId = $derived($page.params.gameId as string);
+    const gameId = $derived(page.params.gameId as string);
     const isHost = $derived(mySlotIndex !== null && game != null && mySlotIndex === (game.hostSlotIndex ?? 0));
     const myTurn = $derived(
         barricade !== null &&

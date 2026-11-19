@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import { untrack } from 'svelte';
     import {
@@ -68,7 +68,7 @@
     let rematchArriveSentForGameId = $state<string | null>(null);
     let loadedGameId: string | null = null;
 
-    const gameId = $derived($page.params.gameId as string);
+    const gameId = $derived(page.params.gameId as string);
 
     const room = useNamedSeatGameRoom<GameRecord>({
         gameId: () => gameId,

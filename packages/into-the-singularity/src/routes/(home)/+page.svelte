@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import { GameInstructionsModal, Lobby, PlatformAuthChip, useLobbyWebSocket } from 'shared-ui';
     import Home from '#lib/components/home/Home.svelte';
     import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
@@ -37,7 +38,7 @@
     }
 
     const lobby = useLobbyPage({
-        platformDisplayName: data.user?.displayName ?? null,
+        platformDisplayName: untrack(() => data.user?.displayName ?? null),
         setView,
         getPlayerName: () => playerName,
         setPlayerName: name => {

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import GalacticConflictGame from '#lib/components/GalacticConflictGame.svelte';
     import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
     import { goto } from '$app/navigation';
@@ -26,7 +26,7 @@
           }
         | { error: string };
 
-    let gameId = $derived($page.params.gameId);
+    let gameId = $derived(page.params.gameId);
     let gameState = $state<GalacticGameStateData | null>(null);
     let pendingGame = $state<PendingGameData | null>(null);
     let loading = $state(true);

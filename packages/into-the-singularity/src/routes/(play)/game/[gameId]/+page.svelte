@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
     import GameView from '#lib/components/GameView.svelte';
@@ -12,8 +12,8 @@
     let error = $state<string | null>(null);
     let gameData = $state<import('#lib/routes/game/loadGamePage.js').GamePageData | null>(null);
 
-    const gameId = $derived($page.params.gameId);
-    const spectate = $derived($page.url.searchParams.get('spectate') === '1');
+    const gameId = $derived(page.params.gameId);
+    const spectate = $derived(page.url.searchParams.get('spectate') === '1');
 
     onMount(async () => {
         await reloadGamePage();

@@ -1,7 +1,7 @@
 name = "boggle"
 compatibility_date = "2024-05-15"
 pages_build_output_dir = "dist"
-compatibility_flags = ["nodejs_compat"]
+compatibility_flags = ["nodejs_compat_v2"]
 
 [vars]
 PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a"

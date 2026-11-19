@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import {
         LoadingState,
@@ -134,7 +134,7 @@
         return { x: window.innerWidth * 0.55, y: window.innerHeight * 0.4 };
     }
 
-    const gameId = $derived($page.params.gameId as string);
+    const gameId = $derived(page.params.gameId as string);
     const blankLetterValid = $derived(/^[A-Za-z]$/.test(blankLetter.trim()));
 
     const room = useNamedSeatGameRoom<GameRecord>({

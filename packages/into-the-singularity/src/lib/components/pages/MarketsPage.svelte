@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { currentCompany, macroState, gameState, updateGameState } from '#lib/stores/gameState.js';
     import { currencyMode } from '#lib/stores/currencyDisplay.js';
     import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
@@ -26,7 +26,7 @@
         return `${base} ${getPurchasingPowerTooltipSentence(macro)}`;
     });
 
-    const gameId = $derived($page.params?.gameId ?? null);
+    const gameId = $derived(page.params?.gameId ?? null);
     const playerId = $derived.by(() => {
         if (typeof window === 'undefined' || !gameId) return null;
         try {

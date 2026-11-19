@@ -3,7 +3,7 @@
     import { onMount, onDestroy } from 'svelte';
     import { gameState, currentCompany, macroState } from '#lib/stores/gameState.js';
     import { currencyMode } from '#lib/stores/currencyDisplay.js';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
     import type { Company, GameState, MacroState, PlayerRecord } from '#lib/game/types.js';
     import {
@@ -34,7 +34,7 @@
     const macro = $derived<MacroState | null>($macroState);
     const mode = $derived<CurrencyMode>($currencyMode);
 
-    const gameId = $derived($page.params.gameId);
+    const gameId = $derived(page.params.gameId);
 
     // PlayerId from localStorage - needs to be reactive to localStorage changes
     const playerId = $derived.by(() => {

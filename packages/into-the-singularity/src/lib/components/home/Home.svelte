@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { Home, Button } from 'shared-ui';
     import JoinGameDialog from '#lib/components/lobby/JoinGameDialog.svelte';
     import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
@@ -31,7 +31,7 @@
         playerNameForDialog = loadPlayerName() || '';
 
         // Deep-link join (e.g. redirected from /game/[gameId]): prefill and open the join dialog
-        const joinParam = $page.url.searchParams.get('join');
+        const joinParam = page.url.searchParams.get('join');
         if (joinParam) {
             joinGameId = joinParam;
             handleJoin();

@@ -3,7 +3,7 @@
     import { companyAndMacro, updateGameState } from '#lib/stores/gameState.js';
     import { currencyMode } from '#lib/stores/currencyDisplay.js';
     import { CorporateCalculator } from '#lib/game/company/CorporateCalculator.js';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
     import { logger } from 'multiplayer-framework/shared';
     import { formatCurrency as formatCurrencyUtil } from '#lib/utils/currencyFormatting.js';
@@ -32,7 +32,7 @@
     let company = $derived($companyAndMacro.company);
     let macro = $derived($companyAndMacro.macro);
     let mode = $derived($currencyMode);
-    let gameId = $derived($page.params.gameId);
+    let gameId = $derived(page.params.gameId);
     let playerId = $derived(typeof window !== 'undefined' && gameId ? loadGameCreator(gameId)?.playerId || null : null);
 
     const draft = createWeeklyBudgetDraft({

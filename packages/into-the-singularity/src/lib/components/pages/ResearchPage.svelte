@@ -1,6 +1,6 @@
 <script lang="ts">
     import { get } from 'svelte/store';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { gameState, currentCompany, macroState } from '#lib/stores/gameState.js';
     import { currencyMode } from '#lib/stores/currencyDisplay.js';
     import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
@@ -18,7 +18,7 @@
     let macro = $derived($macroState);
     let gameStateSnapshot = $derived($gameState);
     let mode = $derived($currencyMode);
-    let gameId = $derived($page.params.gameId);
+    let gameId = $derived(page.params.gameId);
     let playerId = $derived.by(() => {
         if (typeof window === 'undefined' || !gameId) return null;
         return loadGameCreator(gameId)?.playerId ?? company?.founderId ?? null;

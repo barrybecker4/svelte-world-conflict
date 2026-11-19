@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import { untrack } from 'svelte';
     import {
@@ -98,7 +98,7 @@
     let flyTargetEls = $state<Record<number, HTMLElement | undefined>>({});
     let slotEls = $state<Record<number, HTMLElement | undefined>>({});
 
-    const gameId = $derived($page.params.gameId as string);
+    const gameId = $derived(page.params.gameId as string);
 
     let playback!: ReturnType<typeof createClaimPlayback>;
 

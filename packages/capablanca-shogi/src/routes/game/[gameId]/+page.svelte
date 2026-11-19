@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import {
         LoadingState,
@@ -77,7 +77,7 @@
     }
     let captureAnim = $state<CaptureAnimState | null>(null);
 
-    const gameId = $derived($page.params.gameId as string);
+    const gameId = $derived(page.params.gameId as string);
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (phase === 'waiting') return 'waiting';

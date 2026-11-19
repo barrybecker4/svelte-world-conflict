@@ -21,8 +21,12 @@ const platformProxy = {
 // adapter-cloudflare 8 no longer implements `emulate()`, so Vite dev never
 // sets `event.platform`. Restore the adapter 7 behavior.
 function withDevPlatform(base) {
+    const { vite, ...rest } = base;
     return {
-        ...base,
+        ...rest,
+        // adapter-cloudflare 8's vite.getRequest throws TypeError: Invalid URL in Vite SSR.
+        // Keep other adapter vite plugins; use Kit's default getRequest.
+        vite: vite ? { ...vite, getRequest: undefined } : undefined,
         emulate() {
             let emulated;
             const getEmulated = async () => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
     import { Lobby, Home, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
     import {
@@ -37,7 +38,7 @@
         gameIdentifier: GAME_IDENTIFIER,
         websocketConfig: WEBSOCKET_CONFIG,
         createGamesManager: () => new OpenGamesManager(),
-        platformDisplayName: data.user?.displayName
+        platformDisplayName: untrack(() => data.user?.displayName)
     });
 
     let showInstructionsModal = $state(false);

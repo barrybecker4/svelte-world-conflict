@@ -1,7 +1,7 @@
 name = "quantum-tic-tac-toe"
 compatibility_date = "2024-05-15"
 pages_build_output_dir = "dist"
-compatibility_flags = ["nodejs_compat"]
+compatibility_flags = ["nodejs_compat_v2"]
 
 [vars]
 PUBLIC_CF_BEACON_TOKEN = "275c4b424df842c393449a2e593a4c4a"

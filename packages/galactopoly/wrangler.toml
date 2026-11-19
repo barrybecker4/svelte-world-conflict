@@ -2,7 +2,7 @@ name = "galactopoly"
 compatibility_date = "2024-05-15"
 pages_build_output_dir = "dist"
 
-compatibility_flags = ["nodejs_compat"]
+compatibility_flags = ["nodejs_compat_v2"]
 
 [vars]
 VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id"

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import {
         LoadingState,
@@ -68,7 +68,7 @@
     let showInstructionsModal = $state(false);
     let sidePanelOpen = $state(false);
 
-    const gameId = $derived($page.params.gameId as string);
+    const gameId = $derived(page.params.gameId as string);
 
     const room = useNamedSeatGameRoom<GameRecord>({
         gameId: () => gameId,

@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { page } from '$app/stores';
+import { page } from '$app/state';
 import { gameState, setCurrentPlayerId } from '#lib/stores/gameState.js';
 import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
 import type { GameState, Company, GameEvent } from '#lib/game/types.js';
@@ -31,9 +31,8 @@ function getPlayerIdFromFirstCompany(gameStateData: GameState | null): string | 
 }
 
 export function resolveGameAndPlayerId(): ResolveGameAndPlayerIdResult {
-    const pageStore = get(page);
-    const gameId = pageStore.params.gameId || null;
-    const spectateMode = pageStore.url.searchParams.get('spectate') === '1';
+    const gameId = page.params.gameId || null;
+    const spectateMode = page.url.searchParams.get('spectate') === '1';
     if (spectateMode && gameId) {
         setCurrentPlayerId(null);
         return { gameId, playerId: null, spectateMode: true };

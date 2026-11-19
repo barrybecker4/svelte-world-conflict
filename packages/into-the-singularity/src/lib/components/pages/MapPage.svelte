@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, tick } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import type {
         Map as LeafletMap,
         LayerGroup as LeafletLayerGroup,
@@ -35,7 +35,7 @@
     let macro = $derived($macroState);
     let mode = $derived($currencyMode);
 
-    const gameId = $derived($page.params?.gameId ?? null);
+    const gameId = $derived(page.params?.gameId ?? null);
     const playerId = $derived.by(() => {
         if (typeof window === 'undefined' || !gameId) return null;
         try {

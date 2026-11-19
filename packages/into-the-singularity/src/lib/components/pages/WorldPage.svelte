@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { macroState, formatGameDate, gameState, currentCompany, updateGameState } from '#lib/stores/gameState.js';
     import { currencyMode } from '#lib/stores/currencyDisplay.js';
     import { LineChart } from 'shared-ui';
@@ -51,7 +51,7 @@
     let company = $derived($currentCompany);
     let mode = $derived($currencyMode);
 
-    const gameId = $derived($page.params?.gameId ?? null);
+    const gameId = $derived(page.params?.gameId ?? null);
 
     // Time period selector
     let timePeriod = $state<TimePeriod>('year');

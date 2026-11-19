@@ -1,7 +1,7 @@
 <script lang="ts">
     import { LoadingState } from 'shared-ui';
     import { onMount } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
     import GalactopolyGame from '#lib/components/GalactopolyGame.svelte';
@@ -24,7 +24,7 @@
             loading = true;
             error = null;
 
-            const gameId = $page.params.gameId as string;
+            const gameId = page.params.gameId as string;
             if (!gameId) {
                 throw new Error('Game ID is required');
             }
@@ -80,15 +80,15 @@
 <LoadingState {loading} {error} loadingText="Loading game..." containerClass="fullscreen">
     {#if gameState === 'waiting'}
         <WaitingRoom
-            gameId={$page.params.gameId as string}
+            gameId={page.params.gameId as string}
             initialGame={game}
             on:gameStarted={handleGameStarted}
             on:gameLeft={handleGameLeft}
         />
     {:else if gameState === 'playing'}
-        {#key $page.params.gameId}
+        {#key page.params.gameId}
             <GalactopolyGame
-                gameId={$page.params.gameId as string}
+                gameId={page.params.gameId as string}
                 playerId={currentPlayer.playerId}
                 playerSlotIndex={currentPlayer.playerSlotIndex}
             />

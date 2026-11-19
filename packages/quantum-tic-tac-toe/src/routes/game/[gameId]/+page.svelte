@@ -1,6 +1,6 @@
 <script lang="ts">
     import { tick } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import { base } from '$app/paths';
     import {
@@ -48,7 +48,7 @@
     let sidePanelOpen = $state(false);
     let showInstructionsModal = $state(false);
     let showResignConfirm = $state(false);
-    const gameId = $derived($page.params.gameId as string);
+    const gameId = $derived(page.params.gameId as string);
 
     const isHost = $derived(
         mySlotIndex !== null && game != null && mySlotIndex === (game.hostSlotIndex ?? 0)

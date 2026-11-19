@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import { Button, LoadingState } from 'shared-ui';
     import TankBattleGame from '#lib/components/TankBattleGame.svelte';
@@ -21,7 +21,7 @@
           }
         | { error: string };
 
-    let gameId = $derived($page.params.gameId);
+    let gameId = $derived(page.params.gameId);
     let gameState = $state<TankBattleState | null>(null);
     let playMode = $state<TankBattlePlayMode>('room');
     let pendingGame = $state<PendingGameData | null>(null);
