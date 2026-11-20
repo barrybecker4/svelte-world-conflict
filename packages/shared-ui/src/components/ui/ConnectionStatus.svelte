@@ -3,21 +3,29 @@
     interface Props {
         isConnected?: boolean;
         reconnecting?: boolean;
+        /** First connection attempt still in flight: neutral state instead of a red "Offline". */
+        connecting?: boolean;
         size?: 'sm' | 'md' | 'lg';
     }
 
-    let { isConnected = false, reconnecting = false, size = 'md' }: Props = $props();
+    let { isConnected = false, reconnecting = false, connecting = false, size = 'md' }: Props = $props();
+
+    const showConnecting = $derived(connecting && !isConnected && !reconnecting);
 </script>
 
 <div
     class="connection-pill"
     class:connected={isConnected && !reconnecting}
     class:reconnecting
-    class:disconnected={!isConnected && !reconnecting}
+    class:connecting={showConnecting}
+    class:disconnected={!isConnected && !reconnecting && !showConnecting}
 >
     {#if reconnecting}
         <span class="dot spinning"></span>
         <span class="label">Reconnecting</span>
+    {:else if showConnecting}
+        <span class="dot pulsing"></span>
+        <span class="label">Connecting</span>
     {:else}
         <span class="dot"></span>
         <span class="label">{isConnected ? 'Live' : 'Offline'}</span>
@@ -65,6 +73,16 @@
         background: var(--color-warning);
     }
 
+    .connection-pill.connecting {
+        background: rgba(148, 163, 184, 0.1);
+        border: 1px solid var(--border-light);
+        color: var(--text-tertiary);
+    }
+
+    .connection-pill.connecting .dot {
+        background: var(--text-tertiary);
+    }
+
     .dot {
         width: 6px;
         height: 6px;
@@ -74,6 +92,26 @@
 
     .dot.spinning {
         animation: spin 1s linear infinite;
+    }
+
+    .dot.pulsing {
+        animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .dot.pulsing {
+            animation: none;
+        }
+    }
+
+    @keyframes pulse {
+        0%,
+        100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.3;
+        }
     }
 
     @keyframes spin {
