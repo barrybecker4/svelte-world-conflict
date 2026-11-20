@@ -62,6 +62,7 @@ export class MessageHandler<TGameState = unknown> {
 
                 case 'pong':
                     this.callbacks.pong?.(message.timestamp);
+                    this.customHandlers.get('pong')?.(message);
                     break;
 
                 case 'error': {

@@ -69,6 +69,16 @@ export interface TickRoomAdapter<
      * for `doStorageThrottleMs`, so a DO restart cannot roll those events back.
      */
     durableCheckpointKey?(state: TState): string | number;
+    /**
+     * Hold the first tick until every required slot has subscribed to the room WebSocket (or
+     * `maxWaitMs` passes), so a countdown that runs on ticks starts when players can see it.
+     * Only applies while `isAtStart(state)` is true, so a mid-match DO restart never stalls.
+     */
+    startGate?: {
+        getRequiredSlots(state: TState): number[];
+        isAtStart(state: TState): boolean;
+        maxWaitMs: number;
+    };
     alarmJitterWarnMs?: number;
 
     reduce(state: TState, action: TAction): void;

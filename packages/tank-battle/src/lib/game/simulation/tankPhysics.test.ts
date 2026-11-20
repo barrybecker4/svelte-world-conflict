@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { NEUTRAL_TANK_CONTROL } from '#lib/game/constants/tankControl.js';
-import type { TankBattleState, TankState } from '#lib/game/entities/gameTypes.js';
+import type { TankBattleState, TankState, WallSegment } from '#lib/game/entities/gameTypes.js';
+import { resolveTankAgainstWorld, tankLodgedInWall } from './collisions';
 import { applyTankControl, tryFireBullet, updateTankPosition } from './tankPhysics';
 
 const MOVE_SPEED = 4;
@@ -130,5 +131,58 @@ describe('tryFireBullet', () => {
 
     it('matches drawTank barrel length constant', () => {
         expect(TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET).toBe(14);
+    });
+});
+
+describe('tank border and wall lodging (#266)', () => {
+    const R = TANK_BATTLE_CONSTANTS.TANK_RADIUS;
+
+    function wall(x: number, y: number, size = 20): WallSegment {
+        return { id: `w-${x}-${y}`, x, y, width: size, height: size, health: 50, maxHealth: 50, destroyed: false };
+    }
+
+    it('does not let a neighbouring tank push it into a wall', () => {
+        const walls = [wall(700, 540)];
+        const tank = makeTank({ x: 711, y: 560 + R, vx: 0, vy: -1 });
+        const other = makeTank({ slotIndex: 1, x: 711, y: 560 + R + 2 * R - 3, vx: 0, vy: 0 });
+
+        updateTankPosition(tank, walls, [other], 800, 680);
+
+        expect(tankLodgedInWall(tank, walls)).toBe(false);
+    });
+
+    it('does not creep into a slot narrower than the tank', () => {
+        const walls = [wall(260, 620), wall(300, 620)];
+        const tank = makeTank({ x: 290, y: 640 + R + 1 });
+
+        for (let i = 0; i < 20; i++) {
+            tank.vx = 0;
+            tank.vy = -3;
+            updateTankPosition(tank, walls, [], 800, 680);
+            expect(tankLodgedInWall(tank, walls)).toBe(false);
+        }
+    });
+
+    it('never pushes a tank out of a border-flush wall through the border', () => {
+        const walls = [wall(780, 660)];
+        const tank = makeTank({ x: 780 - R + 2, y: 669 });
+
+        resolveTankAgainstWorld(tank, walls, 800, 680);
+
+        expect(tank.x).toBeLessThanOrEqual(780 - R);
+        expect(tank.y).toBeLessThanOrEqual(680 - R);
+        expect(tankLodgedInWall(tank, walls)).toBe(false);
+    });
+
+    it('can drive away from the bottom-right corner after being wedged there', () => {
+        const tank = makeTank({ x: 800 - R, y: 680 - R, angle: Math.PI, vx: 0, vy: 0 });
+        tank.control = { steer: 'straight', thrust: 'forwards' };
+
+        for (let i = 0; i < 10; i++) {
+            applyTankControl(tank, MOVE_SPEED, REVERSE_SPEED);
+            updateTankPosition(tank, [], [], 800, 680);
+        }
+
+        expect(tank.x).toBeLessThan(800 - R - 30);
     });
 });

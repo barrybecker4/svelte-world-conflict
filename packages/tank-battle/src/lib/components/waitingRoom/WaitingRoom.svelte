@@ -43,7 +43,9 @@
         game: {
             getGame: gameIdArg => GameApiClient.getGame(gameIdArg) as Promise<{ status: string } & PendingGameData>,
             joinGame: (gameIdArg, name) =>
-                GameApiClient.joinGame(gameIdArg, name) as ReturnType<WaitingRoomAdapter<PendingGameData>['game']['joinGame']>,
+                GameApiClient.joinGame(gameIdArg, name) as ReturnType<
+                    WaitingRoomAdapter<PendingGameData>['game']['joinGame']
+                >,
             startGame: async gameIdArg => {
                 const creator = loadGameCreator(gameIdArg);
                 if (creator == null || typeof creator.playerSlotIndex !== 'number') {
@@ -56,10 +58,10 @@
             }
         },
         buildSlotInfo,
+        autoJoinWithStoredName: false,
         settingsLine: game => ({
             prefix: 'Map',
-            text:
-                MAP_DEFINITIONS.find(m => m.id === game?.pendingConfiguration?.settings?.mapId)?.name ?? 'Arena'
+            text: MAP_DEFINITIONS.find(m => m.id === game?.pendingConfiguration?.settings?.mapId)?.name ?? 'Arena'
         }),
         copy: {
             loadingText: 'Loading arena...',

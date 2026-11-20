@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { isTankBattleQuiescent } from '#lib/game/simulation/quiescence.js';
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
     import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
@@ -40,6 +41,7 @@
     import {
         computeStateUpdateEffects,
         formatCountdownText,
+        goBannerUntil,
         isPlayerSpectating
     } from '#lib/client/gameSession/tankBattleSession.js';
     import {
@@ -90,6 +92,8 @@
     let hasResigned = $state(false);
     let sidePanelOpen = $state(false);
     let isConnected = $state(false);
+    /** True once the room socket has opened; before that the label reads "Connecting", not "Offline". */
+    let hasConnected = $state(false);
     let roomError = $state<string | null>(null);
     let clockMs = $state(Date.now());
     let lastSentSteer: SteerDirection = NEUTRAL_STEER;
@@ -99,6 +103,8 @@
     let countdownTimer: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     let diagUpdateInterval: ReturnType<typeof setInterval> | null = null;
+    let removeDiagKeyListener: (() => void) | null = null;
+    let destroyed = false;
     const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
 
     // Diagnostics — enabled via ?diag query param or toggled with the D key.
@@ -122,7 +128,11 @@
         localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
 
-    const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
+    let goBannerHideAt = $state(0);
+    const countdownText = $derived(
+        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining) ||
+            (clockMs < goBannerHideAt ? 'GO!' : '')
+    );
 
     const canControl = $derived(
         latestState.phase === 'playing' &&
@@ -270,6 +280,7 @@
 
         if (playMode === 'local') {
             isConnected = true;
+            hasConnected = true;
             localSession = createLocalTankBattleSession({
                 sync: syncClient,
                 onFinished: state => {
@@ -292,6 +303,7 @@
                 gapLostMessage: GAP_LOST_MESSAGE,
                 onConnected: connected => {
                     isConnected = connected;
+                    if (connected) hasConnected = true;
                     console.log(connected ? '[TB] ws connected' : '[TB] ws disconnected');
                 },
                 onRoomError: error => {
@@ -302,6 +314,13 @@
                 }
             });
             await matchSession.start(gameId, localSlotIndex);
+        }
+
+        // onMount awaited above; if the player already left, do not attach input listeners.
+        if (destroyed) {
+            localSession?.destroy();
+            matchSession?.destroy();
+            return;
         }
 
         countdownTimer = setInterval(() => {
@@ -334,6 +353,7 @@
             }
         }
         document.addEventListener('keydown', handleKeyDown);
+        removeDiagKeyListener = () => document.removeEventListener('keydown', handleKeyDown);
 
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(handleInputChange);
@@ -345,6 +365,8 @@
     });
 
     onDestroy(() => {
+        destroyed = true;
+        removeDiagKeyListener?.();
         if (rafId !== null) cancelAnimationFrame(rafId);
         if (fireInputInterval) clearInterval(fireInputInterval);
         if (inputHeartbeatInterval) clearInterval(inputHeartbeatInterval);
@@ -378,7 +400,7 @@
     }
 
     function pushRenderSnapshots(prev: TankBattleState, next: TankBattleState) {
-        diagnostics.recordUpdate(_currentLerpT, next.tick);
+        diagnostics.recordUpdate(_currentLerpT, next.tick, isTankBattleQuiescent(prev));
         const now = performance.now();
         const advanced = advanceRenderSnapshots({
             prevA: positionSnapshotA,
@@ -399,6 +421,13 @@
 
     function handleAuthoritativeUpdate(newState: TankBattleState, prev: TankBattleState | null) {
         latestState = newState;
+
+        const now = Date.now();
+        const hideAt = goBannerUntil(prev, newState, now);
+        if (hideAt !== null) {
+            goBannerHideAt = hideAt;
+            clockMs = now;
+        }
 
         if (!prev) {
             if (newState.phase === 'finished') {
@@ -575,6 +604,7 @@
                     {isSpectating}
                     {hasResigned}
                     {isConnected}
+                    isConnecting={!hasConnected && !roomError}
                     {countdownText}
                     onNewGame={handleNewGame}
                     onResign={localSlotIndex !== null ? handleResignClick : undefined}
@@ -682,14 +712,16 @@
 
 <style>
     .room-error-container {
-        width: 100vw;
-        height: 100dvh;
+        flex: 1;
+        width: 100%;
+        min-height: 0;
         background: #0a0a14;
     }
 
     .game-container {
-        width: 100vw;
-        height: 100dvh;
+        flex: 1;
+        width: 100%;
+        min-height: 0;
         overflow: hidden;
         overscroll-behavior: none;
         background: #0a0a14;

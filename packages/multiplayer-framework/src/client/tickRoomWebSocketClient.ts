@@ -30,6 +30,9 @@ export type TickRoomOutgoingMessage<TAction, TGameState = unknown> =
     | TickRoomStateChecksumMessage
     | BaseMessage;
 
+const MAX_PLAUSIBLE_RTT_MS = 60_000;
+const STALE_AFTER_UNANSWERED_PINGS = 4;
+
 /**
  * Client shell for a Tick Room Host WebSocket (subscribe, ping/RTT, submitAction, requestSnapshot).
  */
@@ -44,6 +47,7 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
     private errorCallback: ((error: string) => void) | null = null;
     private rttCallback: ((rttMs: number) => void) | null = null;
     private pingIntervalId: ReturnType<typeof setInterval> | null = null;
+    private unansweredPings = 0;
 
     constructor(config: WebSocketConfig) {
         this.client = new WebSocketClient<TGameState, TickRoomOutgoingMessage<TAction, TGameState>>(
@@ -64,12 +68,17 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
         });
 
         this.client.on('pong', (message: { timestamp?: number }) => {
-            if (typeof message.timestamp === 'number') {
-                this.rttCallback?.(performance.now() - message.timestamp);
+            this.unansweredPings = 0;
+            if (typeof message.timestamp !== 'number') return;
+            // Keep-alive pings use Date.now(); only our performance.now() probes yield an RTT.
+            const rttMs = performance.now() - message.timestamp;
+            if (rttMs >= 0 && rttMs <= MAX_PLAUSIBLE_RTT_MS) {
+                this.rttCallback?.(rttMs);
             }
         });
 
         this.client.onConnectionChange(connected => {
+            this.unansweredPings = 0;
             if (connected) {
                 if (this.wasDisconnected && this.gameId !== null && this.slotIndex !== null) {
                     void this.connect(this.gameId, this.slotIndex);
@@ -106,15 +115,25 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
         this.client.disconnect();
     }
 
+    /**
+     * Ping the room for RTT. If `STALE_AFTER_UNANSWERED_PINGS` pings in a row get no pong,
+     * the socket is assumed half-open and is dropped so auto-reconnect can resubscribe.
+     */
     startPingInterval(intervalMs = 3000): void {
         this.stopPingInterval();
+        this.unansweredPings = 0;
         this.pingIntervalId = setInterval(() => {
-            if (this.isConnected()) {
-                this.client.send({
-                    type: 'ping',
-                    timestamp: performance.now()
-                } as TickRoomOutgoingMessage<TAction, TGameState>);
+            if (!this.isConnected()) return;
+            if (this.unansweredPings >= STALE_AFTER_UNANSWERED_PINGS) {
+                this.unansweredPings = 0;
+                this.client.dropStaleConnection(`No pong for ${STALE_AFTER_UNANSWERED_PINGS} pings`);
+                return;
             }
+            this.unansweredPings++;
+            this.client.send({
+                type: 'ping',
+                timestamp: performance.now()
+            } as TickRoomOutgoingMessage<TAction, TGameState>);
         }, intervalMs);
     }
 

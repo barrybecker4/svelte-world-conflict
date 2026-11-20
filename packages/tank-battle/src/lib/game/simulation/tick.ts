@@ -1,6 +1,11 @@
 import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import type { TankBattleState, TankState } from '#lib/game/entities/gameTypes.js';
-import { advanceBulletWithCollisions, bulletHitsTankThisTick, clampTankToArena, separateTankPair } from './collisions';
+import {
+    advanceBulletWithCollisions,
+    bulletHitsTankThisTick,
+    resolveTankAgainstWorld,
+    separateTankPair
+} from './collisions';
 import { damageTank, damageWall } from './damage';
 import { applyTankControl, tryFireBullet, updateTankPosition } from './tankPhysics';
 import { checkWinCondition } from './winCondition';
@@ -72,7 +77,7 @@ export function simulateTick(state: TankBattleState): void {
             }
         }
         for (const tank of aliveTanks) {
-            clampTankToArena(tank, state.arenaWidth, state.arenaHeight);
+            resolveTankAgainstWorld(tank, activeWalls, state.arenaWidth, state.arenaHeight);
         }
     }
 

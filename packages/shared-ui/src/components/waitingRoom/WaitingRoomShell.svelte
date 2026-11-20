@@ -79,7 +79,7 @@
 
         await refreshGame();
 
-        if (currentPlayerId === null && playerName) {
+        if (currentPlayerId === null && playerName && (adapter.autoJoinWithStoredName ?? true)) {
             await attemptJoin(playerName);
         }
     });
