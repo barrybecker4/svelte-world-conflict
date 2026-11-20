@@ -124,32 +124,38 @@
                     </div>
                 {/if}
 
-                <div class="tutorial-content" class:has-image={!!currentTutorial?.image}>
-                    <div class="tutorial-card">
-                        <div class="card-header">
-                            <h2>{currentTutorial.title}</h2>
-                            {#if currentTutorial.icon}
-                                <div class="icon" aria-hidden="true">{currentTutorial.icon}</div>
-                            {/if}
-                        </div>
+                <!-- All cards share one grid cell so the dialog keeps the tallest card's size. -->
+                <div class="tutorial-content card-stack">
+                    {#each tutorialCards as card, i (i)}
+                        <div
+                            class="tutorial-card"
+                            class:has-image={!!card.image}
+                            class:inactive={i !== currentCard}
+                            aria-hidden={i !== currentCard}
+                            inert={i !== currentCard}
+                        >
+                            <div class="card-header">
+                                <h2>{card.title}</h2>
+                                {#if card.icon}
+                                    <div class="icon" aria-hidden="true">{card.icon}</div>
+                                {/if}
+                            </div>
 
-                        <div class="card-body">
-                            <ul class="card-content">
-                                {#each currentTutorial.content as item}
-                                    <li>{@html item}</li>
-                                {/each}
-                            </ul>
+                            <div class="card-body">
+                                <ul class="card-content">
+                                    {#each card.content as item}
+                                        <li>{@html item}</li>
+                                    {/each}
+                                </ul>
 
-                            {#if currentTutorial.image}
-                                <div class="card-image">
-                                    <img
-                                        src={resolveImageSrc(currentTutorial.image)}
-                                        alt={currentTutorial.imageAlt ?? 'Illustration'}
-                                    />
-                                </div>
-                            {/if}
+                                {#if card.image}
+                                    <div class="card-image">
+                                        <img src={resolveImageSrc(card.image)} alt={card.imageAlt ?? 'Illustration'} />
+                                    </div>
+                                {/if}
+                            </div>
                         </div>
-                    </div>
+                    {/each}
                 </div>
 
                 <div class="bottom-box">
@@ -160,11 +166,10 @@
                         {/each}
                     </div>
 
-                    {#if isLastCard}
-                        <div class="button-wrapper">
-                            <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
-                        </div>
-                    {/if}
+                    <!-- Space is reserved on every card so reaching the last one does not grow the dialog. -->
+                    <div class="button-wrapper" class:reserved={!isLastCard} inert={!isLastCard}>
+                        <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
+                    </div>
 
                     <div class="copyright-notice">
                         <p>Copyright (C) 2025 Barry G Becker. Licensed under AGPL-3.0-only.</p>
@@ -290,6 +295,23 @@
     .tutorial-card {
         min-height: 0;
         animation: fadeIn 0.4s ease-in-out;
+    }
+
+    .card-stack {
+        display: grid;
+    }
+
+    .card-stack > .tutorial-card {
+        grid-area: 1 / 1;
+    }
+
+    .tutorial-card.inactive {
+        visibility: hidden;
+        animation: none;
+    }
+
+    .button-wrapper.reserved {
+        visibility: hidden;
     }
 
     @keyframes fadeIn {
