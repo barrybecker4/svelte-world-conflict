@@ -12,6 +12,7 @@
     import { useWaitingRoomSync } from '../../composables/useWaitingRoomSync';
     import type { PendingGameLike, WaitingRoomAdapter } from '../../waitingRoom/types';
     import { REMATCH_WAITING_TEXT } from '../../composables/useRematchNavigation.svelte';
+    import { decideRefreshActions } from './waitingRoomRefreshLogic';
 
     interface Props {
         gameId: string;
@@ -106,12 +107,21 @@
     async function refreshGame() {
         try {
             const data = await adapter.game.getGame(gameId);
-            if (data.status !== 'PENDING') {
+            const decision = decideRefreshActions(data.status, hasStarted);
+
+            if (decision.shouldTriggerStart) {
                 triggerGameStartedOnce();
                 return;
             }
-            game = data;
-            loadError = null;
+
+            if (decision.shouldUpdateGame) {
+                game = data;
+                loadError = null;
+            }
+
+            if (decision.shouldResetLatch) {
+                hasStarted = false;
+            }
         } catch (err) {
             loadError = err instanceof Error ? err.message : 'Failed to load game';
         } finally {
@@ -225,8 +235,7 @@
                             <PlayerSlotCard
                                 slotIndex={slot.slotIndex}
                                 slotInfo={slotInfoFor(slot.slotIndex)}
-                                slotLabel={(index) =>
-                                    adapter.slotLabel?.(index, game) ?? `Player ${index + 1}`}
+                                slotLabel={index => adapter.slotLabel?.(index, game) ?? `Player ${index + 1}`}
                             />
                         {/each}
                     </div>

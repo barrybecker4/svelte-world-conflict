@@ -90,9 +90,9 @@ export async function joinWebHockeyGame(page: Page, gameId: string, playerName: 
 
     await setWebHockeyCreatorStorage(page, gameId, joinJson.player, false);
     await navigateToGame(page, gameId);
-    await expect(
-        page.getByTestId('waiting-room').or(page.getByTestId('web-hockey-game'))
-    ).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('waiting-room').or(page.getByTestId('web-hockey-game'))).toBeVisible({
+        timeout: 30000
+    });
 }
 
 export async function createWebHockeyGame(page: Page, playerName: string): Promise<{ gameId: string }> {

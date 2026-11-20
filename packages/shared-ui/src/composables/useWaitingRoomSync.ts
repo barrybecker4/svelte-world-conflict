@@ -77,7 +77,7 @@ export function useWaitingRoomSync<TGameState = unknown>(
     function startPolling(mode: WaitingRoomPollMode) {
         stopPolling();
         if (mode === 'none') return;
-        if (typeof document !== 'undefined' && document.hidden) return;
+        if (mode !== 'waiting' && typeof document !== 'undefined' && document.hidden) return;
 
         const intervalMs = mode === 'waiting' ? waitingPollMs : playingPollMs;
         pollIntervalId = setInterval(refreshState, intervalMs);
@@ -94,11 +94,15 @@ export function useWaitingRoomSync<TGameState = unknown>(
 
         visibilityHandler = () => {
             if (document.hidden) {
-                stopPolling();
+                if (currentPollMode === 'playing') {
+                    stopPolling();
+                }
                 return;
             }
             refreshState();
-            startPolling(currentPollMode);
+            if (currentPollMode === 'playing') {
+                startPolling(currentPollMode);
+            }
         };
         document.addEventListener('visibilitychange', visibilityHandler);
     }
