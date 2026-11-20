@@ -583,6 +583,10 @@
         gap: 0.75rem;
         box-sizing: border-box;
         overflow: hidden;
+        /* Dragging the mallet must never select HUD or page text. */
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
     }
     .top-bar {
         display: flex;
