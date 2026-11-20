@@ -66,6 +66,7 @@
                     await new Promise(resolve => setTimeout(resolve, 500));
                     return loadGame({ showLoading: false, retryOnPending: false });
                 }
+                gameStartSignalReceived = false;
                 pendingGame = data;
                 gameState = null;
                 playMode = 'room';
@@ -122,6 +123,11 @@
         <Button variant="primary" onclick={() => goto('/')}>Home</Button>
     </div>
 {:else if pendingGame && gameId}
+    {#if gameStartSignalReceived}
+        <div class="start-notice" role="status" aria-live="assertive" data-testid="game-starting-notice">
+            Battle starting…
+        </div>
+    {/if}
     <WaitingRoom {gameId} initialGame={pendingGame} onGameStarted={handleGameStarted} onGameLeft={() => goto('/')} />
 {:else if gameState && gameId}
     <TankBattleGame {gameId} initialState={gameState} {playMode} />
@@ -141,6 +147,20 @@
         min-height: 100vh;
         gap: 1rem;
         padding: 1.5rem;
+    }
+
+    .start-notice {
+        position: fixed;
+        top: 1rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1100;
+        padding: 0.75rem 1.5rem;
+        border-radius: var(--radius-lg, 0.75rem);
+        background: var(--game-accent, #22d3ee);
+        color: #0a0f1a;
+        font-weight: 700;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
 
     .error-text {

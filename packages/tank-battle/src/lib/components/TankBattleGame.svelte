@@ -40,6 +40,7 @@
     import {
         computeStateUpdateEffects,
         formatCountdownText,
+        goBannerUntil,
         isPlayerSpectating
     } from '#lib/client/gameSession/tankBattleSession.js';
     import {
@@ -122,7 +123,11 @@
         localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
 
-    const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
+    let goBannerHideAt = $state(0);
+    const countdownText = $derived(
+        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining) ||
+            (clockMs < goBannerHideAt ? 'GO!' : '')
+    );
 
     const canControl = $derived(
         latestState.phase === 'playing' &&
@@ -399,6 +404,13 @@
 
     function handleAuthoritativeUpdate(newState: TankBattleState, prev: TankBattleState | null) {
         latestState = newState;
+
+        const now = Date.now();
+        const hideAt = goBannerUntil(prev, newState, now);
+        if (hideAt !== null) {
+            goBannerHideAt = hideAt;
+            clockMs = now;
+        }
 
         if (!prev) {
             if (newState.phase === 'finished') {

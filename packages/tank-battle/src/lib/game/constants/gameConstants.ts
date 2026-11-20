@@ -42,7 +42,8 @@ export const TANK_BATTLE_CONSTANTS = {
 
     TANK_ROTATION_SPEED: 0.12,
 
-    COUNTDOWN_SECONDS: 3,
+    /** Long enough for lobby clients to load the arena after the start notice and still see it. */
+    COUNTDOWN_SECONDS: 5,
 
     DEFAULT_MAP_ID: 'arena-classic',
 

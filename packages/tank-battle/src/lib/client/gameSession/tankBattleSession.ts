@@ -18,6 +18,24 @@ export function formatCountdownText(phase: GamePhase, countdownTicksRemaining: n
     return String(seconds);
 }
 
+export const GO_BANNER_MS = 1500;
+/** A client whose first view is this far into play still gets a "GO!" so the start is not silent. */
+const LATE_START_GRACE_TICKS = 3 * TANK_BATTLE_CONSTANTS.TICK_RATE_HZ;
+const COUNTDOWN_TICKS = TANK_BATTLE_CONSTANTS.COUNTDOWN_SECONDS * TANK_BATTLE_CONSTANTS.TICK_RATE_HZ;
+
+type StartView = { phase: GamePhase; tick: number };
+
+/**
+ * When this client should hide the "GO!" banner, or null if no banner is due. Shown when the
+ * countdown ends on screen, or when the client first arrives just after the match started.
+ */
+export function goBannerUntil(prev: StartView | null, next: StartView, nowMs: number): number | null {
+    if (next.phase !== 'playing') return null;
+    if (prev?.phase === 'countdown') return nowMs + GO_BANNER_MS;
+    if (!prev && next.tick - COUNTDOWN_TICKS <= LATE_START_GRACE_TICKS) return nowMs + GO_BANNER_MS;
+    return null;
+}
+
 export function didPhaseJustFinish(prevPhase: GamePhase, newPhase: GamePhase): boolean {
     return newPhase === 'finished' && prevPhase !== 'finished';
 }

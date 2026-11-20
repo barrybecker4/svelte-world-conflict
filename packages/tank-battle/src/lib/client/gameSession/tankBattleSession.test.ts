@@ -3,6 +3,8 @@ import {
     computeStateUpdateEffects,
     didPhaseJustFinish,
     formatCountdownText,
+    goBannerUntil,
+    GO_BANNER_MS,
     isPlayerSpectating,
     isStaleStateUpdate
 } from './tankBattleSession';
@@ -124,5 +126,29 @@ describe('tankBattleSession', () => {
         const effects = computeStateUpdateEffects(prev, next, seen);
         expect(effects.playFireSound).toBe(true);
         expect(effects.justFinished).toBe(true);
+    });
+});
+
+describe('goBannerUntil (#273)', () => {
+    const countdownTicks = TANK_BATTLE_CONSTANTS.COUNTDOWN_SECONDS * TANK_BATTLE_CONSTANTS.TICK_RATE_HZ;
+
+    it('shows GO! when the countdown ends on screen', () => {
+        expect(
+            goBannerUntil(
+                { phase: 'countdown', tick: countdownTicks - 1 },
+                { phase: 'playing', tick: countdownTicks },
+                1000
+            )
+        ).toBe(1000 + GO_BANNER_MS);
+    });
+
+    it('shows GO! to a client that first arrives just after the start', () => {
+        expect(goBannerUntil(null, { phase: 'playing', tick: countdownTicks + 10 }, 0)).toBe(GO_BANNER_MS);
+    });
+
+    it('does not show GO! when joining well into a match or mid-play', () => {
+        expect(goBannerUntil(null, { phase: 'playing', tick: countdownTicks + 500 }, 0)).toBeNull();
+        expect(goBannerUntil({ phase: 'playing', tick: 300 }, { phase: 'playing', tick: 301 }, 0)).toBeNull();
+        expect(goBannerUntil(null, { phase: 'countdown', tick: 0 }, 0)).toBeNull();
     });
 });

@@ -28,7 +28,7 @@ test.describe('Playthrough @prod-playthrough', () => {
         const canvas = page.getByTestId('arena-canvas');
         await expect(canvas).toBeVisible();
         await canvas.click();
-        await page.waitForTimeout(3500);
+        await page.waitForTimeout(5500);
 
         await holdKeys(page, ['ArrowUp', 'ArrowLeft'], 1200);
         await tapKey(page, ' ', 4, 180);
