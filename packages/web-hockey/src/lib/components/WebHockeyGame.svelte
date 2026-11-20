@@ -573,8 +573,9 @@
 
 <style>
     .game-shell {
-        height: 100dvh;
-        max-height: 100dvh;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
         display: flex;
         flex-direction: column;
         background: radial-gradient(ellipse at top, #134e4a 0%, #0f172a 55%);
