@@ -279,24 +279,3 @@ export async function readHudScores(page: Page): Promise<{ phase: string; scores
 export async function navigateToGame(page: Page, gameId: string): Promise<void> {
     await page.goto(`/game/${gameId}`);
 }
-
-export async function createWebHockeyPendingMultiplayerGame(page: Page, hostName: string): Promise<{ gameId: string }> {
-    return await createWebHockeyGameViaApi(page, hostName, 2);
-}
-
-export async function startWebHockeyGame(page: Page, gameId: string, playerSlotIndex: number): Promise<void> {
-    const startRes = await page.request.post(`/api/game/${gameId}/start`, {
-        data: { playerSlotIndex },
-        timeout: 15000
-    });
-    const startJson = (await startRes.json().catch(() => ({}))) as {
-        error?: string;
-        gameState?: unknown;
-    };
-    if (!startRes.ok()) {
-        throw new Error(`Start failed: ${startRes.status()} ${JSON.stringify(startJson)}`);
-    }
-    if (!startJson.gameState) {
-        throw new Error(`Start ok but missing gameState: ${JSON.stringify(startJson)}`);
-    }
-}
