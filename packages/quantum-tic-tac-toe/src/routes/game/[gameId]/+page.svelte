@@ -173,9 +173,30 @@
             error = null;
         }
         try {
-            const creator = storage.loadGameCreator(gameId);
+            let creator = storage.loadGameCreator(gameId);
             const api = new GameApiClient(gameId);
             const data = await api.getGameState();
+
+            // Validate stored creator info - if player is not in game, clear stale data
+            if (creator && data.players) {
+                const playerStillInGame = data.players.some(p => p.slotIndex === creator.playerSlotIndex);
+                if (!playerStillInGame) {
+                    storage.removeGameCreator(gameId);
+                    creator = null;
+                }
+            }
+
+            // Check for name conflicts before attempting to join
+            const storedName = storage.loadPlayerName();
+            if (storedName && data.status === 'PENDING' && !creator) {
+                const reservedNames = new Set<string>();
+                data.players?.forEach(p => {
+                    if (p.name) reservedNames.add(p.name.toLowerCase().trim());
+                });
+                if (reservedNames.has(storedName.toLowerCase().trim())) {
+                    joinError = `Name "${storedName}" is already taken. Please choose a different name.`;
+                }
+            }
 
             if (data.status === 'PENDING') {
                 game = data;

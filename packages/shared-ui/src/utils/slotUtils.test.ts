@@ -1,0 +1,80 @@
+import { describe, it, expect } from 'vitest';
+import { countActivePlayers, countTotalActiveSlots } from './slotUtils';
+
+describe('slotUtils', () => {
+    describe('countActivePlayers', () => {
+        it('counts only host when 2 human seats and no AI (playtest case)', () => {
+            const game = {
+                players: [{ slotIndex: 0, name: 'Host' }],
+                pendingConfiguration: {
+                    playerSlots: [
+                        { slotIndex: 0, type: 'Set', name: 'Host' },
+                        { slotIndex: 1, type: 'Open', name: 'Player 2' },
+                        { slotIndex: 2, type: 'Off', name: 'Off' },
+                        { slotIndex: 3, type: 'Off', name: 'Off' }
+                    ]
+                }
+            };
+
+            expect(countActivePlayers(game)).toBe(1);
+            expect(countTotalActiveSlots(game)).toBe(2);
+        });
+
+        it('counts host + AI when 1 human + 1 AI configured', () => {
+            const game = {
+                players: [{ slotIndex: 0, name: 'Host' }],
+                pendingConfiguration: {
+                    playerSlots: [
+                        { slotIndex: 0, type: 'Set', name: 'Host' },
+                        { slotIndex: 1, type: 'AI', name: 'AI Player' },
+                        { slotIndex: 2, type: 'Off', name: 'Off' },
+                        { slotIndex: 3, type: 'Off', name: 'Off' }
+                    ]
+                }
+            };
+
+            expect(countActivePlayers(game)).toBe(2);
+            expect(countTotalActiveSlots(game)).toBe(2);
+        });
+
+        it('counts host + joiner when both have joined', () => {
+            const game = {
+                players: [
+                    { slotIndex: 0, name: 'Host' },
+                    { slotIndex: 1, name: 'Joiner' }
+                ],
+                pendingConfiguration: {
+                    playerSlots: [
+                        { slotIndex: 0, type: 'Set', name: 'Host' },
+                        { slotIndex: 1, type: 'Open', name: 'Player 2' },
+                        { slotIndex: 2, type: 'Off', name: 'Off' },
+                        { slotIndex: 3, type: 'Off', name: 'Off' }
+                    ]
+                }
+            };
+
+            expect(countActivePlayers(game)).toBe(2);
+            expect(countTotalActiveSlots(game)).toBe(2);
+        });
+
+        it('counts correctly in 4-player game with 2 humans + 2 AI', () => {
+            const game = {
+                players: [
+                    { slotIndex: 0, name: 'Host' },
+                    { slotIndex: 3, name: 'Joiner' }
+                ],
+                pendingConfiguration: {
+                    playerSlots: [
+                        { slotIndex: 0, type: 'Set', name: 'Host' },
+                        { slotIndex: 1, type: 'AI', name: 'AI 1' },
+                        { slotIndex: 2, type: 'AI', name: 'AI 2' },
+                        { slotIndex: 3, type: 'Open', name: 'Player 4' }
+                    ]
+                }
+            };
+
+            expect(countActivePlayers(game)).toBe(4);
+            expect(countTotalActiveSlots(game)).toBe(4);
+        });
+    });
+});

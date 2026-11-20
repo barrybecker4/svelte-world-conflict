@@ -17,7 +17,8 @@
     import { WaitingRoomManager } from './WaitingRoomManager';
     import { useAdContainerCleanup } from './useAdContainerCleanup';
     import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
-    import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator, removeGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { validateStoredCreator, validatePlayerName } from '#lib/client/stores/waitingRoomValidation.js';
     import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import { findFreeOpenSlot } from '#lib/client/slots/slotUtils.js';
@@ -81,6 +82,30 @@
             }
         }
 
+        function checkStoredCreatorValidity() {
+            const creator = loadGameCreator(currentGameId);
+            const validation = validateStoredCreator(game, creator);
+            
+            if (!validation.isValid && validation.shouldClearCreatorInfo) {
+                // Stale or invalid creator info - clear it
+                removeGameCreator(currentGameId);
+                currentPlayerId = null;
+                isCreator = false;
+                if (validation.errorMessage) {
+                    joinError = validation.errorMessage;
+                }
+            }
+        }
+
+        function checkNameConflict() {
+            const validation = validatePlayerName(game, playerName, currentPlayerId);
+            
+            if (!validation.isValid && validation.shouldClearPlayerName) {
+                joinError = validation.errorMessage || 'Name is already taken';
+                playerName = '';
+            }
+        }
+
         checkIfCreator();
 
         manager = new WaitingRoomManager(currentGameId, currentPlayerId);
@@ -91,10 +116,13 @@
 
         const unsubGame = manager.game.subscribe(value => {
             game = value;
+            checkStoredCreatorValidity();
+            checkNameConflict();
             checkIfCreator();
 
             // If we navigated here via Quick Join (no stored slot), claim an open slot.
             // Wait for game to load first so we can check for open slots
+            // Only auto-join if name is not empty (checkNameConflict may have cleared it)
             if (currentPlayerId === null && playerName && value && !joinLoading) {
                 attemptJoin(playerName);
             }

@@ -182,10 +182,29 @@ export function countOpenSlots(game: any): number {
 }
 
 /**
- * Counts active players in a game
+ * Counts active players in a game (including AI and host)
+ * This counts all non-Off slots that are occupied:
+ * - Set slots (host) are always counted
+ * - AI slots are always counted
+ * - Open slots are counted if filled by a human player
  */
 export function countActivePlayers(game: any): number {
-    return game?.players?.length || 0;
+    const slots = game?.pendingConfiguration?.playerSlots || [];
+    
+    let count = 0;
+    for (const slot of slots) {
+        if (!slot || slot.type === 'Off') continue;
+        
+        if (slot.type === 'Set' || slot.type === 'AI') {
+            count++;
+        } else if (slot.type === 'Open') {
+            // Check if this open slot has been filled by a human player
+            const hasPlayer = game?.players?.some((p: any) => p.slotIndex === slot.slotIndex);
+            if (hasPlayer) count++;
+        }
+    }
+    
+    return count;
 }
 
 /**

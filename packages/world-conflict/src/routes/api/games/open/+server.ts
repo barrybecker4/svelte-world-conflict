@@ -8,6 +8,26 @@ function getCreatorName(game: GameRecord): string {
     return humanPlayer?.name || game.players[0]?.name || 'Unknown';
 }
 
+function countActivePlayers(game: GameRecord): number {
+    const slots = game.pendingConfiguration?.playerSlots || [];
+    
+    // Count Set (host), AI, and Open slots that have been joined
+    let count = 0;
+    for (const slot of slots) {
+        if (!slot || slot.type === 'Off') continue;
+        
+        if (slot.type === 'Set' || slot.type === 'AI') {
+            count++;
+        } else if (slot.type === 'Open') {
+            // Check if this open slot has been filled by a human player
+            const hasPlayer = game.players.some(p => p.slotIndex === slot.slotIndex);
+            if (hasPlayer) count++;
+        }
+    }
+    
+    return count;
+}
+
 export const GET: RequestHandler = createStaleOpenGamesHandler({
     createStorage: platform => GameStorage.create(platform as App.Platform),
     staleTimeoutMs: GAME_CONSTANTS.STALE_GAME_TIMEOUT_MS,
@@ -17,7 +37,7 @@ export const GET: RequestHandler = createStaleOpenGamesHandler({
         gameId: game.gameId,
         status: game.status,
         creator: getCreatorName(game),
-        playerCount: game.players.length,
+        playerCount: countActivePlayers(game),
         maxPlayers: GAME_CONSTANTS.MAX_PLAYERS,
         createdAt: game.createdAt,
         gameType: game.gameType || 'MULTIPLAYER',
