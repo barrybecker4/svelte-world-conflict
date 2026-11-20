@@ -60,6 +60,7 @@ export function createTickRoomHost<
     let lastTickMs = 0;
     let lastKvPersistAt = 0;
     let lastDoPersistAt = 0;
+    let lastCheckpointKey: string | number | undefined;
     const subscribedSlots = new Set<number>();
     let startGateDeadline: number | null = null;
     let lastHumanActionAt: number | null = null;
@@ -207,9 +208,7 @@ export function createTickRoomHost<
             gameRecord = stored;
             running = stored.status === 'ACTIVE' && stored.gameState?.phase !== 'finished';
             if (isClientDrive) {
-                const drive = await storage.get<ClientDrivePersisted<TState, TAction>>(
-                    TICK_ROOM_CLIENT_DRIVE_KEY
-                );
+                const drive = await storage.get<ClientDrivePersisted<TState, TAction>>(TICK_ROOM_CLIENT_DRIVE_KEY);
                 if (drive) {
                     clientDrive = drive;
                     rebuildLive(currentAtTick());
@@ -229,9 +228,7 @@ export function createTickRoomHost<
         lastHumanActionAt = t;
         lastPresenceBySlot.clear();
         const policy = adapter.idleTimeout;
-        actionIdlePhaseActive = policy
-            ? (policy.isActionIdlePhase?.(state) ?? state.phase === 'playing')
-            : false;
+        actionIdlePhaseActive = policy ? (policy.isActionIdlePhase?.(state) ?? state.phase === 'playing') : false;
         if (!policy) return;
         for (const slot of policy.getPlayerSlots(state)) {
             lastPresenceBySlot.set(slot, t);
@@ -263,9 +260,7 @@ export function createTickRoomHost<
         const policy = adapter.idleTimeout;
         if (!policy?.presenceMs) return false;
 
-        const tracked = policy
-            .getPlayerSlots(state)
-            .filter(slot => policy.isPresenceHuman(state, slot));
+        const tracked = policy.getPlayerSlots(state).filter(slot => policy.isPresenceHuman(state, slot));
 
         if (tracked.length === 0) return false;
 
@@ -283,9 +278,7 @@ export function createTickRoomHost<
         const inPhase = policy.isActionIdlePhase?.(state) ?? state.phase === 'playing';
         if (!inPhase) return false;
 
-        const actionable = policy
-            .getPlayerSlots(state)
-            .filter(slot => policy.isActionableHuman(state, slot));
+        const actionable = policy.getPlayerSlots(state).filter(slot => policy.isActionableHuman(state, slot));
         if (actionable.length === 0) return false;
 
         return t - lastHumanActionAt >= policy.actionMs;
@@ -371,9 +364,25 @@ export function createTickRoomHost<
     }
 
     /** Fire-and-forget DO put when throttle allows (ticks + high-rate client actions). */
+    /** True when irreversible progress happened since the last check (see durableCheckpointKey). */
+    function durableCheckpointAdvanced(): boolean {
+        const keyOf = adapter.durableCheckpointKey;
+        const state = gameRecord?.gameState;
+        if (!keyOf || !state) return false;
+        const key = keyOf(state);
+        if (lastCheckpointKey === undefined) {
+            lastCheckpointKey = key;
+            return false;
+        }
+        if (key === lastCheckpointKey) return false;
+        lastCheckpointKey = key;
+        return true;
+    }
+
     function maybePersistDoThrottled(t: number): void {
         if (!gameRecord) return;
-        if (lastDoPersistAt !== 0 && t - lastDoPersistAt < doStorageThrottleMs) return;
+        const checkpoint = durableCheckpointAdvanced();
+        if (!checkpoint && lastDoPersistAt !== 0 && t - lastDoPersistAt < doStorageThrottleMs) return;
         lastDoPersistAt = t;
         void storage.put(TICK_ROOM_STORAGE_KEY, gameRecord).catch(error => {
             console.error(`[${log}] DO persist failed gameId=${ports.gameId}`, error);
@@ -425,11 +434,9 @@ export function createTickRoomHost<
     function notifySharedGameAction(action: TAction, seq: number): void {
         if (!gameRecord) return;
 
-        void ports.notifier
-            .gameAction(gameRecord.gameId, seq, action, gameRecord.lastUpdateAt)
-            .catch(error => {
-                console.warn(`[${log}] gameAction notify failed:`, error);
-            });
+        void ports.notifier.gameAction(gameRecord.gameId, seq, action, gameRecord.lastUpdateAt).catch(error => {
+            console.warn(`[${log}] gameAction notify failed:`, error);
+        });
     }
 
     function broadcastGameAction(action: TAction, seq: number): void {
@@ -543,9 +550,7 @@ export function createTickRoomHost<
             broadcastSessionSnapshot();
         } else {
             const outbound =
-                adapter.decorateTickAction !== undefined
-                    ? adapter.decorateTickAction(state, action)
-                    : action;
+                adapter.decorateTickAction !== undefined ? adapter.decorateTickAction(state, action) : action;
             broadcastGameAction(outbound, state.actionSeq);
         }
 
@@ -696,11 +701,7 @@ export function createTickRoomHost<
             return;
         }
 
-        if (
-            session.slotIndex !== null &&
-            action.slotIndex !== undefined &&
-            session.slotIndex !== action.slotIndex
-        ) {
+        if (session.slotIndex !== null && action.slotIndex !== undefined && session.slotIndex !== action.slotIndex) {
             return;
         }
 
@@ -749,10 +750,7 @@ export function createTickRoomHost<
         await scheduleNextTickIfActive();
     }
 
-    async function handleReportFinished(
-        sessionId: string,
-        data: Record<string, unknown>
-    ): Promise<void> {
+    async function handleReportFinished(sessionId: string, data: Record<string, unknown>): Promise<void> {
         if (!isClientDrive) {
             sendToSession(sessionId, { type: 'error', error: 'reportFinished only for client tick drive' });
             return;
@@ -763,8 +761,7 @@ export function createTickRoomHost<
 
         const clientState = data.gameState as TState | undefined;
         const clientHash = typeof data.hash === 'string' ? data.hash : undefined;
-        const clientTick =
-            clientState && adapter.getSimTick ? adapter.getSimTick(clientState) : currentAtTick();
+        const clientTick = clientState && adapter.getSimTick ? adapter.getSimTick(clientState) : currentAtTick();
 
         // Prefer action-log replay over trusting client physics.
         rebuildLive(Math.max(currentAtTick(), clientTick));
@@ -777,9 +774,7 @@ export function createTickRoomHost<
 
         if (verified.phase === 'finished') {
             if (adapter.hashState && clientHash && adapter.hashState(verified) !== clientHash) {
-                console.warn(
-                    `[${log}] finish hash mismatch gameId=${ports.gameId}; using server replay`
-                );
+                console.warn(`[${log}] finish hash mismatch gameId=${ports.gameId}; using server replay`);
             }
             gameRecord.lastUpdateAt = now();
             await persistGameRecord();
@@ -797,10 +792,7 @@ export function createTickRoomHost<
         });
     }
 
-    async function handleStateChecksum(
-        sessionId: string,
-        data: Record<string, unknown>
-    ): Promise<void> {
+    async function handleStateChecksum(sessionId: string, data: Record<string, unknown>): Promise<void> {
         if (!isClientDrive || !adapter.hashState || !adapter.getSimTick || !clientDrive) return;
 
         await ensureLoaded();
@@ -822,9 +814,7 @@ export function createTickRoomHost<
         const serverHash = adapter.hashState(rebuilt.live);
         if (serverHash === hash) return;
 
-        console.warn(
-            `[${log}] checksum mismatch gameId=${ports.gameId} simTick=${simTick} session=${sessionId}`
-        );
+        console.warn(`[${log}] checksum mismatch gameId=${ports.gameId} simTick=${simTick} session=${sessionId}`);
         catchUpLiveTo(currentAtTick());
         gameRecord.lastUpdateAt = now();
         await persistGameRecord();
@@ -926,11 +916,7 @@ export function createTickRoomHost<
         server.addEventListener('close', () => {
             const session = sessions.get(sessionId);
             sessions.delete(sessionId);
-            if (
-                adapter.resignOnDisconnect &&
-                session?.slotIndex !== null &&
-                session?.slotIndex !== undefined
-            ) {
+            if (adapter.resignOnDisconnect && session?.slotIndex !== null && session?.slotIndex !== undefined) {
                 void handleResign(
                     new Request('http://room/resign', {
                         method: 'POST',

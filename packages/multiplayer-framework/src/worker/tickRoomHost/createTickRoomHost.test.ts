@@ -86,6 +86,7 @@ describe('createTickRoomHost', () => {
         relayClientActions?: boolean;
         doStorageThrottleMs?: number;
         projectTickSnapshot?: (state: TestState) => TestState;
+        durableCheckpointKey?: (state: TestState) => string | number;
         startGate?: TickRoomAdapter<{ unused: true }, TestRecord, TestState, TestAction>['startGate'];
     }) {
         const doStorage = createFakeDoStorage();
@@ -108,6 +109,7 @@ describe('createTickRoomHost', () => {
             relayClientActions: opts?.relayClientActions,
             doStorageThrottleMs: opts?.doStorageThrottleMs,
             projectTickSnapshot: opts?.projectTickSnapshot,
+            durableCheckpointKey: opts?.durableCheckpointKey,
             startGate: opts?.startGate,
             reduce(state, action) {
                 state.actionSeq += 1;
@@ -168,8 +170,7 @@ describe('createTickRoomHost', () => {
                           getPlayerSlots: state => state.humanSlots ?? [0],
                           isPresenceHuman: state => state.alive,
                           isActionableHuman: state => state.alive && state.phase === 'playing',
-                          isActionIdlePhase: state =>
-                              (opts.actionIdlePhases ?? ['playing']).includes(state.phase),
+                          isActionIdlePhase: state => (opts.actionIdlePhases ?? ['playing']).includes(state.phase),
                           createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
                       }
                     : undefined
@@ -188,9 +189,7 @@ describe('createTickRoomHost', () => {
                 notifier,
                 sharedStore,
                 now: () => clock,
-                createWebSocketPair: wsPair
-                    ? () => ({ client: wsPair.client, server: wsPair.server })
-                    : undefined
+                createWebSocketPair: wsPair ? () => ({ client: wsPair.client, server: wsPair.server }) : undefined
             },
             adapter,
             { unused: true }
@@ -262,6 +261,36 @@ describe('createTickRoomHost', () => {
         });
         // Still inside throttle window after the tick put — no extra put.
         expect(doStorage.putCount - putsBeforeAction).toBe(0);
+    });
+
+    it('persists immediately when the durable checkpoint advances inside the throttle window', async () => {
+        const { host, doStorage, advance } = setup({
+            durableCheckpointKey: state => Math.floor(state.score / 30)
+        });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        const putsAfterStart = doStorage.putCount;
+
+        // score 10, 20: checkpoint 0 -> no put. score 30: checkpoint 1 -> put.
+        for (let i = 0; i < 2; i++) {
+            advance(50);
+            await host.alarm();
+        }
+        expect(doStorage.putCount - putsAfterStart).toBe(0);
+
+        advance(50);
+        await host.alarm();
+        expect(doStorage.putCount - putsAfterStart).toBe(1);
+        const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        expect(stored?.gameState?.score).toBe(30);
+
+        advance(50);
+        await host.alarm();
+        expect(doStorage.putCount - putsAfterStart).toBe(1);
     });
 
     describe('startGate', () => {
@@ -342,22 +371,26 @@ describe('createTickRoomHost', () => {
             action: { type: 'bump', slotIndex: 0 }
         });
 
-        const actions = wsPair!.serverMessages.slice(afterSubscribe).filter(
-            (m): m is { type: string; action?: { type: string } } =>
-                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameAction'
-        );
+        const actions = wsPair!.serverMessages
+            .slice(afterSubscribe)
+            .filter(
+                (m): m is { type: string; action?: { type: string } } =>
+                    typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameAction'
+            );
         expect(actions.some(a => a.action?.type === 'bump')).toBe(true);
 
         advance(50);
         await host.alarm();
         expect(
-            wsPair!.serverMessages.slice(afterSubscribe).some(
-                m =>
-                    typeof m === 'object' &&
-                    m !== null &&
-                    (m as { type?: string }).type === 'gameAction' &&
-                    (m as { action?: { type: string } }).action?.type === 'tickFrame'
-            )
+            wsPair!.serverMessages
+                .slice(afterSubscribe)
+                .some(
+                    m =>
+                        typeof m === 'object' &&
+                        m !== null &&
+                        (m as { type?: string }).type === 'gameAction' &&
+                        (m as { action?: { type: string } }).action?.type === 'tickFrame'
+                )
         ).toBe(true);
 
         gate.release?.();
@@ -383,20 +416,22 @@ describe('createTickRoomHost', () => {
             action: { type: 'bump', slotIndex: 0 }
         });
 
-        const actions = wsPair!.serverMessages.slice(afterSubscribe).filter(
-            (m): m is { type: string } =>
-                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameAction'
-        );
+        const actions = wsPair!.serverMessages
+            .slice(afterSubscribe)
+            .filter(
+                (m): m is { type: string } =>
+                    typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameAction'
+            );
         expect(actions).toHaveLength(0);
 
         advance(50);
         await host.alarm();
-        const snapshots = wsPair!.serverMessages.slice(afterSubscribe).filter(
-            (m): m is { type: string; gameState: TestState } =>
-                typeof m === 'object' &&
-                m !== null &&
-                (m as { type?: string }).type === 'gameSnapshot'
-        );
+        const snapshots = wsPair!.serverMessages
+            .slice(afterSubscribe)
+            .filter(
+                (m): m is { type: string; gameState: TestState } =>
+                    typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
+            );
         expect(snapshots.length).toBeGreaterThanOrEqual(1);
         // bump + tickFrame
         expect(snapshots.at(-1)!.gameState.score).toBe(11);
@@ -419,21 +454,19 @@ describe('createTickRoomHost', () => {
         await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
         const subscribeSnap = wsPair!.serverMessages.find(
             (m): m is { type: string; gameState: TestState } =>
-                typeof m === 'object' &&
-                m !== null &&
-                (m as { type?: string }).type === 'gameSnapshot'
+                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
         );
         expect(subscribeSnap?.gameState.score).toBe(0);
 
         const afterSubscribe = wsPair!.serverMessages.length;
         advance(50);
         await host.alarm();
-        const tickSnaps = wsPair!.serverMessages.slice(afterSubscribe).filter(
-            (m): m is { type: string; gameState: TestState } =>
-                typeof m === 'object' &&
-                m !== null &&
-                (m as { type?: string }).type === 'gameSnapshot'
-        );
+        const tickSnaps = wsPair!.serverMessages
+            .slice(afterSubscribe)
+            .filter(
+                (m): m is { type: string; gameState: TestState } =>
+                    typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
+            );
         expect(tickSnaps.at(-1)!.gameState.score).toBe(1010);
     });
 
@@ -454,16 +487,18 @@ describe('createTickRoomHost', () => {
         advance(50);
         await host.alarm();
 
-        const tickActions = wsPair!.serverMessages.slice(afterSubscribe).filter(
-            (m): m is { type: string; action?: { type: string }; seq?: number; gameState?: TestState } =>
-                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameAction'
-        );
-        const snapshots = wsPair!.serverMessages.slice(afterSubscribe).filter(
-            (m): m is { type: string; seq: number; gameState: TestState } =>
-                typeof m === 'object' &&
-                m !== null &&
-                (m as { type?: string }).type === 'gameSnapshot'
-        );
+        const tickActions = wsPair!.serverMessages
+            .slice(afterSubscribe)
+            .filter(
+                (m): m is { type: string; action?: { type: string }; seq?: number; gameState?: TestState } =>
+                    typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameAction'
+            );
+        const snapshots = wsPair!.serverMessages
+            .slice(afterSubscribe)
+            .filter(
+                (m): m is { type: string; seq: number; gameState: TestState } =>
+                    typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
+            );
 
         expect(tickActions).toHaveLength(0);
         expect(snapshots.length).toBeGreaterThanOrEqual(1);
@@ -798,7 +833,6 @@ describe('createTickRoomHost', () => {
     });
 });
 
-
 describe('createTickRoomHost client tickDrive', () => {
     type DriveState = TestState & { tick: number };
     type DriveAction = TestAction | { type: 'bump'; slotIndex: number; atTick?: number };
@@ -818,12 +852,7 @@ describe('createTickRoomHost client tickDrive', () => {
         const wsPair = opts?.withWebSocket ? createFakeWebSocketPair() : null;
         let clock = 10_000;
 
-        const adapter: TickRoomAdapter<
-            { unused: true },
-            TickRoomRecord<DriveState>,
-            DriveState,
-            DriveAction
-        > = {
+        const adapter: TickRoomAdapter<{ unused: true }, TickRoomRecord<DriveState>, DriveState, DriveAction> = {
             roomName: 'ClientDriveRoom',
             tickMs: 50,
             tickDrive: 'client',
@@ -885,9 +914,7 @@ describe('createTickRoomHost client tickDrive', () => {
                 kv: { put: async () => {} },
                 notifier,
                 now: () => clock,
-                createWebSocketPair: wsPair
-                    ? () => ({ client: wsPair.client, server: wsPair.server })
-                    : undefined
+                createWebSocketPair: wsPair ? () => ({ client: wsPair.client, server: wsPair.server }) : undefined
             },
             adapter,
             { unused: true }
@@ -938,13 +965,15 @@ describe('createTickRoomHost client tickDrive', () => {
         advance(200);
         await host.alarm();
 
-        const tickFrames = wsPair!.serverMessages.slice(afterSubscribe).filter(
-            (m): m is { type: string; action?: { type: string } } =>
-                typeof m === 'object' &&
-                m !== null &&
-                (m as { type?: string }).type === 'gameAction' &&
-                (m as { action?: { type: string } }).action?.type === 'tickFrame'
-        );
+        const tickFrames = wsPair!.serverMessages
+            .slice(afterSubscribe)
+            .filter(
+                (m): m is { type: string; action?: { type: string } } =>
+                    typeof m === 'object' &&
+                    m !== null &&
+                    (m as { type?: string }).type === 'gameAction' &&
+                    (m as { action?: { type: string } }).action?.type === 'tickFrame'
+            );
         expect(tickFrames).toHaveLength(0);
     });
 
@@ -962,9 +991,7 @@ describe('createTickRoomHost client tickDrive', () => {
             .reverse()
             .find(
                 (m): m is { type: string; action: { type: string; atTick?: number } } =>
-                    typeof m === 'object' &&
-                    m !== null &&
-                    (m as { type?: string }).type === 'gameAction'
+                    typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameAction'
             );
         expect(actionMsg?.action.type).toBe('bump');
         expect(actionMsg?.action.atTick).toBe(3);
@@ -1006,10 +1033,12 @@ describe('createTickRoomHost client tickDrive', () => {
             hash: 'wrong-hash'
         });
 
-        const snapshots = wsPair!.serverMessages.slice(before).filter(
-            (m): m is { type: string } =>
-                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
-        );
+        const snapshots = wsPair!.serverMessages
+            .slice(before)
+            .filter(
+                (m): m is { type: string } =>
+                    typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
+            );
         expect(snapshots.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -1028,10 +1057,12 @@ describe('createTickRoomHost client tickDrive', () => {
             hash: '2:0:playing'
         });
 
-        const snapshots = wsPair!.serverMessages.slice(before).filter(
-            (m): m is { type: string } =>
-                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
-        );
+        const snapshots = wsPair!.serverMessages
+            .slice(before)
+            .filter(
+                (m): m is { type: string } =>
+                    typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
+            );
         expect(snapshots).toHaveLength(0);
     });
 
