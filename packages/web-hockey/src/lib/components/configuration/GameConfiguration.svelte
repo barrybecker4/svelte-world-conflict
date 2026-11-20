@@ -116,7 +116,7 @@
 
         <Section title="Players ({playerSlots.length})" borderBottom={true}>
             <p class="hint">
-                Leave slots Open for others to join, or set them to AI. Starting a match requires every slot filled.
+                Leave slots Open for others to join, or set them to AI. The host can Start Anyway before every seat is filled; empty Open seats become AI players.
             </p>
             <PlayerSlotsManager
                 {playerSlots}

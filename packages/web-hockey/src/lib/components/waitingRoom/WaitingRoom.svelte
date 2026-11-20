@@ -78,7 +78,7 @@
             namePlaceholder: 'Player name...',
             startLabel: 'Start Match',
             startAnywayLabel: 'Start Anyway',
-            startAnywayHint: 'Empty seats will be filled with easy AI',
+            startAnywayHint: 'Empty seats will be filled with medium AI',
             leaveLabel: 'Leave'
         }
     };
