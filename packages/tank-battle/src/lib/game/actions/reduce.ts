@@ -1,3 +1,4 @@
+import { NEUTRAL_STEER, NEUTRAL_THRUST } from '#lib/game/constants/tankControl.js';
 import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
 import { processTankAI } from '#lib/game/ai/TankAI.js';
 import { checkWinCondition } from '#lib/game/simulation/winCondition.js';
@@ -26,12 +27,20 @@ export function reduceTankBattle(state: TankBattleState, action: TankBattleActio
     switch (action.type) {
         case 'steer': {
             if (!canAcceptPlayerAction(state, action.slotIndex)) break;
-            state.tanks[action.slotIndex]!.control.steer = action.direction;
+            const tank = state.tanks[action.slotIndex]!;
+            tank.control.steer = action.direction;
+            if (action.direction !== NEUTRAL_STEER) {
+                tank.controlLatch = { ...tank.controlLatch, steer: action.direction };
+            }
             break;
         }
         case 'thrust': {
             if (!canAcceptPlayerAction(state, action.slotIndex)) break;
-            state.tanks[action.slotIndex]!.control.thrust = action.direction;
+            const tank = state.tanks[action.slotIndex]!;
+            tank.control.thrust = action.direction;
+            if (action.direction !== NEUTRAL_THRUST) {
+                tank.controlLatch = { ...tank.controlLatch, thrust: action.direction };
+            }
             break;
         }
         case 'fire': {

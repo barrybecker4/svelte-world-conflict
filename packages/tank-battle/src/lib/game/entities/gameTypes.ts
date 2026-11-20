@@ -59,6 +59,11 @@ export interface TankState {
     firePending: boolean;
     /** Ticks until this tank may fire again (decremented each simulateTick). */
     fireCooldownRemaining: number;
+    /**
+     * Last non-neutral steer/thrust received since the previous tick. Lets a tap that is pressed
+     * and released between two ticks still move the tank for one tick. Consumed by simulateTick.
+     */
+    controlLatch?: Partial<TankControl>;
 }
 
 export interface BulletState {

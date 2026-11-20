@@ -37,7 +37,7 @@ export function isTankBattleQuiescent(state: TankBattleState): boolean {
         if (tank.firePending) {
             return false;
         }
-        if (!isNeutralControl(tank.control)) {
+        if (!isNeutralControl(tank.control) || tank.controlLatch) {
             return false;
         }
         if (tank.vx !== 0 || tank.vy !== 0) {
