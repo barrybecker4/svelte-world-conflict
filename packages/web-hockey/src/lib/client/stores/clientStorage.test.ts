@@ -3,6 +3,7 @@ import {
     clearGameCreator,
     clearLocalGameCheckpoint,
     loadLocalGameCheckpoint,
+    normalizeGameConfiguration,
     resolveLocalSlotIndex,
     saveGameCreator,
     saveLocalGameCheckpoint,
@@ -10,6 +11,7 @@ import {
     savePlayerName
 } from '#lib/client/stores/clientStorage.js';
 import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 describe('resolveLocalSlotIndex', () => {
     beforeEach(() => {
@@ -106,5 +108,34 @@ describe('local game checkpoint', () => {
         await vi.waitFor(() => {
             expect(loadLocalGameCheckpoint('local-2')?.tick).toBe(7);
         });
+    });
+});
+
+describe('normalizeGameConfiguration (#295)', () => {
+    it('keeps valid saved settings', () => {
+        expect(normalizeGameConfiguration({ tableSize: 3, scoreTo: 9, puckFriction: 'normal' })).toMatchObject({
+            tableSize: 3,
+            scoreTo: 9,
+            puckFriction: 'normal'
+        });
+    });
+
+    it('falls back to the default First to when the saved value matches no option', () => {
+        expect(normalizeGameConfiguration({ tableSize: 2, scoreTo: 10 })?.scoreTo).toBe(
+            WEB_HOCKEY_CONSTANTS.DEFAULT_SCORE_TO
+        );
+        expect(normalizeGameConfiguration({ tableSize: 2 })?.scoreTo).toBe(WEB_HOCKEY_CONSTANTS.DEFAULT_SCORE_TO);
+    });
+
+    it('accepts a numeric string and repairs other invalid fields', () => {
+        const config = normalizeGameConfiguration({ tableSize: 99, scoreTo: '5', puckFriction: 'ice' });
+        expect(config?.scoreTo).toBe(5);
+        expect(config?.tableSize).toBe(2);
+        expect(config?.puckFriction).toBe(WEB_HOCKEY_CONSTANTS.DEFAULT_FRICTION);
+    });
+
+    it('rejects non-objects', () => {
+        expect(normalizeGameConfiguration(null)).toBeNull();
+        expect(normalizeGameConfiguration('x')).toBeNull();
     });
 });

@@ -62,6 +62,7 @@
                     type="button"
                     class="score-btn"
                     class:active={scoreTo === n}
+                    aria-pressed={scoreTo === n}
                     data-testid="score-to-{n}"
                     onclick={() => onScoreToChange(n)}
                 >
@@ -79,6 +80,7 @@
                     type="button"
                     class="score-btn"
                     class:active={puckFriction === opt.id}
+                    aria-pressed={puckFriction === opt.id}
                     data-testid="puck-friction-{opt.id}"
                     onclick={() => onPuckFrictionChange(opt.id)}
                 >
@@ -132,7 +134,14 @@
         cursor: pointer;
     }
     .score-btn.active {
-        border-color: #2dd4bf;
-        background: rgba(45, 212, 191, 0.2);
+        border-color: var(--game-accent, #22d3ee);
+        background: var(--game-accent, #22d3ee);
+        color: #0f172a;
+        font-weight: 700;
+    }
+
+    .score-btn:focus-visible {
+        outline: 2px solid var(--game-accent, #22d3ee);
+        outline-offset: 2px;
     }
 </style>
