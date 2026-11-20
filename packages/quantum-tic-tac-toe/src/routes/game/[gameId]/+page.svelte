@@ -173,9 +173,18 @@
             error = null;
         }
         try {
-            const creator = storage.loadGameCreator(gameId);
+            let creator = storage.loadGameCreator(gameId);
             const api = new GameApiClient(gameId);
             const data = await api.getGameState();
+
+            // Validate stored creator info - if player is not in game, clear stale data
+            if (creator && data.players) {
+                const playerStillInGame = data.players.some(p => p.slotIndex === creator.playerSlotIndex);
+                if (!playerStillInGame) {
+                    storage.removeGameCreator(gameId);
+                    creator = null;
+                }
+            }
 
             if (data.status === 'PENDING') {
                 game = data;
