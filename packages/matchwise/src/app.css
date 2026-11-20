@@ -3,19 +3,26 @@
 @import '../../shared-ui/src/styles/base.css';
 
 :root {
-    --bg-page: #1b222c;
-    --game-accent: #27a645;
-    --game-accent-strong: #1e8a38;
-    --game-accent-soft: #3dd15f;
-    --game-accent-glow: rgba(39, 166, 69, 0.45);
-    --game-accent-selection: rgba(39, 166, 69, 0.28);
-    --card-selection: #fbbf24;
-    --card-selection-soft: #fcd34d;
-    --game-accent-primary: #27a645;
-    --game-accent-secondary: #1cb3d9;
-    --color-surface-raised: #252d3a;
-    --color-card-face: #0a0c10;
-    --color-border: #3a4556;
+    --bg-page: #0a0e1a;
+    --neon-text: #e8ecf8;
+    --neon-text-primary: #f4f6ff;
+    --neon-text-secondary: #a3afd0;
+    --neon-hue-0: #ffaa33;
+    --neon-hue-1: #f25ca8;
+    --neon-hue-2: #45b7ff;
+    --game-accent: #45b7ff;
+    --game-accent-strong: #2a9fef;
+    --game-accent-soft: #7dd3fc;
+    --game-accent-glow: rgba(69, 183, 255, 0.45);
+    --game-accent-selection: rgba(69, 183, 255, 0.28);
+    --card-selection: #ffffff;
+    --card-selection-soft: #ffd166;
+    --game-accent-primary: #ffaa33;
+    --game-accent-secondary: #45b7ff;
+    --color-surface-raised: #0d1222;
+    --color-card-face: #151c33;
+    --color-border: #1c2540;
+    --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
@@ -28,7 +35,9 @@ body {
     max-width: 100%;
     overflow-x: hidden;
     background: var(--bg-page);
-    color: #e4e4e7;
+    color: var(--neon-text);
+    font-family: var(--font-sans);
+    font-weight: 500;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
 }

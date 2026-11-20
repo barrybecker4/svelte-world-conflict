@@ -41,7 +41,7 @@
         data-testid={testId}
         aria-label={label}
         title={label}
-        onclick={onclick}
+        {onclick}
     >
         {@render badgeBody()}
     </button>
@@ -67,12 +67,12 @@
         margin: 0;
         padding: 0.35rem 0.65rem 0.35rem 0.35rem;
         border-radius: 999px;
-        border: 1px solid color-mix(in srgb, var(--game-accent) 55%, #3a4556);
-        background: color-mix(in srgb, var(--game-accent) 18%, #1b222c);
-        color: #e5e7eb;
+        border: 1px solid #2a3560;
+        background: #121a33;
+        color: #e8ecf8;
         font: inherit;
         line-height: 1;
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--game-accent-glow) 35%, transparent);
+        box-shadow: 0 0 12px rgba(69, 183, 255, 0.18);
     }
 
     .triples-badge.interactive {
@@ -87,22 +87,22 @@
     @keyframes match-exists-glow {
         0%,
         100% {
-            box-shadow: 0 0 0 1px color-mix(in srgb, var(--game-accent-glow) 35%, transparent);
+            box-shadow: 0 0 12px rgba(69, 183, 255, 0.18);
         }
         50% {
             box-shadow:
-                0 0 0 2px color-mix(in srgb, var(--game-accent) 55%, transparent),
-                0 0 12px color-mix(in srgb, var(--game-accent-glow) 50%, transparent);
+                0 0 0 2px rgba(69, 183, 255, 0.45),
+                0 0 16px rgba(69, 183, 255, 0.4);
         }
     }
 
     .triples-badge.interactive:hover {
-        background: color-mix(in srgb, var(--game-accent) 28%, #1b222c);
+        filter: brightness(1.12);
     }
 
     .triples-badge.interactive:focus-visible {
-        outline: 2px solid var(--game-accent-soft, var(--game-accent));
-        outline-offset: 2px;
+        outline: 3px solid #ffd166;
+        outline-offset: 6px;
     }
 
     .triples-badge-count {
@@ -113,8 +113,8 @@
         height: 1.75rem;
         padding: 0 0.35rem;
         border-radius: 999px;
-        background: var(--game-accent);
-        color: #041008;
+        background: #45b7ff;
+        color: #0a0e1a;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
         font-size: 0.95rem;
@@ -139,7 +139,7 @@
         font-size: 0.8rem;
         font-weight: 600;
         letter-spacing: 0.02em;
-        color: #d4d4d8;
+        color: #c3cdeb;
         text-transform: lowercase;
     }
 

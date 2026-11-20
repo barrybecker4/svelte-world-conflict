@@ -24,11 +24,7 @@
     import MatchwiseInstructionsModal from '#lib/components/MatchwiseInstructionsModal.svelte';
     import GameSummaryDialog from '#lib/components/GameSummaryDialog.svelte';
     import MissCoachingPanel from '#lib/components/MissCoachingPanel.svelte';
-    import {
-        canClaimMatches,
-        joinMatchwiseGame,
-        saveMatchwisePlayerSession
-    } from '#lib/client/playerSession.js';
+    import { canClaimMatches, joinMatchwiseGame, saveMatchwisePlayerSession } from '#lib/client/playerSession.js';
     import { getErrorMessage } from '#lib/errorMessage.js';
     import {
         isPracticeGame,
@@ -476,15 +472,12 @@
     /** Same-route navigations (/game/a → /game/b) reuse this page; force a fresh load. */
     async function enterRematchGame(rematchId: string) {
         const seat =
-            room.mySlotIndex !== null
-                ? room.game?.players.find(p => p.slotIndex === room.mySlotIndex)
-                : undefined;
-        const named =
-            seat?.name.trim()
-                ? seat
-                : room.game?.players.find(
-                      p => p.name.trim() && p.name.trim() === (room.myPlayerName ?? storage.loadPlayerName() ?? '').trim()
-                  );
+            room.mySlotIndex !== null ? room.game?.players.find(p => p.slotIndex === room.mySlotIndex) : undefined;
+        const named = seat?.name.trim()
+            ? seat
+            : room.game?.players.find(
+                  p => p.name.trim() && p.name.trim() === (room.myPlayerName ?? storage.loadPlayerName() ?? '').trim()
+              );
         if (named?.name.trim()) {
             saveMatchwisePlayerSession(storage, rematchId, {
                 slotIndex: named.slotIndex,
@@ -696,7 +689,7 @@
     {@const g = room.game}
     {@const isGameOver = room.uiPhase === 'completed'}
     <div class="game-interface" data-testid="game-interface">
-        <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="matchwise-game-main">
+        <CollapsibleSidePanel bind:open={sidePanelOpen} panelWidth="250px" mainClass="matchwise-game-main">
             {#snippet panel()}
                 <GameInfoPanel
                     game={g}
@@ -710,6 +703,7 @@
                     highlightedSlot={highlightedClaimerSlot}
                     {triadPulseKey}
                     {secondsLeft}
+                    selectedCount={selectedIds.length}
                     {registerFlyTarget}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
@@ -748,17 +742,13 @@
                                     : undefined}
                             />
                             {#if secondsLeft != null}
-                                <span
-                                    class="hud-timer"
-                                    class:urgent={secondsLeft <= 30}
-                                    data-testid="game-timer-hud"
-                                >
+                                <span class="hud-timer" class:urgent={secondsLeft <= 30} data-testid="game-timer-hud">
                                     {formatTimer(secondsLeft)}
                                 </span>
                             {/if}
                         </div>
                     {/if}
-                    <div class="play-content" style="--board-rows: {Math.max(3, Math.ceil(boardSlots.length / 4))}">
+                    <div class="play-content">
                         <MatchwiseBoard
                             slots={boardSlots}
                             {selectedIds}
@@ -847,7 +837,12 @@
         max-width: 100%;
         height: 100dvh;
         overflow: hidden;
-        background: var(--bg-page, #1b222c);
+        background: var(--bg-page, #0a0e1a);
+    }
+
+    .game-interface :global(.collapsible-panel) {
+        background: #0d1222;
+        border-right: 1px solid #1c2540;
     }
 
     .game-interface :global(.collapsible-root),
@@ -912,31 +907,14 @@
         }
     }
 
-    /*
-     * The board grows until either the width or the height of the play area runs out.
-     * --board-height-fit is the board width whose 4 columns of 4:5 cards exactly fill
-     * the remaining height: 4 cards wide is 3.2x one card's height, plus the gaps.
-     * Rows grow when the board expands to 20 cards.
-     */
     .play-content {
-        --board-gap: 0.65rem;
-        --board-height-fit: calc(
-            (100dvh - 8.5rem - (var(--board-rows, 3) - 1) * var(--board-gap)) * 3.2 / var(--board-rows, 3) + 3 *
-                var(--board-gap)
-        );
         width: 100%;
-        max-width: min(100%, 100rem, var(--board-height-fit));
+        max-width: min(100%, 1040px);
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 0.75rem;
         box-sizing: border-box;
-    }
-
-    @media (max-width: 640px) {
-        .play-content {
-            --board-gap: 0.45rem;
-        }
     }
 
     .claim-error {

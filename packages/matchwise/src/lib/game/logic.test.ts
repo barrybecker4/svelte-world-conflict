@@ -70,7 +70,7 @@ describe('describeInvalidMatch', () => {
 
     it('describes multiple mixed traits', () => {
         expect(describeInvalidMatch([card(0, 0, 0, 0), card(1, 1, 0, 1), card(0, 2, 1, 2)])).toBe(
-            'Count is mixed (1, 2, 1); Color is mixed (green, green, pink). Each trait must be all alike or all different.'
+            'Count is mixed (1, 2, 1); Color is mixed (orange, orange, pink). Each trait must be all alike or all different.'
         );
     });
 });
@@ -123,10 +123,7 @@ describe('claimMatch', () => {
     function activeBaseBoardGame(maxPlayers = 2) {
         for (let attempt = 0; attempt < 80; attempt++) {
             const game = activeGame(maxPlayers);
-            if (
-                game.matchwise.visibleCardIds.length === INITIAL_VISIBLE_CARDS &&
-                findFirstMatch(game.matchwise)
-            ) {
+            if (game.matchwise.visibleCardIds.length === INITIAL_VISIBLE_CARDS && findFirstMatch(game.matchwise)) {
                 return game;
             }
         }
@@ -232,9 +229,7 @@ describe('claimMatch', () => {
         expect(game.matchwise.recentClaims).toHaveLength(RECENT_CLAIMS_CAP);
         expect(game.matchwise.lastClaim?.seq).toBe(game.matchwise.claimSeq);
         expect(game.matchwise.recentClaims.at(-1)?.seq).toBe(game.matchwise.claimSeq);
-        expect(game.matchwise.recentClaims[0]?.seq).toBe(
-            game.matchwise.claimSeq - RECENT_CLAIMS_CAP + 1
-        );
+        expect(game.matchwise.recentClaims[0]?.seq).toBe(game.matchwise.claimSeq - RECENT_CLAIMS_CAP + 1);
     });
 
     it('penalizes wrong claims when score is above zero', () => {

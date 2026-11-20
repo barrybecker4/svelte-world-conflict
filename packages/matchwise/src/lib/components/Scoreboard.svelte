@@ -203,8 +203,8 @@
         letter-spacing: 0.04em;
         padding: 0.2rem 0.5rem;
         border-radius: 0.35rem;
-        background: color-mix(in srgb, var(--game-accent-primary, #a78bfa) 20%, transparent);
-        color: var(--game-accent-primary, #a78bfa);
+        background: color-mix(in srgb, #ffaa33 20%, transparent);
+        color: #ffaa33;
     }
 
     .score-list {
@@ -219,24 +219,25 @@
     li {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        padding: 0.35rem 0.5rem;
+        gap: 10px;
+        padding: 0.35rem 0;
         border-radius: 0.5rem;
+        color: var(--neon-text-primary, #f4f6ff);
         transition: background 0.2s;
     }
 
     li.last-scorer {
-        background: color-mix(in srgb, var(--game-accent-primary, #fbbf24) 12%, transparent);
+        background: color-mix(in srgb, #45b7ff 12%, transparent);
     }
 
     li.claim-highlight {
-        background: color-mix(in srgb, var(--game-accent-primary, #fbbf24) 22%, transparent);
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--game-accent-primary, #fbbf24) 45%, transparent);
+        background: color-mix(in srgb, #45b7ff 22%, transparent);
+        box-shadow: 0 0 0 1px color-mix(in srgb, #45b7ff 45%, transparent);
     }
 
     .dot {
-        width: 0.65rem;
-        height: 0.65rem;
+        width: 10px;
+        height: 10px;
         border-radius: 999px;
         flex-shrink: 0;
     }
@@ -259,9 +260,9 @@
 
     .name-btn:hover,
     .name-btn:focus-visible {
-        color: var(--game-accent-soft, #3dd15f);
-        outline: 2px solid color-mix(in srgb, var(--game-accent-primary, #27a645) 50%, transparent);
-        outline-offset: 2px;
+        color: #ffd166;
+        outline: 3px solid #ffd166;
+        outline-offset: 6px;
     }
 
     .score {
@@ -272,6 +273,7 @@
         text-align: right;
         border-radius: 0.35rem;
         padding: 0.1rem 0.35rem;
+        color: var(--neon-text-primary, #f4f6ff);
     }
 
     .score.score-glow-up {

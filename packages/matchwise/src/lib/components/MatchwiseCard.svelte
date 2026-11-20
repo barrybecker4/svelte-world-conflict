@@ -1,6 +1,13 @@
 <script lang="ts">
     import type { MatchwiseCard as CardType } from '#lib/game/types.js';
-    import { GLASS_FILL_OPACITY, HUE_COLORS } from '#lib/game/constants.js';
+    import {
+        COUNT_VALUE_LABELS,
+        FILL_VALUE_LABELS,
+        GLYPH_VALUE_LABELS,
+        HUE_VALUE_LABELS
+    } from '#lib/game/traitLabels.js';
+    import { pipSizePx } from '#lib/theme.js';
+    import Pip from './Pip.svelte';
 
     interface Props {
         card: CardType;
@@ -26,22 +33,16 @@
         onclick
     }: Props = $props();
 
-    const hue = $derived(HUE_COLORS[card.hue] ?? HUE_COLORS[0]);
-    const glowFilterId = $derived(`glass-glow-${card.id}`);
-    const isSolid = $derived(card.fill === 0);
-    const isGlass = $derived(card.fill === 1);
-    const isOutline = $derived(card.fill === 2);
-    const shapeFill = $derived(isOutline ? 'none' : hue);
-    const shapeFillOpacity = $derived(isGlass ? GLASS_FILL_OPACITY : 1);
-    const shapeStroke = $derived(isSolid ? 'none' : hue);
-    const shapeStrokeWidth = $derived(isSolid ? 0 : isGlass ? 0.5 : 3);
-    const shapeFilter = $derived(isGlass ? `url(#${glowFilterId})` : undefined);
-    // Outline stroke is centered on the path and visually enlarges glyphs; shrink the path
-    // so thick borders leave a clear gap, especially on 3-symbol cards.
-    const s = $derived(isOutline ? 0.92 : 1);
-    const shapeStep = $derived(card.count === 2 ? 29 : 27);
-    // Crop empty SVG margins on mini tiles so glyphs read larger in match history.
-    const viewBox = $derived(size === 'mini' ? '14 6 52 88' : '0 0 80 100');
+    const symbolCount = $derived(card.count + 1);
+    const sizePx = $derived(pipSizePx(card.count, size));
+
+    const ariaLabel = $derived.by(() => {
+        const fill = FILL_VALUE_LABELS[card.fill];
+        const color = HUE_VALUE_LABELS[card.hue];
+        const shape = GLYPH_VALUE_LABELS[card.glyph];
+        const shapeWord = symbolCount === 1 ? shape : `${shape}s`;
+        return `${COUNT_VALUE_LABELS[card.count]} ${fill} ${color} ${shapeWord}`;
+    });
 </script>
 
 <button
@@ -59,107 +60,117 @@
     disabled={disabled && !readonly}
     onclick={readonly ? undefined : onclick}
     aria-pressed={selected}
+    aria-label={ariaLabel}
     tabindex={readonly ? -1 : undefined}
 >
-    <svg viewBox={viewBox} class="card-svg" aria-hidden="true">
-        {#if isGlass}
-            <defs>
-                <filter id={glowFilterId} x="-50%" y="-50%" width="200%" height="200%">
-                    <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color={hue} flood-opacity="0.55" />
-                </filter>
-            </defs>
-        {/if}
-        {#each Array(card.count + 1) as _, i (i)}
-            {@const shapeCount = card.count + 1}
-            {@const y = 50 - ((shapeCount - 1) * shapeStep) / 2 + i * shapeStep}
-            <g transform="translate(40, {y})" filter={shapeFilter}>
-                {#if card.glyph === 0}
-                    <polygon
-                        points="0,{-14 * s} {12 * s},{10 * s} {-12 * s},{10 * s}"
-                        fill={shapeFill}
-                        fill-opacity={shapeFillOpacity}
-                        stroke={shapeStroke}
-                        stroke-width={shapeStrokeWidth}
-                    />
-                {:else if card.glyph === 1}
-                    <rect
-                        x={-12 * s}
-                        y={-12 * s}
-                        width={24 * s}
-                        height={24 * s}
-                        rx={3 * s}
-                        fill={shapeFill}
-                        fill-opacity={shapeFillOpacity}
-                        stroke={shapeStroke}
-                        stroke-width={shapeStrokeWidth}
-                    />
-                {:else}
-                    <circle
-                        cx="0"
-                        cy="0"
-                        r={12 * s}
-                        fill={shapeFill}
-                        fill-opacity={shapeFillOpacity}
-                        stroke={shapeStroke}
-                        stroke-width={shapeStrokeWidth}
-                    />
-                {/if}
-            </g>
+    <span class="pips" aria-hidden="true">
+        {#each Array(symbolCount) as _, i (i)}
+            <Pip glyph={card.glyph} hue={card.hue} fill={card.fill} {sizePx} />
         {/each}
-    </svg>
+    </span>
+    {#if selected && size === 'normal'}
+        <span class="check-badge" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16">
+                <path
+                    d="M3.2 8.2 L6.6 11.6 L12.8 4.4"
+                    fill="none"
+                    stroke="#0A0E1A"
+                    stroke-width="3.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+            </svg>
+        </span>
+    {/if}
 </button>
 
 <style>
     .card-tile {
+        position: relative;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
         width: 100%;
-        aspect-ratio: 4 / 5;
-        padding: 0.35rem;
-        border-radius: 0.75rem;
-        border: 1px solid var(--color-border, #3a4556);
-        background: var(--color-card-face, #0a0c10);
+        height: 214px;
+        padding: 0;
+        border: none;
+        border-radius: 20px;
+        background: linear-gradient(180deg, #151c33, #10162a);
+        box-shadow:
+            inset 0 0 0 1px #243053,
+            0 10px 22px rgba(0, 0, 0, 0.4);
         cursor: pointer;
         transition:
-            border-color 0.15s,
-            box-shadow 0.15s,
-            transform 0.1s;
+            transform 0.14s ease,
+            box-shadow 0.14s ease,
+            filter 0.14s ease;
+        touch-action: manipulation;
     }
 
-    .card-tile:hover:not(.disabled):not(.selected) {
-        border-color: var(--card-selection-soft, #fcd34d);
-        box-shadow: 0 0 0 2px color-mix(in srgb, var(--card-selection, #fbbf24) 45%, transparent);
+    .pips {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .card-tile:hover:not(.disabled):not(.readonly) {
+        filter: brightness(1.12);
+    }
+
+    .card-tile:focus-visible {
+        outline: 3px solid #ffd166;
+        outline-offset: 6px;
     }
 
     .card-tile.selected {
-        border-color: var(--card-selection, #fbbf24);
+        background: linear-gradient(180deg, #1f2b4d, #16203d);
+        transform: translateY(-6px) scale(1.03);
         box-shadow:
-            0 0 0 3px color-mix(in srgb, var(--card-selection, #fbbf24) 60%, transparent),
-            0 0 14px color-mix(in srgb, var(--card-selection, #fbbf24) 40%, transparent);
-        transform: scale(1.03);
+            0 0 0 3px #ffffff,
+            0 0 0 8px rgba(69, 183, 255, 0.35),
+            0 22px 44px rgba(69, 183, 255, 0.28);
+        z-index: 1;
+    }
+
+    .check-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
     }
 
     .card-tile.claim-highlight {
-        border-color: var(--card-selection, #fbbf24);
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--card-selection, #fbbf24) 60%, transparent);
+        box-shadow:
+            0 0 0 3px #ffffff,
+            0 0 0 8px rgba(255, 209, 102, 0.35),
+            0 10px 22px rgba(0, 0, 0, 0.4);
         z-index: 1;
     }
 
     .card-tile.claim-glow {
-        border-color: var(--card-selection, #fbbf24);
         box-shadow:
-            0 0 0 3px color-mix(in srgb, var(--card-selection, #fbbf24) 60%, transparent),
-            0 0 18px color-mix(in srgb, var(--card-selection, #fbbf24) 55%, transparent);
-        transform: scale(1.04);
+            0 0 0 3px #ffffff,
+            0 0 0 8px rgba(255, 209, 102, 0.45),
+            0 0 22px rgba(255, 209, 102, 0.4);
+        transform: translateY(-4px) scale(1.02);
         z-index: 1;
     }
 
     .card-tile.hint-highlight {
-        border-color: var(--game-accent, #34d399);
         box-shadow:
-            0 0 0 3px color-mix(in srgb, var(--game-accent, #34d399) 55%, transparent),
-            0 0 16px color-mix(in srgb, var(--game-accent, #34d399) 40%, transparent);
+            0 0 0 3px #6ee7a0,
+            0 0 0 8px rgba(110, 231, 160, 0.3),
+            0 0 18px rgba(110, 231, 160, 0.35);
         animation: hint-pulse 1.2s ease-in-out 2;
         z-index: 1;
     }
@@ -167,17 +178,23 @@
     @keyframes hint-pulse {
         0%,
         100% {
-            transform: scale(1);
+            filter: brightness(1);
         }
         50% {
-            transform: scale(1.04);
+            filter: brightness(1.15);
         }
     }
 
     .card-tile.mini {
-        /* Near-zero padding so the SVG (and glyphs) use the full tile. */
-        padding: 0.05rem;
-        border-radius: 0.35rem;
+        height: auto;
+        aspect-ratio: 4 / 5;
+        min-height: 0;
+        border-radius: 8px;
+        padding: 0.15rem;
+    }
+
+    .card-tile.mini .pips {
+        gap: 2px;
     }
 
     .card-tile.disabled {
@@ -190,8 +207,20 @@
         pointer-events: none;
     }
 
-    .card-svg {
-        width: 100%;
-        height: 100%;
+    @media (prefers-reduced-motion: reduce) {
+        .card-tile {
+            transition:
+                box-shadow 0.14s ease,
+                filter 0.14s ease;
+        }
+
+        .card-tile.selected,
+        .card-tile.claim-glow {
+            transform: none;
+        }
+
+        .card-tile.hint-highlight {
+            animation: none;
+        }
     }
 </style>

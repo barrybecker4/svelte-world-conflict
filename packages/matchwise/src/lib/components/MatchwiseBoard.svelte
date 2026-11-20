@@ -77,9 +77,9 @@
     .matchwise-board {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: var(--board-gap, 0.65rem);
+        gap: 14px;
         width: 100%;
-        max-width: 100%;
+        max-width: 1040px;
         margin: 0 auto;
     }
 
@@ -102,10 +102,11 @@
 
     .slot-placeholder {
         width: 100%;
-        aspect-ratio: 4 / 5;
-        border-radius: 0.75rem;
-        border: 1px dashed color-mix(in srgb, var(--color-border, #3a4556) 70%, transparent);
-        background: color-mix(in srgb, var(--color-card-face, #0a0c10) 50%, transparent);
+        height: 214px;
+        border-radius: 20px;
+        border: 1px dashed #2a3560;
+        background: linear-gradient(180deg, rgba(21, 28, 51, 0.45), rgba(16, 22, 42, 0.45));
+        box-shadow: inset 0 0 0 1px #1c2540;
     }
 
     @keyframes board-shake {
@@ -131,6 +132,21 @@
         to {
             opacity: 1;
             transform: translateY(0) scale(1);
+        }
+    }
+
+    @media (max-width: 700px) {
+        .matchwise-board {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .slot-placeholder {
+            height: 160px;
+        }
+
+        .board-slot :global(.card-tile:not(.mini)) {
+            height: 160px;
         }
     }
 

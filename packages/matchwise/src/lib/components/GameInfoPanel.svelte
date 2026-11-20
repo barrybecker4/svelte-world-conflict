@@ -8,6 +8,8 @@
     import { formatTimer } from '#lib/game/timer.js';
     import Scoreboard from './Scoreboard.svelte';
     import TriplesCountBadge from './TriplesCountBadge.svelte';
+    import YourPickTracker from './YourPickTracker.svelte';
+    import FillStylesLegend from './FillStylesLegend.svelte';
 
     interface Props {
         game: GameRecord;
@@ -23,6 +25,7 @@
         highlightedSlot?: number | null;
         triadPulseKey?: number;
         secondsLeft?: number | null;
+        selectedCount?: number;
         registerFlyTarget?: (slotIndex: number, el: HTMLElement | null) => void;
         onShowInstructions?: () => void;
         onShowTriads?: () => void;
@@ -43,6 +46,7 @@
         highlightedSlot = null,
         triadPulseKey = 0,
         secondsLeft = null,
+        selectedCount = 0,
         registerFlyTarget = undefined,
         onShowInstructions = undefined,
         onShowTriads = undefined,
@@ -66,9 +70,7 @@
     const matchExistsPulse = $derived(hintLevel === 'pulse');
     const triadCount = $derived(findAllMatches(game.matchwise).length);
     const targetMatches = $derived(game.matchwise.targetMatches);
-    const myValid = $derived(
-        mySlotIndex !== null ? (game.matchwise.validClaimsBySlot[String(mySlotIndex)] ?? 0) : 0
-    );
+    const myValid = $derived(mySlotIndex !== null ? (game.matchwise.validClaimsBySlot[String(mySlotIndex)] ?? 0) : 0);
 </script>
 
 <div class="panel">
@@ -103,6 +105,8 @@
     />
 
     {#if !isGameOver}
+        <YourPickTracker {selectedCount} />
+        <FillStylesLegend />
         <div class="action-section">
             <div class="triad-row">
                 <TriplesCountBadge count={triadCount} pulseKey={triadPulseKey} {matchExistsPulse} />
@@ -145,10 +149,10 @@
     <div class="icon-buttons">
         <AudioButton {audioSystem} testSound={SOUNDS.GAME_STARTED} />
         {#if onShowInstructions}
-            <IconButton title="Instructions" onclick={onShowInstructions}>❓</IconButton>
+            <IconButton title="Instructions" aria-label="Instructions" onclick={onShowInstructions}>❓</IconButton>
         {/if}
         {#if onResign && !isGameOver}
-            <IconButton title="Resign" onclick={onResign} data-testid="resign-btn">🏳️</IconButton>
+            <IconButton title="Resign" aria-label="Resign" onclick={onResign} data-testid="resign-btn">🏳️</IconButton>
         {/if}
         <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
     </div>
@@ -168,35 +172,40 @@
 
 <style>
     .panel {
-        padding: 1rem;
-        color: #e5e7eb;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 28px 22px 22px;
+        color: var(--neon-text, #e8ecf8);
         display: flex;
         flex-direction: column;
+        gap: 20px;
         min-height: 100%;
+        background: #0d1222;
     }
 
     .game-title {
-        margin: 0 0 0.5rem;
-        font-size: 1.75rem;
+        margin: 0;
+        font-family: 'Space Grotesk', var(--font-sans, system-ui), sans-serif;
+        font-size: 32px;
         font-weight: 700;
-        background: linear-gradient(135deg, var(--game-accent-soft), var(--game-accent));
-        background-clip: text;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
+        letter-spacing: -0.5px;
+        color: #ffaa33;
+        background: none;
+        -webkit-text-fill-color: #ffaa33;
     }
 
     .deck-count,
     .timer,
     .target {
-        margin: 0 0 0.5rem;
+        margin: 0;
         font-size: 0.85rem;
-        color: #a1a1aa;
+        color: var(--neon-text-secondary, #a3afd0);
     }
 
     .timer {
         font-variant-numeric: tabular-nums;
         font-weight: 700;
-        color: #e5e7eb;
+        color: var(--neon-text-primary, #f4f6ff);
     }
 
     .timer.urgent {
@@ -204,15 +213,11 @@
     }
 
     .target {
-        color: #d4d4d8;
+        color: var(--neon-text-primary, #f4f6ff);
         font-weight: 600;
     }
 
     .action-section {
-        padding-top: 0.75rem;
-        border-top: 1px solid #374151;
-        margin-top: 0.75rem;
-        margin-bottom: 0.75rem;
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
@@ -238,14 +243,50 @@
     .icon-buttons {
         display: flex;
         gap: 0.5rem;
-        padding-top: 0.75rem;
-        border-top: 1px solid #374151;
         margin-top: auto;
+        padding-top: 0.5rem;
+    }
+
+    .icon-buttons :global(.icon-btn),
+    .icon-buttons :global(button) {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+        border-radius: 50%;
+        background: #121a33;
+        border: 1px solid #2a3560;
+        color: #c3cdeb;
+        box-shadow: none;
+    }
+
+    .icon-buttons :global(.icon-btn:hover:not(.icon-btn-disabled)),
+    .icon-buttons :global(button:hover:not(:disabled)) {
+        filter: brightness(1.12);
+        background: #121a33;
+        border-color: #2a3560;
+        transform: none;
+    }
+
+    .icon-buttons :global(.icon-btn:focus-visible),
+    .icon-buttons :global(button:focus-visible) {
+        outline: 3px solid #ffd166;
+        outline-offset: 6px;
     }
 
     .connection-status-bottom {
-        margin-top: 0.75rem;
-        padding-top: 0.5rem;
-        border-top: 1px solid #374151;
+        margin-top: 0;
+    }
+
+    .connection-status-bottom :global(.connection-pill.connected) {
+        background: #10261c;
+        border: 1px solid #1e5b3a;
+        color: #6ee7a0;
+    }
+
+    .connection-status-bottom :global(.connection-pill.connected .dot) {
+        width: 8px;
+        height: 8px;
+        background: #4ade80;
     }
 </style>

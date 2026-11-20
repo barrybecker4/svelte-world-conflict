@@ -40,7 +40,5 @@ export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 /** Beep each second when timed-round clock is at or below this many seconds. */
 export const COUNTDOWN_WARNING_SECONDS = 10;
 
-export const HUE_COLORS = ['#27a645', '#e84393', '#1cb3d9'] as const;
-
-/** Semi-transparent fill for the glass fill style (fill === 1). */
-export const GLASS_FILL_OPACITY = 0.28;
+/** Neon Arcade hues — keep in sync with `#lib/theme.js` / CSS `--neon-hue-*`. */
+export const HUE_COLORS = ['#FFAA33', '#F25CA8', '#45B7FF'] as const;

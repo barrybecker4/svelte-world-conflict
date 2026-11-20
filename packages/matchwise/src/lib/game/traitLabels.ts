@@ -13,8 +13,8 @@ export const TRAIT_LABELS: Record<TraitKey, string> = {
 
 export const COUNT_VALUE_LABELS = ['1', '2', '3'] as const;
 export const GLYPH_VALUE_LABELS = ['triangle', 'square', 'circle'] as const;
-export const HUE_VALUE_LABELS = ['green', 'pink', 'blue'] as const;
-export const FILL_VALUE_LABELS = ['solid', 'glass', 'outline'] as const;
+export const HUE_VALUE_LABELS = ['orange', 'pink', 'blue'] as const;
+export const FILL_VALUE_LABELS = ['solid', 'striped', 'open'] as const;
 
 const VALUE_LABELS: Record<TraitKey, readonly string[]> = {
     count: COUNT_VALUE_LABELS,
