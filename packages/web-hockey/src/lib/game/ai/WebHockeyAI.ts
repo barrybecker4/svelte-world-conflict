@@ -1,5 +1,10 @@
 import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
-import type { AiDifficulty, GoalDef, WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import {
+    DEFAULT_AI_DIFFICULTY,
+    type AiDifficulty,
+    type GoalDef,
+    type WebHockeyState
+} from '#lib/game/entities/gameTypes.js';
 import { malletHomePosition } from '#lib/game/table/buildTable.js';
 import { clampToVoronoiZone } from '#lib/game/table/malletZone.js';
 import { moveMallet } from '#lib/game/physics/malletContact.js';
@@ -31,13 +36,11 @@ const READY_LATERAL_GAIN = 0.18;
 /** Own-zone floor: contest without snapping to full engage (noise/speed). */
 const OWN_ZONE_ENGAGE_FLOOR = 0.5;
 /** How far "behind" the puck to stand for a clear strike. */
-const STRIKE_STANDOFF =
-    WEB_HOCKEY_CONSTANTS.MALLET_RADIUS + WEB_HOCKEY_CONSTANTS.PUCK_RADIUS + 6;
+const STRIKE_STANDOFF = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS + WEB_HOCKEY_CONSTANTS.PUCK_RADIUS + 6;
 /** Lateral clearance when circling around a wrong-sided puck. */
 const FLANK_CLEARANCE = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS * 2.6;
 /** Puck this close to own goal mouth ⇒ prefer a wall sweep over "get behind". */
-const WALL_PIN_DEPTH =
-    WEB_HOCKEY_CONSTANTS.MALLET_RADIUS + WEB_HOCKEY_CONSTANTS.PUCK_RADIUS + 8;
+const WALL_PIN_DEPTH = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS + WEB_HOCKEY_CONSTANTS.PUCK_RADIUS + 8;
 
 function engagementFactor(distToPuck: number): number {
     if (distToPuck <= ENGAGE_NEAR) return 1;
@@ -46,12 +49,7 @@ function engagementFactor(distToPuck: number): number {
 }
 
 /** True when the puck is closer to our goal than any other (our defensive half). */
-export function isPuckInOwnZone(
-    puckX: number,
-    puckY: number,
-    ownSlot: number,
-    goals: GoalDef[]
-): boolean {
+export function isPuckInOwnZone(puckX: number, puckY: number, ownSlot: number, goals: GoalDef[]): boolean {
     const own = goals.find(g => g.slotIndex === ownSlot && !g.sealed);
     if (!own) return false;
     const ownDist = Math.hypot(puckX - own.midX, puckY - own.midY);
@@ -209,7 +207,7 @@ export function processWebHockeyAI(state: WebHockeyState): void {
         const mallet = state.mallets[player.slotIndex];
         if (!mallet?.active) continue;
 
-        const cfg = DIFFICULTY[player.difficulty ?? 'easy'];
+        const cfg = DIFFICULTY[player.difficulty ?? DEFAULT_AI_DIFFICULTY];
         const goal = state.table.goals.find(g => g.slotIndex === player.slotIndex);
         if (!goal) continue;
 
@@ -236,37 +234,26 @@ export function processWebHockeyAI(state: WebHockeyState): void {
         const toPuckX = state.puck.x - goal.midX;
         const toPuckY = state.puck.y - goal.midY;
         const along = toPuckX * -goal.outwardX + toPuckY * -goal.outwardY;
-        if (
-            !approach.flanking &&
-            !approach.striking &&
-            along < WEB_HOCKEY_CONSTANTS.TABLE_RADIUS * 0.35
-        ) {
+        if (!approach.flanking && !approach.striking && along < WEB_HOCKEY_CONSTANTS.TABLE_RADIUS * 0.35) {
             tx = (tx + goal.midX - goal.outwardX * 50) / 2;
             ty = (ty + goal.midY - goal.outwardY * 50) / 2;
         }
 
-        const home = malletHomePosition(
-            state.table,
-            player.slotIndex,
-            WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
-        );
+        const home = malletHomePosition(state.table, player.slotIndex, WEB_HOCKEY_CONSTANTS.MALLET_RADIUS);
         // Ready stance tracks laterally only as the puck nears home — far play stays still.
         const distHomeToPuck = Math.hypot(state.puck.x - home.x, state.puck.y - home.y);
         const readyTrack = engagementFactor(distHomeToPuck);
         const lateralX = state.puck.x - home.x;
         const lateralY = state.puck.y - home.y;
         const alongOut = lateralX * goal.outwardX + lateralY * goal.outwardY;
-        const readyX =
-            home.x + (lateralX - alongOut * goal.outwardX) * READY_LATERAL_GAIN * readyTrack;
-        const readyY =
-            home.y + (lateralY - alongOut * goal.outwardY) * READY_LATERAL_GAIN * readyTrack;
+        const readyX = home.x + (lateralX - alongOut * goal.outwardX) * READY_LATERAL_GAIN * readyTrack;
+        const readyY = home.y + (lateralY - alongOut * goal.outwardY) * READY_LATERAL_GAIN * readyTrack;
 
         const distToPuck = Math.hypot(state.puck.x - mallet.x, state.puck.y - mallet.y);
         // Flank / strike must fully engage — ready-stance blend otherwise cancels the hit.
         // Own-zone puck must be contested: otherwise easy AI idles at home after a
         // faceoff drift stops beyond ENGAGE_FAR and the rally is dead.
-        let engage =
-            approach.flanking || approach.striking ? 1 : engagementFactor(distToPuck);
+        let engage = approach.flanking || approach.striking ? 1 : engagementFactor(distToPuck);
         if (
             engage < OWN_ZONE_ENGAGE_FLOOR &&
             isPuckInOwnZone(state.puck.x, state.puck.y, player.slotIndex, state.table.goals)
@@ -284,13 +271,7 @@ export function processWebHockeyAI(state: WebHockeyState): void {
         tx = readyX + (tx - readyX) * engage;
         ty = readyY + (ty - readyY) * engage;
 
-        const clamped = clampToVoronoiZone(
-            tx,
-            ty,
-            player.slotIndex,
-            state.table,
-            WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
-        );
+        const clamped = clampToVoronoiZone(tx, ty, player.slotIndex, state.table, WEB_HOCKEY_CONSTANTS.MALLET_RADIUS);
 
         // Low-pass the pursuit point so mode changes and wander ease in.
         const aimFollow = approach.striking ? 1 : approach.flanking ? 0.55 : 0.14 + 0.4 * engage;

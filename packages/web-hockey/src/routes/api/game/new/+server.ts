@@ -1,7 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
-import type { Player, PlayerSlot, GameSettings } from '#lib/game/entities/gameTypes.js';
+import {
+    DEFAULT_AI_DIFFICULTY,
+    type Player,
+    type PlayerSlot,
+    type GameSettings
+} from '#lib/game/entities/gameTypes.js';
 import { generateGameId, createPlayer, handleApiError } from '#lib/server/api-utils.js';
 import { WEB_HOCKEY_CONSTANTS, isFrictionOption } from '#lib/game/constants/gameConstants.js';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
@@ -69,9 +74,7 @@ function normalizeSettings(settings: Partial<GameSettings>, seatCount: number): 
         WEB_HOCKEY_CONSTANTS.MAX_PLAYERS,
         Math.max(WEB_HOCKEY_CONSTANTS.MIN_PLAYERS, settings.tableSize ?? seatCount)
     );
-    const scoreTo = (WEB_HOCKEY_CONSTANTS.SCORE_TO_OPTIONS as readonly number[]).includes(
-        settings.scoreTo as number
-    )
+    const scoreTo = (WEB_HOCKEY_CONSTANTS.SCORE_TO_OPTIONS as readonly number[]).includes(settings.scoreTo as number)
         ? (settings.scoreTo as ScoreToOption)
         : WEB_HOCKEY_CONSTANTS.DEFAULT_SCORE_TO;
     const puckFriction = isFrictionOption(settings.puckFriction)
@@ -85,12 +88,7 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
     const gameId = generateGameId();
 
     const players: Player[] = [];
-    const { gameStatus, finalGameType, playMode } = determineGameAttributes(
-        gameType,
-        playerSlots,
-        playerName,
-        players
-    );
+    const { gameStatus, finalGameType, playMode } = determineGameAttributes(gameType, playerSlots, playerName, players);
 
     const gameSettings = normalizeSettings(settings, players.length || playerSlots.length || 2);
 
@@ -118,7 +116,10 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
         pendingConfiguration:
             gameStatus === 'PENDING'
                 ? {
-                      playerSlots: playerSlots.length > 0 ? playerSlots : createDefaultSlots(players, true, gameSettings.tableSize),
+                      playerSlots:
+                          playerSlots.length > 0
+                              ? playerSlots
+                              : createDefaultSlots(players, true, gameSettings.tableSize),
                       settings: gameSettings
                   }
                 : undefined
@@ -178,7 +179,7 @@ function determineGameAttributes(
                             slot.name || `AI ${slot.slotIndex + 1}`,
                             slot.slotIndex,
                             true,
-                            slot.difficulty || 'easy'
+                            slot.difficulty || DEFAULT_AI_DIFFICULTY
                         )
                     );
                 }
@@ -190,7 +191,7 @@ function determineGameAttributes(
         }
     } else {
         players.push(createPlayer(playerName.trim(), 0, false));
-        players.push(createPlayer('AI Player', 1, true, 'easy'));
+        players.push(createPlayer('AI Player', 1, true, DEFAULT_AI_DIFFICULTY));
         gameStatus = 'ACTIVE';
         finalGameType = 'AI';
     }

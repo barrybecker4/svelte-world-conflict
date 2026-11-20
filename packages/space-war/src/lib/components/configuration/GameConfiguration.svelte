@@ -145,7 +145,7 @@
 
         <Section title="" borderBottom={true} padding="0">
             <details class="world-settings-details">
-                <summary class="world-settings-summary">World Settings</summary>
+                <summary class="world-settings-summary">Game Settings</summary>
                 <div class="world-settings-panel">
                     <GameSettingsPanel
                         {planetCount}

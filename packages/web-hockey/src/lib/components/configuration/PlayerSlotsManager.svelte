@@ -1,5 +1,9 @@
 <script lang="ts">
-    import type { PlayerSlot as PlayerSlotType, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+    import {
+        DEFAULT_AI_DIFFICULTY,
+        type PlayerSlot as PlayerSlotType,
+        type AiDifficulty
+    } from '#lib/game/entities/gameTypes.js';
     import { getPlayerColor, getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 
     interface Props {
@@ -37,7 +41,7 @@
             {/if}
             {#if slot.type === 'AI'}
                 <select
-                    value={slot.difficulty ?? 'easy'}
+                    value={slot.difficulty ?? DEFAULT_AI_DIFFICULTY}
                     onchange={e =>
                         onDifficultyChange(slot.slotIndex, (e.target as HTMLSelectElement).value as AiDifficulty)}
                     aria-label="AI difficulty"

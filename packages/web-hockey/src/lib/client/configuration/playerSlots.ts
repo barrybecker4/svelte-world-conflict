@@ -1,12 +1,9 @@
-import type { AiDifficulty, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { DEFAULT_AI_DIFFICULTY, type AiDifficulty, type PlayerSlot } from '#lib/game/entities/gameTypes.js';
 import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 
 export function createDefaultSlots(playerName: string, tableSize = 2): PlayerSlot[] {
-    const n = Math.min(
-        WEB_HOCKEY_CONSTANTS.MAX_PLAYERS,
-        Math.max(WEB_HOCKEY_CONSTANTS.MIN_PLAYERS, tableSize)
-    );
+    const n = Math.min(WEB_HOCKEY_CONSTANTS.MAX_PLAYERS, Math.max(WEB_HOCKEY_CONSTANTS.MIN_PLAYERS, tableSize));
     const slots: PlayerSlot[] = [{ slotIndex: 0, type: 'Set', name: playerName }];
     for (let i = 1; i < n; i++) {
         slots.push({ slotIndex: i, type: 'Open' });
@@ -16,10 +13,7 @@ export function createDefaultSlots(playerName: string, tableSize = 2): PlayerSlo
 
 /** Resize slot list to exactly `tableSize` seats (keeps slot 0). */
 export function resizeSlots(slots: PlayerSlot[], tableSize: number, playerName: string): PlayerSlot[] {
-    const n = Math.min(
-        WEB_HOCKEY_CONSTANTS.MAX_PLAYERS,
-        Math.max(WEB_HOCKEY_CONSTANTS.MIN_PLAYERS, tableSize)
-    );
+    const n = Math.min(WEB_HOCKEY_CONSTANTS.MAX_PLAYERS, Math.max(WEB_HOCKEY_CONSTANTS.MIN_PLAYERS, tableSize));
     const byIndex = new Map(slots.map(s => [s.slotIndex, s]));
     const next: PlayerSlot[] = [];
     for (let i = 0; i < n; i++) {
@@ -42,7 +36,7 @@ export function setSlotType(
     slots: PlayerSlot[],
     slotIndex: number,
     type: 'Open' | 'AI' | 'Set',
-    difficulty: AiDifficulty = 'easy'
+    difficulty: AiDifficulty = DEFAULT_AI_DIFFICULTY
 ): PlayerSlot[] {
     return slots.map(s => {
         if (s.slotIndex !== slotIndex) return s;
@@ -80,7 +74,10 @@ export function addAISlot(slots: PlayerSlot[]): PlayerSlot[] | null {
     const used = new Set(slots.map(s => s.slotIndex));
     let idx = 0;
     while (used.has(idx)) idx++;
-    return [...slots, { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: 'easy' }];
+    return [
+        ...slots,
+        { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: DEFAULT_AI_DIFFICULTY }
+    ];
 }
 
 export function removeSlot(slots: PlayerSlot[], slotIndex: number): PlayerSlot[] | null {

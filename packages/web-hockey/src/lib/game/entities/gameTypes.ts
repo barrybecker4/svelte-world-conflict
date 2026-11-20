@@ -2,6 +2,8 @@ import type { GamePhase, ScoreToOption, FrictionOption } from '#lib/game/constan
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
+export const DEFAULT_AI_DIFFICULTY: AiDifficulty = 'medium';
+
 export interface Player {
     slotIndex: number;
     name: string;

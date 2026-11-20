@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import type { Player, AiDifficulty } from '#lib/game/entities/gameTypes.js';
+import { DEFAULT_AI_DIFFICULTY, type Player, type AiDifficulty } from '#lib/game/entities/gameTypes.js';
 import { getPlayerColor, getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 import { logger, isPendingVersionConflict } from 'multiplayer-framework/shared';
 import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
@@ -71,17 +71,10 @@ export function buildPlayersForStart(gameRecord: GameRecord): Player[] {
         if (slot.type !== 'AI' && slot.type !== 'Open') continue;
         if (players.some(player => player.slotIndex === slot.slotIndex)) continue;
 
-        // Start Anyway: unfilled Open seats become easy AI.
+        // Start Anyway: unfilled Open seats become default-difficulty AI.
         const difficulty: AiDifficulty =
-            slot.type === 'Open' ? 'easy' : slot.difficulty || 'easy';
-        players.push(
-            createPlayer(
-                slot.name || getPlayerDefaultName(slot.slotIndex),
-                slot.slotIndex,
-                true,
-                difficulty
-            )
-        );
+            slot.type === 'Open' ? DEFAULT_AI_DIFFICULTY : slot.difficulty || DEFAULT_AI_DIFFICULTY;
+        players.push(createPlayer(slot.name || getPlayerDefaultName(slot.slotIndex), slot.slotIndex, true, difficulty));
     }
 
     return players.sort((a, b) => a.slotIndex - b.slotIndex);

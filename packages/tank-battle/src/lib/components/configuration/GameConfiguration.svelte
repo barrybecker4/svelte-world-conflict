@@ -116,13 +116,13 @@
             <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
         </div>
 
-        <Section title="Configure Battle" borderBottom={true} padding="8px" />
+        <Section title="Configure Tank Battle" borderBottom={true} padding="8px" />
 
         <Section title="Arena Map" borderBottom={true}>
             <MapSettingsPanel bind:mapId />
         </Section>
 
-        <Section title="Battle Settings" borderBottom={true}>
+        <Section title="Game Settings" borderBottom={true}>
             <GameSettingsPanel
                 {bulletDamage}
                 {tankSpeed}

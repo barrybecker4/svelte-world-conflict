@@ -1,4 +1,4 @@
-import type { ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
+import { DEFAULT_AI_DIFFICULTY, type ShipState, type SpaceWarState } from '#lib/game/entities/gameTypes.js';
 import { getAiConfig } from '#lib/game/ai/aiDifficultyConfig.js';
 import { getStateRng, persistRngState } from '#lib/game/ai/stateRng.js';
 import { wrappedDelta } from '#lib/game/simulation/toroidal.js';
@@ -35,7 +35,7 @@ export function processSpaceWarAI(state: SpaceWarState): void {
         const ship = state.ships[player.slotIndex];
         if (!ship?.alive || ship.respawnTicksRemaining > 0 || ship.hyperspacePhase !== null) continue;
 
-        const config = getAiConfig(player.difficulty ?? 'easy');
+        const config = getAiConfig(player.difficulty ?? DEFAULT_AI_DIFFICULTY);
         const target = findNearestEnemy(state, ship);
         if (!target) {
             ship.control = { rotate: 'straight', thrust: false, cloak: false, shiftEnergy: 'none' };

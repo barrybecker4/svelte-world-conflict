@@ -1,4 +1,4 @@
-import type { TankBattleState } from '#lib/game/entities/gameTypes.js';
+import { DEFAULT_AI_DIFFICULTY, type TankBattleState } from '#lib/game/entities/gameTypes.js';
 import { getAiConfig } from './aiDifficultyConfig';
 import { getStateRng, persistRngState } from './stateRng';
 import { normalizeAngle, dist2d } from 'multiplayer-framework/shared';
@@ -12,7 +12,7 @@ export function processTankAI(state: TankBattleState): void {
         const tank = state.tanks[player.slotIndex];
         if (!tank?.alive) continue;
 
-        const config = getAiConfig(player.difficulty ?? 'easy');
+        const config = getAiConfig(player.difficulty ?? DEFAULT_AI_DIFFICULTY);
         tank.control = { steer: 'straight', thrust: 'parked' };
 
         const enemies = state.players

@@ -3,6 +3,8 @@ import type { RotateDirection, ShiftEnergyDirection } from '#lib/game/actions/ty
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
+export const DEFAULT_AI_DIFFICULTY: AiDifficulty = 'medium';
+
 export interface Player {
     slotIndex: number;
     name: string;
