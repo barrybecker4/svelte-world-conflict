@@ -190,7 +190,7 @@
                 </div>
                 <div class="stat-item">
                     <div class="stat-value">
-                        {faithByPlayer[rosterHighlightSlot]}
+                        {faithByPlayer[playerSlotIndex] ?? 0}
                         <span class="symbol">{@html SYMBOLS.FAITH}</span>
                     </div>
                     <div class="stat-label">faith</div>
