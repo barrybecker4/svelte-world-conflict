@@ -27,8 +27,8 @@
     </p>
     <p>
         <strong>Loops</strong> — a loop appears when your <em>new</em> link connects two squares that were
-        <em>already</em> joined by a chain of other links (the smallest case is three links around a triangle). Then the board
-        collapses.
+        <em>already</em> joined by a chain of other links. This includes placing a second link on the same pair of squares
+        (the smallest loop). When a loop forms, the board collapses.
     </p>
     {#if canPickSpooky && selectedCell !== null}
         {#if classicalOpenCellCount <= 1}

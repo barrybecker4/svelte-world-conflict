@@ -4,7 +4,7 @@ import { cloneCells, slotToMark } from './cellState';
 import {
     activeMoveEndpoints,
     findCycleClosingNewEdge,
-    findForcedTwoOpenParallelCycle,
+    findParallelEdgeCycle,
     stripExcessParallelsLastOpenPair
 } from './spookyGraph';
 import { buildCollapseOptionsForCycle } from './collapse';
@@ -99,7 +99,7 @@ export function applySpookyMove(
 
     const cycle =
         findCycleClosingNewEdge(endpointsBeforeNewEdge, moveId, a, b) ??
-        findForcedTwoOpenParallelCycle(cells, endpointsBeforeNewEdge, a, b, moveId);
+        findParallelEdgeCycle(endpointsBeforeNewEdge, a, b, moveId);
 
     if (!cycle) {
         const next: QuantumTTTState = {

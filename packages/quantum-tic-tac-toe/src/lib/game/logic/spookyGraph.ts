@@ -172,7 +172,13 @@ export function listLoopClosingSecondCells(cells: CellState[], nextMoveId: numbe
     for (let b = 0; b < 9; b++) {
         if (b === firstCell) continue;
         if (cells[b].classical !== null) continue;
+        
+        // Check for cycle-closing moves (path through other vertices)
         if (findCycleClosingNewEdge(endpointsBefore, nextMoveId, firstCell, b) !== null) {
+            out.push(b);
+        }
+        // Check for parallel edges (2-cycle on same pair of vertices)
+        else if (findParallelEdgeCycle(endpointsBefore, firstCell, b, nextMoveId) !== null) {
             out.push(b);
         }
     }
@@ -233,26 +239,21 @@ export function stripExcessParallelsLastOpenPair(cells: CellState[]): void {
 }
 
 /**
- * When only two squares lack classical marks, the only legal spooky link is between them.
- * A second parallel link does not close a detour cycle in the multigraph sense; we still
- * treat [existing, new] as a 2-edge cycle so collapse can run. Call with endpoints from
- * after any stacked-parallel strip, immediately before the new edge is added.
+ * Detect parallel edges (multiple marks on the same pair of squares) as a 2-cycle.
+ * Standard quantum tic-tac-toe rules: ANY parallel edges form a loop requiring collapse,
+ * regardless of how many cells are open on the board.
  */
-export function findForcedTwoOpenParallelCycle(
-    cellsForOpenCheck: CellState[],
+export function findParallelEdgeCycle(
     endpointsBeforeNewEdge: Map<number, [number, number]>,
     a: number,
     b: number,
     newMoveId: number
 ): CycleInfo | null {
-    const pair = twoClassicalOpenCells(cellsForOpenCheck);
-    if (!pair) return null;
     const [ua, ub] = a < b ? [a, b] : [b, a];
-    if (pair[0] !== ua || pair[1] !== ub) return null;
-
     const parallelBefore = moveIdsParallelBetween(endpointsBeforeNewEdge, ua, ub);
     if (parallelBefore.length === 0) return null;
 
     const cycleMoveIds = [...parallelBefore, newMoveId].sort((x, y) => x - y);
     return { cycleMoveIds, vertices: [ua, ub, ua] };
 }
+
