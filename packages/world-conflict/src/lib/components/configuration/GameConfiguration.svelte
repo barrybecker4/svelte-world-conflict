@@ -20,6 +20,8 @@
     } from '#lib/game/utils/gameConfigurationUtils.js';
     import type { PlayerSlot } from '#lib/game/entities/PlayerSlot.js';
 
+    export let onCreateGame: (gameConfig: ReturnType<typeof buildGameConfig>) => Promise<void>;
+
     const dispatch = createEventDispatcher();
 
     let gameSettings: {
@@ -164,11 +166,9 @@
 
         try {
             verifyMapPreview();
-            const gameConfig = buildGameConfig();
-            dispatch('gameCreated', gameConfig);
+            await onCreateGame(buildGameConfig());
         } catch (err) {
             error = (err as Error).message;
-        } finally {
             creating = false;
         }
     }
@@ -252,7 +252,7 @@
                         title={warning}
                         data-testid="create-game-btn"
                     >
-                        Create Game
+                        {creating ? 'Creating Game…' : 'Create Game'}
                     </Button>
                 </Section>
             </Panel>
