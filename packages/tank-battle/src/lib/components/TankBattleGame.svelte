@@ -99,6 +99,8 @@
     let countdownTimer: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     let diagUpdateInterval: ReturnType<typeof setInterval> | null = null;
+    let removeDiagKeyListener: (() => void) | null = null;
+    let destroyed = false;
     const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
 
     // Diagnostics — enabled via ?diag query param or toggled with the D key.
@@ -304,6 +306,13 @@
             await matchSession.start(gameId, localSlotIndex);
         }
 
+        // onMount awaited above; if the player already left, do not attach input listeners.
+        if (destroyed) {
+            localSession?.destroy();
+            matchSession?.destroy();
+            return;
+        }
+
         countdownTimer = setInterval(() => {
             clockMs = Date.now();
         }, 100);
@@ -334,6 +343,7 @@
             }
         }
         document.addEventListener('keydown', handleKeyDown);
+        removeDiagKeyListener = () => document.removeEventListener('keydown', handleKeyDown);
 
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(handleInputChange);
@@ -345,6 +355,8 @@
     });
 
     onDestroy(() => {
+        destroyed = true;
+        removeDiagKeyListener?.();
         if (rafId !== null) cancelAnimationFrame(rafId);
         if (fireInputInterval) clearInterval(fireInputInterval);
         if (inputHeartbeatInterval) clearInterval(inputHeartbeatInterval);
