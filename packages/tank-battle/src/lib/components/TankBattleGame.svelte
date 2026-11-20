@@ -167,7 +167,7 @@
         if (!hasActiveInput) return;
 
         // Send periodic heartbeat while input is active, even if not changing.
-        // Prevents idle timeout when holding keys down.
+        // Prevents idle timeout when holding keys down (secondary to 60s timeout).
         inputHeartbeatInterval = setInterval(() => {
             if (localSlotIndex === null || latestState.phase !== 'playing') {
                 if (inputHeartbeatInterval) {
@@ -183,7 +183,7 @@
             if (lastSentThrust !== NEUTRAL_THRUST) {
                 submitAction({ type: 'thrust', slotIndex: localSlotIndex, direction: lastSentThrust });
             }
-        }, 2000); // Every 2 seconds, well under the 10s action timeout
+        }, 15000); // Every 15 seconds, well under the 60s action timeout
     }
 
     function submitFire() {

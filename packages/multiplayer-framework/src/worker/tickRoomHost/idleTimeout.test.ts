@@ -178,7 +178,7 @@ describe('Idle timeout policy - action tracking', () => {
             getNotifyWorkerUrl: () => 'http://worker',
             idleTimeout: {
                 presenceMs: 60_000,
-                actionMs: 10_000,
+                actionMs: 60_000,
                 getPlayerSlots: state => state.players.map(p => p.slotIndex),
                 isPresenceHuman(state, slotIndex) {
                     const player = state.players.find(p => p.slotIndex === slotIndex);
@@ -261,7 +261,7 @@ describe('Idle timeout policy - action tracking', () => {
         await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
         await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
 
-        advance(10_001);
+        advance(60_001);
         await wsPair.sendToServer({ type: 'ping', timestamp: 1 });
         await host.alarm();
 
@@ -309,7 +309,7 @@ describe('Idle timeout policy - action tracking', () => {
         await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
         await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
 
-        advance(10_001);
+        advance(60_001);
         await wsPair.sendToServer({ type: 'ping', timestamp: 1 });
         await host.alarm();
 
@@ -368,7 +368,7 @@ describe('Idle timeout policy - action tracking', () => {
         expect(stored?.gameState?.phase).toBe('playing');
     });
 
-    it('reproduces the reported bug: holding input without change causes idle timeout', async () => {
+    it('30s of static input does not cause idle timeout', async () => {
         const { host, doStorage, wsPair, advance } = setup('mallet');
 
         await host.fetch(
@@ -387,18 +387,43 @@ describe('Idle timeout policy - action tracking', () => {
         });
         await host.alarm();
 
-        // Player holds at same position for 12 seconds (no movement, no new actions)
-        // This simulates press-and-hold without moving the pointer
-        advance(12_000);
+        // Player holds at same position for 30 seconds (no movement, no new actions)
+        advance(30_000);
+        await wsPair.sendToServer({ type: 'ping', timestamp: 1 });
         await host.alarm();
 
-        // Without the heartbeat fix, this times out after 10 seconds
-        // With the fix (client sends heartbeat every 2s), game should still be active
+        // With 60s timeout, 30s of no input should NOT timeout
         const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
-        
-        // BUG: Without client heartbeat, this would be undefined (timed out)
-        // With proper fix, client would have sent heartbeat actions
-        // For now, this test documents the expected failure
-        expect(stored).toBeUndefined(); // Should timeout without fix
+        expect(stored).toBeDefined();
+        expect(stored?.gameState?.phase).toBe('playing');
+        expect(stored?.gameState?.endReason).toBeUndefined();
+    });
+
+    it('60+ seconds of no input causes idle timeout', async () => {
+        const { host, doStorage, wsPair, advance } = setup('mallet');
+
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        // Player sends one action then goes completely idle
+        await wsPair.sendToServer({
+            type: 'submitAction',
+            action: { type: 'malletSample', slotIndex: 0, x: 150, y: 150 }
+        });
+        await host.alarm();
+
+        // Complete inactivity for 61 seconds
+        advance(61_000);
+        await wsPair.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm();
+
+        // Should timeout after 60s
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeUndefined();
     });
 });

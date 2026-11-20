@@ -55,8 +55,8 @@ export const TANK_BATTLE_CONSTANTS = {
 
     /** Force-finish when all living humans miss room WebSocket presence (pings). */
     IDLE_PRESENCE_TIMEOUT_MS: 30_000,
-    /** Force-finish when no human steer/thrust/fire while playing. */
-    IDLE_ACTION_TIMEOUT_MS: 40_000,
+    /** Force-finish when no human steer/thrust/fire while playing. Allows hiding behind cover. */
+    IDLE_ACTION_TIMEOUT_MS: 60_000,
 
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
 

@@ -138,13 +138,13 @@
         onMalletSample?.({ x: pos.x, y: pos.y, vx: 0, vy: 0 });
 
         // Send periodic heartbeat while pointer is held, even if not moving.
-        // Prevents idle timeout when holding mallet still.
+        // Prevents idle timeout when holding mallet still (secondary to 60s timeout).
         if (heartbeatInterval) clearInterval(heartbeatInterval);
         heartbeatInterval = setInterval(() => {
             if (dragging && lastPos) {
                 onMalletSample?.({ x: lastPos.x, y: lastPos.y, vx: 0, vy: 0 });
             }
-        }, 2000); // Every 2 seconds, well under the 10s action timeout
+        }, 15000); // Every 15 seconds, well under the 60s action timeout
     }
 
     function onPointerMove(e: PointerEvent) {
