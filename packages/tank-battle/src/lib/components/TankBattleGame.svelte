@@ -95,6 +95,7 @@
     let lastSentSteer: SteerDirection = NEUTRAL_STEER;
     let lastSentThrust: ThrustDirection = NEUTRAL_THRUST;
     let fireInputInterval: ReturnType<typeof setInterval> | null = null;
+    let inputHeartbeatInterval: ReturnType<typeof setInterval> | null = null;
     let countdownTimer: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     let diagUpdateInterval: ReturnType<typeof setInterval> | null = null;
@@ -143,6 +144,7 @@
         if (direction === lastSentSteer) return;
         lastSentSteer = direction;
         submitAction({ type: 'steer', slotIndex: localSlotIndex, direction });
+        restartInputHeartbeat();
     }
 
     function submitThrust(direction: ThrustDirection) {
@@ -150,6 +152,38 @@
         if (direction === lastSentThrust) return;
         lastSentThrust = direction;
         submitAction({ type: 'thrust', slotIndex: localSlotIndex, direction });
+        restartInputHeartbeat();
+    }
+
+    function restartInputHeartbeat() {
+        if (inputHeartbeatInterval) {
+            clearInterval(inputHeartbeatInterval);
+            inputHeartbeatInterval = null;
+        }
+
+        // Only start heartbeat if player is actively controlling (not neutral)
+        const hasActiveInput =
+            lastSentSteer !== NEUTRAL_STEER || lastSentThrust !== NEUTRAL_THRUST;
+        if (!hasActiveInput) return;
+
+        // Send periodic heartbeat while input is active, even if not changing.
+        // Prevents idle timeout when holding keys down.
+        inputHeartbeatInterval = setInterval(() => {
+            if (localSlotIndex === null || latestState.phase !== 'playing') {
+                if (inputHeartbeatInterval) {
+                    clearInterval(inputHeartbeatInterval);
+                    inputHeartbeatInterval = null;
+                }
+                return;
+            }
+            // Resend current control state as heartbeat
+            if (lastSentSteer !== NEUTRAL_STEER) {
+                submitAction({ type: 'steer', slotIndex: localSlotIndex, direction: lastSentSteer });
+            }
+            if (lastSentThrust !== NEUTRAL_THRUST) {
+                submitAction({ type: 'thrust', slotIndex: localSlotIndex, direction: lastSentThrust });
+            }
+        }, 2000); // Every 2 seconds, well under the 10s action timeout
     }
 
     function submitFire() {
@@ -313,6 +347,7 @@
     onDestroy(() => {
         if (rafId !== null) cancelAnimationFrame(rafId);
         if (fireInputInterval) clearInterval(fireInputInterval);
+        if (inputHeartbeatInterval) clearInterval(inputHeartbeatInterval);
         if (countdownTimer) clearInterval(countdownTimer);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         if (diagUpdateInterval) clearInterval(diagUpdateInterval);

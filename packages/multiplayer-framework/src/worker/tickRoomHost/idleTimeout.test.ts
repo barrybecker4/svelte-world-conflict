@@ -367,4 +367,38 @@ describe('Idle timeout policy - action tracking', () => {
         const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
         expect(stored?.gameState?.phase).toBe('playing');
     });
+
+    it('reproduces the reported bug: holding input without change causes idle timeout', async () => {
+        const { host, doStorage, wsPair, advance } = setup('mallet');
+
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        // Player presses down at position (150, 150)
+        await wsPair.sendToServer({
+            type: 'submitAction',
+            action: { type: 'malletSample', slotIndex: 0, x: 150, y: 150 }
+        });
+        await host.alarm();
+
+        // Player holds at same position for 12 seconds (no movement, no new actions)
+        // This simulates press-and-hold without moving the pointer
+        advance(12_000);
+        await host.alarm();
+
+        // Without the heartbeat fix, this times out after 10 seconds
+        // With the fix (client sends heartbeat every 2s), game should still be active
+        const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        
+        // BUG: Without client heartbeat, this would be undefined (timed out)
+        // With proper fix, client would have sent heartbeat actions
+        // For now, this test documents the expected failure
+        expect(stored).toBeUndefined(); // Should timeout without fix
+    });
 });
