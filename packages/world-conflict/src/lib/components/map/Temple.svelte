@@ -146,8 +146,8 @@
         <!-- Temple entrance (dark doorway) -->
         <rect x={x - 1} y={y + 2} width="2" height="3" fill={darkColor} rx="1" />
 
-        <!-- Invisible larger hit area for touch (iPad-friendly) -->
-        <circle cx={x} cy={y} r="14" fill="transparent" style="pointer-events: all" />
+        <!-- Invisible hit area hugging the temple glyph so the rest of the region stays selectable -->
+        <ellipse cx={x} cy={y - 1} rx="7" ry="9" fill="transparent" style="pointer-events: all" />
     </g>
 </g>
 

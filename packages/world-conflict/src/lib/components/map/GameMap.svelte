@@ -167,7 +167,7 @@
         if (!svgPoint) return;
         const region = findRegionAtPosition(regions, svgPoint.x, svgPoint.y);
         if (!region) return;
-        if ((event.target as Element)?.closest?.('.temple-group')) return;
+        if ((event.target as Element)?.closest?.('.temple-group.clickable')) return;
         handleRegionClick(region);
         event.preventDefault();
         event.stopPropagation();
