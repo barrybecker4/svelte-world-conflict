@@ -31,28 +31,43 @@ export function isPhoneOrTablet(): boolean {
     return (coarse && noHover) || mobileUA || iPadDesktopMode;
 }
 
-export function wasInstallBannerDismissed(): boolean {
-    if (typeof window === 'undefined') return false;
+/** Survives remounts and a late `beforeinstallprompt` even when web storage is unavailable. */
+let dismissedThisPageLoad = false;
+
+function readFlag(storage: () => Storage): boolean {
     try {
-        return window.localStorage.getItem(INSTALL_BANNER_DISMISSED_KEY) === '1';
+        return storage().getItem(INSTALL_BANNER_DISMISSED_KEY) === '1';
     } catch {
         return false;
     }
 }
 
-export function dismissInstallBannerStorage(): void {
-    if (typeof window === 'undefined') return;
+function writeFlag(storage: () => Storage): void {
     try {
-        window.localStorage.setItem(INSTALL_BANNER_DISMISSED_KEY, '1');
+        storage().setItem(INSTALL_BANNER_DISMISSED_KEY, '1');
     } catch {
-        // localStorage may be unavailable in private modes.
+        // Storage may be unavailable or full in private modes.
     }
 }
 
+export function wasInstallBannerDismissed(): boolean {
+    if (dismissedThisPageLoad) return true;
+    if (typeof window === 'undefined') return false;
+    return readFlag(() => window.localStorage) || readFlag(() => window.sessionStorage);
+}
+
+export function dismissInstallBannerStorage(): void {
+    dismissedThisPageLoad = true;
+    if (typeof window === 'undefined') return;
+    writeFlag(() => window.localStorage);
+    writeFlag(() => window.sessionStorage);
+}
+
+/** Test-only: forget the in-memory dismissal. */
+export function resetInstallBannerDismissalForTests(): void {
+    dismissedThisPageLoad = false;
+}
+
 export function shouldShowInstallBanner(hasInstallPrompt: boolean): boolean {
-    return (
-        !isStandaloneMode() &&
-        !wasInstallBannerDismissed() &&
-        (isPhoneOrTablet() || hasInstallPrompt)
-    );
+    return !isStandaloneMode() && !wasInstallBannerDismissed() && (isPhoneOrTablet() || hasInstallPrompt);
 }
