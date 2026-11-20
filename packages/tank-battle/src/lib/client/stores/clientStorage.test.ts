@@ -44,6 +44,18 @@ function makeLocalStorageMock() {
 
 beforeEach(() => {
     vi.stubGlobal('localStorage', makeLocalStorageMock());
+    vi.stubGlobal('sessionStorage', makeLocalStorageMock());
+});
+
+describe('seat storage in a shared browser (#271)', () => {
+    it('keeps the seat per tab instead of in shared localStorage', () => {
+        saveGameCreator(GAME_ID, CREATOR);
+        expect(localStorage.getItem('tb_creator')).toBeNull();
+
+        // A second tab gets a fresh sessionStorage but the same localStorage.
+        vi.stubGlobal('sessionStorage', makeLocalStorageMock());
+        expect(loadGameCreator(GAME_ID)).toBeNull();
+    });
 });
 
 describe('saveGameCreator / loadGameCreator', () => {
@@ -62,7 +74,7 @@ describe('saveGameCreator / loadGameCreator', () => {
     });
 
     it('returns null when stored JSON is corrupt', () => {
-        localStorage.setItem('tb_creator', '{bad json');
+        sessionStorage.setItem('tb_creator', '{bad json');
         expect(loadGameCreator(GAME_ID)).toBeNull();
     });
 

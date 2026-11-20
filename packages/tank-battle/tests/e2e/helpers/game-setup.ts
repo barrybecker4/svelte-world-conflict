@@ -23,7 +23,7 @@ async function setTankBattleCreatorStorage(
 ): Promise<void> {
     await page.evaluate(
         ({ storageKey, gameId, player, isCreator }) => {
-            localStorage.setItem(
+            sessionStorage.setItem(
                 storageKey,
                 JSON.stringify({
                     gameId,

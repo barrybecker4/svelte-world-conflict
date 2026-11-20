@@ -33,9 +33,13 @@ export function savePlayerName(name: string): void {
     storage.savePlayerName(name);
 }
 
+/**
+ * The seat this tab holds lives in sessionStorage (per tab), not localStorage, so a second
+ * person opening an invite in another tab of the same browser is not treated as the host.
+ */
 export function saveGameCreator(gameId: string, info: GameCreatorInfo): void {
     try {
-        localStorage.setItem(CREATOR_KEY, JSON.stringify({ gameId, ...info }));
+        sessionStorage.setItem(CREATOR_KEY, JSON.stringify({ gameId, ...info }));
     } catch (error) {
         logger.error('Error saving game creator:', error);
     }
@@ -43,7 +47,7 @@ export function saveGameCreator(gameId: string, info: GameCreatorInfo): void {
 
 export function loadGameCreator(gameId: string): GameCreatorInfo | null {
     try {
-        const raw = localStorage.getItem(CREATOR_KEY);
+        const raw = sessionStorage.getItem(CREATOR_KEY);
         if (!raw) return null;
         const stored = JSON.parse(raw) as { gameId: string } & GameCreatorInfo;
         if (stored.gameId !== gameId) return null;
@@ -111,7 +115,7 @@ export function loadGameConfiguration(): TankBattleGameConfiguration | null {
 
 export function clearGameCreator(): void {
     try {
-        localStorage.removeItem(CREATOR_KEY);
+        sessionStorage.removeItem(CREATOR_KEY);
     } catch {
         // ignore
     }
