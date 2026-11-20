@@ -34,6 +34,11 @@
     let mySlotIndex = $state<number | null>(null);
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
+    let wsEverConnected = $state(false);
+    let wsConnectGraceOver = $state(false);
+    /** Covers the client's 10 s connect timeout plus its first retry before showing "Offline". */
+    const WS_CONNECT_GRACE_MS = 20000;
+    const wsConnecting = $derived(!wsConnected && !wsEverConnected && !wsConnectGraceOver);
 
     let aiBusy = $state(false);
     let aiVeryHardThinking = $state(false);
@@ -106,7 +111,16 @@
         onGameUpdate: handleWsGameUpdate,
         onConnectionChange: connected => {
             wsConnected = connected;
+            if (connected) wsEverConnected = true;
         }
+    });
+
+    $effect(() => {
+        void gameId;
+        wsEverConnected = false;
+        wsConnectGraceOver = false;
+        const id = setTimeout(() => (wsConnectGraceOver = true), WS_CONNECT_GRACE_MS);
+        return () => clearTimeout(id);
     });
 
     const slotLabel = (slotIndex: number) => (slotIndex === 0 ? 'X' : 'O');
@@ -528,6 +542,7 @@
             playerCount={game.players.filter(p => p.name).length}
             maxPlayers={2}
             isConnected={wsConnected}
+            {wsConnecting}
         />
         <WaitingRoomStatusMessage
             openSlotsCount={2 - game.players.filter(p => p.name).length}
@@ -574,6 +589,7 @@
                     game={g}
                     {mySlotIndex}
                     isConnected={wsConnected}
+                    {wsConnecting}
                     {isGameOver}
                     {activeSlot}
                     {rematchBusy}

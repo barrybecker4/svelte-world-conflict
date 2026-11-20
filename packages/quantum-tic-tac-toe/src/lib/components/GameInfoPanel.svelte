@@ -16,6 +16,7 @@
         game: GameRecord;
         mySlotIndex: number | null;
         isConnected?: boolean;
+        wsConnecting?: boolean;
         isGameOver?: boolean;
         activeSlot?: number | null;
         rematchBusy?: boolean;
@@ -31,6 +32,7 @@
         game,
         mySlotIndex,
         isConnected = false,
+        wsConnecting = false,
         isGameOver = false,
         activeSlot = null,
         rematchBusy = false,
@@ -128,7 +130,7 @@
     </div>
 
     <div class="connection-status-bottom" data-testid="connection-status">
-        <ConnectionStatus {isConnected} size="sm" />
+        <ConnectionStatus {isConnected} connecting={wsConnecting} size="sm" />
     </div>
 </div>
 

@@ -7,6 +7,8 @@
         playerCount: number;
         maxPlayers: number;
         isConnected?: boolean;
+        /** First connection attempt still in flight (neutral badge instead of "Offline"). */
+        wsConnecting?: boolean;
         showConnectionStatus?: boolean;
         /** Shown as the heading; default "Waiting Room". */
         headline?: string;
@@ -19,6 +21,7 @@
         playerCount,
         maxPlayers,
         isConnected = false,
+        wsConnecting = false,
         showConnectionStatus = true,
         headline = 'Waiting Room',
         subtitle
@@ -39,7 +42,7 @@
         {/if}
     </div>
     {#if showConnectionStatus}
-        <ConnectionStatus {isConnected} />
+        <ConnectionStatus {isConnected} connecting={wsConnecting} />
     {/if}
 </div>
 
