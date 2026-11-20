@@ -706,14 +706,16 @@
 
 <style>
     .room-error-container {
-        width: 100vw;
-        height: 100dvh;
+        flex: 1;
+        width: 100%;
+        min-height: 0;
         background: #0a0a14;
     }
 
     .game-container {
-        width: 100vw;
-        height: 100dvh;
+        flex: 1;
+        width: 100%;
+        min-height: 0;
         overflow: hidden;
         overscroll-behavior: none;
         background: #0a0a14;
