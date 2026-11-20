@@ -130,7 +130,11 @@ export class GameController {
             .then(async data => {
                 if (data?.worldConflictState) {
                     await this.syncClient.resyncFromRoom(async () => data, this.gameId);
-                    this.moveQueue.clear();
+                    const refetchedState = data.worldConflictState;
+                    if (refetchedState.currentPlayerSlot !== this.playerSlotIndex) {
+                        this.moveQueue.clear();
+                        this.undoManager.reset();
+                    }
                 }
             })
             .catch(err => {
@@ -174,7 +178,7 @@ export class GameController {
     ): void {
         if (state.turnNumber !== undefined && state.turnNumber !== this.lastTurnNumber) {
             this.lastTurnNumber = state.turnNumber;
-            if (!this.endTurnInProgressFlag) {
+            if (!this.endTurnInProgressFlag && state.currentPlayerSlot !== this.playerSlotIndex) {
                 this.undoManager.reset();
                 this.moveQueue.clear();
             }
