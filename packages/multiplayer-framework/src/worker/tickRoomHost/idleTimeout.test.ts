@@ -1,36 +1,370 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { createTickRoomHost } from './createTickRoomHost';
+import { createFakeDoStorage } from './fakeDoStorage';
+import type { TickRoomAdapter, TickRoomNotifyPort, TickRoomRecord, TickRoomSharedStorePort } from './types';
+import { TICK_ROOM_STORAGE_KEY } from './types';
 
-describe('Idle timeout policy', () => {
-    it('isPresenceHuman should track WebSocket presence for human players regardless of game state', () => {
-        // This test documents the correct behavior:
-        // - isPresenceHuman(state, slot) should return true for any human player,
-        //   even if they are dead/eliminated/inactive in the game
-        // - It tracks whether we should monitor their WebSocket pings
-        // - Being eliminated from gameplay should not stop presence tracking
+interface TestPlayer {
+    slotIndex: number;
+    isAI: boolean;
+}
 
-        // Bad example (Web Hockey / Tank Battle before fix):
-        // isPresenceHuman checked if mallet.active or tank.alive
-        // This caused idle timeouts to trigger even when players were still connected
-        // because eliminated players' actions stopped resetting the idle timer
+interface TestMallet {
+    active: boolean;
+    x: number;
+    y: number;
+}
 
-        // Correct behavior:
-        // isPresenceHuman: (state, slot) => !!player && !player.isAI
-        // isActionableHuman: (state, slot) => player && !player.isAI && canTakeActions(state, slot)
+interface TestTank {
+    alive: boolean;
+    hp: number;
+}
 
-        expect(true).toBe(true);
+interface TestState {
+    actionSeq: number;
+    phase: string;
+    players: TestPlayer[];
+    mallets: Record<number, TestMallet>;
+    tanks: Record<number, TestTank>;
+    endReason?: 'idle_timeout';
+}
+
+type TestAction =
+    | { type: 'tickFrame' }
+    | { type: 'malletSample'; slotIndex: number; x: number; y: number }
+    | { type: 'tankMove'; slotIndex: number; x: number; y: number }
+    | { type: 'eliminateMallet'; slotIndex: number }
+    | { type: 'destroyTank'; slotIndex: number }
+    | { type: 'idleTimeout' };
+
+type TestRecord = TickRoomRecord<TestState>;
+
+function createFakeWebSocketPair(): {
+    client: WebSocket;
+    server: WebSocket;
+    sendToServer: (data: unknown) => Promise<void>;
+    serverMessages: unknown[];
+} {
+    type MessageHandler = (event: { data: string }) => void | Promise<void>;
+    let onMessage: MessageHandler | null = null;
+    const serverMessages: unknown[] = [];
+
+    const server = {
+        accept() {},
+        addEventListener(type: string, handler: MessageHandler) {
+            if (type === 'message') onMessage = handler;
+        },
+        send(payload: string) {
+            serverMessages.push(JSON.parse(payload));
+        }
+    };
+
+    const client = {
+        send() {}
+    };
+
+    return {
+        client: client as unknown as WebSocket,
+        server: server as unknown as WebSocket,
+        serverMessages,
+        async sendToServer(data: unknown) {
+            await onMessage?.({ data: JSON.stringify(data) });
+        }
+    };
+}
+
+describe('Idle timeout policy - action tracking', () => {
+    function makeRecord(overrides?: Partial<TestRecord> & { gameState?: Partial<TestState> }): TestRecord {
+        const { gameState: gameStateOverrides, ...rest } = overrides ?? {};
+        return {
+            gameId: 'g1',
+            status: 'ACTIVE',
+            lastUpdateAt: 1000,
+            ...rest,
+            gameState: {
+                actionSeq: 0,
+                phase: 'playing',
+                players: [
+                    { slotIndex: 0, isAI: false },
+                    { slotIndex: 1, isAI: false }
+                ],
+                mallets: {
+                    0: { active: true, x: 100, y: 100 },
+                    1: { active: true, x: 200, y: 200 }
+                },
+                tanks: {
+                    0: { alive: true, hp: 100 },
+                    1: { alive: true, hp: 100 }
+                },
+                ...gameStateOverrides
+            }
+        };
+    }
+
+    function setup(gameType: 'mallet' | 'tank') {
+        const doStorage = createFakeDoStorage();
+        const notifier: TickRoomNotifyPort<TestState, TestAction> = {
+            gameSnapshot: vi.fn(async () => {}),
+            gameAction: vi.fn(async () => {}),
+            gameEnded: vi.fn(async () => {})
+        };
+        const sharedStore: TickRoomSharedStorePort<TestRecord> = {
+            save: vi.fn(async () => {})
+        };
+        const wsPair = createFakeWebSocketPair();
+
+        let clock = 10_000;
+
+        const adapter: TickRoomAdapter<{ unused: true }, TestRecord, TestState, TestAction> = {
+            roomName: `Test${gameType === 'mallet' ? 'Mallet' : 'Tank'}Room`,
+            tickMs: 33,
+            reduce(state, action) {
+                state.actionSeq += 1;
+                if (action.type === 'malletSample') {
+                    const mallet = state.mallets[action.slotIndex];
+                    if (mallet?.active) {
+                        mallet.x = action.x;
+                        mallet.y = action.y;
+                    }
+                }
+                if (action.type === 'tankMove') {
+                    const tank = state.tanks[action.slotIndex];
+                    if (tank?.alive) {
+                        // Movement happened
+                    }
+                }
+                if (action.type === 'eliminateMallet') {
+                    const mallet = state.mallets[action.slotIndex];
+                    if (mallet) mallet.active = false;
+                }
+                if (action.type === 'destroyTank') {
+                    const tank = state.tanks[action.slotIndex];
+                    if (tank) {
+                        tank.alive = false;
+                        tank.hp = 0;
+                    }
+                }
+                if (action.type === 'idleTimeout') {
+                    state.phase = 'finished';
+                    state.endReason = 'idle_timeout';
+                }
+            },
+            isQuiescent: () => false,
+            createTickAction: () => ({ type: 'tickFrame' }),
+            parseClientAction(raw) {
+                if (!raw || typeof raw !== 'object') return null;
+                const a = raw as Record<string, unknown>;
+                const type = a.type;
+                const slotIndex = typeof a.slotIndex === 'number' ? a.slotIndex : null;
+                if (slotIndex === null) return null;
+
+                if (type === 'malletSample' && gameType === 'mallet') {
+                    const x = typeof a.x === 'number' ? a.x : 0;
+                    const y = typeof a.y === 'number' ? a.y : 0;
+                    return { type: 'malletSample', slotIndex, x, y };
+                }
+                if (type === 'tankMove' && gameType === 'tank') {
+                    const x = typeof a.x === 'number' ? a.x : 0;
+                    const y = typeof a.y === 'number' ? a.y : 0;
+                    return { type: 'tankMove', slotIndex, x, y };
+                }
+                return null;
+            },
+            validateResign: () => ({ ok: false, status: 400, error: 'Not implemented' }),
+            getKvNamespace: () => ({
+                put: async () => {}
+            }),
+            kvKeyPrefix: 'test_game:',
+            getNotifyWorkerUrl: () => 'http://worker',
+            idleTimeout: {
+                presenceMs: 60_000,
+                actionMs: 10_000,
+                getPlayerSlots: state => state.players.map(p => p.slotIndex),
+                isPresenceHuman(state, slotIndex) {
+                    const player = state.players.find(p => p.slotIndex === slotIndex);
+                    return !!player && !player.isAI;
+                },
+                isActionableHuman(state, slotIndex) {
+                    const player = state.players.find(p => p.slotIndex === slotIndex);
+                    if (!player || player.isAI || state.phase !== 'playing') return false;
+                    if (gameType === 'mallet') {
+                        return !!state.mallets[slotIndex]?.active;
+                    } else {
+                        return !!state.tanks[slotIndex]?.alive;
+                    }
+                },
+                isActionIdlePhase: state => state.phase === 'playing',
+                createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
+            }
+        };
+
+        const host = createTickRoomHost(
+            {
+                gameId: 'g1',
+                doStorage,
+                kv: { put: async () => {} },
+                notifier,
+                sharedStore,
+                now: () => clock,
+                createWebSocketPair: () => ({ client: wsPair.client, server: wsPair.server })
+            },
+            adapter,
+            { unused: true }
+        );
+
+        return {
+            host,
+            doStorage,
+            wsPair,
+            advance: (ms: number) => (clock += ms)
+        };
+    }
+
+    it('Web Hockey: mallet actions prevent idle timeout even when one player is eliminated', async () => {
+        const { host, doStorage, wsPair, advance } = setup('mallet');
+
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        advance(5_000);
+        await wsPair.sendToServer({ type: 'eliminateMallet', slotIndex: 1 });
+        await host.alarm();
+
+        advance(8_000);
+        await wsPair.sendToServer({
+            type: 'submitAction',
+            action: { type: 'malletSample', slotIndex: 0, x: 150, y: 150 }
+        });
+        await host.alarm();
+
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+        const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        expect(stored?.gameState?.phase).toBe('playing');
+        expect(stored?.gameState?.endReason).toBeUndefined();
     });
 
-    it('isActionableHuman should check if player can take actions in current game state', () => {
-        // This test documents the correct behavior:
-        // - isActionableHuman(state, slot) returns true only when the player
-        //   is human AND can currently take meaningful actions
-        // - For Tank Battle: player must be human, alive, and game must be playing
-        // - For Web Hockey: player must be human, mallet active, and game must be playing
-        // - This determines whether we track action idle timeout
+    it('Web Hockey: idle timeout fires when no actions from active players', async () => {
+        const { host, doStorage, wsPair, advance } = setup('mallet');
 
-        // The action idle timer only starts when isActionIdlePhase returns true
-        // and is only checked against actionable humans
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
 
-        expect(true).toBe(true);
+        advance(10_001);
+        await wsPair.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm();
+
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeUndefined();
+    });
+
+    it('Tank Battle: tank movement prevents idle timeout even when one tank is destroyed', async () => {
+        const { host, doStorage, wsPair, advance } = setup('tank');
+
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        advance(5_000);
+        await wsPair.sendToServer({ type: 'destroyTank', slotIndex: 1 });
+        await host.alarm();
+
+        advance(8_000);
+        await wsPair.sendToServer({
+            type: 'submitAction',
+            action: { type: 'tankMove', slotIndex: 0, x: 50, y: 50 }
+        });
+        await host.alarm();
+
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+        const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        expect(stored?.gameState?.phase).toBe('playing');
+        expect(stored?.gameState?.endReason).toBeUndefined();
+    });
+
+    it('Tank Battle: idle timeout fires when no actions from alive tanks', async () => {
+        const { host, doStorage, wsPair, advance } = setup('tank');
+
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        advance(10_001);
+        await wsPair.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm();
+
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeUndefined();
+    });
+
+    it('Continuous mallet input prevents idle timeout over extended play', async () => {
+        const { host, doStorage, wsPair, advance } = setup('mallet');
+
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        for (let i = 0; i < 20; i++) {
+            advance(8_000);
+            await wsPair.sendToServer({
+                type: 'submitAction',
+                action: { type: 'malletSample', slotIndex: 0, x: 100 + i, y: 100 + i }
+            });
+            await host.alarm();
+        }
+
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+        const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        expect(stored?.gameState?.phase).toBe('playing');
+    });
+
+    it('Continuous tank input prevents idle timeout over extended play', async () => {
+        const { host, doStorage, wsPair, advance } = setup('tank');
+
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        for (let i = 0; i < 20; i++) {
+            advance(8_000);
+            await wsPair.sendToServer({
+                type: 'submitAction',
+                action: { type: 'tankMove', slotIndex: 0, x: 10 + i, y: 10 + i }
+            });
+            await host.alarm();
+        }
+
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+        const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        expect(stored?.gameState?.phase).toBe('playing');
     });
 });
