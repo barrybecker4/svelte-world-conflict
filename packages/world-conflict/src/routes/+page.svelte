@@ -129,8 +129,7 @@
         showInstructionsModal = false;
     }
 
-    async function handleGameCreated(event: CustomEvent) {
-        const gameConfig = event.detail;
+    async function handleCreateGame(gameConfig: any) {
         const humanPlayer = extractHumanPlayer(gameConfig);
         const creatorName = gameConfig.playerName?.trim() || humanPlayer.name?.trim() || playerName?.trim();
         if (!creatorName) {
@@ -225,7 +224,7 @@
         {/if}
 
         {#if currentView === 'configure'}
-            <GameConfiguration on:backHome={goHome} on:gameCreated={handleGameCreated} />
+            <GameConfiguration on:backHome={goHome} onCreateGame={handleCreateGame} />
         {/if}
     </div>
 
