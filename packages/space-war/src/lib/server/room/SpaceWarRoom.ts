@@ -20,7 +20,7 @@ export const SpaceWarRoom = defineTickRoomDurableObject<
     tickMs: SPACE_WAR_CONSTANTS.TICK_MS,
     reduce: reduceSpaceWar,
     isQuiescent: isSpaceWarQuiescent,
-    createTickAction: () => ({ type: 'tickFrame' }),
+    createTickAction: () => ({ type: 'tickFrame', nowMs: Date.now() }),
     parseClientAction,
     idleTimeout: {
         presenceMs: SPACE_WAR_CONSTANTS.IDLE_PRESENCE_TIMEOUT_MS,

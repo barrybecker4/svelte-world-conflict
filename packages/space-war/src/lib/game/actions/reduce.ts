@@ -58,7 +58,7 @@ export function reduceSpaceWar(state: SpaceWarState, action: SpaceWarAction): Sp
         }
         case 'tickFrame':
             processSpaceWarAI(state);
-            simulateTick(state);
+            simulateTick(state, action.nowMs);
             break;
         case 'resign':
             applyResign(state, action.slotIndex);

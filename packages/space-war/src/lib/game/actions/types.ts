@@ -9,6 +9,6 @@ export type SpaceWarAction =
     | { type: 'firePhaser'; slotIndex: number }
     | { type: 'firePhoton'; slotIndex: number }
     | { type: 'hyperspace'; slotIndex: number }
-    | { type: 'tickFrame' }
+    | { type: 'tickFrame'; nowMs?: number }
     | { type: 'resign'; slotIndex: number }
     | { type: 'idleTimeout' };
