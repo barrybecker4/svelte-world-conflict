@@ -115,6 +115,8 @@ export interface WebHockeyState {
     lastTouchSlot: number | null;
     /** One-tick SFX cues for clients (replaced each simulateTick). */
     sfxEvents: SfxEvent[];
+    /** Consecutive playing ticks the puck has been nearly stopped (dead-puck rule). */
+    puckStillTicks?: number;
     eliminated: number[];
     winnerId?: number;
     endReason?: 'idle_timeout' | 'no_humans';

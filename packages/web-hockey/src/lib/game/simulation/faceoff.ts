@@ -12,6 +12,7 @@ export function beginFaceoff(state: WebHockeyState): void {
         WEB_HOCKEY_CONSTANTS.FACEOFF_FREEZE_SECONDS * WEB_HOCKEY_CONSTANTS.TICK_RATE_HZ
     );
     state.lastTouchSlot = null;
+    state.puckStillTicks = 0;
     state.puck.x = state.table.centerX;
     state.puck.y = state.table.centerY;
 
