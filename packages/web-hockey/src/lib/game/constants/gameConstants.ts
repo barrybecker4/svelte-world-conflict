@@ -45,8 +45,8 @@ export const WEB_HOCKEY_CONSTANTS = {
 
     /** Presence: humans must keep room WS alive. */
     IDLE_PRESENCE_TIMEOUT_MS: 15_000,
-    /** No human mallet movement for 10s → end match. */
-    IDLE_ACTION_TIMEOUT_MS: 10_000,
+    /** No human mallet movement for 60s → end match. Allows defenders to wait. */
+    IDLE_ACTION_TIMEOUT_MS: 60_000,
 
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
     ERROR_MESSAGE_TIMEOUT_MS: 3000,

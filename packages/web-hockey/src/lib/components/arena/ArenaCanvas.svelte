@@ -35,6 +35,7 @@
     let wrapperEl: HTMLDivElement | undefined = $state();
     let dragging = false;
     let lastPos: { x: number; y: number; t: number } | null = null;
+    let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
 
     const aspect = $derived.by(() => {
         const fit = viewFitSize(gameState.table, viewSlot);
@@ -135,6 +136,15 @@
         lastPos = { ...pos, t: performance.now() };
         onLocalMallet?.(pos);
         onMalletSample?.({ x: pos.x, y: pos.y, vx: 0, vy: 0 });
+
+        // Send periodic heartbeat while pointer is held, even if not moving.
+        // Prevents idle timeout when holding mallet still (secondary to 60s timeout).
+        if (heartbeatInterval) clearInterval(heartbeatInterval);
+        heartbeatInterval = setInterval(() => {
+            if (dragging && lastPos) {
+                onMalletSample?.({ x: lastPos.x, y: lastPos.y, vx: 0, vy: 0 });
+            }
+        }, 15000); // Every 15 seconds, well under the 60s action timeout
     }
 
     function onPointerMove(e: PointerEvent) {
@@ -160,6 +170,10 @@
         dragging = false;
         lastPos = null;
         onLocalMallet?.(null);
+        if (heartbeatInterval) {
+            clearInterval(heartbeatInterval);
+            heartbeatInterval = null;
+        }
         try {
             (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
         } catch {

@@ -33,13 +33,12 @@ export const TankBattleRoom = defineTickRoomDurableObject<
         getPlayerSlots: state => state.players.map(p => p.slotIndex),
         isPresenceHuman(state, slotIndex) {
             const player = state.players.find(p => p.slotIndex === slotIndex);
-            if (!player || player.isAI) return false;
-            return !!state.tanks[slotIndex]?.alive;
+            return !!player && !player.isAI;
         },
         isActionableHuman(state, slotIndex) {
             const player = state.players.find(p => p.slotIndex === slotIndex);
-            if (!player || player.isAI) return false;
-            return state.phase === 'playing' && !!state.tanks[slotIndex]?.alive;
+            if (!player || player.isAI || state.phase !== 'playing') return false;
+            return !!state.tanks[slotIndex]?.alive;
         },
         isActionIdlePhase: state => state.phase === 'playing',
         createIdleTimeoutAction: () => ({ type: 'idleTimeout' })

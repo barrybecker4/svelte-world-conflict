@@ -70,8 +70,8 @@ export const SPACE_WAR_CONSTANTS = {
 
     /** Force-finish when all human participants miss room WebSocket presence (pings). */
     IDLE_PRESENCE_TIMEOUT_MS: 30_000,
-    /** Force-finish when no human control/fire actions while playing. */
-    IDLE_ACTION_TIMEOUT_MS: 40_000,
+    /** Force-finish when no human control/fire actions while playing. Allows tactical waiting. */
+    IDLE_ACTION_TIMEOUT_MS: 60_000,
 
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
     ERROR_MESSAGE_TIMEOUT_MS: 3000,
