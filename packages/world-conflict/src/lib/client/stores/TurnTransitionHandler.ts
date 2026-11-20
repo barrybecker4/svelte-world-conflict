@@ -14,6 +14,7 @@ export interface TurnTransitionHandlerDeps {
     updateUiState: (cleanState: GameStateData) => void;
     showEliminationBanner: (playerSlotIndex: number) => void;
     isDestroyed: () => boolean;
+    isSuperseded: (state: GameStateData) => boolean;
     setReplayingMoves: (value: boolean) => void;
     getOnTurnReadyCallback: () => ((gameState: GameStateData) => void) | null;
     getTriggerAiProcessingCallback: () => (() => Promise<void>) | null;
@@ -39,6 +40,7 @@ export class TurnTransitionHandler {
         });
 
         this.deps.turnManager.onBannerComplete();
+        if (this.deps.isSuperseded(cleanState)) return;
         this.deps.turnManager.enableHighlighting();
 
         const onTurnReady = this.deps.getOnTurnReadyCallback();
@@ -107,7 +109,7 @@ export class TurnTransitionHandler {
     async handleDirectTurnTransitionToMe(cleanState: GameStateData): Promise<void> {
         this.deps.turnManager.ensureBannerWillShowFor(cleanState.currentPlayerSlot);
         await this.showMyTurnBanner(cleanState);
-        if (this.deps.isDestroyed()) return;
+        if (this.deps.isDestroyed() || this.deps.isSuperseded(cleanState)) return;
         this.deps.applyStateToStores(cleanState);
     }
 

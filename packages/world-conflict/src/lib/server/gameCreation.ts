@@ -36,7 +36,7 @@ export function createGameRecord(body: any, _platform?: App.Platform): GameRecor
         difficulty
     );
 
-    const regions = calculateRegions(selectedMapRegions, settings);
+    const regions = calculateRegions(selectedMapRegions, settings, countSeats(playerSlots, players));
     const rngSeed = seed || `${gameId}-${Date.now()}`;
     const finalMaxTurns = settings?.maxTurns ?? maxTurns;
 
@@ -140,7 +140,13 @@ export function createGameRecord(body: any, _platform?: App.Platform): GameRecor
     };
 }
 
-function calculateRegions(selectedMapRegions: any, settings: any): Region[] {
+/** Seats that will hold a player once the game starts (open slots fill on join). */
+function countSeats(playerSlots: any[] | undefined, players: Player[]): number {
+    const seats = playerSlots?.filter((slot: any) => slot.type !== 'Off').length ?? 0;
+    return Math.max(seats, players.length, 2);
+}
+
+function calculateRegions(selectedMapRegions: any, settings: any, playerCount: number): Region[] {
     if (selectedMapRegions && selectedMapRegions.length > 0) {
         return selectedMapRegions.map((regionData: any) => new Region(regionData));
     }
@@ -148,7 +154,7 @@ function calculateRegions(selectedMapRegions: any, settings: any): Region[] {
     const mapGenerator = new MapGenerator(800, 600);
     return mapGenerator.generateMap({
         size: mapSize as 'Small' | 'Medium' | 'Large',
-        playerCount: 2
+        playerCount
     });
 }
 

@@ -304,6 +304,76 @@ describe('GameStateUpdater', () => {
         });
     });
 
+    describe('superseded states', () => {
+        it('drops a stale "your turn" checkpoint queued behind a newer end-turn state', async () => {
+            const players = [createPlayer(0, 'P1'), createPlayer(1, 'P2')];
+            updater.initializeWithState({
+                ...createGameState({ currentPlayerSlot: 1, turnNumber: 1, players }),
+                actionSeq: 3
+            });
+
+            const afterMyEndTurn = {
+                ...createGameState({ currentPlayerSlot: 1, turnNumber: 2, players }),
+                actionSeq: 8
+            };
+            updater.applyLocalUpdate(afterMyEndTurn);
+            updater.pushEndTurnResponseAndProcess(afterMyEndTurn, null);
+
+            const staleMyTurn = { ...createGameState({ currentPlayerSlot: 0, turnNumber: 1, players }), actionSeq: 5 };
+            updater.enqueueSnapshotCheckpoint(staleMyTurn);
+            await updater.whenQueueDrained();
+
+            expect(get(gameStateStore)?.actionSeq).toBe(8);
+            expect(get(gameStateStore)?.turnNumber).toBe(2);
+            expect(turnManager.transitionToPlayer).not.toHaveBeenCalled();
+        });
+
+        it('does not start the turn timer when the turn ended during the banner', async () => {
+            const players = [createPlayer(0, 'P1'), createPlayer(1, 'P2')];
+            updater.initializeWithState({
+                ...createGameState({ currentPlayerSlot: 1, turnNumber: 1, players }),
+                actionSeq: 3
+            });
+            const onTurnReady = vi.fn();
+            updater.setOnTurnReadyCallback(onTurnReady);
+            vi.useFakeTimers();
+            try {
+                updater.enqueueSnapshotCheckpoint({
+                    ...createGameState({ currentPlayerSlot: 0, turnNumber: 1, players }),
+                    actionSeq: 5
+                });
+                await vi.advanceTimersByTimeAsync(0);
+
+                const afterMyEndTurn = {
+                    ...createGameState({ currentPlayerSlot: 1, turnNumber: 2, players }),
+                    actionSeq: 8
+                };
+                updater.applyLocalUpdate(afterMyEndTurn);
+                updater.pushEndTurnResponseAndProcess(afterMyEndTurn, null);
+                await vi.runAllTimersAsync();
+            } finally {
+                vi.useRealTimers();
+            }
+
+            expect(onTurnReady).not.toHaveBeenCalled();
+            expect(get(gameStateStore)?.actionSeq).toBe(8);
+        });
+
+        it('still applies older intermediate states used to replay AI turns', () => {
+            const players = [createPlayer(0, 'P1'), createPlayer(1, 'AI', true)];
+            const finalState = { ...createGameState({ currentPlayerSlot: 0, turnNumber: 2, players }), actionSeq: 8 };
+            updater.initializeWithState(finalState);
+            updater.pushEndTurnResponseAndProcess(finalState, null);
+
+            updater.applyLocalUpdate({
+                ...createGameState({ currentPlayerSlot: 1, turnNumber: 1, players }),
+                actionSeq: 5
+            });
+
+            expect(get(gameStateStore)?.actionSeq).toBe(5);
+        });
+    });
+
     describe('isCurrentlyReplayingMoves', () => {
         it('should return false initially', () => {
             expect(updater.isCurrentlyReplayingMoves()).toBe(false);

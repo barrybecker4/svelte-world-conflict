@@ -46,6 +46,8 @@ export class GameStateUpdater {
     /** After we replay AI moves from end-turn response, skip WebSocket updates for this turn until we see our turn again (avoids double replay when not first player). */
     private turnNumberAfterEndTurnReplay: number | null = null;
     private turnTransitionHandler: TurnTransitionHandler;
+    /** actionSeq of our latest end-turn response; queued "your turn" states older than it are stale. */
+    private endTurnResponseSeq = -1;
 
     constructor(
         private gameStateStore: Writable<GameStateData | null>,
@@ -66,6 +68,7 @@ export class GameStateUpdater {
             updateUiState: (cleanState: GameStateData) => this.updateUiState(cleanState),
             showEliminationBanner,
             isDestroyed: () => this.destroyed,
+            isSuperseded: (state: GameStateData) => this.isSuperseded(state),
             setReplayingMoves: (value: boolean) => this.setReplayingMoves(value),
             getOnTurnReadyCallback: () => this.onTurnReadyCallback,
             getTriggerAiProcessingCallback: () => this.triggerAiProcessingCallback
@@ -91,6 +94,14 @@ export class GameStateUpdater {
      */
     initializeWithState(initialState: GameStateData): void {
         this.lastRawState = clearBattleState(initialState);
+    }
+
+    /**
+     * The state predates our own end turn, e.g. a "your turn" checkpoint queued while the
+     * end-turn request froze the queue, or a turn banner still waiting when we ended the turn.
+     */
+    private isSuperseded(state: GameStateData): boolean {
+        return (state.actionSeq ?? 0) < this.endTurnResponseSeq;
     }
 
     /**
@@ -243,6 +254,7 @@ export class GameStateUpdater {
         aiReplayMoves?: MoveMetadata[]
     ): void {
         this.endTurnInProgress = false;
+        this.endTurnResponseSeq = Math.max(this.endTurnResponseSeq, newState.actionSeq ?? 0);
         const cleanState = clearBattleState(newState);
         const gameEndResult = checkGameEnd(cleanState, cleanState.players || []);
         if (gameEndResult.isGameEnded) {
@@ -353,7 +365,7 @@ export class GameStateUpdater {
 
         if (isMyTurn) {
             void this.turnTransitionHandler.handleDirectTurnTransitionToMe(cleanState).then(() => {
-                if (this.destroyed) return;
+                if (this.destroyed || this.isSuperseded(cleanState)) return;
                 this.getMoveSystem()?.updateGameState(cleanState);
                 this.lastRawState = cleanState;
             });
@@ -506,6 +518,11 @@ export class GameStateUpdater {
         }
 
         const cleanState = clearBattleState(item.state);
+
+        if (this.isSuperseded(cleanState)) {
+            this.finishQueueItem();
+            return;
+        }
 
         if (item.checkpoint) {
             await this.processCheckpointUpdate(cleanState);
