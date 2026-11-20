@@ -28,6 +28,8 @@ export const WEB_HOCKEY_CONSTANTS = {
     DEFAULT_FRICTION: 'normal' as const,
     WALL_RESTITUTION: 0.92,
     MAX_PUCK_SPEED: 900,
+    /** Cap on mallet speed used for contact (also when a sample jumps the mallet a long way). */
+    MAX_MALLET_SPEED: 900,
     /** Mild separating contacts still register as Mallet hits. */
     MALLET_CONTACT_CLOSING_TOLERANCE: -20,
     /** Closing speed below this skips Mallet SFX. */
