@@ -186,6 +186,18 @@
                 }
             }
 
+            // Check for name conflicts before attempting to join
+            const storedName = storage.loadPlayerName();
+            if (storedName && data.status === 'PENDING' && !creator) {
+                const reservedNames = new Set<string>();
+                data.players?.forEach(p => {
+                    if (p.name) reservedNames.add(p.name.toLowerCase().trim());
+                });
+                if (reservedNames.has(storedName.toLowerCase().trim())) {
+                    joinError = `Name "${storedName}" is already taken. Please choose a different name.`;
+                }
+            }
+
             if (data.status === 'PENDING') {
                 game = data;
                 mySlotIndex = creator?.playerSlotIndex ?? null;

@@ -18,6 +18,7 @@
     import { useAdContainerCleanup } from './useAdContainerCleanup';
     import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
     import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator, removeGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { validateStoredCreator, validatePlayerName } from '#lib/client/stores/waitingRoomValidation.js';
     import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import { findFreeOpenSlot } from '#lib/client/slots/slotUtils.js';
@@ -81,43 +82,27 @@
             }
         }
 
-        function validateStoredCreator() {
-            // Check if stored creator info is still valid (player is in the game)
-            if (game && currentPlayerId !== null) {
-                const playerStillInGame = game.players?.some(p => p.slotIndex === currentPlayerId);
-                if (!playerStillInGame) {
-                    // Stale creator info - player is not in game anymore
-                    // Clear it and allow re-joining
-                    removeGameCreator(currentGameId);
-                    currentPlayerId = null;
-                    isCreator = false;
+        function checkStoredCreatorValidity() {
+            const creator = loadGameCreator(currentGameId);
+            const validation = validateStoredCreator(game, creator);
+            
+            if (!validation.isValid && validation.shouldClearCreatorInfo) {
+                // Stale or invalid creator info - clear it
+                removeGameCreator(currentGameId);
+                currentPlayerId = null;
+                isCreator = false;
+                if (validation.errorMessage) {
+                    joinError = validation.errorMessage;
                 }
             }
         }
 
         function checkNameConflict() {
-            // Check if stored player name conflicts with host or existing players
-            if (game && playerName && currentPlayerId === null) {
-                const reservedNames = new Set<string>();
-                
-                // Add existing players' names
-                game.players?.forEach(p => {
-                    if (p.name) reservedNames.add(p.name.toLowerCase().trim());
-                });
-                
-                // Add 'Set' slot names (host)
-                game.pendingConfiguration?.playerSlots
-                    ?.filter(slot => slot.type === 'Set')
-                    .forEach(slot => {
-                        const name = slot.customName || slot.name || '';
-                        if (name.trim()) reservedNames.add(name.toLowerCase().trim());
-                    });
-                
-                // If stored name is reserved, clear it so user can enter a different one
-                if (reservedNames.has(playerName.toLowerCase().trim())) {
-                    joinError = `Name "${playerName}" is already taken. Please choose a different name.`;
-                    playerName = '';
-                }
+            const validation = validatePlayerName(game, playerName, currentPlayerId);
+            
+            if (!validation.isValid && validation.shouldClearPlayerName) {
+                joinError = validation.errorMessage || 'Name is already taken';
+                playerName = '';
             }
         }
 
@@ -131,7 +116,7 @@
 
         const unsubGame = manager.game.subscribe(value => {
             game = value;
-            validateStoredCreator();
+            checkStoredCreatorValidity();
             checkNameConflict();
             checkIfCreator();
 
