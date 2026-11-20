@@ -266,6 +266,30 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         this.messageHandler.clearCallbacks();
     }
 
+    /**
+     * Treat a socket that stopped answering (half-open) as dead: drop it without waiting
+     * for a close handshake and start the normal auto-reconnect.
+     */
+    dropStaleConnection(reason = 'Stale connection'): void {
+        if (!this.ws || !this.gameId) return;
+        logger.warn(`Dropping stale WebSocket: ${reason}`);
+        const ws = this.ws;
+        ws.onopen = null;
+        ws.onclose = null;
+        ws.onerror = null;
+        ws.onmessage = null;
+        try {
+            ws.close(4000, reason);
+        } catch {
+            // Already closing or closed.
+        }
+        this.ws = null;
+        this.stopKeepAlive();
+        this.setConnected(false);
+        this.messageHandler.triggerDisconnected();
+        this.scheduleReconnect();
+    }
+
     isConnected(): boolean {
         return this.ws?.readyState === WebSocket.OPEN;
     }
