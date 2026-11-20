@@ -21,20 +21,22 @@ Players should see a visible warning before the match ends due to inactivity, gi
 **In `createTickRoomHost.ts`:**
 
 Add idle warning threshold to `TickRoomIdleTimeout` interface:
+
 ```typescript
 interface TickRoomIdleTimeout<TState, TAction> {
     // ... existing fields
-    actionWarningMs?: number;  // Optional warning threshold (e.g., 5000 for 5s warning)
+    actionWarningMs?: number; // Optional warning threshold (e.g., 5000 for 5s warning)
 }
 ```
 
 Broadcast idle warning state:
+
 ```typescript
 // In runTick() or applyIdleTimeoutIfNeeded()
 if (policy?.actionWarningMs && lastHumanActionAt !== null) {
     const elapsed = t - lastHumanActionAt;
     const warningThreshold = policy.actionMs - policy.actionWarningMs;
-    
+
     if (elapsed >= warningThreshold && elapsed < policy.actionMs) {
         const remaining = Math.ceil((policy.actionMs - elapsed) / 1000);
         // Broadcast { type: 'idleWarning', secondsRemaining: remaining }
@@ -46,11 +48,13 @@ if (policy?.actionWarningMs && lastHumanActionAt !== null) {
 ### 2. Game Configuration
 
 **In `web-hockey/gameConstants.ts` and `tank-battle/gameConstants.ts`:**
+
 ```typescript
 IDLE_ACTION_WARNING_MS: 5_000,  // Warn 5 seconds before timeout
 ```
 
 **In room configs:**
+
 ```typescript
 idleTimeout: {
     // ... existing config
@@ -63,6 +67,7 @@ idleTimeout: {
 **Web Hockey (`WebHockeyGame.svelte`):**
 
 Add warning banner to HUD (above puck, below scores):
+
 ```svelte
 {#if idleWarningSeconds > 0}
     <div class="idle-warning" transition:fade>
@@ -80,6 +85,7 @@ Similar warning in top-right corner or center overlay.
 ### 4. Testing
 
 Add tests in `idleTimeout.test.ts`:
+
 - Warning broadcasts at correct threshold
 - Warning updates each second
 - Warning clears when action received
