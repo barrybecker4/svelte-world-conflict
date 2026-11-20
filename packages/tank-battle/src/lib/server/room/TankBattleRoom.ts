@@ -19,6 +19,16 @@ export const TankBattleRoom = defineTickRoomDurableObject<
     tickMs: TANK_BATTLE_CONSTANTS.TICK_MS,
     reduce: reduceTankBattle,
     isQuiescent: isTankBattleQuiescent,
+    // Lobby players load the arena after the start notice; do not run the countdown until they
+    // are connected, or they miss it (#273).
+    startGate: {
+        getRequiredSlots: state => state.players.filter(p => !p.isAI).map(p => p.slotIndex),
+        isAtStart: state =>
+            state.phase === 'countdown' &&
+            state.countdownTicksRemaining ===
+                TANK_BATTLE_CONSTANTS.COUNTDOWN_SECONDS * TANK_BATTLE_CONSTANTS.TICK_RATE_HZ,
+        maxWaitMs: TANK_BATTLE_CONSTANTS.START_GATE_MAX_WAIT_MS
+    },
     createTickAction: () => ({ type: 'tickFrame' }),
     // Snapshot ticks so a missed steer/thrust/fire/tick cannot leave one browser on
     // stale poses until a manual requestSnapshot (ADR 0013 tickSync).

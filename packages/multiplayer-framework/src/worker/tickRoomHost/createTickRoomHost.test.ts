@@ -86,6 +86,7 @@ describe('createTickRoomHost', () => {
         relayClientActions?: boolean;
         doStorageThrottleMs?: number;
         projectTickSnapshot?: (state: TestState) => TestState;
+        startGate?: TickRoomAdapter<{ unused: true }, TestRecord, TestState, TestAction>['startGate'];
     }) {
         const doStorage = createFakeDoStorage();
         const kvPuts: string[] = [];
@@ -107,6 +108,7 @@ describe('createTickRoomHost', () => {
             relayClientActions: opts?.relayClientActions,
             doStorageThrottleMs: opts?.doStorageThrottleMs,
             projectTickSnapshot: opts?.projectTickSnapshot,
+            startGate: opts?.startGate,
             reduce(state, action) {
                 state.actionSeq += 1;
                 if (action.type === 'bump') state.score += 1;
@@ -260,6 +262,54 @@ describe('createTickRoomHost', () => {
         });
         // Still inside throttle window after the tick put — no extra put.
         expect(doStorage.putCount - putsBeforeAction).toBe(0);
+    });
+
+    describe('startGate', () => {
+        const gate = {
+            getRequiredSlots: () => [0, 1],
+            isAtStart: (state: TestState) => state.phase === 'countdown',
+            maxWaitMs: 1000
+        };
+
+        async function startCountdownRoom() {
+            const ctx = setup({ withWebSocket: true, startGate: gate });
+            await ctx.host.fetch(
+                new Request('https://room/start', {
+                    method: 'POST',
+                    body: JSON.stringify({ gameRecord: makeRecord({ gameState: { phase: 'countdown' } }) })
+                })
+            );
+            await ctx.host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+            return ctx;
+        }
+
+        async function tickAndRead(ctx: Awaited<ReturnType<typeof startCountdownRoom>>) {
+            ctx.advance(50);
+            await ctx.host.alarm();
+            const res = await ctx.host.fetch(new Request('https://room/state'));
+            const body = (await res.json()) as { gameRecord: TestRecord | null };
+            return body.gameRecord!.gameState!;
+        }
+
+        it('holds the first tick until every required slot subscribes', async () => {
+            const ctx = await startCountdownRoom();
+
+            await ctx.wsPair!.sendToServer({ type: 'subscribe', gameId: 'g1', slotIndex: 0 });
+            expect((await tickAndRead(ctx)).phase).toBe('countdown');
+            expect(ctx.doStorage.getAlarmAt()).not.toBeNull();
+
+            await ctx.wsPair!.sendToServer({ type: 'subscribe', gameId: 'g1', slotIndex: 1 });
+            expect((await tickAndRead(ctx)).phase).toBe('playing');
+        });
+
+        it('starts anyway after maxWaitMs when a player never connects', async () => {
+            const ctx = await startCountdownRoom();
+            await ctx.wsPair!.sendToServer({ type: 'subscribe', gameId: 'g1', slotIndex: 0 });
+
+            expect((await tickAndRead(ctx)).phase).toBe('countdown');
+            ctx.advance(1000);
+            expect((await tickAndRead(ctx)).phase).toBe('playing');
+        });
     });
 
     it('broadcasts client actions without awaiting a slow DO storage put', async () => {
