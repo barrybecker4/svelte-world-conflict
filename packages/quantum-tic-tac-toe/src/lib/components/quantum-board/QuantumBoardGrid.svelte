@@ -162,11 +162,11 @@
     }
     .cell.cell-classical-x {
         border-color: #f87171;
-        background: color-mix(in srgb, #dc2626 18%, rgba(30, 41, 59, 0.58));
+        background: color-mix(in srgb, #dc2626 18%, #1e293b);
     }
     .cell.cell-classical-o {
         border-color: #60a5fa;
-        background: color-mix(in srgb, #2563eb 18%, rgba(30, 41, 59, 0.58));
+        background: color-mix(in srgb, #2563eb 18%, #1e293b);
     }
     .cell.no-anim {
         transition: none;
