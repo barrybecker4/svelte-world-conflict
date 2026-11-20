@@ -1,6 +1,6 @@
 import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import type { BulletState, TankBattleState, TankState, WallSegment } from '#lib/game/entities/gameTypes.js';
-import { clampTankToArena, resolveTankTankCollision, resolveTankWallCollision } from './collisions';
+import { resolveTankAgainstWorld, resolveTankTankCollision, tankLodgedInWall } from './collisions';
 
 function tankHasActiveBullet(state: TankBattleState, slotIndex: number): boolean {
     return state.bullets.some(b => b.ownerId === slotIndex);
@@ -37,16 +37,31 @@ export function updateTankPosition(
 ): void {
     if (tank.vx === 0 && tank.vy === 0) return;
 
-    tank.x += tank.vx;
-    tank.y += tank.vy;
+    const startX = tank.x;
+    const startY = tank.y;
+    const { vx, vy } = tank;
+    const wasLodged = tankLodgedInWall(tank, walls);
 
-    for (const wall of walls) {
-        resolveTankWallCollision(tank, wall, arenaWidth, arenaHeight);
+    const attempts: Array<[number, number]> = [
+        [vx, vy],
+        [vx, 0],
+        [0, vy]
+    ];
+    for (const [dx, dy] of attempts) {
+        if (dx === 0 && dy === 0) continue;
+        tank.x = startX + dx;
+        tank.y = startY + dy;
+        for (const other of otherTanks) {
+            resolveTankTankCollision(tank, other);
+        }
+        resolveTankAgainstWorld(tank, walls, arenaWidth, arenaHeight);
+        if (wasLodged || !tankLodgedInWall(tank, walls)) return;
     }
-    for (const other of otherTanks) {
-        resolveTankTankCollision(tank, other);
-    }
-    clampTankToArena(tank, arenaWidth, arenaHeight);
+
+    tank.x = startX;
+    tank.y = startY;
+    tank.vx = 0;
+    tank.vy = 0;
 }
 
 export function tryFireBullet(
