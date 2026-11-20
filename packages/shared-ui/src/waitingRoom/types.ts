@@ -61,9 +61,10 @@ export type WaitingRoomSlotBuilder<TPending extends PendingGameLike> = (
     ctx: WaitingRoomSlotContext
 ) => ShellPlayerSlotInfo;
 
-export type WaitingRoomSettingsLine<TPending extends PendingGameLike> = (
-    game: TPending | null
-) => { prefix: string; text: string };
+export type WaitingRoomSettingsLine<TPending extends PendingGameLike> = (game: TPending | null) => {
+    prefix: string;
+    text: string;
+};
 
 export type WaitingRoomCopy = {
     loadingText: string;
@@ -89,4 +90,9 @@ export interface WaitingRoomAdapter<TPending extends PendingGameLike> {
     slotLabel?: (slotIndex: number, game: TPending | null) => string;
     /** Default true — Host can start with open slots (AI fill). */
     hostCanStartWithOpenSlots?: boolean;
+    /**
+     * Default true — join automatically with the stored player name. Set false to pre-fill the
+     * name and wait for the player to confirm, so a shared browser does not join as someone else.
+     */
+    autoJoinWithStoredName?: boolean;
 }

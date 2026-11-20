@@ -161,6 +161,11 @@ export function resolveTankWallCollision(
 
     if (!circleRectCollision(tank.x, tank.y, r, rect)) return;
 
+    if (pushOutOfWallCorner(tank, rect, r)) {
+        clampTankToArena(tank, arenaWidth, arenaHeight);
+        return;
+    }
+
     const tankCenterX = tank.x;
     const tankCenterY = tank.y;
 
@@ -169,23 +174,72 @@ export function resolveTankWallCollision(
     const overlapTop = tankCenterY + r - wall.y;
     const overlapBottom = wall.y + wall.height - (tankCenterY - r);
 
-    const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
-
-    if (minOverlap === overlapLeft) {
-        tank.x = wall.x - r;
-        tank.vx = 0;
-    } else if (minOverlap === overlapRight) {
-        tank.x = wall.x + wall.width + r;
-        tank.vx = 0;
-    } else if (minOverlap === overlapTop) {
-        tank.y = wall.y - r;
-        tank.vy = 0;
-    } else {
-        tank.y = wall.y + wall.height + r;
-        tank.vy = 0;
+    // Never push a tank out through the arena border: it would be clamped straight back into the wall.
+    const candidates: Array<{ overlap: number; apply: () => void }> = [];
+    if (wall.x - r >= r) {
+        candidates.push({ overlap: overlapLeft, apply: () => ((tank.x = wall.x - r), (tank.vx = 0)) });
+    }
+    if (wall.x + wall.width + r <= arenaWidth - r) {
+        candidates.push({ overlap: overlapRight, apply: () => ((tank.x = wall.x + wall.width + r), (tank.vx = 0)) });
+    }
+    if (wall.y - r >= r) {
+        candidates.push({ overlap: overlapTop, apply: () => ((tank.y = wall.y - r), (tank.vy = 0)) });
+    }
+    if (wall.y + wall.height + r <= arenaHeight - r) {
+        candidates.push({
+            overlap: overlapBottom,
+            apply: () => ((tank.y = wall.y + wall.height + r), (tank.vy = 0))
+        });
     }
 
+    let best = candidates[0];
+    for (const candidate of candidates) {
+        if (best && candidate.overlap < best.overlap) best = candidate;
+    }
+    best?.apply();
+
     clampTankToArena(tank, arenaWidth, arenaHeight);
+}
+
+/** When the tank center is diagonal to the wall, push it radially away from the nearest corner. */
+function pushOutOfWallCorner(tank: TankState, rect: Rect, r: number): boolean {
+    const insideX = tank.x >= rect.x && tank.x <= rect.x + rect.width;
+    const insideY = tank.y >= rect.y && tank.y <= rect.y + rect.height;
+    if (insideX || insideY) return false;
+
+    const cornerX = tank.x < rect.x ? rect.x : rect.x + rect.width;
+    const cornerY = tank.y < rect.y ? rect.y : rect.y + rect.height;
+    const dx = tank.x - cornerX;
+    const dy = tank.y - cornerY;
+    const dist = Math.hypot(dx, dy);
+    if (dist === 0) return false;
+
+    tank.x = cornerX + (dx / dist) * r;
+    tank.y = cornerY + (dy / dist) * r;
+    tank.vx = 0;
+    tank.vy = 0;
+    return true;
+}
+
+const WORLD_RESOLVE_PASSES = 4;
+
+/**
+ * Push a tank out of walls and keep it inside the arena. Runs last in a movement step so that
+ * tank-tank separation can never leave a tank lodged inside a wall or past the border.
+ */
+export function resolveTankAgainstWorld(
+    tank: TankState,
+    walls: WallSegment[],
+    arenaWidth: number,
+    arenaHeight: number
+): void {
+    for (let pass = 0; pass < WORLD_RESOLVE_PASSES; pass++) {
+        for (const wall of walls) {
+            resolveTankWallCollision(tank, wall, arenaWidth, arenaHeight);
+        }
+        clampTankToArena(tank, arenaWidth, arenaHeight);
+        if (!walls.some(wall => tankOverlapsWall(tank, wall))) return;
+    }
 }
 
 export function resolveTankTankCollision(tank: TankState, other: TankState): void {
@@ -209,6 +263,18 @@ export function tankOverlapsWall(tank: TankState, wall: WallSegment): boolean {
         width: wall.width,
         height: wall.height
     });
+}
+
+/** Penetration tolerance so float error from push-out does not count as lodged. */
+const LODGED_TOLERANCE = 0.01;
+
+export function tankLodgedInWall(tank: TankState, walls: WallSegment[]): boolean {
+    const r = TANK_BATTLE_CONSTANTS.TANK_RADIUS - LODGED_TOLERANCE;
+    return walls.some(
+        wall =>
+            !wall.destroyed &&
+            circleRectCollision(tank.x, tank.y, r, { x: wall.x, y: wall.y, width: wall.width, height: wall.height })
+    );
 }
 
 export function resolveTankSpawnPositions(

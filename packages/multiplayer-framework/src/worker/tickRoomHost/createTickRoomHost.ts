@@ -60,6 +60,8 @@ export function createTickRoomHost<
     let lastTickMs = 0;
     let lastKvPersistAt = 0;
     let lastDoPersistAt = 0;
+    const subscribedSlots = new Set<number>();
+    let startGateDeadline: number | null = null;
     let lastHumanActionAt: number | null = null;
     const lastPresenceBySlot = new Map<number, number>();
     let actionIdlePhaseActive = false;
@@ -483,6 +485,16 @@ export function createTickRoomHost<
         gameRecord = null;
     }
 
+    /** True while the first tick should wait for players to connect (see `startGate`). */
+    function startGateHolds(state: TState): boolean {
+        const gate = adapter.startGate;
+        if (!gate || !gate.isAtStart(state)) return false;
+        const t = now();
+        if (startGateDeadline === null) startGateDeadline = t + gate.maxWaitMs;
+        if (t >= startGateDeadline) return false;
+        return !gate.getRequiredSlots(state).every(slot => subscribedSlots.has(slot));
+    }
+
     async function runTick(): Promise<void> {
         await ensureLoaded();
         if (!gameRecord?.gameState) return;
@@ -494,6 +506,10 @@ export function createTickRoomHost<
         }
 
         if (adapter.isQuiescent(state)) {
+            return;
+        }
+
+        if (startGateHolds(state)) {
             return;
         }
 
@@ -562,6 +578,7 @@ export function createTickRoomHost<
 
         gameRecord = incoming;
         seedIdleClocks(incomingState);
+        startGateDeadline = adapter.startGate ? now() + adapter.startGate.maxWaitMs : null;
 
         if (isClientDrive) {
             const startAt = now();
@@ -825,6 +842,7 @@ export function createTickRoomHost<
             const slotIndex = parseSlotIndex(data.slotIndex ?? data.playerId);
             session.slotIndex = slotIndex;
             notePresence(slotIndex);
+            if (slotIndex !== null) subscribedSlots.add(slotIndex);
             sendToSession(sessionId, { type: 'subscribed', gameId: session.gameId });
             await ensureLoaded();
             if (isClientDrive) {
