@@ -1,7 +1,7 @@
 import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { NEUTRAL_SHIP_CONTROL } from '#lib/game/constants/shipControl.js';
 import type { ShipState, SpaceWarState } from '#lib/game/entities/gameTypes.js';
-import { consumeLastAttacker } from '#lib/game/simulation/collisions.js';
+import { consumeLastAttacker, recordDamageAttacker } from '#lib/game/simulation/collisions.js';
 import { computePhaserBeam, isPhotonInBeam } from '#lib/game/simulation/phaserBeam.js';
 
 export function tryFirePhaser(state: SpaceWarState, ship: ShipState): void {
@@ -17,7 +17,7 @@ export function tryFirePhaser(state: SpaceWarState, ship: ShipState): void {
     );
 
     if (beam.hitShip) {
-        applyShieldDamage(beam.hitShip, damage, state);
+        applyShieldDamage(beam.hitShip, damage, ship.slotIndex, state);
     }
 }
 
@@ -39,11 +39,12 @@ export function tryFirePhoton(state: SpaceWarState, ship: ShipState): void {
     state.photons.push(photon);
 }
 
-function applyShieldDamage(ship: ShipState, damage: number, state: SpaceWarState): void {
+function applyShieldDamage(ship: ShipState, damage: number, attackerSlot: number, state: SpaceWarState): void {
     if (ship.invulnerableTicks > 0) return;
     ship.shieldEnergy -= damage;
     if (ship.shieldEnergy <= 0) {
         ship.shieldEnergy = 0;
+        recordDamageAttacker(ship.slotIndex, attackerSlot);
         destroyShip(state, ship.slotIndex);
     }
 }
