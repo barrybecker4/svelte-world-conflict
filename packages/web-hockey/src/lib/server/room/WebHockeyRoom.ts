@@ -37,13 +37,12 @@ export const WebHockeyRoom = defineTickRoomDurableObject<
         getPlayerSlots: state => state.players.map(p => p.slotIndex),
         isPresenceHuman(state, slotIndex) {
             const player = state.players.find(p => p.slotIndex === slotIndex);
-            if (!player || player.isAI) return false;
-            return !!state.mallets[slotIndex]?.active;
+            return !!player && !player.isAI;
         },
         isActionableHuman(state, slotIndex) {
             const player = state.players.find(p => p.slotIndex === slotIndex);
-            if (!player || player.isAI) return false;
-            return state.phase === 'playing' && !!state.mallets[slotIndex]?.active;
+            if (!player || player.isAI || state.phase !== 'playing') return false;
+            return !!state.mallets[slotIndex]?.active;
         },
         isActionIdlePhase: state => state.phase === 'playing',
         createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
