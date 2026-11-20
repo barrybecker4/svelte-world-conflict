@@ -172,7 +172,13 @@ export function listLoopClosingSecondCells(cells: CellState[], nextMoveId: numbe
     for (let b = 0; b < 9; b++) {
         if (b === firstCell) continue;
         if (cells[b].classical !== null) continue;
+        
+        // Check for cycle-closing moves (path through other vertices)
         if (findCycleClosingNewEdge(endpointsBefore, nextMoveId, firstCell, b) !== null) {
+            out.push(b);
+        }
+        // Check for parallel edges (2-cycle on same pair of vertices)
+        else if (findParallelEdgeCycle(endpointsBefore, firstCell, b, nextMoveId) !== null) {
             out.push(b);
         }
     }

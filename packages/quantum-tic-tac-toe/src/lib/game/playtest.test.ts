@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialState, applySpookyMove, applyCollapseChoice, listLegalSpookyMoves } from './logic';
+import { listLoopClosingSecondCells } from './logic/spookyGraph';
 
 /**
  * Replay exact playtest sequence from bug report to verify loop detection fixes.
@@ -166,7 +167,7 @@ describe('Playtest sequence - loop detection fixes', () => {
         expect(s.phase).toBe('collapse_choice');
     });
 
-    it('loop-closing pairs work when manually applied', () => {
+    it('loop-closing pairs are offered by listLegalSpookyMoves', () => {
         let s = createInitialState('loop-closing-legal');
 
         // Build a scenario where a specific pair would close a loop
@@ -175,14 +176,20 @@ describe('Playtest sequence - loop detection fixes', () => {
         // O2: 1&2
         s = applySpookyMove(s, 1, 2);
         
+        // Before X3, check that 0&2 is offered as legal (it closes the triangle)
+        const legalMoves = listLegalSpookyMoves(s);
+        const loopClosing = legalMoves.find(m => 
+            (m[0] === 0 && m[1] === 2) || (m[0] === 2 && m[1] === 0)
+        );
+        expect(loopClosing).toBeDefined();
+        
+        // Also check listLoopClosingSecondCells for cell 0
+        const loopClosingFrom0 = listLoopClosingSecondCells(s.cells, s.nextMoveId, 0);
+        expect(loopClosingFrom0).toContain(2);
+        
         // X3: 0&2 closes the triangle and triggers collapse
         s = applySpookyMove(s, 0, 2);
         expect(s.phase).toBe('collapse_choice');
-        
-        // This demonstrates that loop-closing moves work correctly
-        // The issue with listLegalSpookyMoves not offering them needs
-        // investigation into stripExcessParallelsLastOpenPair or other
-        // legality checks that might be blocking them
     });
 
     it('stalemate does not end game while spooky marks remain', () => {
