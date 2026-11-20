@@ -18,6 +18,7 @@ import { GameState } from '#lib/game/state/GameState.js';
 import { BuildCommand } from '#lib/game/commands/BuildCommand.js';
 import { CommandProcessor } from '#lib/game/commands/CommandProcessor.js';
 import { logger } from 'multiplayer-framework/shared';
+import { withCommittedTurnStats } from '#lib/client/rendering/animationFrameState.js';
 
 /**
  * Single controller that manages all game logic
@@ -276,8 +277,8 @@ export class GameController {
         if (typeof window === 'undefined') return;
 
         this.boundBattleStateHandler = ((event: CustomEvent) => {
-            const animationState = event.detail.gameState;
-            this.gameStore.gameState.set(animationState);
+            const committed = get(this.gameStore.gameState) as GameStateData | null;
+            this.gameStore.gameState.set(withCommittedTurnStats(event.detail.gameState, committed));
         }) as EventListener;
 
         window.addEventListener('battleStateUpdate', this.boundBattleStateHandler);
