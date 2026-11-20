@@ -123,6 +123,16 @@ describe('MessageHandler', () => {
                 expect(() => handler.handleMessage(message)).not.toThrow();
             });
 
+            it('forwards pong to a custom handler (tick-room RTT)', () => {
+                const pongHandler = vi.fn();
+                handler.on('pong', pongHandler);
+                const message: StandardMessage = { type: 'pong', timestamp: 42 };
+
+                handler.handleMessage(message);
+
+                expect(pongHandler).toHaveBeenCalledWith(message);
+            });
+
             it('should handle pong message without timestamp gracefully', () => {
                 const message: StandardMessage = {
                     type: 'pong'

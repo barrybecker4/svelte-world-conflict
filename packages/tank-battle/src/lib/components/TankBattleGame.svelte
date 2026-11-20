@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { isTankBattleQuiescent } from '#lib/game/simulation/quiescence.js';
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
     import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
@@ -399,7 +400,7 @@
     }
 
     function pushRenderSnapshots(prev: TankBattleState, next: TankBattleState) {
-        diagnostics.recordUpdate(_currentLerpT, next.tick);
+        diagnostics.recordUpdate(_currentLerpT, next.tick, isTankBattleQuiescent(prev));
         const now = performance.now();
         const advanced = advanceRenderSnapshots({
             prevA: positionSnapshotA,

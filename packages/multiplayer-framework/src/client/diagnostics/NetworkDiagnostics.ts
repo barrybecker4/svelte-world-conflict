@@ -27,6 +27,8 @@ export interface UpdateRecord {
     t: number;
     /** server game tick number embedded in the state */
     tick: number;
+    /** Host was idle (quiescent) before this update, so `dt` is an expected pause, not a stall. */
+    afterIdle?: boolean;
 }
 
 export interface DiagSnapshot {
@@ -63,11 +65,15 @@ export class NetworkDiagnostics {
     private rtts: number[] = [];
     private lastAt = 0;
 
-    recordUpdate(t: number, tick: number): void {
+    /**
+     * @param afterIdle - pass true when the previous state was quiescent (the host skips ticks
+     *   while nothing can change), so the resulting gap is excluded from dt stats.
+     */
+    recordUpdate(t: number, tick: number, afterIdle = false): void {
         const now = performance.now();
         const dt = this.lastAt === 0 ? 0 : now - this.lastAt;
         this.lastAt = now;
-        this.events.push({ at: now, dt, t, tick });
+        this.events.push(afterIdle ? { at: now, dt, t, tick, afterIdle } : { at: now, dt, t, tick });
         if (this.events.length > MAX_EVENTS) this.events.shift();
     }
 
@@ -106,8 +112,11 @@ export class NetworkDiagnostics {
             };
         }
 
-        // dt stats — skip first event (dt=0 sentinel)
-        const dts = this.events.slice(1).map(e => e.dt);
+        // dt stats — skip first event (dt=0 sentinel) and expected pauses after host idle
+        const dts = this.events
+            .slice(1)
+            .filter(e => !e.afterIdle)
+            .map(e => e.dt);
         const dtAvgMs = dts.length ? avg(dts) : 0;
         const dtMinMs = dts.length ? Math.min(...dts) : 0;
         const dtMaxMs = dts.length ? Math.max(...dts) : 0;
