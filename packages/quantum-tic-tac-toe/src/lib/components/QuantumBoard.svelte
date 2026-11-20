@@ -12,6 +12,7 @@
     import { computeCollapseMarkMotion, type CollapseMarkMotion } from '#lib/game/collapseAnimDiff.js';
     import { COLLAPSE_ANIM_HOLD_MS, COLLAPSE_POPIN_SUPPRESS_MS } from '#lib/game/collapseAnimTiming.js';
     import { classicalBlocked } from '#lib/components/boardLinkGeometry.js';
+    import { spookyPairRejectionReason } from '#lib/game/spookyPairRejection.js';
     import QuantumBoardStatus from '#lib/components/quantum-board/QuantumBoardStatus.svelte';
     import BoardHelpRail from '#lib/components/quantum-board/BoardHelpRail.svelte';
     import CollapseChoicePanel from '#lib/components/quantum-board/CollapseChoicePanel.svelte';
@@ -45,6 +46,7 @@
     }: Props = $props();
 
     let selectedCell = $state<number | null>(null);
+    let pairRejection = $state<string | null>(null);
     let highlightedMoveIds = $state<number[]>([]);
 
     type CollapseAnimPack = {
@@ -196,9 +198,14 @@
 
     const isChooser = $derived(quantumState.phase === 'collapse_choice' && quantumState.chooserSlot === mySlotIndex);
 
+    $effect(() => {
+        if (!canPickSpooky || selectedCell === null) pairRejection = null;
+    });
+
     function handleCellClick(i: number) {
         if (!canPickSpooky) return;
         if (classicalBlocked(quantumState.cells[i])) return;
+        pairRejection = null;
 
         if (selectedCell === null) {
             selectedCell = i;
@@ -217,7 +224,8 @@
             ([a, b]) => (a === first && b === i) || (a === i && b === first)
         );
         if (!ok) {
-            selectedCell = i;
+            pairRejection = spookyPairRejectionReason(quantumState, first, i);
+            if (pairRejection === null) selectedCell = i;
             return;
         }
         onSpooky(first, i);
@@ -352,6 +360,9 @@
                 </div>
             {/if}
 
+            {#if pairRejection}
+                <p class="hint hint--rejected" role="alert" data-testid="pair-rejection">{pairRejection}</p>
+            {/if}
             {#if canPickSpooky && selectedCell !== null}
                 <p class="hint">
                     Selected square {selectedCell + 1}. Tap another empty square to link, or tap again to cancel.
@@ -565,5 +576,8 @@
         font-size: 0.9rem;
         color: #94a3b8;
         text-align: center;
+    }
+    .hint--rejected {
+        color: #fbbf24;
     }
 </style>
