@@ -48,8 +48,9 @@ describe('reduceWebHockey', () => {
         state.phase = 'playing';
         const startX = state.mallets[0]!.x;
         const startY = state.mallets[0]!.y;
-        const targetX = startX + 30;
-        const targetY = startY - 10;
+        // Small move: the reported velocity is faster than the displacement, so it is kept.
+        const targetX = startX + 3;
+        const targetY = startY - 1;
         reduceWebHockey(state, {
             type: 'malletSample',
             slotIndex: 0,
@@ -60,6 +61,21 @@ describe('reduceWebHockey', () => {
         });
         expect(state.mallets[0]!.x).not.toBe(startX);
         expect(state.mallets[0]!.vx).toBe(200);
+    });
+
+    it('hits with the jump rate when a press-and-hold sample reports no velocity (#291)', () => {
+        const state = twoHumanOneAi();
+        state.phase = 'playing';
+        const m = state.mallets[0]!;
+        reduceWebHockey(state, {
+            type: 'malletSample',
+            slotIndex: 0,
+            x: m.x + 60,
+            y: m.y,
+            vx: 0,
+            vy: 0
+        });
+        expect(m.vx).toBeGreaterThan(500);
     });
 
     it('tickFrame advances tick via simulateTick', () => {

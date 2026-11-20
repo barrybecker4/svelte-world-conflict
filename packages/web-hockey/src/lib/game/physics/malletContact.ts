@@ -1,10 +1,5 @@
 import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
-import type {
-    MalletState,
-    PuckState,
-    TableGeometry,
-    WebHockeyState
-} from '#lib/game/entities/gameTypes.js';
+import type { MalletState, PuckState, TableGeometry, WebHockeyState } from '#lib/game/entities/gameTypes.js';
 import { clampToVoronoiZone } from '#lib/game/table/malletZone.js';
 import { pointInPolygon } from '#lib/game/physics/puckPhysics.js';
 import { clampSpeed } from '#lib/game/physics/clampSpeed.js';
@@ -130,7 +125,9 @@ export function sweepMalletMove(
     toY: number,
     table: TableGeometry,
     puckRadius: number = WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
-    malletRadius: number = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
+    malletRadius: number = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS,
+    /** Push the puck out of a mallet that drives into it even without an impulse (human input). */
+    preventPassThrough = false
 ): number {
     const fromX = mallet.x;
     const fromY = mallet.y;
@@ -139,19 +136,49 @@ export function sweepMalletMove(
     const steps = Math.max(1, Math.ceil(dist / stepLen));
 
     let maxClosing = 0;
+    const contactAt = (x: number, y: number) => {
+        mallet.x = x;
+        mallet.y = y;
+        const closing = resolveMalletPuckContact(puck, mallet, table, puckRadius, malletRadius);
+        if (closing !== null) {
+            maxClosing = Math.max(maxClosing, closing);
+        } else if (preventPassThrough && malletDrivingInto(puck, mallet)) {
+            // No impulse (puck already separating faster), but a mallet pushing into the puck
+            // must not pass through it.
+            separatePuckFromMallet(puck, mallet, table, puckRadius, malletRadius);
+        }
+    };
+
     for (let i = 1; i <= steps; i++) {
         const t = i / steps;
-        mallet.x = fromX + (toX - fromX) * t;
-        mallet.y = fromY + (toY - fromY) * t;
-        const closing = resolveMalletPuckContact(puck, mallet, table, puckRadius, malletRadius);
-        if (closing !== null) maxClosing = Math.max(maxClosing, closing);
+        contactAt(fromX + (toX - fromX) * t, fromY + (toY - fromY) * t);
     }
-
-    mallet.x = toX;
-    mallet.y = toY;
-    const closing = resolveMalletPuckContact(puck, mallet, table, puckRadius, malletRadius);
-    if (closing !== null) maxClosing = Math.max(maxClosing, closing);
+    contactAt(toX, toY);
     return maxClosing;
+}
+
+function malletDrivingInto(puck: PuckState, mallet: MalletState): boolean {
+    const dx = puck.x - mallet.x;
+    const dy = puck.y - mallet.y;
+    return mallet.vx * dx + mallet.vy * dy > 0;
+}
+
+/**
+ * Velocity the mallet hits with. A press-and-hold sample reports ~0 velocity but can jump the
+ * mallet a long way in one sample; use the displacement rate when it is faster (capped), so the
+ * jump strikes like a fast move instead of nudging the puck.
+ */
+export function effectiveMalletVelocity(
+    displacementX: number,
+    displacementY: number,
+    dt: number,
+    reported?: { vx: number; vy: number }
+): { vx: number; vy: number } {
+    const dispVx = displacementX / dt;
+    const dispVy = displacementY / dt;
+    const useDisplacement = !reported || Math.hypot(reported.vx, reported.vy) < Math.hypot(dispVx, dispVy);
+    const v = useDisplacement ? { vx: dispVx, vy: dispVy } : reported!;
+    return clampSpeed(v.vx, v.vy, WEB_HOCKEY_CONSTANTS.MAX_MALLET_SPEED);
 }
 
 /**
@@ -163,21 +190,24 @@ export function moveMallet(
     slotIndex: number,
     targetX: number,
     targetY: number,
-    velocity?: { vx: number; vy: number }
+    velocity?: { vx: number; vy: number },
+    /**
+     * Human pointer samples: hit with the displacement rate when a sample jumps the mallet, and
+     * never let the mallet slide through the puck. AI moves keep their own reported velocity.
+     */
+    inferVelocityFromJump = false
 ): number {
     const m = state.mallets[slotIndex];
     if (!m?.active) return 0;
 
-    const clamped = clampToVoronoiZone(
-        targetX,
-        targetY,
-        slotIndex,
-        state.table,
-        WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
-    );
+    const clamped = clampToVoronoiZone(targetX, targetY, slotIndex, state.table, WEB_HOCKEY_CONSTANTS.MALLET_RADIUS);
 
     const dt = WEB_HOCKEY_CONSTANTS.TICK_MS / 1000;
-    if (velocity) {
+    if (inferVelocityFromJump) {
+        const v = effectiveMalletVelocity(clamped.x - m.x, clamped.y - m.y, dt, velocity);
+        m.vx = v.vx;
+        m.vy = v.vy;
+    } else if (velocity) {
         m.vx = velocity.vx;
         m.vy = velocity.vy;
     } else {
@@ -191,7 +221,16 @@ export function moveMallet(
         return 0;
     }
 
-    const closing = sweepMalletMove(state.puck, m, clamped.x, clamped.y, state.table);
+    const closing = sweepMalletMove(
+        state.puck,
+        m,
+        clamped.x,
+        clamped.y,
+        state.table,
+        WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
+        WEB_HOCKEY_CONSTANTS.MALLET_RADIUS,
+        inferVelocityFromJump
+    );
     if (closing > 0) {
         state.lastTouchSlot = slotIndex;
     }
@@ -230,7 +269,7 @@ export function speculateMalletHit(
         }
     };
 
-    const closing = moveMallet(working, slotIndex, targetX, targetY, velocity);
+    const closing = moveMallet(working, slotIndex, targetX, targetY, velocity, true);
     const moved = working.mallets[slotIndex];
     if (!moved) return null;
 
