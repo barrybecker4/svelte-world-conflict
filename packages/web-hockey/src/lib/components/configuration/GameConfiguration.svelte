@@ -5,7 +5,6 @@
     import type { AiDifficulty, PlayerSlot } from '#lib/game/entities/gameTypes.js';
     import {
         WEB_HOCKEY_CONSTANTS,
-        isFrictionOption,
         type FrictionOption,
         type ScoreToOption
     } from '#lib/game/constants/gameConstants.js';
@@ -43,11 +42,9 @@
         playerName = loadPlayerName()?.trim() || '';
         const saved = loadGameConfiguration();
         if (saved) {
-            tableSize = saved.tableSize ?? 2;
-            scoreTo = saved.scoreTo ?? WEB_HOCKEY_CONSTANTS.DEFAULT_SCORE_TO;
-            puckFriction = isFrictionOption(saved.puckFriction)
-                ? saved.puckFriction
-                : WEB_HOCKEY_CONSTANTS.DEFAULT_FRICTION;
+            tableSize = saved.tableSize;
+            scoreTo = saved.scoreTo;
+            puckFriction = saved.puckFriction ?? WEB_HOCKEY_CONSTANTS.DEFAULT_FRICTION;
             if (saved.playerSlots?.length) {
                 playerSlots = resizeSlots(saved.playerSlots, tableSize, playerName);
             }
