@@ -112,6 +112,10 @@
             }
             game = data;
             loadError = null;
+            // If we already received a start signal but parent still sees us, reset the latch
+            // so the next non-PENDING check will re-fire onGameStarted. This handles the
+            // eventual-consistency race where WebSocket gameStarted arrives before KV updates.
+            hasStarted = false;
         } catch (err) {
             loadError = err instanceof Error ? err.message : 'Failed to load game';
         } finally {
@@ -225,8 +229,7 @@
                             <PlayerSlotCard
                                 slotIndex={slot.slotIndex}
                                 slotInfo={slotInfoFor(slot.slotIndex)}
-                                slotLabel={(index) =>
-                                    adapter.slotLabel?.(index, game) ?? `Player ${index + 1}`}
+                                slotLabel={index => adapter.slotLabel?.(index, game) ?? `Player ${index + 1}`}
                             />
                         {/each}
                     </div>

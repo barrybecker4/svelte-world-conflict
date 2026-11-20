@@ -28,12 +28,13 @@
     let loading = $state(true);
     let error = $state<string | null>(null);
     let rematchArriveSentForGameId = $state<string | null>(null);
+    let gameStartSignalReceived = $state(false);
 
     onMount(() => {
         loadGame();
     });
 
-    async function loadGame(options: { showLoading?: boolean } = {}) {
+    async function loadGame(options: { showLoading?: boolean; retryOnPending?: boolean } = {}) {
         if (!gameId) {
             error = 'Game ID required';
             loading = false;
@@ -47,7 +48,9 @@
         error = null;
 
         try {
-            const response = await fetch(`/api/game/${gameId}`);
+            const response = await fetch(`/api/game/${gameId}`, {
+                cache: 'no-store'
+            });
             if (!response.ok) {
                 throw new Error('Failed to load game');
             }
@@ -58,6 +61,11 @@
             }
 
             if (data.status === 'PENDING') {
+                // If we received a start signal but KV still says PENDING, retry after a delay
+                if (gameStartSignalReceived && options.retryOnPending !== false) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    return loadGame({ showLoading: false, retryOnPending: false });
+                }
                 pendingGame = data;
                 gameState = null;
                 playMode = 'room';
@@ -65,12 +73,18 @@
                 gameState = data.gameState;
                 playMode = data.playMode ?? 'room';
                 pendingGame = null;
+                gameStartSignalReceived = false;
             }
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to load game';
         } finally {
             loading = false;
         }
+    }
+
+    function handleGameStarted() {
+        gameStartSignalReceived = true;
+        void loadGame({ showLoading: false });
     }
 
     $effect(() => {
@@ -108,12 +122,7 @@
         <Button variant="primary" onclick={() => goto('/')}>Home</Button>
     </div>
 {:else if pendingGame && gameId}
-    <WaitingRoom
-        {gameId}
-        initialGame={pendingGame}
-        onGameStarted={() => loadGame({ showLoading: false })}
-        onGameLeft={() => goto('/')}
-    />
+    <WaitingRoom {gameId} initialGame={pendingGame} onGameStarted={handleGameStarted} onGameLeft={() => goto('/')} />
 {:else if gameState && gameId}
     <SpaceWarGame {gameId} initialState={gameState} {playMode} />
 {:else}
