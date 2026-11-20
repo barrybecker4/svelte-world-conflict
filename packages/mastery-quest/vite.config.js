@@ -71,14 +71,15 @@ export default defineConfig({
         })
     ],
     resolve: {
-        alias: {
-            'multiplayer-framework/shared': resolve(__dirname, '../multiplayer-framework/dist/shared/index.js'),
-            'multiplayer-framework/client': resolve(__dirname, '../multiplayer-framework/dist/client/index.js'),
-            'multiplayer-framework/server': resolve(__dirname, '../multiplayer-framework/dist/server/index.js'),
-            'multiplayer-framework/worker': resolve(__dirname, '../multiplayer-framework/dist/worker/index.js'),
-            'shared-ui': resolve(__dirname, '../shared-ui/src/index.ts'),
-            '@mastery-quest/game-core': resolve(__dirname, '../mastery-quest-core/src/index.ts')
-        }
+        alias: [
+            { find: 'multiplayer-framework/shared', replacement: resolve(__dirname, '../multiplayer-framework/dist/shared/index.js') },
+            { find: 'multiplayer-framework/client', replacement: resolve(__dirname, '../multiplayer-framework/dist/client/index.js') },
+            { find: 'multiplayer-framework/server', replacement: resolve(__dirname, '../multiplayer-framework/dist/server/index.js') },
+            { find: 'multiplayer-framework/worker', replacement: resolve(__dirname, '../multiplayer-framework/dist/worker/index.js') },
+            { find: 'shared-ui', replacement: resolve(__dirname, '../shared-ui/src/index.ts') },
+            { find: /^@mastery-quest\/game-core$/, replacement: resolve(__dirname, '../mastery-quest-core/src/index.ts') },
+            { find: /^@mastery-quest\/game-core\/(.*)$/, replacement: resolve(__dirname, '../mastery-quest-core/src') + '/$1' }
+        ]
     },
     test: {
         include: ['src/**/*.{test,spec}.{js,ts}', 'worker/**/*.{test,spec}.{js,ts}'],
