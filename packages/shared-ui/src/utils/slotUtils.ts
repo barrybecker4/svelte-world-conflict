@@ -190,11 +190,11 @@ export function countOpenSlots(game: any): number {
  */
 export function countActivePlayers(game: any): number {
     const slots = game?.pendingConfiguration?.playerSlots || [];
-    
+
     let count = 0;
     for (const slot of slots) {
         if (!slot || slot.type === 'Off') continue;
-        
+
         if (slot.type === 'Set' || slot.type === 'AI') {
             count++;
         } else if (slot.type === 'Open') {
@@ -203,7 +203,7 @@ export function countActivePlayers(game: any): number {
             if (hasPlayer) count++;
         }
     }
-    
+
     return count;
 }
 
@@ -215,4 +215,12 @@ export function countTotalActiveSlots(game: any): number {
         game?.pendingConfiguration?.playerSlots?.filter((s: { type?: string } | null) => s && s.type !== 'Off')
             .length || 4
     );
+}
+
+/** Waiting-room slot cards show up to this many characters (CSS ellipsis covers narrower rows). */
+export const SLOT_NAME_DISPLAY_MAX = 20;
+
+export function formatSlotDisplayName(name: string | undefined | null, max = SLOT_NAME_DISPLAY_MAX): string {
+    const trimmed = name?.trim() ?? '';
+    return trimmed.length <= max ? trimmed : `${trimmed.slice(0, max)}…`;
 }

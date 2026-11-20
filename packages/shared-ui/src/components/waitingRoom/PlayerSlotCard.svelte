@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { BaseSlotInfo } from '../../utils/slotUtils';
+    import { formatSlotDisplayName, type BaseSlotInfo } from '../../utils/slotUtils';
 
     export interface PlayerSlotInfo extends BaseSlotInfo {
         color: string;
@@ -15,12 +15,7 @@
     let { slotIndex, slotInfo, slotLabel = (i: number) => `Player ${i + 1}` }: Props = $props();
 
     /** Soft cap so crowded flex rows still show a readable name (full name in title). */
-    const NAME_DISPLAY_MAX = 10;
-    const displayName = $derived.by(() => {
-        const name = slotInfo.name?.trim() ?? '';
-        if (name.length <= NAME_DISPLAY_MAX) return name;
-        return `${name.slice(0, NAME_DISPLAY_MAX)}…`;
-    });
+    const displayName = $derived(formatSlotDisplayName(slotInfo.name));
 </script>
 
 <div

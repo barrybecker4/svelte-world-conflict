@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countActivePlayers, countTotalActiveSlots } from './slotUtils';
+import { countActivePlayers, countTotalActiveSlots, formatSlotDisplayName } from './slotUtils';
 
 describe('slotUtils', () => {
     describe('countActivePlayers', () => {
@@ -76,5 +76,20 @@ describe('slotUtils', () => {
             expect(countActivePlayers(game)).toBe(4);
             expect(countTotalActiveSlots(game)).toBe(4);
         });
+    });
+});
+
+describe('formatSlotDisplayName (#287)', () => {
+    it('shows typical names in full', () => {
+        expect(formatSlotDisplayName('Strategizer')).toBe('Strategizer');
+        expect(formatSlotDisplayName('  Commander Shepard ')).toBe('Commander Shepard');
+    });
+
+    it('caps very long names with an ellipsis', () => {
+        expect(formatSlotDisplayName('A'.repeat(30))).toBe(`${'A'.repeat(20)}…`);
+    });
+
+    it('handles missing names', () => {
+        expect(formatSlotDisplayName(undefined)).toBe('');
     });
 });
