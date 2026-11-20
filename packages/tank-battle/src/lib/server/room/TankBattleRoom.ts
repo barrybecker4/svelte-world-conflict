@@ -7,6 +7,7 @@ import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { reduceTankBattle } from '#lib/game/actions/reduce.js';
 import type { SteerDirection, TankBattleAction, ThrustDirection } from '#lib/game/actions/types.js';
 import { isTankBattleQuiescent } from '#lib/game/simulation/quiescence.js';
+import { tankBattleDurableCheckpointKey } from '#lib/game/state/durableCheckpoint.js';
 import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 
 export const TankBattleRoom = defineTickRoomDurableObject<
@@ -19,6 +20,8 @@ export const TankBattleRoom = defineTickRoomDurableObject<
     tickMs: TANK_BATTLE_CONSTANTS.TICK_MS,
     reduce: reduceTankBattle,
     isQuiescent: isTankBattleQuiescent,
+    // Destroyed walls / eliminations persist at once so a DO restart cannot roll them back (#275).
+    durableCheckpointKey: tankBattleDurableCheckpointKey,
     createTickAction: () => ({ type: 'tickFrame' }),
     // Snapshot ticks so a missed steer/thrust/fire/tick cannot leave one browser on
     // stale poses until a manual requestSnapshot (ADR 0013 tickSync).

@@ -17,8 +17,7 @@ export interface TickRoomRecord<TState extends TickRoomGameState> {
 export type TickRoomActionBase = { type: string; slotIndex?: number; atTick?: number };
 
 export type ValidateResignResult<TAction> =
-    | { ok: true; action: TAction }
-    | { ok: false; status: number; error: string };
+    { ok: true; action: TAction } | { ok: false; status: number; error: string };
 
 /**
  * Optional idle policy: force-finish ACTIVE rooms when humans go AFK so DO alarms stop.
@@ -64,6 +63,12 @@ export interface TickRoomAdapter<
      * tick/action broadcast (fire-and-forget). Resign / idle / finish / start still await persist.
      */
     doStorageThrottleMs?: number;
+    /**
+     * Optional summary of irreversible progress (e.g. destroyed walls + eliminations). When the
+     * value changes after a tick or client action, the DO persists immediately instead of waiting
+     * for `doStorageThrottleMs`, so a DO restart cannot roll those events back.
+     */
+    durableCheckpointKey?(state: TState): string | number;
     alarmJitterWarnMs?: number;
 
     reduce(state: TState, action: TAction): void;
@@ -133,12 +138,7 @@ export interface TickRoomDoStoragePort {
 }
 
 export interface TickRoomNotifyPort<TState, TAction> {
-    gameSnapshot(
-        gameId: string,
-        gameState: TState,
-        seq: number,
-        lastUpdateAt: number
-    ): Promise<void>;
+    gameSnapshot(gameId: string, gameState: TState, seq: number, lastUpdateAt: number): Promise<void>;
     gameAction(gameId: string, seq: number, action: TAction, lastUpdateAt: number): Promise<void>;
     gameEnded(gameId: string, gameState: TState): Promise<void>;
 }
