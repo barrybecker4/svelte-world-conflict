@@ -18,13 +18,30 @@ import {
 } from '#lib/game/simulation/shipPhysics.js';
 import { checkWinCondition } from '#lib/game/simulation/winCondition.js';
 
-export function simulateTick(state: SpaceWarState): void {
+export function simulateTick(state: SpaceWarState, nowMs?: number): void {
     migrateSpaceWarState(state);
 
     if (state.phase === 'countdown') {
-        state.countdownTicksRemaining--;
+        if (nowMs !== undefined) {
+            if (state.countdownStartAt === undefined) {
+                state.countdownStartAt = nowMs;
+            }
+            const elapsedMs = nowMs - state.countdownStartAt;
+            const countdownDurationMs = SPACE_WAR_CONSTANTS.COUNTDOWN_SECONDS * 1000;
+            const ticksRemaining = Math.max(
+                0,
+                Math.ceil((countdownDurationMs - elapsedMs) / SPACE_WAR_CONSTANTS.TICK_MS)
+            );
+            state.countdownTicksRemaining = ticksRemaining;
+        } else {
+            state.countdownTicksRemaining--;
+        }
+        
         if (state.countdownTicksRemaining <= 0) {
             state.phase = 'playing';
+            if (nowMs !== undefined) {
+                state.matchStartAt = nowMs;
+            }
         }
         state.tick++;
         return;
@@ -35,7 +52,18 @@ export function simulateTick(state: SpaceWarState): void {
         return;
     }
 
-    state.matchTicksRemaining--;
+    if (nowMs !== undefined && state.matchStartAt !== undefined) {
+        const elapsedMs = nowMs - state.matchStartAt;
+        const matchDurationMs = state.gameplaySettings.matchMinutes * 60 * 1000;
+        const ticksRemaining = Math.max(
+            0,
+            Math.ceil((matchDurationMs - elapsedMs) / SPACE_WAR_CONSTANTS.TICK_MS)
+        );
+        state.matchTicksRemaining = ticksRemaining;
+    } else {
+        state.matchTicksRemaining--;
+    }
+
     if (state.matchTicksRemaining <= 0) {
         checkWinCondition(state);
         state.tick++;

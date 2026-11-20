@@ -117,7 +117,9 @@ export interface SpaceWarState {
     phase: GamePhase;
     gameplaySettings: GameplaySettings;
     countdownTicksRemaining: number;
+    countdownStartAt?: number;
     matchTicksRemaining: number;
+    matchStartAt?: number;
     worldWidth: number;
     worldHeight: number;
     players: Player[];
