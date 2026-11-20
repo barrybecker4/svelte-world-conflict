@@ -59,6 +59,8 @@
             }
         },
         buildSlotInfo,
+        // Confirm the stored name instead of joining silently as whoever used this browser last.
+        autoJoinWithStoredName: false,
         settingsLine: game => {
             const s = game?.pendingConfiguration?.settings;
             const n = s?.tableSize ?? game?.pendingConfiguration?.playerSlots?.length ?? 2;
