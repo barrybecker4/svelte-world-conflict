@@ -232,7 +232,7 @@
                             {validTargetRegions}
                             gameState={$gameState}
                             showTurnHighlights={($shouldHighlightRegions ?? true) && !$gameState?.endResult}
-                            tutorialTips={$tutorialTips}
+                            tutorialTips={$modalState.showSoldierSelection ? [] : $tutorialTips}
                             battleInProgress={$battleInProgress}
                             onRegionClick={region => controller.handleRegionClick(region, $isMyTurn ?? false)}
                             onTempleClick={regionIndex => controller.handleTempleClick(regionIndex, $isMyTurn ?? false)}
