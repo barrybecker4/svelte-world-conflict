@@ -4,6 +4,8 @@ export type RematchPendingSlotLike = {
     slotIndex: number;
     type: string;
     name?: string;
+    /** Who held this seat last game; joins by that name get it back (findJoinSlotForPlayer). */
+    reservedFor?: string;
 };
 
 export type RematchGameWithPending = RematchGameRecordLike & {
@@ -32,6 +34,7 @@ export function openAbsentHumanRematchSlots<TSlot extends RematchPendingSlotLike
             return slot;
         }
         const open = { ...slot, type: 'Open' as const };
+        if (slot.name?.trim()) open.reservedFor = slot.name.trim();
         delete open.name;
         return open;
     });

@@ -127,10 +127,13 @@
 
     function onPointerDown(e: PointerEvent) {
         onPointerUnlock?.(e);
-        if (!interactive) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        // Always claim the press: no text selection, and a drag that began just before control was
+        // enabled still moves the mallet once it is.
         e.preventDefault();
         dragging = true;
         (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+        if (!interactive) return;
         const pos = pointerToClamped(e.clientX, e.clientY);
         if (!pos) return;
         lastPos = { ...pos, t: performance.now() };
@@ -165,8 +168,8 @@
     }
 
     function onPointerUp(e: PointerEvent) {
-        onPointerUnlock?.(e);
-        if (!interactive) return;
+        if (e.type !== 'lostpointercapture') onPointerUnlock?.(e);
+        if (!dragging) return;
         dragging = false;
         lastPos = null;
         onLocalMallet?.(null);
@@ -182,17 +185,30 @@
     }
 </script>
 
-<div class="arena-wrapper" bind:this={wrapperEl} style="--arena-aspect: {aspect}">
-    <canvas
-        bind:this={canvasEl}
-        class="arena-canvas"
-        data-testid="arena-canvas"
-        aria-label="Web Hockey table"
-        onpointerdown={onPointerDown}
-        onpointermove={onPointerMove}
-        onpointerup={onPointerUp}
-        onpointercancel={onPointerUp}
-    ></canvas>
+<!--
+    The hit area fills the whole arena region, not just the letterboxed table, so a press or drag
+    that starts beside the table still steers the mallet (positions clamp to the player's zone)
+    instead of starting a text selection.
+-->
+<div
+    class="arena-hit"
+    data-testid="arena-hit-area"
+    role="presentation"
+    onpointerdown={onPointerDown}
+    onpointermove={onPointerMove}
+    onpointerup={onPointerUp}
+    onpointercancel={onPointerUp}
+    onlostpointercapture={onPointerUp}
+    ondragstart={e => e.preventDefault()}
+>
+    <div class="arena-wrapper" bind:this={wrapperEl} style="--arena-aspect: {aspect}">
+        <canvas
+            bind:this={canvasEl}
+            class="arena-canvas"
+            data-testid="arena-canvas"
+            aria-label="Web Hockey table"
+        ></canvas>
+    </div>
 </div>
 
 <style>
@@ -200,6 +216,17 @@
      * Contain-fit inside the size container (.arena-area): grow until one pair of
      * opposite edges hits the available box, preserving table aspect ratio.
      */
+    .arena-hit {
+        place-self: stretch;
+        display: grid;
+        place-items: center;
+        min-width: 0;
+        min-height: 0;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: crosshair;
+    }
     .arena-wrapper {
         aspect-ratio: var(--arena-aspect, 0.625);
         width: min(100cqw, calc(100cqh * var(--arena-aspect, 0.625)));

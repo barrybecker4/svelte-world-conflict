@@ -1,5 +1,5 @@
 import {
-    findFirstOpenConfiguredSlot,
+    findJoinSlotForPlayer,
     isPendingVersionConflict,
     joinPendingGameWithRetry,
     validatePlayerNameNotDuplicate,
@@ -130,9 +130,10 @@ export function createJoinPendingGameHandler<
                         };
                     }
 
-                    const slotIndex = findFirstOpenConfiguredSlot(
+                    const slotIndex = findJoinSlotForPlayer(
                         gameRecord.pendingConfiguration,
-                        gameRecord.players
+                        gameRecord.players,
+                        playerName
                     );
                     if (slotIndex < 0) {
                         return { outcome: 'fail', error: 'Game is full', statusCode: 400 };

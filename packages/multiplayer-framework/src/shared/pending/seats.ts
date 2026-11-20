@@ -33,6 +33,8 @@ export interface NamedSeatPlayer {
 export interface PendingPlayerSlot {
     slotIndex: number;
     type: string;
+    /** Rematch: name of the player who held this seat last game (see openAbsentHumanRematchSlots). */
+    reservedFor?: string;
 }
 
 export interface PendingConfigurationLike {
@@ -56,6 +58,26 @@ export function findFirstOpenConfiguredSlot(
     const available = openSlots.find(slot => !players.some(player => player.slotIndex === slot.slotIndex));
 
     return available?.slotIndex ?? -1;
+}
+
+/**
+ * Seat for a player joining a pending game: an Open seat reserved for their name (a returning
+ * rematch player keeps their seat), otherwise the first Open seat. -1 when full.
+ */
+export function findJoinSlotForPlayer(
+    pendingConfiguration: PendingConfigurationLike | undefined,
+    players: Array<{ slotIndex: number }>,
+    playerName: string
+): number {
+    const name = playerName.trim().toLowerCase();
+    const reserved = pendingConfiguration?.playerSlots?.find(
+        slot =>
+            slot.type === 'Open' &&
+            slot.reservedFor?.trim().toLowerCase() === name &&
+            !players.some(player => player.slotIndex === slot.slotIndex)
+    );
+    if (reserved) return reserved.slotIndex;
+    return findFirstOpenConfiguredSlot(pendingConfiguration, players);
 }
 
 export function findFirstUnclaimedStudentSlot(game: {

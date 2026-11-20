@@ -11,10 +11,19 @@ export function viewRotationForSlot(table: TableGeometry, slotIndex: number): nu
 }
 
 /** Axis-aligned size of the table after view rotation (for canvas fit). */
-export function viewFitSize(
+export function viewFitSize(table: TableGeometry, viewSlot: number): { width: number; height: number } {
+    const box = viewFitBox(table, viewSlot);
+    return { width: box.width, height: box.height };
+}
+
+/**
+ * Rotated bounding box of the table relative to its center. Odd-sided tables (pentagon) are not
+ * symmetric about their center, so drawing must center on (offsetX, offsetY), not the table center.
+ */
+export function viewFitBox(
     table: TableGeometry,
     viewSlot: number
-): { width: number; height: number } {
+): { width: number; height: number; offsetX: number; offsetY: number } {
     const rot = viewRotationForSlot(table, viewSlot);
     const c = Math.cos(rot);
     const s = Math.sin(rot);
@@ -34,6 +43,8 @@ export function viewFitSize(
     }
     return {
         width: Math.max(1, maxX - minX),
-        height: Math.max(1, maxY - minY)
+        height: Math.max(1, maxY - minY),
+        offsetX: (minX + maxX) / 2,
+        offsetY: (minY + maxY) / 2
     };
 }

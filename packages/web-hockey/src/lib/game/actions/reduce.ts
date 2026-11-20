@@ -40,7 +40,7 @@ export function reduceWebHockey(state: WebHockeyState, action: WebHockeyAction):
                 Number.isFinite(action.vx) && Number.isFinite(action.vy)
                     ? { vx: action.vx, vy: action.vy }
                     : undefined;
-            const closing = moveMallet(state, action.slotIndex, action.x, action.y, velocity);
+            const closing = moveMallet(state, action.slotIndex, action.x, action.y, velocity, true);
             if (closing > WEB_HOCKEY_CONSTANTS.MALLET_SFX_MIN_CLOSING) {
                 state.sfxEvents = [
                     {

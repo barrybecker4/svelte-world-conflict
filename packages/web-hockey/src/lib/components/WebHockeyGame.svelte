@@ -573,8 +573,9 @@
 
 <style>
     .game-shell {
-        height: 100dvh;
-        max-height: 100dvh;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
         display: flex;
         flex-direction: column;
         background: radial-gradient(ellipse at top, #134e4a 0%, #0f172a 55%);
@@ -583,6 +584,10 @@
         gap: 0.75rem;
         box-sizing: border-box;
         overflow: hidden;
+        /* Dragging the mallet must never select HUD or page text. */
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
     }
     .top-bar {
         display: flex;

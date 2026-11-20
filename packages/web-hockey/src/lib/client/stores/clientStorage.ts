@@ -1,6 +1,11 @@
 import type { PlayerSlot } from '#lib/game/entities/gameTypes.js';
 import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
-import type { FrictionOption, ScoreToOption } from '#lib/game/constants/gameConstants.js';
+import {
+    WEB_HOCKEY_CONSTANTS,
+    isFrictionOption,
+    type FrictionOption,
+    type ScoreToOption
+} from '#lib/game/constants/gameConstants.js';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -95,10 +100,7 @@ export function resolveLocalSlotIndex(gameId: string, players: SlotPlayer[]): nu
 /** Browser-sim checkpoint so refresh can resume `playMode: local` matches. */
 export function saveLocalGameCheckpoint(gameId: string, state: WebHockeyState): void {
     try {
-        sessionStorage.setItem(
-            LOCAL_CHECKPOINT_KEY,
-            JSON.stringify({ gameId, state, savedAt: Date.now() })
-        );
+        sessionStorage.setItem(LOCAL_CHECKPOINT_KEY, JSON.stringify({ gameId, state, savedAt: Date.now() }));
     } catch (error) {
         logger.error('Error saving local game checkpoint:', error);
     }
@@ -161,10 +163,36 @@ export function saveGameConfiguration(config: WebHockeyGameConfiguration): void 
 export function loadGameConfiguration(): WebHockeyGameConfiguration | null {
     try {
         const raw = localStorage.getItem(GAME_CONFIG_KEY);
-        return raw ? (JSON.parse(raw) as WebHockeyGameConfiguration) : null;
+        return raw ? normalizeGameConfiguration(JSON.parse(raw)) : null;
     } catch {
         return null;
     }
+}
+
+/**
+ * Saved settings may be stale or hand-edited; replace anything that is not a valid option with
+ * the default so every setup control shows a selected value that matches what the match uses.
+ */
+export function normalizeGameConfiguration(raw: unknown): WebHockeyGameConfiguration | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const saved = raw as Partial<Record<keyof WebHockeyGameConfiguration, unknown>>;
+    const { MIN_PLAYERS, MAX_PLAYERS, SCORE_TO_OPTIONS, DEFAULT_SCORE_TO, DEFAULT_FRICTION } = WEB_HOCKEY_CONSTANTS;
+
+    const tableSize =
+        typeof saved.tableSize === 'number' &&
+        Number.isInteger(saved.tableSize) &&
+        saved.tableSize >= MIN_PLAYERS &&
+        saved.tableSize <= MAX_PLAYERS
+            ? saved.tableSize
+            : 2;
+    const scoreToNumber = Number(saved.scoreTo);
+    const scoreTo = (SCORE_TO_OPTIONS as readonly number[]).includes(scoreToNumber)
+        ? (scoreToNumber as ScoreToOption)
+        : DEFAULT_SCORE_TO;
+    const puckFriction = isFrictionOption(saved.puckFriction) ? saved.puckFriction : DEFAULT_FRICTION;
+    const playerSlots = Array.isArray(saved.playerSlots) ? (saved.playerSlots as PlayerSlot[]) : undefined;
+
+    return { tableSize, scoreTo, puckFriction, playerSlots };
 }
 
 export function clearGameCreator(): void {

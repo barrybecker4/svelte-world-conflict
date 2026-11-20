@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    effectiveMalletVelocity,
     findWinningMalletHit,
     moveMallet,
     speculateMalletHit,
@@ -107,9 +108,7 @@ describe('speculateMalletHit', () => {
         const state = baseState();
         state.phase = 'faceoff';
         const m = state.mallets[0]!;
-        expect(
-            speculateMalletHit(state, 0, { x: m.x, y: m.y }, m.x + 10, m.y, { vx: 1, vy: 0 })
-        ).toBeNull();
+        expect(speculateMalletHit(state, 0, { x: m.x, y: m.y }, m.x + 10, m.y, { vx: 1, vy: 0 })).toBeNull();
     });
 });
 
@@ -124,14 +123,49 @@ describe('sweepMalletMove', () => {
         state.puck.vy = 0;
         m.vx = 900;
         m.vy = 0;
-        const closing = sweepMalletMove(
-            state.puck,
-            m,
-            state.puck.x + 40,
-            m.y,
-            state.table
-        );
+        const closing = sweepMalletMove(state.puck, m, state.puck.x + 40, m.y, state.table);
         expect(closing).toBeGreaterThan(0);
         expect(state.puck.vx).toBeGreaterThan(0);
+    });
+});
+
+describe('press-and-hold jumps (#291)', () => {
+    it('a jump sample with ~0 reported velocity still drives the puck hard', () => {
+        const state = baseState();
+        const m = state.mallets[0]!;
+        state.puck.x = m.x;
+        state.puck.y = m.y - 80;
+        state.puck.vx = 0;
+        state.puck.vy = 0;
+
+        moveMallet(state, 0, m.x, m.y - 140, { vx: 0, vy: 0 }, true);
+
+        expect(Math.hypot(state.puck.vx, state.puck.vy)).toBeGreaterThan(300);
+        expect(state.lastTouchSlot).toBe(0);
+    });
+
+    it('never leaves the mallet overlapping a puck that is already moving away', () => {
+        const state = baseState();
+        const m = state.mallets[0]!;
+        const sumR = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS + WEB_HOCKEY_CONSTANTS.PUCK_RADIUS;
+        state.puck.x = m.x;
+        state.puck.y = m.y - sumR - 5;
+        // Fast away from the mallet: closing speed is below the contact tolerance.
+        state.puck.vx = 0;
+        state.puck.vy = -800;
+
+        moveMallet(state, 0, m.x, m.y - 30, { vx: 0, vy: -50 }, true);
+
+        const d = Math.hypot(state.puck.x - m.x, state.puck.y - m.y);
+        expect(d).toBeGreaterThanOrEqual(sumR - 1e-6);
+    });
+
+    it('caps the effective mallet speed', () => {
+        const v = effectiveMalletVelocity(1000, 0, 1 / 30);
+        expect(Math.hypot(v.vx, v.vy)).toBeCloseTo(WEB_HOCKEY_CONSTANTS.MAX_MALLET_SPEED, 6);
+    });
+
+    it('keeps the reported velocity when it is faster than the displacement', () => {
+        expect(effectiveMalletVelocity(1, 0, 1 / 30, { vx: 400, vy: 0 })).toEqual({ vx: 400, vy: 0 });
     });
 });

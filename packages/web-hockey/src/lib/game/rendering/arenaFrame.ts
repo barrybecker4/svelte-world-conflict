@@ -2,7 +2,7 @@ import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import type { GoalDef, WebHockeyState } from '#lib/game/entities/gameTypes.js';
 import { getPlayerGlow } from '#lib/game/constants/playerConfigs.js';
 import { malletZoneBoundarySegments } from '#lib/game/table/malletZone.js';
-import { viewFitSize, viewRotationForSlot } from '#lib/game/table/viewTransform.js';
+import { viewFitBox, viewFitSize, viewRotationForSlot } from '#lib/game/table/viewTransform.js';
 
 export interface RenderOverrides {
     /** Local predicted mallet (world coords). */
@@ -80,9 +80,12 @@ export function drawArenaFrame(
     ctx.fillStyle = '#042f2e';
     ctx.fillRect(0, 0, width, height);
 
+    const box = viewFitBox(table, viewSlot);
+
     ctx.save();
     ctx.translate(width / 2, height / 2);
     ctx.scale(scale, scale);
+    ctx.translate(-box.offsetX, -box.offsetY);
     ctx.rotate(rot);
     ctx.translate(-table.centerX, -table.centerY);
 
@@ -295,10 +298,11 @@ export function canvasToWorld(
     const table = gameState.table;
     const scale = computeViewScale(canvas.width, canvas.height, table, viewSlot, pad);
     const rot = viewRotationForSlot(table, viewSlot);
+    const box = viewFitBox(table, viewSlot);
     let x = px - canvas.width / 2;
     let y = py - canvas.height / 2;
-    x /= scale;
-    y /= scale;
+    x = x / scale + box.offsetX;
+    y = y / scale + box.offsetY;
     const c = Math.cos(-rot);
     const s = Math.sin(-rot);
     const rx = x * c - y * s;
