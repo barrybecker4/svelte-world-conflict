@@ -11,6 +11,7 @@ import {
     fetchNamedSeatGameState,
     fetchOpenGames,
     postNamedSeatJoin,
+    postJson,
     postJsonRejectingConflict,
     postNamedSeatStart,
     postRematch,
@@ -88,16 +89,16 @@ export class GameApiClient {
         return postNamedSeatStart(this.gameId, playerSlotIndex);
     }
 
+    async leave(playerSlotIndex: number): Promise<{ success: boolean }> {
+        return postJson(`/api/game/${this.gameId}/leave`, { slotIndex: playerSlotIndex }, 'leave game');
+    }
+
     async claim(body: { playerSlotIndex: number; cardIds: string[] }): Promise<ClaimResponse> {
         return postJsonRejectingConflict(`/api/game/${this.gameId}/claim`, body, 'claim match');
     }
 
     async expire(playerSlotIndex: number): Promise<ExpireResponse> {
-        return postJsonRejectingConflict(
-            `/api/game/${this.gameId}/expire`,
-            { playerSlotIndex },
-            'expire timed game'
-        );
+        return postJsonRejectingConflict(`/api/game/${this.gameId}/expire`, { playerSlotIndex }, 'expire timed game');
     }
 
     async rematch(playerSlotIndex: number): Promise<RematchResponse> {

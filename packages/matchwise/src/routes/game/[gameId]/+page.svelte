@@ -72,7 +72,6 @@
     let nudgedIds = $state<string[]>([]);
     let selectedIds = $state<string[]>([]);
     let claiming = $state(false);
-    let starting = $state(false);
     let rematchBusy = $state(false);
     let rematchError = $state<string | null>(null);
     /** Drives derived countdown; interval must not live inside an effect that writes other $state. */
@@ -194,10 +193,6 @@
         onInvalidMatchSound: () => playSoundSafe(audioSystem, SOUNDS.INVALID_MATCH)
     });
 
-    const isHost = $derived(
-        room.game != null && room.mySlotIndex !== null && room.mySlotIndex === room.game.hostSlotIndex
-    );
-    const joinedCount = $derived(room.game?.players.filter(p => p.name).length ?? 0);
     const boardLocked = $derived(claiming || animatingClaim || claimAnimation.phase !== 'idle');
     const canClaim = $derived(
         room.game && room.mySlotIndex !== null && !boardLocked ? canClaimMatches(room.game, room.mySlotIndex) : false
@@ -342,8 +337,7 @@
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
-        enabled: () =>
-            room.uiPhase === 'waiting' || room.uiPhase === 'playing' || room.uiPhase === 'completed',
+        enabled: () => room.uiPhase === 'playing' || room.uiPhase === 'completed',
         pollMode: () => room.syncPollMode(),
         fetchState: () => {
             void room.loadGame({ silent: true });
@@ -464,7 +458,6 @@
         nudgedIds = [];
         selectedIds = [];
         claiming = false;
-        starting = false;
         gameOverSoundPlayed = false;
         triadPulseKey = 0;
         lastTriadCount = null;
@@ -546,24 +539,6 @@
             showGameSummary = true;
         } finally {
             rematchBusy = false;
-        }
-    }
-
-    async function handleHostStart() {
-        if (!room.game || room.mySlotIndex === null) return;
-        starting = true;
-        try {
-            const api = new GameApiClient(gameId);
-            const result = await api.start(room.mySlotIndex);
-            room.game = result.game;
-            room.uiPhase = 'playing';
-            scoreSync = syncScorerTracking(syncDisplayScores(scoreSync, result.game.matchwise.scores), null);
-            playback.resetTracking(result.game.matchwise.claimSeq);
-            playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
-        } catch (e) {
-            room.error = getErrorMessage(e) || 'Failed to start';
-        } finally {
-            starting = false;
         }
     }
 
@@ -846,20 +821,10 @@
             </div>
         {:else if room.uiPhase === 'waiting' && room.game}
             <MatchwiseWaitingRoom
-                game={room.game}
-                mySlotIndex={room.mySlotIndex}
-                myPlayerName={room.myPlayerName}
-                {joinedCount}
-                {isHost}
-                {wsConnected}
-                {starting}
-                joining={room.joining}
-                joinError={room.joinError}
-                initialJoinName={storage.loadPlayerName() ?? ''}
-                onJoin={name => room.handleJoinFromDeepLink(name)}
-                onHostStart={handleHostStart}
-                onHelp={() => (showInstructionsModal = true)}
-                onQuit={() => (showQuitConfirm = true)}
+                {gameId}
+                initialGame={room.game}
+                onGameStarted={() => room.loadGame({ silent: true })}
+                onGameLeft={() => goto('/')}
                 playWindowSchedule={playWindows}
             />
         {/if}

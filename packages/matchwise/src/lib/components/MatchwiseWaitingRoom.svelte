@@ -1,112 +1,115 @@
 <script lang="ts">
-    import type { GameRecord } from '#lib/game/types.js';
-    import { Button, GameInfoHeader, NameInput, PlayerSlotCard, PlayWindowBanner, WaitingRoomStatusMessage, REMATCH_WAITING_TEXT } from 'shared-ui';
+    import {
+        WAITING_ROOM_POLL_MS,
+        WaitingRoomShell,
+        createPendingSlotInfoBuilder,
+        type WaitingRoomAdapter
+    } from 'shared-ui';
     import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
-    import { getWaitingRoomSlotInfo } from 'shared-ui';
+    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { MAX_PLAYERS, PLAYER_COLORS } from '#lib/game/constants.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import type { GameRecord } from '#lib/game/types.js';
+    import {
+        matchwiseSettingsSummary,
+        toWaitingRoomPending,
+        type MatchwiseWaitingGame
+    } from '#lib/waitingRoom/pendingView.js';
 
     interface Props {
-        game: GameRecord;
-        mySlotIndex: number | null;
-        myPlayerName: string | null;
-        joinedCount: number;
-        isHost: boolean;
-        wsConnected: boolean;
-        starting: boolean;
-        joining: boolean;
-        joinError: string | null;
-        initialJoinName: string;
-        onJoin: (name: string) => void;
-        onHostStart: () => void;
-        onHelp: () => void;
-        onQuit: () => void;
+        gameId: string;
+        initialGame: GameRecord;
+        onGameStarted?: (detail: { gameId: string }) => void;
+        onGameLeft?: () => void;
         playWindowSchedule?: PlayWindowSchedule;
     }
 
-    let {
-        game,
-        mySlotIndex,
-        myPlayerName,
-        joinedCount,
-        isHost,
-        wsConnected,
-        starting,
-        joining,
-        joinError,
-        initialJoinName,
-        onJoin,
-        onHostStart,
-        onHelp,
-        onQuit,
-        playWindowSchedule
-    }: Props = $props();
+    let { gameId, initialGame, onGameStarted, onGameLeft, playWindowSchedule }: Props = $props();
+
+    const storage = createClientStorage({ prefix: 'matchwise_' });
+
+    // Host seat is fixed for the lifetime of a lobby.
+    // svelte-ignore state_referenced_locally
+    let hostSlotIndex = initialGame.hostSlotIndex;
+
+    type SeatRecord = { playerId: string; playerSlotIndex: number; playerName: string };
+
+    function loadSeat(id: string): SeatRecord | null {
+        const info = storage.loadGameCreator(id) as SeatRecord | null;
+        if (!info || typeof info.playerSlotIndex !== 'number') return null;
+        return info;
+    }
+
+    const adapter: WaitingRoomAdapter<MatchwiseWaitingGame> = {
+        maxPlayers: MAX_PLAYERS,
+        waitingPollMs: WAITING_ROOM_POLL_MS,
+        wsConfig: WEBSOCKET_CONFIG,
+        storage: {
+            loadGameCreator(id) {
+                const seat = loadSeat(id);
+                if (!seat) return null;
+                return { ...seat, isCreator: seat.playerSlotIndex === hostSlotIndex };
+            },
+            saveGameCreator(id, record) {
+                storage.saveGameCreator(id, {
+                    playerId: record.playerId,
+                    playerSlotIndex: record.playerSlotIndex,
+                    playerName: record.playerName
+                });
+            },
+            clearGameCreator() {
+                storage.removeGameCreator(gameId);
+            },
+            loadPlayerName: () => storage.loadPlayerName(),
+            savePlayerName: name => storage.savePlayerName(name)
+        },
+        game: {
+            async getGame(id) {
+                const seat = loadSeat(id);
+                const record = await new GameApiClient(id).getGameState(seat?.playerSlotIndex ?? 0);
+                hostSlotIndex = record.hostSlotIndex;
+                return toWaitingRoomPending(record);
+            },
+            async joinGame(id, name) {
+                const result = await GameApiClient.joinGame(id, name);
+                return {
+                    success: result.success,
+                    player: result.player,
+                    gameStarted: result.game.status === 'ACTIVE'
+                };
+            },
+            async startGame(id) {
+                const seat = loadSeat(id);
+                if (!seat) throw new Error('You must be in the game to start it');
+                await new GameApiClient(id).start(seat.playerSlotIndex);
+            },
+            async leaveGame(id, slotIndex) {
+                await new GameApiClient(id).leave(slotIndex);
+            }
+        },
+        buildSlotInfo: createPendingSlotInfoBuilder({
+            maxPlayers: MAX_PLAYERS,
+            getPlayerColor: slotIndex => PLAYER_COLORS[slotIndex % PLAYER_COLORS.length]!
+        }),
+        settingsLine: game => ({ prefix: 'Rules', text: matchwiseSettingsSummary(game) }),
+        copy: {
+            loadingText: 'Loading Matchwise…',
+            joinTitle: 'Join this game',
+            namePlaceholder: 'Player name...',
+            startLabel: 'Start Game',
+            startAnywayLabel: 'Start Anyway',
+            startAnywayHint: 'Play with the players already here',
+            leaveLabel: 'Leave'
+        }
+    };
 </script>
 
-<div data-testid="waiting-room">
-    <GameInfoHeader
-        gameId={game.gameId}
-        playerCount={joinedCount}
-        maxPlayers={game.maxPlayers}
-        isConnected={wsConnected}
-    />
-    <WaitingRoomStatusMessage
-        openSlotsCount={game.maxPlayers - joinedCount}
-        gameId={game.gameId}
-        waitingText={game.rematchArrivedSlots !== undefined
-            ? REMATCH_WAITING_TEXT
-            : 'The game starts when all seats are filled, or the host can start early.'}
-    />
-    {#if playWindowSchedule && joinedCount === 1}
-        <PlayWindowBanner schedule={playWindowSchedule} variant="waiting" />
-    {/if}
-    {#if mySlotIndex === null && joinedCount < game.maxPlayers}
-        <NameInput
-            title="Join this game"
-            buttonText="Join game"
-            initialName={initialJoinName}
-            loading={joining}
-            error={joinError}
-            onsubmit={({ name }) => onJoin(name)}
-        />
-    {/if}
-    <div class="slots">
-        {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
-            <PlayerSlotCard
-                {slotIndex}
-                slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex, myPlayerName)}
-            />
-        {/each}
-    </div>
-    {#if isHost}
-        <div class="host-actions">
-            <Button variant="primary" onclick={onHostStart} disabled={starting || joinedCount < 1}>
-                {starting ? 'Starting…' : 'Start game'}
-            </Button>
-        </div>
-    {/if}
-    <div class="footer-actions">
-        <Button variant="ghost" onclick={onHelp}>Help</Button>
-        <Button variant="ghost" onclick={onQuit}>Quit</Button>
-    </div>
-</div>
-
-<style>
-    .slots {
-        display: grid;
-        gap: 0.5rem;
-        margin: 1rem 0;
-    }
-
-    .host-actions {
-        display: flex;
-        justify-content: center;
-        margin: 1rem 0;
-    }
-
-    .footer-actions {
-        display: flex;
-        gap: 0.5rem;
-        justify-content: center;
-        margin-top: auto;
-        padding-top: 1rem;
-    }
-</style>
+<WaitingRoomShell
+    {gameId}
+    {adapter}
+    initialGame={toWaitingRoomPending(initialGame)}
+    {onGameStarted}
+    {onGameLeft}
+    {playWindowSchedule}
+/>
