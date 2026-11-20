@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRematchRecord } from './rematch';
+import { canStartWebHockeyGame, createRematchRecord } from './rematch';
 import type { GameRecord } from '#lib/server/storage/types.js';
 import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
 
@@ -67,5 +67,35 @@ describe('createRematchRecord', () => {
                 expect.objectContaining({ slotIndex: 1, type: 'Open' })
             ])
         );
+    });
+});
+
+describe('rematch seats and early start (#293)', () => {
+    it('reserves each absent player seat for that player so slot order is kept', () => {
+        const rematch = createRematchRecord(completedSource(3), 'new', 10, 2);
+        const slots = rematch.pendingConfiguration!.playerSlots;
+        expect(slots.find(s => s.slotIndex === 0)).toMatchObject({ type: 'Open', reservedFor: 'P0' });
+        expect(slots.find(s => s.slotIndex === 1)).toMatchObject({ type: 'Open', reservedFor: 'P1' });
+        expect(slots.find(s => s.slotIndex === 2)).toMatchObject({ type: 'Set', name: 'P2' });
+    });
+
+    it('lets any seated human start a rematch early', () => {
+        const rematch = createRematchRecord(completedSource(3), 'new', 10, 2);
+        expect(canStartWebHockeyGame(rematch, 2)).toBe(true);
+        expect(canStartWebHockeyGame(rematch, 0)).toBe(false);
+    });
+
+    it('keeps normal games host-only', () => {
+        const game = {
+            players: [
+                { slotIndex: 0, isAI: false },
+                { slotIndex: 1, isAI: false },
+                { slotIndex: 2, isAI: true }
+            ]
+        };
+        expect(canStartWebHockeyGame(game, 0)).toBe(true);
+        expect(canStartWebHockeyGame(game, 1)).toBe(false);
+        expect(canStartWebHockeyGame(game, 2)).toBe(false);
+        expect(canStartWebHockeyGame(game, null)).toBe(false);
     });
 });

@@ -97,4 +97,32 @@ describe('createArenaHostStartHandler', () => {
         expect(startGame).toHaveBeenCalled();
         expect(notifyRosterChange).toHaveBeenCalledWith(started, true);
     });
+
+    it('lets canStartGame widen who may start', async () => {
+        const startGame = vi.fn(async () => ({ success: true, game: pendingGame([]) }));
+        const handler = createArenaHostStartHandler({
+            createStorage: () => ({
+                loadPendingGame: async () =>
+                    pendingGame([
+                        { slotIndex: 0, name: 'Host' },
+                        { slotIndex: 1, name: 'Joiner' }
+                    ])
+            }),
+            startGame,
+            notifyRosterChange: async () => undefined,
+            canStartGame: (_game, slot) => slot === 1
+        });
+
+        const response = await handler({
+            params: { gameId: 'g1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ playerSlotIndex: 1 })
+            }),
+            platform: {}
+        });
+
+        expect(response.status).toBe(200);
+        expect(startGame).toHaveBeenCalledOnce();
+    });
 });
