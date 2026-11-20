@@ -35,13 +35,7 @@ describe('table geometry', () => {
             x: opp.midX * 0.75,
             y: opp.midY * 0.75
         };
-        const clamped = clampToVoronoiZone(
-            far.x,
-            far.y,
-            0,
-            table,
-            WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
-        );
+        const clamped = clampToVoronoiZone(far.x, far.y, 0, table, WEB_HOCKEY_CONSTANTS.MALLET_RADIUS);
         const d0 = Math.hypot(clamped.x - g0.midX, clamped.y - g0.midY);
         const d1 = Math.hypot(clamped.x - opp.midX, clamped.y - opp.midY);
         expect(d0).toBeLessThanOrEqual(d1 + 1e-3);
@@ -53,25 +47,13 @@ describe('table geometry', () => {
         const r = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS;
         const home = table.goals.find(g => g.slotIndex === 0)!;
         // Drag well past the left wall while staying in own half.
-        const clamped = clampToVoronoiZone(
-            table.centerX - table.width,
-            home.midY - home.outwardY * 80,
-            0,
-            table,
-            r
-        );
+        const clamped = clampToVoronoiZone(table.centerX - table.width, home.midY - home.outwardY * 80, 0, table, r);
         const minX = Math.min(...table.vertices.map(v => v.x));
         const maxX = Math.max(...table.vertices.map(v => v.x));
         expect(clamped.x).toBeGreaterThanOrEqual(minX + r - 1e-6);
         expect(clamped.x).toBeLessThanOrEqual(maxX - r + 1e-6);
 
-        const right = clampToVoronoiZone(
-            table.centerX + table.width,
-            home.midY - home.outwardY * 80,
-            0,
-            table,
-            r
-        );
+        const right = clampToVoronoiZone(table.centerX + table.width, home.midY - home.outwardY * 80, 0, table, r);
         expect(right.x).toBeLessThanOrEqual(maxX - r + 1e-6);
         expect(right.x).toBeGreaterThanOrEqual(minX + r - 1e-6);
     });
@@ -151,5 +133,47 @@ describe('reduce', () => {
         expect(state.phase).toBe('finished');
         expect(state.endReason).toBe('no_humans');
         expect(state.winnerId).toBeUndefined();
+    });
+});
+
+describe('mallets cannot overlap across zone boundaries (#289)', () => {
+    const r = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS;
+    const sizes = [2, 3, 4, 5, 6];
+
+    it.each(sizes)('keeps every pair of mallets apart on a %i-player table', size => {
+        const table = buildTable(size);
+        let seed = 7;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const R = WEB_HOCKEY_CONSTANTS.TABLE_RADIUS;
+
+        for (const a of table.goals) {
+            for (const b of table.goals) {
+                if (a.slotIndex >= b.slotIndex) continue;
+                // Both reach for the same point on their shared boundary.
+                const mx = (a.midX + b.midX) / 2;
+                const my = (a.midY + b.midY) / 2;
+                const pa = clampToVoronoiZone(mx, my, a.slotIndex, table, r);
+                const pb = clampToVoronoiZone(mx, my, b.slotIndex, table, r);
+                expect(Math.hypot(pa.x - pb.x, pa.y - pb.y)).toBeGreaterThanOrEqual(2 * r - 1e-6);
+
+                for (let i = 0; i < 200; i++) {
+                    const qa = clampToVoronoiZone(
+                        table.centerX + (rnd() - 0.5) * 2 * R,
+                        table.centerY + (rnd() - 0.5) * 2 * R,
+                        a.slotIndex,
+                        table,
+                        r
+                    );
+                    const qb = clampToVoronoiZone(
+                        table.centerX + (rnd() - 0.5) * 2 * R,
+                        table.centerY + (rnd() - 0.5) * 2 * R,
+                        b.slotIndex,
+                        table,
+                        r
+                    );
+                    expect(Math.hypot(qa.x - qb.x, qa.y - qb.y)).toBeGreaterThanOrEqual(2 * r - 1e-6);
+                }
+            }
+        }
     });
 });
