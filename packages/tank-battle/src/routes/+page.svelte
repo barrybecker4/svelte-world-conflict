@@ -141,8 +141,8 @@
 
             await goto(`/game/${result.gameId}`);
         } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to create game';
-            logger.error(error);
+            logger.error('Failed to create game', err);
+            throw err instanceof Error ? err : new Error('Failed to create game');
         }
     }
 </script>

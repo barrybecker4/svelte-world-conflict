@@ -24,7 +24,7 @@
         onGameCreated?: (detail: {
             playerSlots: PlayerSlot[];
             settings: { mapId: string; bulletDamage: number; tankSpeed: number; bulletSpeed: number };
-        }) => void;
+        }) => Promise<void> | void;
     }
 
     let { onBackHome, onGameCreated }: Props = $props();
@@ -104,8 +104,21 @@
         playerSlots = setSlotDifficulty(playerSlots, slotIndex, difficulty);
     }
 
-    function createGame() {
-        onGameCreated?.({ playerSlots, settings: { mapId, bulletDamage, tankSpeed, bulletSpeed } });
+    let creating = $state(false);
+    let createError = $state<string | null>(null);
+
+    /** Single-flight: the button stays disabled with a spinner until the room exists or creation fails. */
+    async function createGame() {
+        if (creating) return;
+        creating = true;
+        createError = null;
+        try {
+            await onGameCreated?.({ playerSlots, settings: { mapId, bulletDamage, tankSpeed, bulletSpeed } });
+        } catch (err) {
+            createError = err instanceof Error ? err.message : 'Failed to create game';
+        } finally {
+            creating = false;
+        }
     }
 </script>
 
@@ -144,7 +157,22 @@
         </Section>
 
         <Section title="" borderBottom={false}>
-            <Button variant="primary" size="md" onclick={createGame} customClass="create-btn">Create Game</Button>
+            <div class="create-row">
+                <Button
+                    variant="primary"
+                    size="md"
+                    onclick={createGame}
+                    loading={creating}
+                    disabled={creating}
+                    customClass="create-btn"
+                    data-testid="create-game-btn"
+                >
+                    {creating ? 'Creating…' : 'Create Game'}
+                </Button>
+                {#if createError}
+                    <p class="create-error" role="alert">{createError}</p>
+                {/if}
+            </div>
         </Section>
     </Panel>
 </div>
@@ -178,6 +206,20 @@
         gap: 0.5rem;
         margin-top: 0.75rem;
         flex-wrap: wrap;
+    }
+
+    .create-row {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    .create-error {
+        margin: 0;
+        color: var(--text-error);
+        font-size: var(--text-sm, 0.875rem);
     }
 
     :global(.create-btn) {
