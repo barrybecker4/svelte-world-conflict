@@ -254,7 +254,14 @@
 
 <div class="wrap" data-testid="quantum-board">
     <div class="layout-main" class:layout-main--solo={layoutSolo}>
-        <QuantumBoardStatus {quantumState} {mySlotIndex} {players} {canPickSpooky} {isChooser} />
+        <QuantumBoardStatus
+            {quantumState}
+            {mySlotIndex}
+            {players}
+            {canPickSpooky}
+            {isChooser}
+            collapseSettling={collapseAnim !== null}
+        />
 
         {#if showRail}
             <aside class="g-rail" aria-label="Rules and loop resolution">
