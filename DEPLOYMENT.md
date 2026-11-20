@@ -291,7 +291,7 @@ curl -X POST https://multiplayer-games-websocket.barrybecker4.workers.dev/notify
 
 ### 3. Test Game Deployment (Automated E2E Tests)
 
-**Local / CI smoke tests** (lobby → play): see [docs/E2E.md](docs/E2E.md). CI runs `npm run test:e2e:smoke` when shared code changes.
+**Local / CI smoke tests** (lobby → play): see [docs/E2E.md](docs/E2E.md). E2E workflows are manual-only; trigger via the Actions tab → workflow → 'Run workflow', or `gh workflow run e2e-smoke.yml --ref <branch>`.
 
 **Production smoke** (all catalog games on `*.barrybecker4.org`):
 
@@ -353,7 +353,7 @@ Each Pages package uses [`scripts/pages-build.mjs`](scripts/pages-build.mjs). Wh
 5. Locally (`VERIFY_BUILD=1`, not on Pages): runs `test:e2e:smoke` and `test:e2e:waiting-room` when defined
 6. Runs `vite build`
 
-Browser E2E for deploy confidence: [GitHub Actions smoke](.github/workflows/e2e-smoke.yml) / waiting-room workflows, or `npm run build:ci -w <pkg>` on a developer machine.
+Browser E2E for deploy confidence: Manual GitHub Actions smoke/waiting-room workflows (trigger via Actions tab → workflow → 'Run workflow', or `gh workflow run e2e-smoke.yml --ref <branch>`), or `npm run build:ci -w <pkg>` on a developer machine.
 
 Local `npm run build` (without those env vars) stays a plain Vite build. Manual `npm run deploy -w <pkg>` uses `build:ci` (includes E2E when not on Pages).
 
@@ -434,7 +434,7 @@ For every **game** Pages project:
 
 - Root directory: `packages/depths-and-dragons`
 - Build command: `cd ../.. && npm install && cd packages/depths-and-dragons && npm run build:ci`
-- Environment variables (Production + Preview): `E2E_DND_HOST_EMAIL`, `SESSION_SIGNING_SECRET` (same values as the GitHub Actions secrets — required for waiting-room E2E during the deploy build)
+- Environment variables (Production + Preview): `E2E_DND_HOST_EMAIL`, `SESSION_SIGNING_SECRET` (same values as the repository secrets — required for waiting-room E2E during the deploy build)
 
 **tank-battle**
 

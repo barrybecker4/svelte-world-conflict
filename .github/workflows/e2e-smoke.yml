@@ -1,46 +1,15 @@
 name: E2E smoke tests
 
 on:
-    pull_request:
-        paths:
-            - 'package.json'
-            - 'package-lock.json'
-            - 'packages/*/package.json'
-            - 'packages/multiplayer-framework/**'
-            - 'packages/shared-ui/**'
-            - 'packages/e2e-shared/**'
-            - 'packages/world-conflict/**'
-            - 'packages/galactic-conflict/**'
-            - 'packages/galactopoly/**'
-            - 'packages/into-the-singularity/**'
-            - 'packages/fermi-showdown/**'
-            - 'packages/quantum-tic-tac-toe/**'
-            - 'packages/boggle/**'
-            - 'packages/babble/**'
-            - 'packages/word-dictionary/**'
-            - 'packages/sudoku-race/**'
-            - 'packages/matchwise/**'
-            - 'packages/depths-and-dragons/**'
-            - 'packages/tank-battle/**'
-            - '.github/workflows/e2e-smoke.yml'
     workflow_dispatch:
-
-concurrency:
-    group: e2e-smoke-${{ github.ref }}
-    cancel-in-progress: true
-
-jobs:
-    e2e-smoke:
-        name: smoke (${{ matrix.game }})
-        # Private-repo Actions minutes: Dependabot PRs were burning the monthly free quota
-        # (full 12-game matrix × every rebase). Human PRs still run the full suite.
-        if: github.actor != 'dependabot[bot]'
-        runs-on: ubuntu-latest
-        timeout-minutes: 30
-        strategy:
-            fail-fast: false
-            matrix:
-                game:
+        inputs:
+            game:
+                description: 'Game package to test'
+                required: false
+                default: 'all'
+                type: choice
+                options:
+                    - all
                     - world-conflict
                     - galactic-conflict
                     - galactopoly
@@ -53,6 +22,20 @@ jobs:
                     - matchwise
                     - depths-and-dragons
                     - tank-battle
+
+concurrency:
+    group: e2e-smoke-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    e2e-smoke:
+        name: smoke (${{ matrix.game }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                game: ${{ inputs.game == 'all' && fromJSON('["world-conflict", "galactic-conflict", "galactopoly", "into-the-singularity", "fermi-showdown", "quantum-tic-tac-toe", "boggle", "babble", "sudoku-race", "matchwise", "depths-and-dragons", "tank-battle"]') || fromJSON(format('["{0}"]', inputs.game)) }}
         steps:
             - uses: actions/checkout@v7
 

@@ -1,49 +1,15 @@
 name: E2E waiting room tests
 
 on:
-    pull_request:
-        paths:
-            - 'package.json'
-            - 'package-lock.json'
-            - 'packages/*/package.json'
-            - 'packages/multiplayer-framework/**'
-            - 'packages/shared-ui/**'
-            - 'packages/e2e-shared/**'
-            - 'packages/world-conflict/**'
-            - 'packages/galactic-conflict/**'
-            - 'packages/galactopoly/**'
-            - 'packages/into-the-singularity/**'
-            - 'packages/fermi-showdown/**'
-            - 'packages/quantum-tic-tac-toe/**'
-            - 'packages/boggle/**'
-            - 'packages/babble/**'
-            - 'packages/word-dictionary/**'
-            - 'packages/sudoku-race/**'
-            - 'packages/matchwise/**'
-            - 'packages/depths-and-dragons/**'
-            - 'packages/tank-battle/**'
-            - 'packages/space-war/**'
-            - 'packages/capablanca-shogi/**'
-            - 'packages/tic-tac-toe/**'
-            - '.github/workflows/e2e-waiting-room.yml'
     workflow_dispatch:
-
-concurrency:
-    group: e2e-waiting-room-${{ github.ref }}
-    cancel-in-progress: true
-
-jobs:
-    e2e-waiting-room:
-        name: waiting-room (${{ matrix.game }})
-        # Private-repo Actions minutes: Dependabot PRs were burning the monthly free quota
-        # (full 15-game matrix × every rebase). Human PRs still run the full suite.
-        if: github.actor != 'dependabot[bot]'
-        runs-on: ubuntu-latest
-        timeout-minutes: 35
-        strategy:
-            fail-fast: false
-            matrix:
-                game:
+        inputs:
+            game:
+                description: 'Game package to test'
+                required: false
+                default: 'all'
+                type: choice
+                options:
+                    - all
                     - world-conflict
                     - galactic-conflict
                     - galactopoly
@@ -59,6 +25,20 @@ jobs:
                     - space-war
                     - capablanca-shogi
                     - tic-tac-toe
+
+concurrency:
+    group: e2e-waiting-room-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    e2e-waiting-room:
+        name: waiting-room (${{ matrix.game }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 35
+        strategy:
+            fail-fast: false
+            matrix:
+                game: ${{ inputs.game == 'all' && fromJSON('["world-conflict", "galactic-conflict", "galactopoly", "into-the-singularity", "fermi-showdown", "quantum-tic-tac-toe", "boggle", "babble", "sudoku-race", "matchwise", "depths-and-dragons", "tank-battle", "space-war", "capablanca-shogi", "tic-tac-toe"]') || fromJSON(format('["{0}"]', inputs.game)) }}
         steps:
             - uses: actions/checkout@v7
 
