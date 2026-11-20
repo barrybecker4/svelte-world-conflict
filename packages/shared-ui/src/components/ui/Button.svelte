@@ -90,10 +90,11 @@
 
     .btn-base:disabled,
     .btn-disabled {
-        opacity: 0.5;
+        opacity: 0.45;
         cursor: not-allowed;
         transform: none !important;
-        filter: none !important;
+        filter: grayscale(0.9) !important;
+        box-shadow: none !important;
     }
 
     .btn-loading {
