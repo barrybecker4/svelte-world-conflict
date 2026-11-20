@@ -23,13 +23,13 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         volume: EFFECT_VOLUME * 1.15,
         length: 0.07
     },
-    // Soft mallet thwack
+    // Mid rubber/wood thwack (loudness ~wall; distinct from bright rail knock)
     [SOUNDS.MALLET_HIT]: {
         type: 'sliding',
-        startFreq: 220,
-        endFreq: 55,
-        volume: EFFECT_VOLUME * 1.35,
-        length: 0.1
+        startFreq: 320,
+        endFreq: 70,
+        volume: EFFECT_VOLUME * 1.25,
+        length: 0.09
     },
     // Goal chime
     [SOUNDS.SCORE]: {
