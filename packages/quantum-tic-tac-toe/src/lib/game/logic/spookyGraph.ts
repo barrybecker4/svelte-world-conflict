@@ -251,29 +251,3 @@ export function findParallelEdgeCycle(
     return { cycleMoveIds, vertices: [ua, ub, ua] };
 }
 
-/**
- * When only two squares lack classical marks, the only legal spooky link is between them.
- * A second parallel link does not close a detour cycle in the multigraph sense; we still
- * treat [existing, new] as a 2-edge cycle so collapse can run. Call with endpoints from
- * after any stacked-parallel strip, immediately before the new edge is added.
- * 
- * @deprecated Use findParallelEdgeCycle instead, which works regardless of open cell count
- */
-export function findForcedTwoOpenParallelCycle(
-    cellsForOpenCheck: CellState[],
-    endpointsBeforeNewEdge: Map<number, [number, number]>,
-    a: number,
-    b: number,
-    newMoveId: number
-): CycleInfo | null {
-    const pair = twoClassicalOpenCells(cellsForOpenCheck);
-    if (!pair) return null;
-    const [ua, ub] = a < b ? [a, b] : [b, a];
-    if (pair[0] !== ua || pair[1] !== ub) return null;
-
-    const parallelBefore = moveIdsParallelBetween(endpointsBeforeNewEdge, ua, ub);
-    if (parallelBefore.length === 0) return null;
-
-    const cycleMoveIds = [...parallelBefore, newMoveId].sort((x, y) => x - y);
-    return { cycleMoveIds, vertices: [ua, ub, ua] };
-}
