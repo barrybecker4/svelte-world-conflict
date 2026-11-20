@@ -39,6 +39,7 @@
     const markColor = (player: 'X' | 'O') => (player === 'X' ? PLAYER_COLORS[0] : PLAYER_COLORS[1]);
 
     const cellsForPlayerLookup = $derived(cellsForLinks ?? quantumState.cells);
+    const isSettled = $derived((cell: number) => cellsForPlayerLookup[cell]?.classical != null);
     const showLoopCollapseStyle = $derived(
         (quantumState.phase === 'collapse_choice' || collapseLoopHighlight) && collapseLoopMoveIdSet !== null
     );
@@ -48,7 +49,7 @@
     {#if canPickSpooky && selectedCell !== null && legalSecondCells.length > 0}
         {#each legalSecondCells.filter(t => !loopClosingSecondCells.includes(t)) as target (target)}
             <path
-                d={linkPath(selectedCell, target)}
+                d={linkPath(selectedCell, target, isSettled)}
                 class="link-preview-plain"
                 class:no-anim={reduceMotion}
                 fill="none"
@@ -61,7 +62,7 @@
         {/each}
         {#each loopClosingSecondCells as target (target)}
             <path
-                d={linkPath(selectedCell, target)}
+                d={linkPath(selectedCell, target, isSettled)}
                 class="loop-preview"
                 class:no-anim={reduceMotion}
                 fill="none"
@@ -90,7 +91,7 @@
         )}
         {#if loopEm && !hi}
             <path
-                d={linkPath(a, b)}
+                d={linkPath(a, b, isSettled)}
                 fill="none"
                 stroke="rgba(251, 191, 36, 0.45)"
                 stroke-width={reduceMotion ? 3.4 : 4.4}
@@ -102,7 +103,7 @@
         {/if}
         {#if hi}
             <path
-                d={linkPath(a, b)}
+                d={linkPath(a, b, isSettled)}
                 fill="none"
                 stroke="rgba(255,255,255,0.45)"
                 stroke-width="3.6"
@@ -113,7 +114,7 @@
             />
         {/if}
         <path
-            d={linkPath(a, b)}
+            d={linkPath(a, b, isSettled)}
             fill="none"
             {stroke}
             stroke-width={hi ? 2.85 : loopEm ? 2.95 : collapseBranchDim ? 0.55 : dim ? 0.55 : 1.35}
