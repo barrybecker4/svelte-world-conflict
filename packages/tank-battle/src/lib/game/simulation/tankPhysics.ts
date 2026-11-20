@@ -1,13 +1,30 @@
 import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
-import type { BulletState, TankBattleState, TankState, WallSegment } from '#lib/game/entities/gameTypes.js';
+import { NEUTRAL_STEER, NEUTRAL_THRUST } from '#lib/game/constants/tankControl.js';
+import type {
+    BulletState,
+    TankBattleState,
+    TankControl,
+    TankState,
+    WallSegment
+} from '#lib/game/entities/gameTypes.js';
 import { clampTankToArena, resolveTankTankCollision, resolveTankWallCollision } from './collisions';
 
 function tankHasActiveBullet(state: TankBattleState, slotIndex: number): boolean {
     return state.bullets.some(b => b.ownerId === slotIndex);
 }
 
+/** Held control wins; otherwise fall back to a tap latched since the last tick. */
+function effectiveControl(tank: TankState): TankControl {
+    const latch = tank.controlLatch;
+    return {
+        steer: tank.control.steer !== NEUTRAL_STEER ? tank.control.steer : (latch?.steer ?? NEUTRAL_STEER),
+        thrust: tank.control.thrust !== NEUTRAL_THRUST ? tank.control.thrust : (latch?.thrust ?? NEUTRAL_THRUST)
+    };
+}
+
 export function applyTankControl(tank: TankState, moveSpeed: number, reverseSpeed: number): void {
-    const { steer, thrust } = tank.control;
+    const { steer, thrust } = effectiveControl(tank);
+    delete tank.controlLatch;
     const rot = TANK_BATTLE_CONSTANTS.TANK_ROTATION_SPEED;
 
     if (steer === 'left') {
