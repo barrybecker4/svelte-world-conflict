@@ -27,7 +27,8 @@ export function evaluateTerminal(cells: CellState[]): {
 
     if (xWins.length === 0 && oWins.length === 0) {
         const full = classicalMarks.every(c => c !== null);
-        if (full) {
+        const hasSpooky = cells.some(c => c.spooky.length > 0);
+        if (full && !hasSpooky) {
             return {
                 winner: 'draw',
                 detail: {

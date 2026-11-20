@@ -914,40 +914,29 @@ describe('quantum tic-tac-toe logic', () => {
             expect(r.outcomeDetail?.kind).toBe('draw');
         });
 
-        it('ends in stalemate draw with no classical marks after parallel pairs exhaust legal moves', () => {
-            /** 16-move game: parallel same-pair links only (no detour loops), then stalemate draw. */
-            const moves: [number, number][] = [
-                [4, 8],
-                [2, 5],
-                [4, 5],
-                [4, 8],
-                [2, 3],
-                [4, 5],
-                [4, 6],
-                [2, 3],
-                [0, 3],
-                [4, 6],
-                [1, 4],
-                [7, 8],
-                [2, 5],
-                [1, 4],
-                [7, 8],
-                [0, 3]
-            ];
-
-            let s = createInitialState('parallel-stalemate');
-            for (const [a, b] of moves) {
-                s = applySpookyMove(s, a, b);
-                expect(s.phase).not.toBe('collapse_choice');
-            }
-
-            expect(s.phase).toBe('completed');
-            expect(s.winner).toBe('draw');
-            expect(s.nextMoveId).toBe(17);
-            expect(s.cells.every(c => c.classical === null)).toBe(true);
-            expect(s.outcomeDetail?.kind).toBe('draw');
-            expect(s.outcomeDetail?.explanation).toMatch(/stalemate draw/i);
-            expect(listLegalSpookyMoves(s)).toEqual([]);
+        it('parallel edges trigger collapse per standard quantum tic-tac-toe rules', () => {
+            /** 
+             * Updated: Parallel edges (second link on same pair) now trigger collapse.
+             * This test verifies the correct behavior per standard rules.
+             */
+            let s = createInitialState('parallel-collapse');
+            
+            // X places 4&8
+            s = applySpookyMove(s, 4, 8);
+            expect(s.phase).toBe('playing');
+            
+            // O places 4&8 - should trigger collapse (2-cycle)
+            s = applySpookyMove(s, 4, 8);
+            expect(s.phase).toBe('collapse_choice');
+            expect(s.collapsePendingCycleMoveIds?.length).toBe(2);
+            
+            // Resolve collapse
+            s = applyCollapseChoice(s, 0);
+            expect(s.phase).toBe('playing');
+            
+            // One of cells 4 or 8 is now locked
+            const lockedCells = s.cells.filter(c => c.classical !== null).length;
+            expect(lockedCells).toBeGreaterThan(0);
         });
 
         it('declares a classical winner when no spooky placement is possible but a row exists', () => {

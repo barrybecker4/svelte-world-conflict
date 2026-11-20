@@ -7,6 +7,7 @@ export {
     activeMoveEndpoints,
     playerForMoveId,
     findCycleClosingNewEdge,
+    findParallelEdgeCycle,
     collapseCycleMoveIds,
     listLoopClosingSecondCells,
     twoClassicalOpenCells,

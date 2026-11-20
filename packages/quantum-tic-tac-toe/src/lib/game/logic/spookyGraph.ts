@@ -233,10 +233,31 @@ export function stripExcessParallelsLastOpenPair(cells: CellState[]): void {
 }
 
 /**
+ * Detect parallel edges (multiple marks on the same pair of squares) as a 2-cycle.
+ * Standard quantum tic-tac-toe rules: ANY parallel edges form a loop requiring collapse,
+ * regardless of how many cells are open on the board.
+ */
+export function findParallelEdgeCycle(
+    endpointsBeforeNewEdge: Map<number, [number, number]>,
+    a: number,
+    b: number,
+    newMoveId: number
+): CycleInfo | null {
+    const [ua, ub] = a < b ? [a, b] : [b, a];
+    const parallelBefore = moveIdsParallelBetween(endpointsBeforeNewEdge, ua, ub);
+    if (parallelBefore.length === 0) return null;
+
+    const cycleMoveIds = [...parallelBefore, newMoveId].sort((x, y) => x - y);
+    return { cycleMoveIds, vertices: [ua, ub, ua] };
+}
+
+/**
  * When only two squares lack classical marks, the only legal spooky link is between them.
  * A second parallel link does not close a detour cycle in the multigraph sense; we still
  * treat [existing, new] as a 2-edge cycle so collapse can run. Call with endpoints from
  * after any stacked-parallel strip, immediately before the new edge is added.
+ * 
+ * @deprecated Use findParallelEdgeCycle instead, which works regardless of open cell count
  */
 export function findForcedTwoOpenParallelCycle(
     cellsForOpenCheck: CellState[],
