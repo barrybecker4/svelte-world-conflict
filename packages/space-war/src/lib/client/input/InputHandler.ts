@@ -12,7 +12,6 @@ const PREVENT_DEFAULT_KEYS = new Set([
     'z',
     'x',
     'c',
-    'escape',
     'arrowleft',
     'arrowright',
     'arrowup',
@@ -20,7 +19,7 @@ const PREVENT_DEFAULT_KEYS = new Set([
     ' '
 ]);
 
-const HYPERSPACE_KEYS = new Set(['x', 'escape']);
+const HYPERSPACE_KEYS = new Set(['x']);
 
 export interface InputChange {
     control: ShipControl;

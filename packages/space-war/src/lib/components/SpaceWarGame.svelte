@@ -451,7 +451,8 @@
     });
 
     $effect(() => {
-        const enabled = !!canControl;
+        const dialogOpen = showInstructionsModal || showResignConfirmModal;
+        const enabled = !!canControl && !dialogOpen;
         inputHandler.setEnabled(enabled);
         if (!enabled) {
             lastSentControl = { ...NEUTRAL_SHIP_CONTROL };
