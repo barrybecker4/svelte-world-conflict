@@ -1,7 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
-import type { Player, PlayerSlot, GameSettings } from '#lib/game/entities/gameTypes.js';
+import {
+    DEFAULT_AI_DIFFICULTY,
+    type Player,
+    type PlayerSlot,
+    type GameSettings
+} from '#lib/game/entities/gameTypes.js';
 import { generateGameId, createPlayer, handleApiError } from '#lib/server/api-utils.js';
 import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
@@ -80,12 +85,7 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
     };
 
     const players: Player[] = [];
-    const { gameStatus, finalGameType, playMode } = determineGameAttributes(
-        gameType,
-        playerSlots,
-        playerName,
-        players
-    );
+    const { gameStatus, finalGameType, playMode } = determineGameAttributes(gameType, playerSlots, playerName, players);
 
     for (let i = 0; i < players.length; i++) {
         const duplicate = findDuplicatePlayerName(players[i]!.name, players.slice(0, i) as { name: string }[]);
@@ -171,7 +171,7 @@ function determineGameAttributes(
                             slot.name || `AI ${slot.slotIndex + 1}`,
                             slot.slotIndex,
                             true,
-                            slot.difficulty || 'easy'
+                            slot.difficulty || DEFAULT_AI_DIFFICULTY
                         )
                     );
                 }
@@ -183,7 +183,7 @@ function determineGameAttributes(
         }
     } else {
         players.push(createPlayer(playerName.trim(), 0, false));
-        players.push(createPlayer('AI Player', 1, true, 'easy'));
+        players.push(createPlayer('AI Player', 1, true, DEFAULT_AI_DIFFICULTY));
         gameStatus = 'ACTIVE';
         finalGameType = 'AI';
     }

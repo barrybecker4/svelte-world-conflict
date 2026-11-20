@@ -10,7 +10,6 @@
         type ScoreToOption
     } from '#lib/game/constants/gameConstants.js';
     import {
-        allSeatsFilled,
         createDefaultSlots,
         resizeSlots,
         setSlot0Name,
@@ -39,7 +38,6 @@
     let playerName = $state('');
 
     const canCreate = $derived(playerSlots.length >= WEB_HOCKEY_CONSTANTS.MIN_PLAYERS);
-    const startsImmediately = $derived(allSeatsFilled(playerSlots));
 
     onMount(() => {
         playerName = loadPlayerName()?.trim() || '';
@@ -105,7 +103,7 @@
 
         <Section title="Configure Web Hockey" borderBottom={true} padding="8px" />
 
-        <Section title="Match Settings" borderBottom={true}>
+        <Section title="Game Settings" borderBottom={true}>
             <GameSettingsPanel
                 {tableSize}
                 {scoreTo}
@@ -116,9 +114,9 @@
             />
         </Section>
 
-        <Section title="Seats ({playerSlots.length})" borderBottom={true}>
+        <Section title="Players ({playerSlots.length})" borderBottom={true}>
             <p class="hint">
-                Leave seats Open for others to join, or set them to AI. Starting a match requires every seat filled.
+                Leave slots Open for others to join, or set them to AI. Starting a match requires every slot filled.
             </p>
             <PlayerSlotsManager
                 {playerSlots}
@@ -129,14 +127,8 @@
         </Section>
 
         <Section title="" borderBottom={false}>
-            <Button
-                variant="primary"
-                size="md"
-                onclick={createGame}
-                disabled={!canCreate}
-                customClass="create-btn"
-            >
-                {startsImmediately ? 'Create & Play' : 'Create Lobby'}
+            <Button variant="primary" size="md" onclick={createGame} disabled={!canCreate} customClass="create-btn">
+                Create Game
             </Button>
         </Section>
     </Panel>

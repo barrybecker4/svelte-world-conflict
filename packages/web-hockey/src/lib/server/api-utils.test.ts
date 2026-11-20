@@ -24,15 +24,13 @@ function pendingRecord(overrides: Partial<GameRecord> = {}): GameRecord {
 }
 
 describe('buildPlayersForStart', () => {
-    it('fills Open seats with easy AI and keeps configured AI difficulty', () => {
+    it('fills Open seats with medium AI and keeps configured AI difficulty', () => {
         const players = buildPlayersForStart(pendingRecord());
-        expect(
-            players.map(p => ({ slot: p.slotIndex, isAI: p.isAI, difficulty: p.difficulty }))
-        ).toEqual([
+        expect(players.map(p => ({ slot: p.slotIndex, isAI: p.isAI, difficulty: p.difficulty }))).toEqual([
             { slot: 0, isAI: false, difficulty: undefined },
-            { slot: 1, isAI: true, difficulty: 'easy' },
+            { slot: 1, isAI: true, difficulty: 'medium' },
             { slot: 2, isAI: true, difficulty: 'hard' },
-            { slot: 3, isAI: true, difficulty: 'easy' }
+            { slot: 3, isAI: true, difficulty: 'medium' }
         ]);
     });
 
@@ -46,6 +44,6 @@ describe('buildPlayersForStart', () => {
             isAI: false,
             name: 'Joiner'
         });
-        expect(players.find(p => p.slotIndex === 3)?.difficulty).toBe('easy');
+        expect(players.find(p => p.slotIndex === 3)?.difficulty).toBe('medium');
     });
 });

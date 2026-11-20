@@ -1,4 +1,4 @@
-import type { AiDifficulty, PlayerSlot } from '#lib/game/entities/gameTypes.js';
+import { DEFAULT_AI_DIFFICULTY, type AiDifficulty, type PlayerSlot } from '#lib/game/entities/gameTypes.js';
 import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 
@@ -23,7 +23,10 @@ export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {
 export function addAISlot(slots: PlayerSlot[]): PlayerSlot[] | null {
     if (slots.length >= SPACE_WAR_CONSTANTS.MAX_PLAYERS) return null;
     const idx = getNextSlotIndex(slots);
-    return [...slots, { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: 'easy' }];
+    return [
+        ...slots,
+        { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: DEFAULT_AI_DIFFICULTY }
+    ];
 }
 
 export function removeSlot(slots: PlayerSlot[], slotIndex: number): PlayerSlot[] | null {
