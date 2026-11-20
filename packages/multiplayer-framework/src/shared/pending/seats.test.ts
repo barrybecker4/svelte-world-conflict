@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    findJoinSlotForPlayer,
     findFirstEmptyNamedSeat,
     findFirstOpenConfiguredSlot,
     findFirstUnclaimedStudentSlot,
@@ -108,5 +109,27 @@ describe('getHostSlotIndex', () => {
 
     it('returns null when no humans', () => {
         expect(getHostSlotIndex([{ slotIndex: 0, isAI: true }])).toBeNull();
+    });
+});
+
+describe('findJoinSlotForPlayer', () => {
+    const config = {
+        playerSlots: [
+            { slotIndex: 0, type: 'Open', reservedFor: 'Alice' },
+            { slotIndex: 1, type: 'Set' },
+            { slotIndex: 2, type: 'Open', reservedFor: 'Carol' }
+        ]
+    };
+
+    it('gives a returning rematch player the seat reserved for their name', () => {
+        expect(findJoinSlotForPlayer(config, [{ slotIndex: 1 }], 'carol ')).toBe(2);
+    });
+
+    it('falls back to the first open seat for anyone else', () => {
+        expect(findJoinSlotForPlayer(config, [{ slotIndex: 1 }], 'Dave')).toBe(0);
+    });
+
+    it('ignores a reserved seat that is already taken', () => {
+        expect(findJoinSlotForPlayer(config, [{ slotIndex: 1 }, { slotIndex: 2 }], 'Carol')).toBe(0);
     });
 });

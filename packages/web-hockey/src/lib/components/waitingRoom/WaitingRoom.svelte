@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { canStartWebHockeyGame } from '#lib/game/rematch.js';
     import { WaitingRoomShell, createPendingSlotInfoBuilder, type WaitingRoomAdapter } from 'shared-ui';
     import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
@@ -59,6 +60,8 @@
             }
         },
         buildSlotInfo,
+        canStartGame: (game, currentPlayerId) =>
+            canStartWebHockeyGame(game as Parameters<typeof canStartWebHockeyGame>[0], currentPlayerId),
         settingsLine: game => {
             const s = game?.pendingConfiguration?.settings;
             const n = s?.tableSize ?? game?.pendingConfiguration?.playerSlots?.length ?? 2;

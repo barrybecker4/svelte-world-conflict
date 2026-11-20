@@ -294,7 +294,7 @@ describe('openAbsentHumanRematchSlots / claimRematchSeat', () => {
         );
         expect(slots).toEqual([
             { slotIndex: 0, type: 'Set', name: 'Host' },
-            { slotIndex: 1, type: 'Open' },
+            { slotIndex: 1, type: 'Open', reservedFor: 'Guest' },
             { slotIndex: 2, type: 'AI', name: 'Bot' }
         ]);
         expect(

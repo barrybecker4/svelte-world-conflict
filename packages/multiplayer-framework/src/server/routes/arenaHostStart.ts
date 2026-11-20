@@ -33,6 +33,11 @@ export type CreateArenaHostStartHandlerOptions<
     /** ADR 0011 started branch — same Seam as join/leave (`notifyLobbyRosterChange`). */
     notifyRosterChange: (game: TGame, started: boolean) => Promise<void>;
     handleError?: (error: unknown) => Response;
+    /**
+     * Who may start the pending game. Default: only the host (lowest-index seated human).
+     * Games can widen this, e.g. let any seated human start a rematch early.
+     */
+    canStartGame?: (game: TGame, playerSlotIndex: number) => boolean;
 };
 
 type ArenaHostStartRequest = {
@@ -67,8 +72,10 @@ export function createArenaHostStartHandler<TPlatform, TGame extends ArenaHostSt
                 return jsonResponse({ error: 'Game is not pending' }, 400);
             }
 
-            const hostSlot = getHostSlotIndex(gameRecord.players);
-            if (hostSlot === null || playerSlotIndex !== hostSlot) {
+            const allowed = options.canStartGame
+                ? options.canStartGame(gameRecord, playerSlotIndex)
+                : getHostSlotIndex(gameRecord.players) === playerSlotIndex;
+            if (!allowed) {
                 return jsonResponse({ error: 'Only the host can start the game' }, 403);
             }
 

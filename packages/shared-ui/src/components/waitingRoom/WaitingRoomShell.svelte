@@ -34,6 +34,7 @@
     let currentPlayerId = $state<number | null>(null);
     let currentPlayerName = $state<string | null>(null);
     let isCreator = $state(false);
+    const canStart = $derived(adapter.canStartGame ? adapter.canStartGame(game, currentPlayerId) : isCreator);
     let starting = $state(false);
     let loadError = $state<string | null>(null);
     let hasStarted = $state(false);
@@ -252,12 +253,12 @@
                 {/if}
 
                 <div class="action-buttons">
-                    {#if isCreator && openSlotsCount === 0}
+                    {#if canStart && openSlotsCount === 0}
                         <Button variant="primary" size="lg" disabled={starting} loading={starting} onclick={startGame}>
                             {adapter.copy.startLabel}
                         </Button>
                     {/if}
-                    {#if isCreator && openSlotsCount > 0 && hostCanStartWithOpenSlots}
+                    {#if canStart && openSlotsCount > 0 && hostCanStartWithOpenSlots}
                         <div class="start-anyway-wrapper">
                             <Button
                                 variant="success"
