@@ -12,6 +12,7 @@ import { findWinningMalletHit, resolveMalletPuckContact } from '#lib/game/physic
 import { detectGoalScore } from '#lib/game/physics/goalCrossing.js';
 import { applyGoalScoring } from '#lib/game/match/goalScoring.js';
 import { beginFaceoff } from '#lib/game/simulation/faceoff.js';
+import { applyDeadPuckRule } from '#lib/game/simulation/deadPuck.js';
 
 function intensityFromSpeed(speed: number): number {
     return Math.max(0.08, Math.min(1, speed / WEB_HOCKEY_CONSTANTS.SFX_FULL_IMPACT_SPEED));
@@ -114,6 +115,10 @@ export function simulateTick(state: WebHockeyState): void {
     }
     if (maxMalletImpact >= WEB_HOCKEY_CONSTANTS.MALLET_SFX_MIN_CLOSING) {
         state.sfxEvents.push({ kind: 'mallet', intensity: intensityFromSpeed(maxMalletImpact) });
+    }
+
+    if (state.phase === 'playing') {
+        applyDeadPuckRule(state);
     }
 
     for (const m of mallets) {
