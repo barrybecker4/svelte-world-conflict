@@ -134,8 +134,10 @@
         gap: 1px;
         width: 100%;
         min-width: 0;
+        min-height: 0;
         aspect-ratio: 1;
         height: auto;
+        overflow: hidden;
         box-sizing: border-box;
         font-weight: 700;
         border: 2px solid #475569;
