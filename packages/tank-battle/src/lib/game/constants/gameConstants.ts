@@ -43,6 +43,8 @@ export const TANK_BATTLE_CONSTANTS = {
     TANK_ROTATION_SPEED: 0.12,
 
     COUNTDOWN_SECONDS: 3,
+    /** Room holds the countdown until every human has connected, but no longer than this. */
+    START_GATE_MAX_WAIT_MS: 4000,
 
     DEFAULT_MAP_ID: 'arena-classic',
 
