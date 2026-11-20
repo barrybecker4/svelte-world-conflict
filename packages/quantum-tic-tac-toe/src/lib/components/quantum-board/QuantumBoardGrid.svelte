@@ -46,6 +46,10 @@
     const highlightActive = $derived(highlightedMoveIds.length > 0);
     const collapseMotionActive = $derived(collapseMarkMotion !== null && collapseMarkMotion.size > 0);
 
+    function spookyMarkLabel(player: string, moveId: number, motion: CollapseMarkMotion | null): string {
+        return `${player} move ${moveId}, ${motion === 'resolve' ? 'collapsed' : 'entangled'}`;
+    }
+
     function cellMarkCount(cell: CellState): number {
         return (cell.classical ? 1 : 0) + cell.spooky.length;
     }
@@ -96,12 +100,15 @@
                 />
             {/if}
             {#each cell.spooky as s}
-                <span class="sr-only">{s.player} move {s.moveId}, entangled</span>
+                {@const motion = collapseMarkMotion?.get(collapseMotionKey(i, s.moveId)) ?? null}
+                {#if motion !== 'recede'}
+                    <span class="sr-only">{spookyMarkLabel(s.player, s.moveId, motion)}</span>
+                {/if}
                 <QuantumMarkGraphic
                     player={s.player}
                     moveId={s.moveId}
                     variant="spooky"
-                    collapseMotion={collapseMarkMotion?.get(collapseMotionKey(i, s.moveId)) ?? null}
+                    collapseMotion={motion}
                     {reduceMotion}
                 />
             {/each}
