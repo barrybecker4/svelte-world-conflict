@@ -91,6 +91,8 @@
     let hasResigned = $state(false);
     let sidePanelOpen = $state(false);
     let isConnected = $state(false);
+    /** True once the room socket has opened; before that the label reads "Connecting", not "Offline". */
+    let hasConnected = $state(false);
     let roomError = $state<string | null>(null);
     let clockMs = $state(Date.now());
     let lastSentSteer: SteerDirection = NEUTRAL_STEER;
@@ -277,6 +279,7 @@
 
         if (playMode === 'local') {
             isConnected = true;
+            hasConnected = true;
             localSession = createLocalTankBattleSession({
                 sync: syncClient,
                 onFinished: state => {
@@ -299,6 +302,7 @@
                 gapLostMessage: GAP_LOST_MESSAGE,
                 onConnected: connected => {
                     isConnected = connected;
+                    if (connected) hasConnected = true;
                     console.log(connected ? '[TB] ws connected' : '[TB] ws disconnected');
                 },
                 onRoomError: error => {
@@ -599,6 +603,7 @@
                     {isSpectating}
                     {hasResigned}
                     {isConnected}
+                    isConnecting={!hasConnected && !roomError}
                     {countdownText}
                     onNewGame={handleNewGame}
                     onResign={localSlotIndex !== null ? handleResignClick : undefined}
