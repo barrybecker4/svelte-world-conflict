@@ -73,6 +73,9 @@
             aria-label="Game ID"
             inputmode="text"
             autocomplete="off"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
             disabled={loading}
         />
         <Button variant="primary" size="md" onclick={handleJoin} disabled={loading} {loading}>

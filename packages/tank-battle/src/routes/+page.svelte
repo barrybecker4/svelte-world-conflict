@@ -13,6 +13,7 @@
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import { TANK_BATTLE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { playWindows } from '#lib/config/playWindows.js';
+    import { describeJoinFailure, normalizeJoinGameId } from '#lib/client/lobby/joinById.js';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -119,6 +120,16 @@
         currentView = 'home';
     }
 
+    async function handleJoinByGameId(rawId: string) {
+        const gameId = normalizeJoinGameId(rawId);
+        try {
+            await GameApiClient.getGame(gameId);
+        } catch (err) {
+            throw new Error(describeJoinFailure(gameId, err));
+        }
+        await goto(`/game/${gameId}`);
+    }
+
     async function handleGameCreated(detail: { playerSlots: unknown[]; settings: { mapId: string } }) {
         try {
             const result = (await GameApiClient.createGame({
@@ -172,6 +183,7 @@
                 onPlayLobby={() => (currentView = 'lobby')}
                 onConfigureNewGame={() => (currentView = 'configure')}
                 onHowToPlay={() => (showInstructionsModal = true)}
+                onJoin={handleJoinByGameId}
                 playWindowSchedule={playWindows}
             />
         {:else if currentView === 'configure'}
