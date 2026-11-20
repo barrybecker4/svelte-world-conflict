@@ -13,9 +13,11 @@
         players?: PlayerInfo[];
         canPickSpooky: boolean;
         isChooser: boolean;
+        /** True while the post-collapse settle animation plays (phase is already `playing`). */
+        collapseSettling?: boolean;
     }
 
-    let { quantumState, mySlotIndex, players, canPickSpooky, isChooser }: Props = $props();
+    let { quantumState, mySlotIndex, players, canPickSpooky, isChooser, collapseSettling = false }: Props = $props();
 
     const winnerMark = $derived(quantumState.winner === 0 ? 'X' : quantumState.winner === 1 ? 'O' : '');
     const winnerName = $derived(
@@ -63,6 +65,8 @@
                 </p>
             </div>
         {/if}
+    {:else if collapseSettling}
+        <p class="turn urgency" role="status">Resolving loop…</p>
     {:else if quantumState.phase === 'collapse_choice'}
         <p class="turn urgency">
             {#if isChooser}
