@@ -20,6 +20,16 @@ describe('isTankBattleQuiescent', () => {
         expect(isTankBattleQuiescent(state)).toBe(true);
     });
 
+    it('is false while a short tap is latched for the next tick', () => {
+        const state = createInitialState('tb-q', 'arena-open', [
+            { slotIndex: 0, name: 'A', color: '#f00', isAI: false },
+            { slotIndex: 1, name: 'B', color: '#00f', isAI: false }
+        ]);
+        state.phase = 'playing';
+        state.tanks[0]!.controlLatch = { thrust: 'forwards' };
+        expect(isTankBattleQuiescent(state)).toBe(false);
+    });
+
     it('is false when bullets are in flight', () => {
         const state = createInitialState('tb-q', 'arena-open', [
             { slotIndex: 0, name: 'A', color: '#f00', isAI: false },
