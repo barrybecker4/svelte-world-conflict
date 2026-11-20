@@ -91,7 +91,7 @@
     class:glowing={showGlow}
     role={isPlayerOwned ? 'button' : 'img'}
     {...templeAttributes}
-    aria-label="Temple in region {regionIndex + 1}, level {upgradeLevel}"
+    aria-label="Temple in region {regionIndex}, level {upgradeLevel}"
     on:click={handleClick}
     on:touchstart={handleTouchStart}
     on:keydown={handleKeyDown}
