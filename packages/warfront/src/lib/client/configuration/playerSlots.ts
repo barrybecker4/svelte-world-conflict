@@ -1,5 +1,5 @@
 import type { AiDifficulty, PlayerSlot } from '#lib/game/entities/gameTypes.js';
-import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { DEFAULT_AI_DIFFICULTY, WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { getPlayerDefaultName } from '#lib/game/constants/playerConfigs.js';
 import { applyTeamPreset, setSlotTeamId } from '#lib/game/teams/teams.js';
 
@@ -18,25 +18,26 @@ export function createDefaultSlots(playerName: string): PlayerSlot[] {
             slotIndex: 1,
             type: 'AI',
             name: getPlayerDefaultName(1),
-            difficulty: 'weak',
+            difficulty: DEFAULT_AI_DIFFICULTY,
             teamId: 1,
             spawnIndex: 1
         }
     ];
 }
 
-export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {
-    if (slots.length >= WARFRONT_CONSTANTS.MAX_PLAYERS) return null;
+/** `maxPlayers` is the selected arena's capacity (defaults to the global cap). */
+export function addOpenSlot(slots: PlayerSlot[], maxPlayers: number = WARFRONT_CONSTANTS.MAX_PLAYERS): PlayerSlot[] | null {
+    if (slots.length >= maxPlayers) return null;
     const idx = getNextSlotIndex(slots);
     return [...slots, { slotIndex: idx, type: 'Open', teamId: idx }];
 }
 
-export function addAISlot(slots: PlayerSlot[]): PlayerSlot[] | null {
-    if (slots.length >= WARFRONT_CONSTANTS.MAX_PLAYERS) return null;
+export function addAISlot(slots: PlayerSlot[], maxPlayers: number = WARFRONT_CONSTANTS.MAX_PLAYERS): PlayerSlot[] | null {
+    if (slots.length >= maxPlayers) return null;
     const idx = getNextSlotIndex(slots);
     return [
         ...slots,
-        { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: 'weak', teamId: idx }
+        { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: DEFAULT_AI_DIFFICULTY, teamId: idx }
     ];
 }
 

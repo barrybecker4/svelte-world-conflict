@@ -56,6 +56,7 @@
     const padCount = $derived(ARENAS[arenaId].spawns.length);
     const arena = $derived(ARENAS[arenaId]);
     const arenaTooSmall = $derived(playerSlots.length > arena.maxPlayers);
+    const arenaFull = $derived(playerSlots.length >= arena.maxPlayers);
 
     function withEnsuredSpawns(slots: PlayerSlot[], pads = padCount): PlayerSlot[] {
         return ensureSpawnAssignments(slots, pads);
@@ -108,12 +109,12 @@
     }
 
     function handleAddOpenSlot() {
-        const next = addOpenSlot(playerSlots);
+        const next = addOpenSlot(playerSlots, arena.maxPlayers);
         if (next) playerSlots = withEnsuredSpawns(next);
     }
 
     function handleAddAIPlayer() {
-        const next = addAISlot(playerSlots);
+        const next = addAISlot(playerSlots, arena.maxPlayers);
         if (next) playerSlots = withEnsuredSpawns(next);
     }
 
@@ -189,7 +190,7 @@
                 />
             </AccordionItem>
 
-            <AccordionItem id="players" title="Players ({playerSlots.length}/{WARFRONT_CONSTANTS.MAX_PLAYERS})">
+            <AccordionItem id="players" title="Players ({playerSlots.length}/{arena.maxPlayers})">
                 <PlayerSlotsManager
                     {playerSlots}
                     {matchMode}
@@ -201,9 +202,18 @@
                     <p class="team-error" data-testid="team-setup-error">{teamError}</p>
                 {/if}
                 <div class="slot-actions">
-                    <Button variant="secondary" size="sm" onclick={handleAddOpenSlot}>+ Open Slot</Button>
-                    <Button variant="secondary" size="sm" onclick={handleAddAIPlayer}>+ AI Commander</Button>
+                    <Button variant="secondary" size="sm" disabled={arenaFull} onclick={handleAddOpenSlot}>
+                        + Open Slot
+                    </Button>
+                    <Button variant="secondary" size="sm" disabled={arenaFull} onclick={handleAddAIPlayer}>
+                        + AI Commander
+                    </Button>
                 </div>
+                {#if arenaFull}
+                    <p class="arena-full-hint" data-testid="arena-full-hint">
+                        {arena.name} has room for {arena.maxPlayers} commanders. Pick a larger arena to add more.
+                    </p>
+                {/if}
             </AccordionItem>
         </Accordion>
 
@@ -223,6 +233,12 @@
 </div>
 
 <style>
+    .arena-full-hint {
+        margin: 0.5rem 0 0;
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+    }
+
     .game-configuration {
         min-height: 100vh;
         background: linear-gradient(135deg, var(--color-gray-800, #1e293b) 0%, var(--color-gray-700, #334155) 100%);

@@ -66,4 +66,7 @@ export const WARFRONT_CONSTANTS = {
     WAITING_ROOM_POLL_INTERVAL_MS: 2000
 } as const;
 
+/** Difficulty for AI commanders added in setup and for open slots filled at Start Anyway. */
+export const DEFAULT_AI_DIFFICULTY = 'weak' as const;
+
 export type GamePhase = 'countdown' | 'playing' | 'finished';

@@ -33,6 +33,14 @@ describe('playerSlots', () => {
         expect(addAISlot(slots)).toBeNull();
     });
 
+    it('caps added slots at the selected arena capacity', () => {
+        let slots = createDefaultSlots('Pilot');
+        slots = addOpenSlot(slots, 3)!;
+        expect(slots).toHaveLength(3);
+        expect(addOpenSlot(slots, 3)).toBeNull();
+        expect(addAISlot(slots, 3)).toBeNull();
+    });
+
     it('protects slot 0 and minimum player count on remove', () => {
         const slots = createDefaultSlots('Pilot');
         expect(removeSlot(slots, 0)).toBeNull();

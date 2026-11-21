@@ -7,6 +7,7 @@ import { generateShortGameId } from 'shared-ui';
 import { createInitialState } from '#lib/game/state/WarfrontStateFactory.js';
 import { resolveSlotTeamId } from '#lib/game/teams/teams.js';
 import { resolvePlayMode } from '#lib/game/playMode.js';
+import { DEFAULT_AI_DIFFICULTY } from '#lib/game/constants/gameConstants.js';
 
 export function generateGameId(): string {
     return generateShortGameId('wf');
@@ -83,7 +84,7 @@ export function buildPlayersForStart(gameRecord: GameRecord): Player[] {
         if (slot.type !== 'AI' && slot.type !== 'Open') continue;
         if (players.some(player => player.slotIndex === slot.slotIndex)) continue;
 
-        const difficulty: AiDifficulty = slot.type === 'Open' ? 'medium' : slot.difficulty || 'weak';
+        const difficulty: AiDifficulty = slot.type === 'Open' ? DEFAULT_AI_DIFFICULTY : slot.difficulty || DEFAULT_AI_DIFFICULTY;
         players.push(
             createPlayer(
                 slot.name || getPlayerDefaultName(slot.slotIndex),
