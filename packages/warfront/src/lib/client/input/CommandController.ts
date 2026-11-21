@@ -19,6 +19,7 @@ import {
     type MapKeyboardActions
 } from '#lib/client/input/keyboard/keyboardBindings.js';
 import { MapPointerRouter, type MapPointerHost } from '#lib/client/input/pointer/mapPointerRouter.js';
+import { viewWorldBounds } from '#lib/client/input/pointer/pointerSelection.js';
 import {
     nextIdleEngineerId,
     nextIdleFactoryId,
@@ -38,6 +39,16 @@ export type { ControllerHooks, ControllerMode } from '#lib/client/input/controll
  * Pointer/mouse quirks live in {@link MapPointerRouter}; camera in {@link CameraInput};
  * hotkeys in {@link handleMapKeyDown}.
  */
+/** Fraction of the view kept as an edge margin when deciding whether to pan to an entity. */
+const REVEAL_MARGIN = 0.12;
+
+function isWellInView(renderer: WarfrontRenderer, x: number, y: number): boolean {
+    const b = viewWorldBounds(renderer.camera, renderer.viewWidth, renderer.viewHeight);
+    const mx = (b.maxX - b.minX) * REVEAL_MARGIN;
+    const my = (b.maxY - b.minY) * REVEAL_MARGIN;
+    return x >= b.minX + mx && x <= b.maxX - mx && y >= b.minY + my && y <= b.maxY - my;
+}
+
 export class CommandController {
     selection = new Set<string>();
     mode: ControllerMode = { kind: 'normal' };
@@ -59,6 +70,9 @@ export class CommandController {
     private previewCellKey: string | null = null;
     /** World point used for that search, so a selection change can refresh without a new cell. */
     private previewWorld: { x: number; y: number } | null = null;
+    /** Last ids picked by the idle cycle buttons; the next press continues after them. */
+    private lastIdleEngineerId: string | null = null;
+    private lastIdleFactoryId: string | null = null;
 
     constructor(renderer: WarfrontRenderer, hooks: ControllerHooks) {
         this.renderer = renderer;
@@ -194,22 +208,30 @@ export class CommandController {
         this.camera.centerOnHome();
     }
 
-    /** Select the next idle engineer and center the camera on it. Returns false if none free. */
+    /** Select the next idle engineer (round-robin); pans only if it is off-screen. False if none free. */
     selectNextIdleEngineer(): boolean {
         const state = this.hooks.getState();
-        const id = nextIdleEngineerId(state, this.hooks.getLocalSlot(), this.selection);
+        const id = nextIdleEngineerId(state, this.hooks.getLocalSlot(), this.idleCursor(this.lastIdleEngineerId));
         const unit = id ? state.units[id] : undefined;
         if (!unit) return false;
-        return this.selectAndCenter(id!, unit.x, unit.y);
+        this.lastIdleEngineerId = unit.id;
+        return this.selectAndReveal(unit.id, unit.x, unit.y);
     }
 
-    /** Select the next idle factory and center the camera on it. Returns false if none free. */
+    /** Select the next idle factory (round-robin); pans only if it is off-screen. False if none free. */
     selectNextIdleFactory(): boolean {
         const state = this.hooks.getState();
-        const id = nextIdleFactoryId(state, this.hooks.getLocalSlot(), this.selection);
+        const id = nextIdleFactoryId(state, this.hooks.getLocalSlot(), this.idleCursor(this.lastIdleFactoryId));
         const structure = id ? state.structures[id] : undefined;
         if (!structure) return false;
-        return this.selectAndCenter(id!, structure.x, structure.y);
+        this.lastIdleFactoryId = structure.id;
+        return this.selectAndReveal(structure.id, structure.x, structure.y);
+    }
+
+    /** Continue after the single selected entity, else after the last cycled one. */
+    private idleCursor(lastCycled: string | null): string | null {
+        if (this.selection.size === 1) return this.selection.values().next().value as string;
+        return lastCycled;
     }
 
     toggleOverview(): void {
@@ -303,10 +325,11 @@ export class CommandController {
         );
     }
 
-    private selectAndCenter(id: string, x: number, y: number): boolean {
+    /** Select one entity; move the camera only when it is outside the comfortable view area. */
+    private selectAndReveal(id: string, x: number, y: number): boolean {
         this.selection = new Set([id]);
         this.emitSelection();
-        this.camera.moveTo(x, y);
+        if (!isWellInView(this.renderer, x, y)) this.camera.moveTo(x, y);
         return true;
     }
 

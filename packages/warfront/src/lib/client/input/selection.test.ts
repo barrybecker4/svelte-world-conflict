@@ -47,17 +47,21 @@ function emptyVision(cols: number, rows: number): VisionGrid {
 
 describe('nextIdleId', () => {
     it('returns null when the idle list is empty', () => {
-        expect(nextIdleId([], new Set(['a']))).toBeNull();
+        expect(nextIdleId([], 'a')).toBeNull();
     });
 
-    it('returns the first id when selection is empty or multi', () => {
-        expect(nextIdleId(['a', 'b'], new Set())).toBe('a');
-        expect(nextIdleId(['a', 'b'], new Set(['a', 'b']))).toBe('a');
+    it('returns the first id without a cursor', () => {
+        expect(nextIdleId(['a', 'b'], null)).toBe('a');
     });
 
-    it('advances and wraps when the single selection is in the list', () => {
-        expect(nextIdleId(['a', 'b', 'c'], new Set(['a']))).toBe('b');
-        expect(nextIdleId(['a', 'b', 'c'], new Set(['c']))).toBe('a');
+    it('advances and wraps after the cursor', () => {
+        expect(nextIdleId(['a', 'b', 'c'], 'a')).toBe('b');
+        expect(nextIdleId(['a', 'b', 'c'], 'c')).toBe('a');
+    });
+
+    it('advances past a cursor that is no longer idle instead of restarting', () => {
+        expect(nextIdleId(['a', 'c', 'd'], 'b')).toBe('c');
+        expect(nextIdleId(['a', 'c'], 'z')).toBe('a');
     });
 });
 
@@ -271,8 +275,8 @@ describe('nextIdleEngineerId', () => {
         state.units[a.id] = a;
         state.units[b.id] = b;
 
-        expect(nextIdleEngineerId(state, 0, new Set())).toBe('eng_a');
-        expect(nextIdleEngineerId(state, 0, new Set(['eng_a']))).toBe('eng_b');
-        expect(nextIdleEngineerId(state, 0, new Set(['eng_b']))).toBe('eng_a');
+        expect(nextIdleEngineerId(state, 0, null)).toBe('eng_a');
+        expect(nextIdleEngineerId(state, 0, 'eng_a')).toBe('eng_b');
+        expect(nextIdleEngineerId(state, 0, 'eng_b')).toBe('eng_a');
     });
 });
