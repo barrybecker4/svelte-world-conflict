@@ -1,7 +1,7 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
-    import { Button, LoadingState } from 'shared-ui';
+    import { Button, Spinner } from 'shared-ui';
     import WarfrontGame from '#lib/components/match/WarfrontGame.svelte';
     import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
     import { useGamePageLoad } from '#lib/routes/game/useGamePageLoad.svelte';
@@ -46,7 +46,10 @@
 
 {#if load.loading}
     <div class="state-container">
-        <LoadingState loading={true} loadingText="Loading arena..." />
+        <div class="loading-card" role="status" aria-live="polite" data-testid="game-loading">
+            <h1>Warfront</h1>
+            <Spinner size="lg" text="Preparing the battlefield…" />
+        </div>
     </div>
 {:else if load.error}
     <div class="state-container">
@@ -81,6 +84,28 @@
         min-height: 100vh;
         gap: 1rem;
         padding: 1.5rem;
+    }
+
+    .loading-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.25rem;
+        min-width: min(22rem, 100%);
+        padding: 2rem 2.5rem;
+        background: linear-gradient(145deg, var(--color-gray-800, #1e293b), var(--color-gray-700, #334155));
+        border: 2px solid var(--border-medium);
+        border-radius: 16px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .loading-card h1 {
+        margin: 0;
+        font-size: 1.75rem;
+        background: linear-gradient(135deg, #fbbf24, #f97316);
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
 
     .actions {

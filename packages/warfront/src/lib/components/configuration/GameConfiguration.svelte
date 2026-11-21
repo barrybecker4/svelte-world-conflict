@@ -37,7 +37,7 @@
                 scorchedEarthFade: ScorchedEarthFade;
                 matchMode: MatchMode;
             };
-        }) => void;
+        }) => void | Promise<void>;
     }
 
     let { onBackHome, onGameCreated }: Props = $props();
@@ -50,6 +50,8 @@
     let scorchedEarthFade = $state<ScorchedEarthFade>(cfg.SCORCHED_EARTH_FADE.default);
     let matchMode = $state<MatchMode>('ffa');
     let isInitialLoad = $state(true);
+    /** Create request in flight: disable the button so a slow API cannot be double-submitted. */
+    let creating = $state(false);
     let teamError = $state<string | null>(null);
     let openSection = $state<string | null>('players');
 
@@ -135,12 +137,17 @@
         playerSlots = withEnsuredSpawns(applyTeamPreset(playerSlots, mode === 'ffa' ? 'ffa' : 'halves'));
     }
 
-    function createGame() {
-        if (teamError) return;
-        onGameCreated?.({
-            playerSlots: withEnsuredSpawns(playerSlots),
-            settings: { arenaId, fogOfWar, gameSpeed, unitCap, scorchedEarthFade, matchMode }
-        });
+    async function createGame() {
+        if (teamError || creating) return;
+        creating = true;
+        try {
+            await onGameCreated?.({
+                playerSlots: withEnsuredSpawns(playerSlots),
+                settings: { arenaId, fogOfWar, gameSpeed, unitCap, scorchedEarthFade, matchMode }
+            });
+        } finally {
+            creating = false;
+        }
     }
 </script>
 
@@ -212,11 +219,12 @@
                 variant="primary"
                 size="md"
                 onclick={createGame}
-                disabled={!!teamError}
+                disabled={!!teamError || creating}
+                loading={creating}
                 customClass="create-btn"
                 data-testid="create-game-button"
             >
-                Create Game
+                {creating ? 'Creating game…' : 'Create Game'}
             </Button>
         </Section>
     </Panel>
