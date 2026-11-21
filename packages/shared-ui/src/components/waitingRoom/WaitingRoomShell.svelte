@@ -18,7 +18,8 @@
         gameId: string;
         adapter: WaitingRoomAdapter<TPending>;
         initialGame?: TPending | null;
-        onGameStarted?: (detail: { gameId: string }) => void;
+        /** `autoStarted` is true unless this client pressed Start (e.g. the lobby filled and the server began). */
+        onGameStarted?: (detail: { gameId: string; autoStarted: boolean }) => void;
         onGameLeft?: () => void;
         /** Shown only while one player is in the waiting room. */
         playWindowSchedule?: PlayWindowSchedule;
@@ -42,10 +43,10 @@
     let joinLoading = $state(false);
     let joinError = $state<string | null>(null);
 
-    function triggerGameStartedOnce() {
+    function triggerGameStartedOnce(autoStarted = true) {
         if (hasStarted) return;
         hasStarted = true;
-        onGameStarted?.({ gameId });
+        onGameStarted?.({ gameId, autoStarted });
     }
 
     const settingsLine = $derived(adapter.settingsLine(game));
@@ -188,7 +189,7 @@
         starting = true;
         try {
             await adapter.game.startGame(gameId);
-            triggerGameStartedOnce();
+            triggerGameStartedOnce(false);
         } finally {
             starting = false;
         }
@@ -246,6 +247,7 @@
                     {openSlotsCount}
                     {gameId}
                     waitingText={game?.rematchArrivedSlots !== undefined ? REMATCH_WAITING_TEXT : undefined}
+                    autoStartHint={adapter.copy.autoStartHint}
                 />
 
                 {#if playWindowSchedule && activePlayersCount === 1}

@@ -74,6 +74,8 @@ export type WaitingRoomCopy = {
     startAnywayLabel: string;
     startAnywayHint: string;
     leaveLabel: string;
+    /** Shown under the invite link when the server starts the match as soon as every seat is filled. */
+    autoStartHint?: string;
 };
 
 /** Game Adapter at the Waiting Room Shell Seam. */
