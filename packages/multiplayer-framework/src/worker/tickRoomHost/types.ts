@@ -80,6 +80,13 @@ export interface TickRoomAdapter<
         maxWaitMs: number;
     };
     alarmJitterWarnMs?: number;
+    /**
+     * Schedule each tick alarm `tickMs` after the previous tick's *target* time instead of
+     * `tickMs` after the previous tick *finished*, so alarm delivery latency does not stretch
+     * every interval. After a stall the next tick fires immediately (one tick, no burst).
+     * Off by default because it raises the effective tick rate of games tuned to the slower one.
+     */
+    fixedRateTicks?: boolean;
 
     reduce(state: TState, action: TAction): void;
     isQuiescent(state: TState): boolean;
