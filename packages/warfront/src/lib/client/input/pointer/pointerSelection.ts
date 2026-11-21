@@ -128,20 +128,27 @@ export function applyClickSelect(
 
 /**
  * Empty-ground primary click after pointerup+click handshake.
- * Shift clears (queues only on secondary). Double-empty within window deselects.
+ * Mouse: left-click deselects units (move orders go on right-click), as in most RTS games.
+ * Touch/pen (no right-click): tap moves units.
+ * Structures: primary click sets the rally point (trackpad friendly).
+ * Double-click/tap within window deselects. Shift clears (queues only on secondary).
  */
 export function emptyGroundIntent(
     state: WarfrontState,
     selection: Set<string>,
     shiftKey: boolean,
     now: number,
-    lastEmptyMoveAt: number
+    lastEmptyMoveAt: number,
+    pointerType: string
 ): EmptyGroundResult {
     if (shiftKey) return { kind: 'clear' };
 
     const { unitIds, structureIds } = splitSelection(state, selection);
     const hasUnits = unitIds.length > 0;
     const hasStructures = structureIds.length > 0;
+    const isMouse = pointerType !== 'touch' && pointerType !== 'pen';
+
+    if (isMouse && hasUnits) return { kind: 'clear' };
 
     if ((hasUnits || hasStructures) && now - lastEmptyMoveAt < DOUBLE_CLICK_MS) {
         return { kind: 'clear' };

@@ -79,22 +79,9 @@ describe('CommandController selection and orders', () => {
         win.dispatchEvent(ev);
     }
 
-    it('moves on empty click when units are selected', () => {
+    it('left-click on empty ground deselects units without issuing an order', () => {
         selectUnit();
         emptyClick(80, 80);
-
-        expect(controller.selection.has(unitId)).toBe(true);
-        expect(submitted).toHaveLength(1);
-        expect(submitted[0]).toMatchObject({ order: { kind: 'move', x: 80, y: 80 } });
-    });
-
-    it('double-click empty deselects', () => {
-        selectUnit();
-        emptyClick(80, 80);
-        expect(submitted).toHaveLength(1);
-        submitted.length = 0;
-
-        emptyClick(90, 90);
 
         expect(controller.selection.size).toBe(0);
         expect(submitted).toHaveLength(0);

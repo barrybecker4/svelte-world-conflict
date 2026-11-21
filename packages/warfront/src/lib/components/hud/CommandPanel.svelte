@@ -122,7 +122,7 @@
                         class="cmd-btn"
                         class:active={attackMoveActive}
                         onclick={onAttackMove}
-                        title="Attack-move (A): then click the ground. Empty ground clicks move without engaging."
+                        title="Attack-move (A): then click the ground. Right-click moves without engaging."
                     >
                         Move
                     </button>
