@@ -283,6 +283,8 @@ export function createTickRoomHost<
         const actionable = policy.getPlayerSlots(state).filter(slot => policy.isActionableHuman(state, slot));
         if (actionable.length === 0) return false;
 
+        if (policy.hasActiveAI?.(state)) return false;
+
         return t - lastHumanActionAt >= policy.actionMs;
     }
 

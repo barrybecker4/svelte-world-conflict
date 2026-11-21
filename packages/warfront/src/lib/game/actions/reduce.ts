@@ -86,10 +86,7 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
             applyResign(state, action.slotIndex);
             break;
         case 'idleTimeout':
-            state.phase = 'finished';
-            state.endReason = 'idle_timeout';
-            state.winnerId = undefined;
-            state.winnerTeamId = undefined;
+            applyIdleTimeout(state);
             break;
         default:
             return state;
@@ -109,5 +106,34 @@ function applyResign(state: WarfrontState, slotIndex: number): void {
         destroyStructure(state, hq, slotIndex);
     } else {
         eliminatePlayer(state, slotIndex, slotIndex);
+    }
+}
+
+function applyIdleTimeout(state: WarfrontState): void {
+    state.phase = 'finished';
+    state.endReason = 'idle_timeout';
+    const alive = state.players.filter(p => !p.eliminated);
+    const teams = [...new Set(alive.map(p => p.teamId))];
+    if (teams.length === 1) {
+        state.winnerTeamId = teams[0];
+        state.winnerId = alive[0]?.slotIndex;
+        if (state.gameplaySettings.matchMode === 'ffa' && alive.length === 1 && alive[0]) {
+            alive[0].finishPlace = 1;
+        }
+    } else if (alive.length > 0) {
+        const scores = alive.map(p => {
+            const unitCount = Object.values(state.units).filter(u => u.owner === p.slotIndex).length;
+            const structureCount = Object.values(state.structures).filter(s => s.owner === p.slotIndex).length;
+            return { player: p, score: unitCount + structureCount * 3 };
+        });
+        scores.sort((a, b) => b.score - a.score);
+        const winner = scores[0]?.player;
+        if (winner) {
+            state.winnerTeamId = winner.teamId;
+            state.winnerId = winner.slotIndex;
+            if (state.gameplaySettings.matchMode === 'ffa') {
+                winner.finishPlace = 1;
+            }
+        }
     }
 }

@@ -29,6 +29,7 @@ export const WarfrontRoom = defineTickRoomDurableObject<WarfrontRoomEnv, GameRec
             return !!player && !player.isAI && !player.eliminated && state.phase === 'playing';
         },
         isActionIdlePhase: state => state.phase === 'playing',
+        hasActiveAI: state => state.players.some(p => p.isAI && !p.eliminated),
         createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
     },
     migrateRecord(record) {

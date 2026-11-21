@@ -194,6 +194,15 @@ describe('Idle timeout policy - action tracking', () => {
                     }
                 },
                 isActionIdlePhase: state => state.phase === 'playing',
+                hasActiveAI: state =>
+                    state.players.some(p => {
+                        if (!p.isAI) return false;
+                        if (gameType === 'mallet') {
+                            return !!state.mallets[p.slotIndex]?.active;
+                        } else {
+                            return !!state.tanks[p.slotIndex]?.alive;
+                        }
+                    }),
                 createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
             }
         };
@@ -424,6 +433,69 @@ describe('Idle timeout policy - action tracking', () => {
         await host.alarm();
 
         // Should timeout after 60s
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeUndefined();
+    });
+
+    it('AI presence prevents idle timeout even when human is idle', async () => {
+        const { host, doStorage, wsPair, advance } = setup('tank');
+
+        const recordWithAI = makeRecord({
+            gameState: {
+                players: [
+                    { slotIndex: 0, isAI: false },
+                    { slotIndex: 1, isAI: true }
+                ]
+            }
+        });
+
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: recordWithAI })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        advance(61_000);
+        await wsPair.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm();
+
+        const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        expect(stored).toBeDefined();
+        expect(stored?.gameState?.phase).toBe('playing');
+        expect(stored?.gameState?.endReason).toBeUndefined();
+    });
+
+    it('Eliminated AI does not prevent idle timeout', async () => {
+        const { host, doStorage, wsPair, advance } = setup('tank');
+
+        const recordWithAI = makeRecord({
+            gameState: {
+                players: [
+                    { slotIndex: 0, isAI: false },
+                    { slotIndex: 1, isAI: true }
+                ],
+                tanks: {
+                    0: { alive: true, hp: 100 },
+                    1: { alive: false, hp: 0 }
+                }
+            }
+        });
+
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: recordWithAI })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        advance(61_000);
+        await wsPair.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm();
+
         expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeUndefined();
     });
 });
