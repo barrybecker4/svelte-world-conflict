@@ -2,7 +2,11 @@ import type { SpaceWarState } from '#lib/game/entities/gameTypes.js';
 import type { PositionSnapshot } from 'multiplayer-framework/client';
 import { getPlayerColor, getPlayerGlow } from '#lib/game/constants/playerConfigs.js';
 import { toroidalCopiesInView } from '#lib/game/simulation/toroidal.js';
-import { phaserBeamDisplayEndpoints, type PhaserFlashDisplay } from '#lib/game/simulation/phaserBeam.js';
+import {
+    phaserBeamDisplayEndpoints,
+    phaserFlashAlpha,
+    type PhaserFlashDisplay
+} from '#lib/game/simulation/phaserBeam.js';
 import { drawShip, drawPlanet, drawPhoton, drawPhaserBeam } from '#lib/game/rendering/drawShip.js';
 import { drawStarField, getStarField } from '#lib/game/rendering/starField.js';
 import {
@@ -249,6 +253,8 @@ export function renderArenaFrame(
         for (const f of options.phaserFlashes) {
             const ship = state.ships[f.slotIndex];
             if (!ship || !ship.alive || ship.respawnTicksRemaining > 0) continue;
+            const alpha = phaserFlashAlpha(f.startedAt, now);
+            if (alpha <= 0) continue;
 
             // Follow the rendered hull; keep fire-time angle so the flash does not sweep while turning.
             const pose = resolveShipRenderPose(ship, ship.slotIndex, renderPositions);
@@ -259,7 +265,7 @@ export function renderArenaFrame(
                 worldWidth,
                 worldHeight
             );
-            drawPhaserBeam(ctx, originX, originY, endX, endY, f.alpha);
+            drawPhaserBeam(ctx, originX, originY, endX, endY, alpha);
         }
     }
 

@@ -38,7 +38,7 @@
         buildPhaserVisual
     } from '#lib/game/rendering/effectSpawns.js';
     import { predictedShipAngleAfterRotation } from '#lib/game/simulation/shipPhysics.js';
-    import type { PhaserFlashDisplay } from '#lib/game/simulation/phaserBeam.js';
+    import { addPhaserFlashes, type PhaserFlashDisplay } from '#lib/game/simulation/phaserBeam.js';
     import type { ExplosionSpawn } from '#lib/game/rendering/drawExplosion.js';
     import type { ImpactSpawn } from '#lib/game/rendering/drawImpact.js';
     import { shouldPushRenderSnapshot } from '#lib/client/interpolation/renderSnapshot.js';
@@ -189,13 +189,12 @@
         lastSentControl = { ...control };
     }
 
-    function showPhaserFlashes(flashes: Omit<PhaserFlashDisplay, 'alpha'>[], impacts: ImpactSpawn[]) {
+    function showPhaserFlashes(flashes: Omit<PhaserFlashDisplay, 'startedAt'>[], impacts: ImpactSpawn[]) {
         if (flashes.length === 0) return;
-        phaserFlashes = flashes.map(f => ({ ...f, alpha: 1 }));
+        phaserFlashes = addPhaserFlashes(phaserFlashes, flashes, performance.now());
         if (impacts.length > 0) {
             impactSpawns = [...impactSpawns, ...impacts];
         }
-        setTimeout(() => (phaserFlashes = []), 100);
     }
 
     function firePhaserWithVisual() {
