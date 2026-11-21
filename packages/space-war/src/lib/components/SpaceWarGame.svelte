@@ -70,9 +70,10 @@
         gameId: string;
         initialState: SpaceWarState;
         playMode?: SpaceWarPlayMode;
+        initialRematchGameId?: string;
     }
 
-    let { gameId, initialState, playMode = 'room' }: Props = $props();
+    let { gameId, initialState, playMode = 'room', initialRematchGameId }: Props = $props();
 
     let latestState = $state<SpaceWarState>(untrack(() => cloneGameState(initialState)));
     const renderPositionsRef = createRenderPositionsRef();
@@ -88,8 +89,7 @@
     let showResultOverlay = $state(false);
     let rematchBusy = $state(false);
     let rematchError = $state<string | null>(null);
-    let rematchGameId = $state<string | undefined>(undefined);
-    let rematchPollTimer: ReturnType<typeof setInterval> | null = null;
+    let rematchGameId = $state<string | undefined>(untrack(() => initialRematchGameId));
     let showResignConfirmModal = $state(false);
     let showInstructionsModal = $state(false);
     let hasResigned = $state(false);
@@ -373,6 +373,9 @@
                 localSession.start();
             }
         } else {
+            roomClient.onRematchCreated(id => {
+                rematchGameId = id;
+            });
             roomClient.onRttMeasured(rttMs => {
                 diagnostics.recordRtt(rttMs);
             });
@@ -447,10 +450,6 @@
         if (rafId !== null) cancelAnimationFrame(rafId);
         if (warningInterval) clearInterval(warningInterval);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
-        if (rematchPollTimer) {
-            clearInterval(rematchPollTimer);
-            rematchPollTimer = null;
-        }
         if (diagUpdateInterval) clearInterval(diagUpdateInterval);
         if (handleDiagKey) document.removeEventListener('keydown', handleDiagKey);
         window.removeEventListener('keydown', onZoomKey);
@@ -541,31 +540,6 @@
         }
     }
 
-    $effect(() => {
-        if (!showResultOverlay || latestState.phase !== 'finished') {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-            return;
-        }
-        const poll = async () => {
-            try {
-                const data = (await GameApiClient.getGame(gameId)) as { rematchGameId?: string };
-                if (data.rematchGameId) rematchGameId = data.rematchGameId;
-            } catch {
-                /* ignore poll errors */
-            }
-        };
-        void poll();
-        rematchPollTimer = setInterval(() => void poll(), 2000);
-        return () => {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-        };
-    });
 
     async function handleConfirmResign() {
         if (localSlotIndex === null) {

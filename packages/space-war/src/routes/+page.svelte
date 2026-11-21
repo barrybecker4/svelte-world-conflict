@@ -7,7 +7,6 @@
         NameInput,
         PlatformAuthChip,
         resolveLobbyPlayerName,
-        useLobbyPolling,
         useLobbyWebSocket,
         Button
     } from 'shared-ui';
@@ -86,20 +85,9 @@
         onUpdate: message => {
             gamesManager?.handleLobbyUpdate(message);
         },
-        enabled: () =>
-            (currentView === 'home' || currentView === 'lobby') && !showNameInput && !!gamesManager,
+        enabled: () => (currentView === 'home' || currentView === 'lobby') && !showNameInput && !!gamesManager,
         onConnectionChange: connected => {
             gamesManager?.wsConnected.set(connected);
-        }
-    });
-
-    // Fallback when the shared WebSocket worker is down (local notify cannot push).
-    useLobbyPolling({
-        pollInterval: 4000,
-        onPoll: () => {
-            if ((currentView === 'home' || currentView === 'lobby') && gamesManager) {
-                void gamesManager.loadOpenGames();
-            }
         }
     });
 
@@ -178,20 +166,12 @@
 
 {#if showNameInput}
     <div class="name-entry-screen">
-        <NameInput
-            onsubmit={handleNameSubmitFromInput}
-            title="Enter Your Callsign"
-            showBackToGames={true}
-        />
+        <NameInput onsubmit={handleNameSubmitFromInput} title="Enter Your Callsign" showBackToGames={true} />
     </div>
 {:else}
     <div class="page">
         {#if currentView === 'home'}
-            <PlatformAuthChip
-                user={data.user}
-                signInUrl={data.signInUrl}
-                accountProfileUrl={data.accountProfileUrl}
-            />
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
             <Home
                 openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}

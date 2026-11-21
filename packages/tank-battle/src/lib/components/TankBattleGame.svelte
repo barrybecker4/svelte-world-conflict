@@ -66,9 +66,10 @@
         gameId: string;
         initialState: TankBattleState;
         playMode?: TankBattlePlayMode;
+        initialRematchGameId?: string;
     }
 
-    let { gameId, initialState, playMode = 'room' }: Props = $props();
+    let { gameId, initialState, playMode = 'room', initialRematchGameId }: Props = $props();
 
     /** Latest authoritative server snapshot — used for game-logic checks and HUD. */
     let latestState = $state<TankBattleState>(untrack(() => cloneGameState(initialState)));
@@ -85,8 +86,7 @@
     let showResultOverlay = $state(false);
     let rematchBusy = $state(false);
     let rematchError = $state<string | null>(null);
-    let rematchGameId = $state<string | undefined>(undefined);
-    let rematchPollTimer: ReturnType<typeof setInterval> | null = null;
+    let rematchGameId = $state<string | undefined>(untrack(() => initialRematchGameId));
     let showInstructionsModal = $state(false);
     let showResignConfirmModal = $state(false);
     let hasResigned = $state(false);
@@ -291,6 +291,9 @@
                 localSession.start();
             }
         } else {
+            roomClient.onRematchCreated(id => {
+                rematchGameId = id;
+            });
             roomClient.onRttMeasured(rttMs => {
                 diagnostics.recordRtt(rttMs);
                 console.log(`[TB] rtt=${Math.round(rttMs)}ms`);
@@ -532,31 +535,6 @@
         }
     }
 
-    $effect(() => {
-        if (!showResultOverlay || latestState.phase !== 'finished') {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-            return;
-        }
-        const poll = async () => {
-            try {
-                const data = (await GameApiClient.getGame(gameId)) as { rematchGameId?: string };
-                if (data.rematchGameId) rematchGameId = data.rematchGameId;
-            } catch {
-                /* ignore poll errors */
-            }
-        };
-        void poll();
-        rematchPollTimer = setInterval(() => void poll(), 2000);
-        return () => {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-        };
-    });
 
     function handleResignClick() {
         sidePanelOpen = false;

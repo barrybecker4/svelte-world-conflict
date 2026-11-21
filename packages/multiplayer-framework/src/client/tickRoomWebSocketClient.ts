@@ -46,6 +46,7 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
     private connectionCallback: ((connected: boolean) => void) | null = null;
     private errorCallback: ((error: string) => void) | null = null;
     private rttCallback: ((rttMs: number) => void) | null = null;
+    private rematchCallback: ((rematchGameId: string) => void) | null = null;
     private pingIntervalId: ReturnType<typeof setInterval> | null = null;
     private unansweredPings = 0;
 
@@ -65,6 +66,12 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
 
         this.client.on('gameAction', (message: GameActionMessage<TAction>) => {
             this.actionCallback?.(message);
+        });
+
+        this.client.on('rematchCreated', (message: { rematchGameId?: unknown }) => {
+            if (typeof message.rematchGameId === 'string') {
+                this.rematchCallback?.(message.rematchGameId);
+            }
         });
 
         this.client.on('pong', (message: { timestamp?: number }) => {
@@ -112,6 +119,7 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
         this.connectionCallback = null;
         this.errorCallback = null;
         this.rttCallback = null;
+        this.rematchCallback = null;
         this.client.disconnect();
     }
 
@@ -188,6 +196,11 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
 
     onGameAction(callback: (msg: GameActionMessage<TAction>) => void): void {
         this.actionCallback = callback;
+    }
+
+    /** Fired when another player creates a rematch from this finished room. */
+    onRematchCreated(callback: (rematchGameId: string) => void): void {
+        this.rematchCallback = callback;
     }
 
     onConnectionChange(callback: (connected: boolean) => void): void {

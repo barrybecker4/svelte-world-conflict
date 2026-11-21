@@ -69,6 +69,8 @@ export function createTickRoomHost<
     const lastPresenceBySlot = new Map<number, number>();
     let actionIdlePhaseActive = false;
     const sessions = new Map<string, RoomSession>();
+    /** Set by POST /rematch after the game finished; replayed to late subscribers. */
+    let rematchGameId: string | null = null;
 
     let clientDrive: ClientDrivePersisted<TState, TAction> | null = null;
     let actionCursor = 0;
@@ -852,6 +854,9 @@ export function createTickRoomHost<
             if (gameRecord?.gameState) {
                 sendSnapshotToSession(sessionId, gameRecord);
             }
+            if (rematchGameId) {
+                sendToSession(sessionId, { type: 'rematchCreated', gameId: session.gameId, rematchGameId });
+            }
             return;
         }
 
@@ -898,6 +903,16 @@ export function createTickRoomHost<
         }
 
         sendToSession(sessionId, { type: 'error', error: `Unknown message type: ${String(type)}` });
+    }
+
+    async function handleRematch(request: Request): Promise<Response> {
+        const body = (await request.json().catch(() => ({}))) as { rematchGameId?: unknown };
+        if (typeof body.rematchGameId !== 'string' || body.rematchGameId === '') {
+            return json({ error: 'rematchGameId required' }, 400);
+        }
+        rematchGameId = body.rematchGameId;
+        broadcastToSessions({ type: 'rematchCreated', gameId: ports.gameId, rematchGameId });
+        return json({ success: true, sessions: sessions.size });
     }
 
     async function handleWebSocket(request: Request): Promise<Response> {
@@ -958,6 +973,9 @@ export function createTickRoomHost<
             }
             if (url.pathname === '/resign' && request.method === 'POST') {
                 return handleResign(request);
+            }
+            if (url.pathname === '/rematch' && request.method === 'POST') {
+                return handleRematch(request);
             }
 
             return new Response('Not found', { status: 404 });

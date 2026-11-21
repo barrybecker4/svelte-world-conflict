@@ -1,7 +1,14 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { GameInstructionsModal, Lobby, NameInput, PlatformAuthChip, resolveLobbyPlayerName, useLobbyPolling, useLobbyWebSocket } from 'shared-ui';
+    import {
+        GameInstructionsModal,
+        Lobby,
+        NameInput,
+        PlatformAuthChip,
+        resolveLobbyPlayerName,
+        useLobbyWebSocket
+    } from 'shared-ui';
     import Home from '#lib/components/home/Home.svelte';
     import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
     import { OpenGamesManager, type OpenGame } from '#lib/components/lobby/OpenGamesManager.js';
@@ -76,19 +83,9 @@
         onUpdate: message => {
             gamesManager?.handleLobbyUpdate(message);
         },
-        enabled: () =>
-            (currentView === 'home' || currentView === 'lobby') && !showNameInput && !!gamesManager,
+        enabled: () => (currentView === 'home' || currentView === 'lobby') && !showNameInput && !!gamesManager,
         onConnectionChange: connected => {
             gamesManager?.wsConnected.set(connected);
-        }
-    });
-
-    useLobbyPolling({
-        pollInterval: 4000,
-        onPoll: () => {
-            if ((currentView === 'home' || currentView === 'lobby') && gamesManager) {
-                void gamesManager.loadOpenGames();
-            }
         }
     });
 
@@ -164,20 +161,12 @@
 
 {#if showNameInput}
     <div class="name-entry-screen">
-        <NameInput
-            onsubmit={handleNameSubmitFromInput}
-            title="Enter Your Callsign"
-            showBackToGames={true}
-        />
+        <NameInput onsubmit={handleNameSubmitFromInput} title="Enter Your Callsign" showBackToGames={true} />
     </div>
 {:else}
     <div class="page">
         {#if currentView === 'home'}
-            <PlatformAuthChip
-                user={data.user}
-                signInUrl={data.signInUrl}
-                accountProfileUrl={data.accountProfileUrl}
-            />
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
             <Home
                 openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}

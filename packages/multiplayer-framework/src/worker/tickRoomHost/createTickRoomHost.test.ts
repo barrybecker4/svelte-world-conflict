@@ -231,6 +231,39 @@ describe('createTickRoomHost', () => {
         expect(notifier.gameAction).not.toHaveBeenCalled();
     });
 
+    describe('POST /rematch', () => {
+        const rematchMessages = (messages: unknown[]) =>
+            messages.filter(m => (m as { type?: string }).type === 'rematchCreated');
+
+        it('broadcasts rematchCreated to connected sockets and replays it on subscribe', async () => {
+            const { host, wsPair } = setup({ withWebSocket: true });
+            // Node Response rejects status 101; pair listeners are still wired before the throw.
+            await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+
+            const res = await host.fetch(
+                new Request('https://room/rematch?gameId=g1', {
+                    method: 'POST',
+                    body: JSON.stringify({ rematchGameId: 'g2' })
+                })
+            );
+            expect(res.status).toBe(200);
+            expect(rematchMessages(wsPair!.serverMessages)).toEqual([
+                { type: 'rematchCreated', gameId: 'g1', rematchGameId: 'g2' }
+            ]);
+
+            await wsPair!.sendToServer({ type: 'subscribe', gameId: 'g1', slotIndex: 1 });
+            expect(rematchMessages(wsPair!.serverMessages)).toHaveLength(2);
+        });
+
+        it('rejects a missing rematchGameId', async () => {
+            const { host } = setup();
+            const res = await host.fetch(
+                new Request('https://room/rematch?gameId=g1', { method: 'POST', body: '{}' })
+            );
+            expect(res.status).toBe(400);
+        });
+    });
+
     describe('tick alarm cadence', () => {
         async function startRoom(fixedRateTicks: boolean) {
             const ctx = setup({ fixedRateTicks });

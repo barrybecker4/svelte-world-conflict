@@ -24,6 +24,7 @@
     let gameId = $derived(page.params.gameId);
     let gameState = $state<TankBattleState | null>(null);
     let playMode = $state<TankBattlePlayMode>('room');
+    let rematchGameId = $state<string | undefined>(undefined);
     let pendingGame = $state<PendingGameData | null>(null);
     let loading = $state(true);
     let error = $state<string | null>(null);
@@ -73,6 +74,7 @@
             } else {
                 gameState = data.gameState;
                 playMode = data.playMode ?? 'room';
+                rematchGameId = data.rematchGameId;
                 pendingGame = null;
                 gameStartSignalReceived = false;
             }
@@ -130,7 +132,7 @@
     {/if}
     <WaitingRoom {gameId} initialGame={pendingGame} onGameStarted={handleGameStarted} onGameLeft={() => goto('/')} />
 {:else if gameState && gameId}
-    <TankBattleGame {gameId} initialState={gameState} {playMode} />
+    <TankBattleGame {gameId} initialState={gameState} {playMode} initialRematchGameId={rematchGameId} />
 {:else}
     <div class="state-container">
         <p class="error-text">Game not found</p>

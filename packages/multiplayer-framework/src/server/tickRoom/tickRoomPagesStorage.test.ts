@@ -56,7 +56,8 @@ function createFakeRoom(): TickRoomPagesClient<TestRecord> & {
             room.stopped.push(gameId);
             room.records.delete(gameId);
         }),
-        resign: vi.fn(async () => undefined)
+        resign: vi.fn(async () => undefined),
+        notifyRematch: vi.fn(async () => undefined)
     };
     return room;
 }

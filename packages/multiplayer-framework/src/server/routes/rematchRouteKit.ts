@@ -56,7 +56,7 @@ export type CreateRematchHandlerOptions<TPlatform, TGame extends RematchGameWith
         slotIndex: number;
     }) => Promise<void>;
     /** Notify clients watching the completed source that rematchGameId is set. */
-    notifySourceUpdated: (sourceGame: TGame) => Promise<void>;
+    notifySourceUpdated: (sourceGame: TGame, platform: TPlatform) => Promise<void>;
     /** ADR 0011 — notify when a peer claims a rematch seat / lobby starts. */
     notifyRosterChange?: (game: TGame, started: boolean) => Promise<void>;
     /**
@@ -238,7 +238,7 @@ export function createRematchHandler<TPlatform, TGame extends RematchGameWithId>
                     platform: plat,
                     slotIndex: slot
                 });
-                await options.notifySourceUpdated(outcome.game);
+                await options.notifySourceUpdated(outcome.game, plat);
             }
 
             return jsonResponse({

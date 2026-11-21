@@ -39,4 +39,8 @@ export class SplashRoomClient implements TickRoomPagesClient<GameRecord> {
     resign(gameId: string, slotIndex: number): Promise<void> {
         return this.client.resign(gameId, slotIndex);
     }
+
+    notifyRematch(gameId: string, rematchGameId: string): Promise<void> {
+        return this.client.notifyRematch(gameId, rematchGameId);
+    }
 }

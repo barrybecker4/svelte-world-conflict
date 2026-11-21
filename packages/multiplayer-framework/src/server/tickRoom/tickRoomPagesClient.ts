@@ -91,6 +91,8 @@ export interface TickRoomPagesClient<TRecord extends TickRoomPagesGameRecord = T
     loadGame(gameId: string): Promise<TRecord | null>;
     stop(gameId: string): Promise<void>;
     resign(gameId: string, slotIndex: number): Promise<void>;
+    /** Push `rematchCreated` to every socket still connected to the finished room. */
+    notifyRematch(gameId: string, rematchGameId: string): Promise<void>;
 }
 
 export function createTickRoomPagesClient<TRecord extends TickRoomPagesGameRecord = TickRoomPagesGameRecord>(
@@ -181,5 +183,21 @@ export function createTickRoomPagesClient<TRecord extends TickRoomPagesGameRecor
         }
     }
 
-    return { start, tryStart, loadGame, stop, resign };
+    async function notifyRematch(gameId: string, rematchGameId: string): Promise<void> {
+        const response = await roomFetch(
+            createRoomRequest(`/rematch?gameId=${encodeURIComponent(gameId)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rematchGameId }),
+                signal: AbortSignal.timeout(5000)
+            })
+        );
+
+        if (!response.ok) {
+            const text = await response.text().catch(() => '');
+            throw new Error(`${errorLabel} rematch notify failed (${response.status}): ${text}`);
+        }
+    }
+
+    return { start, tryStart, loadGame, stop, resign, notifyRematch };
 }
