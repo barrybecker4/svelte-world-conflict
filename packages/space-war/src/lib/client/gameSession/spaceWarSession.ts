@@ -118,3 +118,14 @@ function countPendingFires(
     }
     return count;
 }
+
+/** HUD notice while Z/C is moving max capacity between the energy and shield pools. */
+export function energyShiftNotice(
+    ship: Pick<ShipState, 'control' | 'weaponCapacity' | 'shieldCapacity'>
+): string | null {
+    const floor = SPACE_WAR_CONSTANTS.TOTAL_ENERGY_CAPACITY * SPACE_WAR_CONSTANTS.POOL_CAPACITY_FLOOR_RATIO;
+    const shift = ship.control.shiftEnergy;
+    if (shift === 'toWeapon' && ship.shieldCapacity > floor) return 'Z: moving max Shield → Energy';
+    if (shift === 'toShield' && ship.weaponCapacity > floor) return 'C: moving max Energy → Shield';
+    return null;
+}

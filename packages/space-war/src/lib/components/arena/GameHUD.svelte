@@ -4,6 +4,7 @@
     import {
         formatCountdownText,
         formatMatchTimeRemaining,
+        energyShiftNotice,
         formatRespawnCountdown,
         respawnProgressPercent
     } from '#lib/client/gameSession/spaceWarSession.js';
@@ -52,6 +53,7 @@
     const respawnText = $derived(isRespawning ? formatRespawnCountdown(respawnTicks) : null);
 
     const lowEnergy = $derived(myShip && myShip.weaponEnergy < SPACE_WAR_CONSTANTS.LOW_ENERGY_WARNING_THRESHOLD);
+    const shiftNotice = $derived(myShip ? energyShiftNotice(myShip) : null);
     const lowShield = $derived(myShip && myShip.shieldEnergy < SPACE_WAR_CONSTANTS.LOW_SHIELD_WARNING_THRESHOLD);
 
     const winner = $derived(
@@ -77,7 +79,7 @@
         </div>
 
         {#if myShip && myShip.alive && myShip.respawnTicksRemaining <= 0}
-            <div class="bars">
+            <div class="bars" title="Z / C move max capacity between Energy and Shield">
                 <div class="bar-row" class:warning={lowEnergy}>
                     <span>Energy</span>
                     <div class="bar">
@@ -98,6 +100,9 @@
                     </div>
                     <span>{Math.round(myShip.shieldEnergy)}/{Math.round(myShip.shieldCapacity)}</span>
                 </div>
+                {#if shiftNotice}
+                    <div class="shift-notice" role="status" data-testid="energy-shift-notice">{shiftNotice}</div>
+                {/if}
             </div>
         {/if}
 
@@ -239,6 +244,10 @@
     }
     .fill.shield {
         background: #34d399;
+    }
+    .shift-notice {
+        font-size: 0.7rem;
+        color: var(--game-accent);
     }
     .winner {
         text-align: center;
