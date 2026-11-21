@@ -4,13 +4,28 @@
     interface Props {
         size?: number;
         onNavigate: (worldX: number, worldY: number) => void;
+        /**
+         * Issue an order at a world point (right-click = move/rally; left-click while attack-move is armed).
+         * Returns true when an order was issued, so the click does not also pan.
+         */
+        onOrder?: (worldX: number, worldY: number, opts: { attackMove: boolean; queue: boolean }) => boolean;
+        /** Attack-move (A) is armed: the next left-click on the minimap attack-moves there. */
+        attackMoveArmed?: boolean;
         /** World dimensions, needed to convert minimap clicks to world coords. */
         worldWidth: number;
         worldHeight: number;
         onCanvasReady: (canvas: HTMLCanvasElement) => void;
     }
 
-    let { size = 200, onNavigate, worldWidth, worldHeight, onCanvasReady }: Props = $props();
+    let {
+        size = 200,
+        onNavigate,
+        onOrder,
+        attackMoveArmed = false,
+        worldWidth,
+        worldHeight,
+        onCanvasReady
+    }: Props = $props();
 
     let canvas: HTMLCanvasElement | undefined = $state();
     let dragging = false;
@@ -25,8 +40,22 @@
         onNavigate(x, y);
     }
 
+    function tryOrder(event: PointerEvent): boolean {
+        if (!canvas || !onOrder) return false;
+        const isSecondary = event.button === 2;
+        const isArmedPrimary = event.button === 0 && attackMoveArmed;
+        if (!isSecondary && !isArmedPrimary) return false;
+        const { x, y } = worldFromMinimapEvent(event, canvas, worldWidth, worldHeight);
+        return onOrder(x, y, { attackMove: isArmedPrimary, queue: event.shiftKey });
+    }
+
     function onPointerDown(event: PointerEvent): void {
         if (!canvas) return;
+        if (tryOrder(event)) {
+            event.preventDefault();
+            return;
+        }
+        if (event.button === 2) return;
         dragging = true;
         canvas.setPointerCapture(event.pointerId);
         handlePointer(event);
@@ -61,7 +90,7 @@
     onpointercancel={onPointerUp}
     oncontextmenu={e => e.preventDefault()}
 ></canvas>
-<p id="warfront-minimap-keys" class="a11y-hint">Drag to move the camera. F jumps home. Arrow keys pan.</p>
+<p id="warfront-minimap-keys" class="a11y-hint">Drag to move the camera. Right-click to move selected units there; press A then click to attack-move. F jumps home. Arrow keys pan.</p>
 
 <style>
     .minimap {

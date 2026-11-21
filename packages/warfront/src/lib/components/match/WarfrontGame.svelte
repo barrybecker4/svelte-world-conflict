@@ -621,6 +621,8 @@
                                 worldWidth={latestState.arena.width}
                                 worldHeight={latestState.arena.height}
                                 onNavigate={(x, y) => controller?.moveCameraTo(x, y)}
+                                onOrder={(x, y, opts) => controller?.minimapCommandAt(x, y, opts) ?? false}
+                                attackMoveArmed={attackMoveActive}
                                 onCanvasReady={replaceMinimap}
                             />
                         </div>
