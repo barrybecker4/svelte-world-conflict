@@ -16,6 +16,7 @@
     import { SpaceWarRoomWebSocketClient } from '#lib/client/websocket/SpaceWarRoomWebSocketClient.js';
     import { SpaceWarSyncClient, cloneGameState } from '#lib/client/sync/SpaceWarSyncClient.js';
     import { InputHandler } from '#lib/client/input/InputHandler.js';
+    import { ConnectionLabelTracker, type ConnectionLabel } from '#lib/client/connection/connectionLabel.js';
     import { shouldApplyControlWhileDisabled } from '#lib/client/input/controlSubmit.js';
     import { loadGameCreator, loadGameConfiguration, saveGameCreator } from '#lib/client/stores/clientStorage.js';
     import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
@@ -92,7 +93,8 @@
     let showInstructionsModal = $state(false);
     let hasResigned = $state(false);
     let sidePanelOpen = $state(false);
-    let isConnected = $state(false);
+    let connectionLabel = $state<ConnectionLabel>('connecting');
+    const connectionTracker = new ConnectionLabelTracker(label => (connectionLabel = label));
     let roomError = $state<string | null>(null);
     let phaserFlashes = $state<PhaserFlashDisplay[]>([]);
     let explosionSpawns = $state<ExplosionSpawn[]>([]);
@@ -348,7 +350,7 @@
         syncClient.reset(initialState);
 
         if (playMode === 'local') {
-            isConnected = true;
+            connectionTracker.setConnected(true);
             localSession = createLocalSpaceWarSession({
                 sync: syncClient,
                 onFinished: state => {
@@ -369,11 +371,12 @@
                 offlineMessage: OFFLINE_MESSAGE,
                 gapLostMessage: GAP_LOST_MESSAGE,
                 onConnected: connected => {
-                    isConnected = connected;
+                    connectionTracker.setConnected(connected);
                 },
                 onRoomError: error => {
                     roomError = error;
                     if (error) {
+                        connectionTracker.setFailed();
                         logger.error('[SpaceWarGame]', error);
                     }
                 }
@@ -445,6 +448,7 @@
         if (handleDiagKey) document.removeEventListener('keydown', handleDiagKey);
         window.removeEventListener('keydown', onZoomKey);
         inputHandler.stop();
+        connectionTracker.destroy();
         localSession?.destroy();
         matchSession?.destroy();
     });
@@ -589,7 +593,8 @@
                     {localSlotIndex}
                     {isSpectating}
                     {hasResigned}
-                    {isConnected}
+                    isConnected={connectionLabel === 'live'}
+                    isConnecting={connectionLabel === 'connecting'}
                     {countdownText}
                     onNewGame={handleNewGame}
                     onResign={localSlotIndex !== null ? () => (showResignConfirmModal = true) : undefined}
