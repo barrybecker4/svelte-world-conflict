@@ -7,7 +7,8 @@ import {
     buildAttackMoveCommand,
     buildContextCommand,
     buildGroundCommand,
-    buildPlaceStructureAction,
+    countReplacedBuildOrders,
+    resolvePlaceStructure,
     buildRallyActions,
     isPlacementPreviewOk
 } from '#lib/client/input/commands/commandIssuers.js';
@@ -410,8 +411,9 @@ export class CommandController {
         const cursor = this.pointer.getCursor();
         const world = this.toWorld(cursor.x, cursor.y);
         const queue = keepPlacing || this.placedThisSession;
-        const action = buildPlaceStructureAction(
-            this.hooks.getState(),
+        const state = this.hooks.getState();
+        const result = resolvePlaceStructure(
+            state,
             this.selection,
             slot,
             this.mode.structureType,
@@ -419,8 +421,21 @@ export class CommandController {
             world.y,
             queue
         );
-        if (!action) return;
-        this.hooks.submit(action);
+        if (!result.ok) {
+            this.hooks.onNotice?.(result.reason, 'error');
+            return;
+        }
+        if (!queue) {
+            const replaced = countReplacedBuildOrders(state, result.builderIds);
+            if (replaced > 0) {
+                const plural = replaced === 1 ? '' : 's';
+                this.hooks.onNotice?.(
+                    `Replaced ${replaced} queued build${plural}. Hold Shift (or turn on Queue) to add to the queue instead.`,
+                    'info'
+                );
+            }
+        }
+        this.hooks.submit(result.action);
         this.placedThisSession = true;
         if (!keepPlacing) this.cancelMode();
     }
