@@ -1,54 +1,73 @@
 <script lang="ts">
-    import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
+    import type { Player, WarfrontState } from '#lib/game/entities/gameTypes.js';
     import { armySizeBySlot, sortedLeaderboardPlayers } from '#lib/game/ui/leaderboardStats.js';
     import { teamLabel } from '#lib/game/teams/teams.js';
 
     interface Props {
         gameState: WarfrontState;
         localSlotIndex: number | null;
+        /** Spectator mode: clicking a surviving commander moves the camera to their base. */
+        onWatchPlayer?: (slotIndex: number) => void;
     }
 
-    let { gameState, localSlotIndex }: Props = $props();
+    let { gameState, localSlotIndex, onWatchPlayer }: Props = $props();
 
     const armySizes = $derived(armySizeBySlot(gameState));
     const sorted = $derived(sortedLeaderboardPlayers(gameState));
 </script>
 
+{#snippet row(player: Player)}
+    <span class="player-color" style="background-color: {player.color}"></span>
+    <div class="player-info">
+        <span class="player-name" title={player.name}>
+            {player.name}
+            {#if gameState.gameplaySettings.matchMode === 'teams'}
+                <span class="team-badge">{teamLabel(player.teamId)}</span>
+            {/if}
+            {#if player.isAI && player.difficulty}
+                <span class="ai-difficulty">({player.difficulty})</span>
+            {/if}
+        </span>
+        <span
+            class="score"
+            data-testid="player-army"
+            title={player.eliminated
+                ? `Eliminated · Units killed: ${player.unitsKilled}`
+                : `Army size: ${armySizes.get(player.slotIndex) ?? 0} · Units killed: ${player.unitsKilled}`}
+        >
+            {#if player.eliminated}
+                OUT {player.unitsKilled}K
+            {:else}
+                {armySizes.get(player.slotIndex) ?? 0}⚔ {player.unitsKilled}K
+            {/if}
+        </span>
+    </div>
+{/snippet}
+
 <div class="leaderboard">
     <h3>Commanders</h3>
     <div class="player-list">
         {#each sorted as player (player.slotIndex)}
-            <div
-                class="player-row"
-                class:current={player.slotIndex === localSlotIndex}
-                class:eliminated={player.eliminated}
-            >
-                <span class="player-color" style="background-color: {player.color}"></span>
-                <div class="player-info">
-                <span class="player-name" title={player.name}>
-                    {player.name}
-                    {#if gameState.gameplaySettings.matchMode === 'teams'}
-                        <span class="team-badge">{teamLabel(player.teamId)}</span>
-                    {/if}
-                    {#if player.isAI && player.difficulty}
-                        <span class="ai-difficulty">({player.difficulty})</span>
-                    {/if}
-                </span>
-                    <span
-                        class="score"
-                        data-testid="player-army"
-                        title={player.eliminated
-                            ? `Eliminated · Units killed: ${player.unitsKilled}`
-                            : `Army size: ${armySizes.get(player.slotIndex) ?? 0} · Units killed: ${player.unitsKilled}`}
-                    >
-                        {#if player.eliminated}
-                            OUT {player.unitsKilled}K
-                        {:else}
-                            {armySizes.get(player.slotIndex) ?? 0}⚔ {player.unitsKilled}K
-                        {/if}
-                    </span>
+            {#if onWatchPlayer && !player.eliminated}
+                <button
+                    type="button"
+                    class="player-row watchable"
+                    class:current={player.slotIndex === localSlotIndex}
+                    title={`View ${player.name}'s base`}
+                    data-testid="watch-player"
+                    onclick={() => onWatchPlayer?.(player.slotIndex)}
+                >
+                    {@render row(player)}
+                </button>
+            {:else}
+                <div
+                    class="player-row"
+                    class:current={player.slotIndex === localSlotIndex}
+                    class:eliminated={player.eliminated}
+                >
+                    {@render row(player)}
                 </div>
-            </div>
+            {/if}
         {/each}
     </div>
 </div>
@@ -77,6 +96,22 @@
         background: rgba(255, 255, 255, 0.05);
         border-radius: 4px;
         font-size: 0.85rem;
+    }
+    button.player-row {
+        width: 100%;
+        border: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    button.player-row:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+    button.player-row:focus-visible {
+        outline: 2px solid var(--game-accent);
+        outline-offset: 2px;
     }
     .player-row.current {
         background: rgba(34, 211, 238, 0.15);

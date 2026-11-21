@@ -31,6 +31,8 @@
         onRematch?: () => void;
         onJoinRematch?: () => void;
         onShowInstructions?: () => void;
+        /** Spectators: move the camera to a surviving commander's base. */
+        onWatchPlayer?: (slotIndex: number) => void;
         onSelectFreeEngineer?: () => void;
         onSelectIdleFactory?: () => void;
         onToggleTechTree?: () => void;
@@ -54,6 +56,7 @@
         onRematch = undefined,
         onJoinRematch = undefined,
         onShowInstructions = undefined,
+        onWatchPlayer = undefined,
         onSelectFreeEngineer = undefined,
         onSelectIdleFactory = undefined,
         onToggleTechTree = undefined,
@@ -96,7 +99,7 @@
 
 <div class="panel">
     {#if isSpectating && !isFinished}
-        <span class="spectate-banner">Eliminated — spectating</span>
+        <span class="spectate-banner">Eliminated — spectating. Click a commander to view their base.</span>
     {/if}
 
     {#if showQuickActions}
@@ -159,7 +162,11 @@
         </div>
     {/if}
 
-    <PlayerLeaderboard {gameState} {localSlotIndex} />
+    <PlayerLeaderboard
+        {gameState}
+        {localSlotIndex}
+        onWatchPlayer={(isSpectating || hasResigned) && !isFinished ? onWatchPlayer : undefined}
+    />
 
     {#if afterPlayers}
         <div class="after-players">
