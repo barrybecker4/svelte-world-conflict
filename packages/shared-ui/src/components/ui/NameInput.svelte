@@ -77,7 +77,6 @@
         }
         onsubmit?.({ name: trimmedName });
     }
-
 </script>
 
 <div class="name-input-container">
