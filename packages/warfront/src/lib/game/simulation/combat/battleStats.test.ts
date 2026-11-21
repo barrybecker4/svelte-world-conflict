@@ -52,16 +52,22 @@ function addStructure(
 }
 
 describe('battle structure stats', () => {
-    it('does not count the starting HQ as structuresBuilt', () => {
+    it('counts starting forces as built so built/lost totals stay consistent', () => {
         const state = makeTestState(2);
-        expect(state.players[0]!.structuresBuilt).toBe(0);
-        expect(state.players[1]!.structuresBuilt).toBe(0);
+        for (const player of state.players) {
+            const units = Object.values(state.units).filter(u => u.owner === player.slotIndex).length;
+            const structures = Object.values(state.structures).filter(s => s.owner === player.slotIndex).length;
+            expect(units).toBeGreaterThan(0);
+            expect(player.unitsBuilt).toBe(units);
+            expect(player.structuresBuilt).toBe(structures);
+        }
         expect(Object.values(state.structures).filter(s => s.type === 'hq')).toHaveLength(2);
     });
 
     it('increments structuresBuilt when construction completes', () => {
         const state = makePlayingState(1);
         const player = state.players[0]!;
+        const builtBefore = player.structuresBuilt;
         const blueprint = addStructure(state, 0, 'tower', 0);
         const engineer = Object.values(state.units).find(u => u.owner === 0 && u.type === 'engineer')!;
         engineer.path = null;
@@ -78,7 +84,7 @@ describe('battle structure stats', () => {
         }
 
         expect(blueprint.buildProgress).toBe(1);
-        expect(player.structuresBuilt).toBe(1);
+        expect(player.structuresBuilt).toBe(builtBefore + 1);
     });
 
     it('counts structuresLost and structuresKilled on destroy', () => {
