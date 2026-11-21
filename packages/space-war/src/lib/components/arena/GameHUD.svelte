@@ -9,6 +9,7 @@
         respawnProgressPercent
     } from '#lib/client/gameSession/spaceWarSession.js';
     import { RematchActions } from 'shared-ui';
+    import { sortPlayersByScore, TIEBREAK_RULE } from '#lib/game/ui/leaderboard.js';
 
     interface Props {
         gameState: SpaceWarState;
@@ -46,9 +47,7 @@
     const respawnTicks = $derived(myShip?.respawnTicksRemaining ?? 0);
     const isRespawning = $derived(respawnTicks > 0);
     const respawnProgress = $derived(
-        isRespawning
-            ? respawnProgressPercent(respawnTicks, gameState.gameplaySettings.respawnDelaySec)
-            : 0
+        isRespawning ? respawnProgressPercent(respawnTicks, gameState.gameplaySettings.respawnDelaySec) : 0
     );
     const respawnText = $derived(isRespawning ? formatRespawnCountdown(respawnTicks) : null);
 
@@ -57,13 +56,17 @@
     const lowShield = $derived(myShip && myShip.shieldEnergy < SPACE_WAR_CONSTANTS.LOW_SHIELD_WARNING_THRESHOLD);
 
     const winner = $derived(
-        gameState.winnerId !== undefined
-            ? gameState.players.find(p => p.slotIndex === gameState.winnerId)
-            : null
+        gameState.winnerId !== undefined ? gameState.players.find(p => p.slotIndex === gameState.winnerId) : null
     );
+
+    const standings = $derived(sortPlayersByScore(gameState.players));
 
     function dismiss() {
         showResultOverlay = false;
+    }
+
+    function reopenResults() {
+        showResultOverlay = true;
     }
 </script>
 
@@ -77,6 +80,16 @@
             <span class="label">Time</span>
             <span class="value" data-testid="match-time">{matchTime}</span>
         </div>
+
+        <ol class="scoreboard" data-testid="hud-scoreboard" aria-label="Scoreboard">
+            {#each standings as player (player.slotIndex)}
+                <li class="score-row" class:me={player.slotIndex === localSlotIndex}>
+                    <span class="dot" style="background: {player.color}"></span>
+                    <span class="score-name" title={player.name}>{player.name}</span>
+                    <span class="score-kd" data-testid="hud-player-kd">{player.kills} / {player.deaths}</span>
+                </li>
+            {/each}
+        </ol>
 
         {#if myShip && myShip.alive && myShip.respawnTicksRemaining <= 0}
             <div class="bars" title="Z / C move max capacity between Energy and Shield">
@@ -116,6 +129,9 @@
                     Draw!
                 {/if}
             </div>
+            <button type="button" class="results-btn" data-testid="show-results" onclick={reopenResults}>
+                Show results
+            </button>
         {/if}
     </div>
 
@@ -137,14 +153,36 @@
                     <h2 data-testid="winner-banner">Draw!</h2>
                 {/if}
 
+                <table class="standings" data-testid="final-standings">
+                    <thead>
+                        <tr>
+                            <th scope="col">#</th>
+                            <th scope="col">Player</th>
+                            <th scope="col">Kills</th>
+                            <th scope="col">Deaths</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {#each standings as player, index (player.slotIndex)}
+                            <tr
+                                class:me={player.slotIndex === localSlotIndex}
+                                class:top={player.slotIndex === gameState.winnerId}
+                            >
+                                <td>{index + 1}</td>
+                                <td class="standings-name">
+                                    <span class="dot" style="background: {player.color}"></span>
+                                    <span title={player.name}>{player.name}</span>
+                                </td>
+                                <td>{player.kills}</td>
+                                <td>{player.deaths}</td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
+                <p class="tiebreak" data-testid="tiebreak-rule">{TIEBREAK_RULE}</p>
+
                 <div class="actions">
-                    <RematchActions
-                        {hasRematch}
-                        {rematchBusy}
-                        {rematchError}
-                        {onRematch}
-                        {onJoinRematch}
-                    />
+                    <RematchActions {hasRematch} {rematchBusy} {rematchError} {onRematch} {onJoinRematch} />
                     {#if onHome}
                         <button type="button" class="secondary-btn" data-testid="result-home" onclick={onHome}>
                             Home
@@ -249,11 +287,106 @@
         font-size: 0.7rem;
         color: var(--game-accent);
     }
+    .scoreboard {
+        list-style: none;
+        margin: 0;
+        padding: 0.35rem 0 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        font-size: 0.75rem;
+    }
+    .score-row {
+        display: grid;
+        grid-template-columns: 0.6rem minmax(0, 8rem) auto;
+        align-items: center;
+        gap: 0.4rem;
+        color: var(--text-secondary);
+    }
+    .score-row.me {
+        color: var(--text-primary);
+        font-weight: 700;
+    }
+    .dot {
+        width: 0.6rem;
+        height: 0.6rem;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+    .score-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .score-kd {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        justify-self: end;
+    }
     .winner {
         text-align: center;
         font-weight: 700;
+        font-size: 1.1rem;
         color: var(--game-accent);
         margin-top: 0.5rem;
+    }
+    .results-btn {
+        pointer-events: auto;
+        background: var(--game-accent);
+        color: #0f172a;
+        border: none;
+        border-radius: 0.5rem;
+        padding: 0.4rem 0.75rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .results-btn:focus-visible {
+        outline: 2px solid var(--game-accent-soft);
+        outline-offset: 2px;
+    }
+    .standings {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0 0 0.75rem;
+        font-size: 0.9rem;
+        font-variant-numeric: tabular-nums;
+    }
+    .standings th {
+        color: var(--text-secondary);
+        font-weight: 600;
+        font-size: 0.75rem;
+        padding: 0.25rem 0.4rem;
+        border-bottom: 1px solid #334155;
+    }
+    .standings td {
+        padding: 0.3rem 0.4rem;
+        color: #cbd5e1;
+    }
+    .standings tr.me td {
+        font-weight: 700;
+        color: #f1f5f9;
+    }
+    .standings tr.top td {
+        color: var(--game-accent);
+    }
+    .standings-name {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        text-align: left;
+        max-width: 10rem;
+    }
+    .standings-name span:last-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tiebreak {
+        margin: 0 0 1rem;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
     }
     .result-overlay {
         position: fixed;
@@ -270,11 +403,14 @@
         background: #1e293b;
         border: 2px solid var(--game-accent);
         border-radius: 12px;
-        padding: 2rem 3rem;
+        padding: 1.5rem 2rem;
         text-align: center;
         box-shadow: 0 0 40px var(--game-accent-glow);
         animation: result-pop-in 0.35s ease;
-        max-width: min(24rem, calc(100vw - 2rem));
+        width: min(26rem, calc(100vw - 2rem));
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+        box-sizing: border-box;
     }
     .result-card h2 {
         color: var(--game-accent);

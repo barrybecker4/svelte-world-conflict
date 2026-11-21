@@ -25,7 +25,7 @@ export const TUTORIAL_CARDS = [
         title: 'Planets & Scoring',
         content: [
             'Planets pull ships and photons. They are solid — slow contact drains shields; a fast hit destroys your ship.',
-            'Most kills when time expires wins. You respawn after a short delay.'
+            'Most kills when time expires wins; ties go to fewer deaths, and a full tie is a draw. You respawn after a short delay.'
         ]
     }
 ];
