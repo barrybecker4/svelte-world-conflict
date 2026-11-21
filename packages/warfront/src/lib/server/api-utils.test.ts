@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPlayersForStart, getHostSlotIndex, createPlayer } from './api-utils';
+import { DEFAULT_AI_DIFFICULTY } from '#lib/game/constants/gameConstants.js';
 import type { GameRecord } from './storage/GameStorage';
 
 function pendingRecord(overrides: Partial<GameRecord> = {}): GameRecord {
@@ -30,7 +31,7 @@ describe('buildPlayersForStart', () => {
             { slot: 1, ai: true },
             { slot: 2, ai: true }
         ]);
-        expect(players[1]!.difficulty).toBe('medium');
+        expect(players[1]!.difficulty).toBe(DEFAULT_AI_DIFFICULTY);
         expect(players[2]!.difficulty).toBe('hard');
     });
 

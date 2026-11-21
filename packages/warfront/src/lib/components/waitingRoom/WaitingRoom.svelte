@@ -9,7 +9,7 @@
         saveGameCreator,
         savePlayerName
     } from '#lib/client/stores/clientStorage.js';
-    import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+    import { DEFAULT_AI_DIFFICULTY, WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
     import { ARENAS, DEFAULT_ARENA_ID } from '#lib/game/maps/arenaDefs.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
@@ -79,7 +79,7 @@
             namePlaceholder: 'Commander name...',
             startLabel: 'Start Battle',
             startAnywayLabel: 'Start Anyway',
-            startAnywayHint: 'Empty slots will be filled with medium AI',
+            startAnywayHint: `Empty slots will be filled with ${DEFAULT_AI_DIFFICULTY} AI commanders`,
             leaveLabel: 'Leave',
             autoStartHint: 'The battle starts automatically as soon as every open seat is filled.'
         }

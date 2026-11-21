@@ -101,7 +101,7 @@
                     title={hasOpenGames ? undefined : 'No open games'}
                     onclick={() => onPlayLobby?.()}
                 >
-                    {hasOpenGames ? `Browse open games (${openGamesCount})` : 'Browse open games'}
+                    {hasOpenGames ? `Browse open games (${openGamesCount})` : 'No open games yet'}
                 </Button>
                 <Button
                     variant={hasOpenGames ? 'ghost' : 'primary'}
