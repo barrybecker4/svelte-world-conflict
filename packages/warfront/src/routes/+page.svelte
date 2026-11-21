@@ -39,10 +39,17 @@
 {#if page.showNameInput}
     <div class="name-entry-screen">
         <NameInput
+            initialName={page.playerName}
             onsubmit={page.handleNameSubmitFromInput}
-            title="Enter Your Callsign"
-            showBackToGames={true}
+            title={page.playerName ? 'Change Your Callsign' : 'Enter Your Callsign'}
+            showBackToGames={!page.playerName}
+            autofocus={true}
         />
+        {#if page.playerName}
+            <button type="button" class="link-button" onclick={page.cancelEditName} data-testid="cancel-name-change">
+                Keep “{page.playerName}”
+            </button>
+        {/if}
     </div>
 {:else}
     <div class="page">
@@ -52,6 +59,12 @@
                 signInUrl={data.signInUrl}
                 accountProfileUrl={data.accountProfileUrl}
             />
+            <p class="callsign-row" data-testid="callsign-row">
+                Playing as <strong>{page.playerName}</strong>
+                <button type="button" class="link-button" onclick={page.editName} data-testid="change-name-button">
+                    Change
+                </button>
+            </p>
             <Home
                 openGamesCount={page.games.length}
                 onPlayLobby={page.goLobby}
@@ -60,7 +73,11 @@
                 playWindowSchedule={playWindows}
             />
         {:else if page.currentView === 'configure'}
-            <GameConfiguration onBackHome={page.goHome} onGameCreated={page.handleGameCreated} />
+            <GameConfiguration
+                onBackHome={page.goHome}
+                onEditName={page.editName}
+                onGameCreated={page.handleGameCreated}
+            />
         {:else if page.currentView === 'lobby'}
             <Lobby
                 gameTitle="Warfront"
@@ -99,6 +116,8 @@
     .name-entry-screen {
         min-height: 100vh;
         display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
         align-items: center;
         justify-content: center;
         padding: 1rem;
@@ -107,5 +126,30 @@
 
     .page {
         min-height: 100vh;
+    }
+
+    .callsign-row {
+        margin: 0 auto 1rem;
+        padding: 0 1rem;
+        text-align: center;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+    }
+
+    .link-button {
+        background: none;
+        border: none;
+        padding: 0.25rem 0.5rem;
+        color: var(--game-accent-soft);
+        font: inherit;
+        text-decoration: underline;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+
+    .link-button:focus-visible {
+        outline: 2px solid var(--game-accent);
+        outline-offset: 2px;
+        border-radius: 4px;
     }
 </style>

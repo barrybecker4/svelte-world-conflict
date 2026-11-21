@@ -91,6 +91,9 @@ export function createInitialState(gameId: string, players: Player[], settings?:
             spawn = autoSpawns![i] ?? arena.spawns[0]!;
         }
         spawnHqWithEngineers(state, player.slotIndex, spawn.x, spawn.y);
+        // Starting forces count as built so built/lost totals line up on the results screen.
+        player.unitsBuilt = Object.values(state.units).filter(u => u.owner === player.slotIndex).length;
+        player.structuresBuilt = Object.values(state.structures).filter(s => s.owner === player.slotIndex).length;
     });
 
     const rngSaved = rng.getState();

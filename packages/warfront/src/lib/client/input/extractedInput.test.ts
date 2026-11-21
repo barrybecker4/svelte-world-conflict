@@ -62,18 +62,29 @@ describe('pointerSelection helpers', () => {
         });
     });
 
-    it('emptyGroundIntent: shift clears; units move; structures rally', () => {
+    it('emptyGroundIntent (touch): shift clears; units move; structures rally', () => {
         const state = makeTestState(1);
         const unitId = Object.keys(state.units)[0]!;
         const hqId = Object.keys(state.structures)[0]!;
-        expect(emptyGroundIntent(state, new Set([unitId]), true, 1000, 0)).toEqual({ kind: 'clear' });
-        expect(emptyGroundIntent(state, new Set([unitId]), false, 1000, 0)).toEqual({
+        expect(emptyGroundIntent(state, new Set([unitId]), true, 1000, 0, 'touch')).toEqual({ kind: 'clear' });
+        expect(emptyGroundIntent(state, new Set([unitId]), false, 1000, 0, 'touch')).toEqual({
             kind: 'move'
         });
-        expect(emptyGroundIntent(state, new Set([hqId]), false, 1000, 0)).toEqual({ kind: 'rally' });
-        expect(emptyGroundIntent(state, new Set([unitId]), false, 1000, 900)).toEqual({
+        expect(emptyGroundIntent(state, new Set([hqId]), false, 1000, 0, 'touch')).toEqual({ kind: 'rally' });
+        expect(emptyGroundIntent(state, new Set([unitId]), false, 1000, 900, 'touch')).toEqual({
             kind: 'clear'
         });
+    });
+
+    it('emptyGroundIntent (mouse): left-click deselects units; structures still rally', () => {
+        const state = makeTestState(1);
+        const unitId = Object.keys(state.units)[0]!;
+        const hqId = Object.keys(state.structures)[0]!;
+        expect(emptyGroundIntent(state, new Set([unitId]), false, 1000, 0, 'mouse')).toEqual({ kind: 'clear' });
+        expect(emptyGroundIntent(state, new Set([unitId, hqId]), false, 1000, 0, 'mouse')).toEqual({
+            kind: 'clear'
+        });
+        expect(emptyGroundIntent(state, new Set([hqId]), false, 1000, 0, 'mouse')).toEqual({ kind: 'rally' });
     });
 
     it('applyLassoSelect replaces selection unless shift', () => {

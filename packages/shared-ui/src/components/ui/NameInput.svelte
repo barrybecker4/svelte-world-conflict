@@ -58,20 +58,24 @@
         }
     });
 
-    function handleSubmit() {
-        if (!playerName.trim()) return;
+    /**
+     * Read the field itself, not only bound state: autofill, password managers and some
+     * IMEs/automation set the value without an `input` event, which left the first click dead.
+     */
+    function handleSubmit(event?: SubmitEvent) {
+        event?.preventDefault();
+        if (loading) return;
+        if (inputElement) playerName = inputElement.value;
+        if (!playerName.trim()) {
+            inputElement?.focus();
+            return;
+        }
 
         const trimmedName = playerName.trim();
         if (value !== undefined) {
             value = trimmedName;
         }
         onsubmit?.({ name: trimmedName });
-    }
-
-    function handleKeydown(event: KeyboardEvent) {
-        if (event.key === 'Enter') {
-            handleSubmit();
-        }
     }
 </script>
 
@@ -85,29 +89,33 @@
         <h2>{title}</h2>
     {/if}
 
-    <input
-        type="text"
-        bind:this={inputElement}
-        bind:value={playerName}
-        {placeholder}
-        {maxlength}
-        onkeydown={handleKeydown}
-        disabled={loading}
-        class="name-input"
-        data-testid="player-name-input"
-    />
+    <form onsubmit={handleSubmit} novalidate>
+        <input
+            type="text"
+            bind:this={inputElement}
+            bind:value={playerName}
+            onchange={() => (playerName = inputElement.value)}
+            {placeholder}
+            {maxlength}
+            disabled={loading}
+            class="name-input"
+            aria-label={placeholder}
+            autocomplete="nickname"
+            data-testid="player-name-input"
+        />
 
-    <Button
-        variant="primary"
-        size="lg"
-        disabled={!playerName.trim() || loading}
-        {loading}
-        onclick={handleSubmit}
-        data-testid="player-name-submit"
-        customClass="submit-button"
-    >
-        {buttonText}
-    </Button>
+        <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            disabled={loading}
+            {loading}
+            data-testid="player-name-submit"
+            customClass="submit-button"
+        >
+            {buttonText}
+        </Button>
+    </form>
 
     {#if error}
         <p class="error">{error}</p>

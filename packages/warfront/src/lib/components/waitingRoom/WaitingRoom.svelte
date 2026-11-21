@@ -18,7 +18,7 @@
     interface Props {
         gameId: string;
         initialGame: PendingGameData | null;
-        onGameStarted?: (detail: { gameId: string }) => void;
+        onGameStarted?: (detail: { gameId: string; autoStarted: boolean }) => void;
         onGameLeft?: () => void;
     }
 
@@ -80,7 +80,8 @@
             startLabel: 'Start Battle',
             startAnywayLabel: 'Start Anyway',
             startAnywayHint: `Empty slots will be filled with ${DEFAULT_AI_DIFFICULTY} AI commanders`,
-            leaveLabel: 'Leave'
+            leaveLabel: 'Leave',
+            autoStartHint: 'The battle starts automatically as soon as every open seat is filled.'
         }
     };
 </script>

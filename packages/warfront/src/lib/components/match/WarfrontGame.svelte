@@ -49,9 +49,11 @@
         gameId: string;
         initialState: WarfrontState;
         playMode?: WarfrontPlayMode;
+        /** One-time notice shown when the match opens (e.g. it auto-started when the lobby filled). */
+        startNotice?: string;
     }
 
-    let { gameId, initialState, playMode = 'room' }: Props = $props();
+    let { gameId, initialState, playMode = 'room', startNotice }: Props = $props();
     let completeInFlight = false;
     let checkpointInFlight = false;
     let lastCheckpointTick = -1;
@@ -252,6 +254,9 @@
 
         await audioSystem.enable();
 
+        const notice = untrack(() => startNotice);
+        if (notice) toast({ title: 'Match started', message: notice, variant: 'info', duration: 6000 });
+
         renderer = new WarfrontRenderer();
         await renderer.init(rendererContainer!, untrack(() => cloneGameState(initialState)), localSlotIndex);
         if (!renderer.app.renderer) {
@@ -309,6 +314,9 @@
                 maybeOpenSidePanelForSelection(ids);
             },
             onModeChange: syncControllerMode,
+            onNotice: (message, kind) => {
+                toast({ message, variant: kind === 'error' ? 'warning' : 'info', duration: 3500, compact: true });
+            },
             onToggleTechTree: () => {
                 if (techTreeOpen) techTreeOpen = false;
                 else if (canCommand()) techTreeOpen = true;
@@ -613,6 +621,8 @@
                                 worldWidth={latestState.arena.width}
                                 worldHeight={latestState.arena.height}
                                 onNavigate={(x, y) => controller?.moveCameraTo(x, y)}
+                                onOrder={(x, y, opts) => controller?.minimapCommandAt(x, y, opts) ?? false}
+                                attackMoveArmed={attackMoveActive}
                                 onCanvasReady={replaceMinimap}
                             />
                         </div>

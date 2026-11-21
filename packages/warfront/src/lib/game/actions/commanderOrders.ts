@@ -7,8 +7,35 @@ import { refundProduction } from '#lib/game/actions/demolish.js';
 import { normalizeAutoBuild } from '#lib/game/maps/normalizeArena.js';
 import { isBuilderOnSite } from '#lib/game/simulation/construction/constructionWork.js';
 import { setUnitDestination } from '#lib/game/simulation/units/movement.js';
-import { dist, isStructureComplete } from '#lib/game/simulation/entityHelpers.js';
+import { dist, isConstructionBegun, isStructureComplete } from '#lib/game/simulation/entityHelpers.js';
+import { unblockCells } from '#lib/game/simulation/map/placement.js';
 import { areAllied, isHostile } from '#lib/game/teams/teams.js';
+
+function isTargetedByAnyBuilder(state: WarfrontState, structureId: string): boolean {
+    for (const id in state.units) {
+        if (state.units[id]!.orders.some(o => o.kind === 'build' && o.targetId === structureId)) return true;
+    }
+    return false;
+}
+
+/**
+ * Remove never-started blueprints whose last build order was just dropped, so replacing an
+ * engineer's queue does not leave orphan ghosts on the map (and blocked cells / deposits).
+ */
+function releaseOrphanBlueprints(state: WarfrontState, dropped: UnitOrder[]): void {
+    for (const order of dropped) {
+        if (order.kind !== 'build' || !order.targetId) continue;
+        const structure = state.structures[order.targetId];
+        if (!structure || isConstructionBegun(structure)) continue;
+        if (isTargetedByAnyBuilder(state, structure.id)) continue;
+        delete state.structures[structure.id];
+        unblockCells(state, structure.blockedCells);
+        if (structure.mineId) {
+            const mine = state.arena.mines.find(m => m.id === structure.mineId);
+            if (mine?.extractorId === structure.id) mine.extractorId = null;
+        }
+    }
+}
 
 /** Skip repath when the unit is already executing the same ground order nearby. */
 const SAME_DEST_SLOP = 220;
@@ -34,7 +61,9 @@ export function assignUnitOrder(
         unit.orders.push(order);
         return;
     }
+    const dropped = unit.orders;
     unit.orders = [order];
+    releaseOrphanBlueprints(state, dropped);
     unit.targetId = null;
     unit.path = null;
     if (order.kind === 'attack' || order.kind === 'attackMove') {

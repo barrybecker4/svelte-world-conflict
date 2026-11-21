@@ -77,6 +77,7 @@ describe('runEconomy', () => {
 
         const unitsBefore = Object.keys(state.units).length;
         const player = state.players[0]!;
+        const builtBefore = player.unitsBuilt;
 
         // Tank builds in 10s unstalled; starting stockpile easily covers it.
         for (let i = 0; i < 15; i++) {
@@ -86,7 +87,7 @@ describe('runEconomy', () => {
         const units = Object.values(state.units);
         expect(units.length).toBe(unitsBefore + 1);
         expect(units.some(u => u.type === 'tank' && u.owner === 0)).toBe(true);
-        expect(player.unitsBuilt).toBe(1);
+        expect(player.unitsBuilt).toBe(builtBefore + 1);
         expect(factory.production).toBeNull();
     });
 
