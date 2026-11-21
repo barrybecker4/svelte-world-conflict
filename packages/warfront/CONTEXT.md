@@ -65,7 +65,13 @@ Shared absorb hit points for friendlies inside a Shield Generator's radius.
 Stationary Artillery / Heavy Artillery command that stops auto-acquiring and firing until the player resumes with Fire. Does not apply to towers.
 
 **Stop**:
-Clears a mobile unit's orders and holds fire (no idle auto-acquire) until the next attack or attack-move order. Click/right-click ground issues a move (no engage); use Attack Move (A) to advance while engaging.
+Clears a mobile unit's orders and holds fire (no idle auto-acquire) until the next attack or attack-move order. Click/right-click ground issues a move (no engage); use Attack-Move (A) to advance while engaging.
+
+**Move** / **Attack-Move**:
+A **Move** (right-click ground; tap on touch) travels without firing or chasing, even under fire. An **Attack-Move** (A key or the command panel's Attack-Move button, then click ground) engages and chases any enemy within vision/weapon range, then resumes toward the destination. Factory rally points and the AI use Attack-Move.
+
+**Selection gestures**:
+Left-drag box-selects (Shift adds to the selection). Double-click selects all own entities of that type in the current view. Ctrl/Cmd+A selects all combat units (engineers excluded). The in-match **Controls** list (`?` / F1 or the HUD `?` button) is built from `game/ui/controlsReference.ts`.
 
 **Demolish**:
 Destroy selected owned units or non-HQ structures and reclaim 75% of their remaining build value (scaled by construction progress / HP). Incomplete blueprints and factory production in progress are included.

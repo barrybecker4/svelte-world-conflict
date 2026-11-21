@@ -8,6 +8,7 @@ import {
 } from '#lib/client/input/testing/testHarness.js';
 import { makeStructureState } from '#lib/game/actions/makeStructureState.js';
 import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
+import { selectAllCombatNotice } from '#lib/game/ui/controlsReference.js';
 import type { WarfrontAction } from '#lib/game/actions/types.js';
 import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
 import { validatePlacement } from '#lib/game/simulation/map/placement.js';
@@ -28,8 +29,13 @@ describe('CommandController selection and orders', () => {
     let unitX: number;
     let unitY: number;
 
+    let notices: { message: string; kind: 'error' | 'info' }[];
+    let controlsHelpToggles: number;
+
     beforeEach(() => {
         win = installControllerTestEnv();
+        notices = [];
+        controlsHelpToggles = 0;
 
         state = makeTestState(2);
         state.phase = 'playing';
@@ -50,7 +56,11 @@ describe('CommandController selection and orders', () => {
             getLocalSlot: () => 0,
             canCommand: () => true,
             submit: action => submitted.push(action),
-            onSelectionChange: () => {}
+            onSelectionChange: () => {},
+            onNotice: (message, kind) => notices.push({ message, kind }),
+            onToggleControlsHelp: () => {
+                controlsHelpToggles++;
+            }
         });
     });
 
@@ -190,6 +200,20 @@ describe('CommandController selection and orders', () => {
         expect(controller.selection.has(unitId)).toBe(false);
         expect(prevented).toHaveBeenCalled();
         expect(controller.mode.kind).toBe('normal');
+        expect(notices).toEqual([
+            { message: selectAllCombatNotice(battleIds.length), kind: 'info' }
+        ]);
+    });
+
+    it.each(['?', 'F1'])('%s toggles the controls list', key => {
+        const ev = new Event('keydown', { bubbles: true, cancelable: true }) as KeyboardEvent;
+        Object.defineProperty(ev, 'key', { value: key });
+        Object.defineProperty(ev, 'target', { value: canvas });
+        const prevented = vi.spyOn(ev, 'preventDefault');
+        win.dispatchEvent(ev);
+
+        expect(controlsHelpToggles).toBe(1);
+        expect(prevented).toHaveBeenCalled();
     });
 
     it('A without modifier enters attack-move mode when units are selected', () => {

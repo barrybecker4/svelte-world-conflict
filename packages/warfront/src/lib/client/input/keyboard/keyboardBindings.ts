@@ -10,6 +10,7 @@ export interface MapKeyboardActions {
     selectNextIdleEngineer(): void;
     toggleOverview(): void;
     toggleTechTree(): void;
+    toggleControlsHelp(): void;
     zoomIn(): void;
     zoomOut(): void;
     notePanKey(key: string): void;
@@ -63,6 +64,11 @@ export function handleMapKeyDown(e: KeyboardEvent, actions: MapKeyboardActions):
             return true;
         case 'tab':
             actions.toggleTechTree();
+            e.preventDefault();
+            return true;
+        case '?':
+        case 'f1':
+            actions.toggleControlsHelp();
             e.preventDefault();
             return true;
         case '=':

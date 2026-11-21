@@ -18,6 +18,7 @@ export interface ControllerHooks {
     /** Fired whenever controller mode changes (placement / attack-move / normal). */
     onModeChange?: (mode: ControllerMode) => void;
     onToggleTechTree?: () => void;
+    onToggleControlsHelp?: () => void;
     /** Short player-facing feedback (e.g. why a placement failed, or that queued builds were replaced). */
     onNotice?: (message: string, kind: 'error' | 'info') => void;
     /** Sticky Queue / Chain toggles for touch HUD sync. */

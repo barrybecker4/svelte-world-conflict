@@ -1,7 +1,15 @@
 <script lang="ts">
     import { onMount, onDestroy, untrack } from 'svelte';
     import { beforeNavigate, goto } from '$app/navigation';
-    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
+    import {
+        ConfirmationModal,
+        ConnectionError,
+        CollapsibleSidePanel,
+        GameInstructionsModal,
+        IconButton,
+        ToastContainer,
+        toast
+    } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
     import type { WarfrontPlayMode } from '#lib/game/playMode.js';
@@ -24,6 +32,7 @@
     import ResourceBar from '#lib/components/hud/ResourceBar.svelte';
     import CommandPanel from '#lib/components/hud/CommandPanel.svelte';
     import TechTreeOverlay from '#lib/components/hud/TechTreeOverlay.svelte';
+    import ControlsHelp from '#lib/components/hud/ControlsHelp.svelte';
     import MinimapPanel from '#lib/components/hud/MinimapPanel.svelte';
     import ResultOverlay from '#lib/components/match/ResultOverlay.svelte';
     import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
@@ -81,6 +90,7 @@
     let roomError = $state<string | null>(null);
     let rendererReady = $state(false);
     let techTreeOpen = $state(false);
+    let controlsHelpOpen = $state(false);
 
     let rendererContainer: HTMLDivElement | undefined = $state();
     let renderer: WarfrontRenderer | null = null;
@@ -328,6 +338,9 @@
             onToggleTechTree: () => {
                 if (techTreeOpen) techTreeOpen = false;
                 else if (canCommand()) techTreeOpen = true;
+            },
+            onToggleControlsHelp: () => {
+                controlsHelpOpen = !controlsHelpOpen;
             },
             onTouchModifiersChange: (queue, chain) => {
                 queueOrders = queue;
@@ -615,7 +628,8 @@
                     </div>
                     <p id="warfront-match-keys" class="a11y-hint">
                         F jumps home. A attack-move. S stop. Arrow keys pan. E selects the next idle engineer. Space or
-                        O toggles the overview. Tab opens the tech tree. Escape clears the selection.
+                        O toggles the overview. Tab opens the tech tree. Question mark lists all controls. Escape clears
+                        the selection.
                     </p>
 
                     {#if rendererReady}
@@ -625,6 +639,18 @@
                             {:else if localEconomy && !isWatching}
                                 <ResourceBar economy={localEconomy} />
                             {/if}
+                        </div>
+
+                        <div class="hud-top-right">
+                            <IconButton
+                                size="sm"
+                                title="Controls (?)"
+                                aria-label="Show controls"
+                                onclick={() => (controlsHelpOpen = true)}
+                                data-testid="controls-help-button"
+                            >
+                                ?
+                            </IconButton>
                         </div>
 
                         <div class="hud-bottom-left">
@@ -638,6 +664,8 @@
                             />
                         </div>
                     {/if}
+
+                    <ControlsHelp open={controlsHelpOpen} onClose={() => (controlsHelpOpen = false)} />
 
                     <TechTreeOverlay
                         open={techTreeOpen}
@@ -776,6 +804,12 @@
         font-size: 0.85rem;
         letter-spacing: 0.04em;
         text-transform: uppercase;
+    }
+    .hud-top-right {
+        position: absolute;
+        top: 0.6rem;
+        right: 0.6rem;
+        z-index: 10;
     }
     .hud-bottom-left {
         position: absolute;

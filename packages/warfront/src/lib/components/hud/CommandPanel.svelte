@@ -122,11 +122,20 @@
                         class="cmd-btn"
                         class:active={attackMoveActive}
                         onclick={onAttackMove}
-                        title="Attack-move (A): then click the ground. Right-click moves without engaging."
+                        title="Attack-Move (A): then click the ground to advance while engaging enemies. Right-click moves without engaging."
+                        aria-pressed={attackMoveActive}
+                        data-testid="attack-move"
                     >
-                        Move
+                        Attack-Move (A)
                     </button>
-                    <button class="cmd-btn" onclick={onStop} title="Stop (S): halt and hold fire until attack or attack-move">Stop</button>
+                    <button
+                        class="cmd-btn"
+                        onclick={onStop}
+                        title="Stop (S): halt and hold fire until attack or attack-move"
+                        data-testid="stop"
+                    >
+                        Stop (S)
+                    </button>
                 </div>
                 {#if showTouchModifiers}
                     <div class="touch-modifiers" data-testid="touch-modifiers">

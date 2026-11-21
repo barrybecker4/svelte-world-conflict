@@ -29,6 +29,7 @@ import {
 import { worldToCol, worldToRow } from '#lib/game/maps/grid.js';
 import { demolishSelection } from '#lib/game/ui/commandPanelModel.js';
 import { previewOrderPath } from '#lib/game/ui/orderPathFeedback.js';
+import { selectAllCombatNotice } from '#lib/game/ui/controlsReference.js';
 import type { WarfrontRenderer } from '#lib/renderer/WarfrontRenderer.js';
 
 export type { ControllerHooks, ControllerMode } from '#lib/client/input/controllerTypes.js';
@@ -495,6 +496,7 @@ export class CommandController {
             },
             toggleOverview: () => this.toggleOverview(),
             toggleTechTree: () => this.hooks.onToggleTechTree?.(),
+            toggleControlsHelp: () => this.hooks.onToggleControlsHelp?.(),
             zoomIn: () => this.camera.zoomCenter(1.2),
             zoomOut: () => this.camera.zoomCenter(1 / 1.2),
             notePanKey: key => this.camera.keys.add(key),
@@ -522,5 +524,6 @@ export class CommandController {
     private selectAllMobileUnits(): void {
         const ids = pickAllMobileUnits(this.hooks.getState(), this.hooks.getLocalSlot());
         this.replaceSelection(new Set(ids));
+        this.hooks.onNotice?.(selectAllCombatNotice(ids.length), 'info');
     }
 }
