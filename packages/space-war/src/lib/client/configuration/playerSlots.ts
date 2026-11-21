@@ -10,8 +10,12 @@ export function getNextSlotIndex(slots: PlayerSlot[]): number {
     return SPACE_WAR_CONSTANTS.MAX_PLAYERS - 1;
 }
 
+/** You plus one Open seat, matching Tank Battle; remove the Open seat to play solo. */
 export function createDefaultSlots(playerName: string): PlayerSlot[] {
-    return [{ slotIndex: 0, type: 'Set', name: playerName }];
+    return [
+        { slotIndex: 0, type: 'Set', name: playerName },
+        { slotIndex: 1, type: 'Open' }
+    ];
 }
 
 export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {
