@@ -7,7 +7,31 @@ export interface PhaserFlashDisplay {
     /** Frozen heading at fire; origin follows the ship each frame. */
     angle: number;
     beamLength: number;
-    alpha: number;
+    /** `performance.now()` when the beam was fired; alpha fades from this. */
+    startedAt: number;
+}
+
+/** Long enough to read on screen (~15 frames), short enough to feel like a zap. */
+export const PHASER_FLASH_MS = 250;
+const PHASER_FLASH_HOLD_FRACTION = 0.4;
+
+/** Full brightness for the first part of the flash, then a linear fade to 0. */
+export function phaserFlashAlpha(startedAt: number, now: number): number {
+    const t = (now - startedAt) / PHASER_FLASH_MS;
+    if (t < 0) return 1;
+    if (t >= 1) return 0;
+    if (t < PHASER_FLASH_HOLD_FRACTION) return 1;
+    return (1 - t) / (1 - PHASER_FLASH_HOLD_FRACTION);
+}
+
+/** Adds new flashes alongside any still showing, so one ship's beam never cancels another's. */
+export function addPhaserFlashes(
+    existing: readonly PhaserFlashDisplay[],
+    spawns: readonly Omit<PhaserFlashDisplay, 'startedAt'>[],
+    now: number
+): PhaserFlashDisplay[] {
+    const live = existing.filter(f => phaserFlashAlpha(f.startedAt, now) > 0);
+    return [...live, ...spawns.map(f => ({ ...f, startedAt: now }))];
 }
 
 export interface PhaserBeamResult {

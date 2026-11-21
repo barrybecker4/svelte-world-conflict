@@ -17,6 +17,7 @@
     import { SpaceWarSyncClient, cloneGameState } from '#lib/client/sync/SpaceWarSyncClient.js';
     import { InputHandler } from '#lib/client/input/InputHandler.js';
     import { isDiagnosticsToggleKey } from '#lib/client/input/diagnosticsKey.js';
+    import { ConnectionLabelTracker, type ConnectionLabel } from '#lib/client/connection/connectionLabel.js';
     import { shouldApplyControlWhileDisabled } from '#lib/client/input/controlSubmit.js';
     import { loadGameCreator, loadGameConfiguration, saveGameCreator } from '#lib/client/stores/clientStorage.js';
     import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
@@ -39,7 +40,7 @@
         buildPhaserVisual
     } from '#lib/game/rendering/effectSpawns.js';
     import { predictedShipAngleAfterRotation } from '#lib/game/simulation/shipPhysics.js';
-    import type { PhaserFlashDisplay } from '#lib/game/simulation/phaserBeam.js';
+    import { addPhaserFlashes, type PhaserFlashDisplay } from '#lib/game/simulation/phaserBeam.js';
     import type { ExplosionSpawn } from '#lib/game/rendering/drawExplosion.js';
     import type { ImpactSpawn } from '#lib/game/rendering/drawImpact.js';
     import { shouldPushRenderSnapshot } from '#lib/client/interpolation/renderSnapshot.js';
@@ -93,7 +94,8 @@
     let showInstructionsModal = $state(false);
     let hasResigned = $state(false);
     let sidePanelOpen = $state(false);
-    let isConnected = $state(false);
+    let connectionLabel = $state<ConnectionLabel>('connecting');
+    const connectionTracker = new ConnectionLabelTracker(label => (connectionLabel = label));
     let roomError = $state<string | null>(null);
     let phaserFlashes = $state<PhaserFlashDisplay[]>([]);
     let explosionSpawns = $state<ExplosionSpawn[]>([]);
@@ -190,13 +192,12 @@
         lastSentControl = { ...control };
     }
 
-    function showPhaserFlashes(flashes: Omit<PhaserFlashDisplay, 'alpha'>[], impacts: ImpactSpawn[]) {
+    function showPhaserFlashes(flashes: Omit<PhaserFlashDisplay, 'startedAt'>[], impacts: ImpactSpawn[]) {
         if (flashes.length === 0) return;
-        phaserFlashes = flashes.map(f => ({ ...f, alpha: 1 }));
+        phaserFlashes = addPhaserFlashes(phaserFlashes, flashes, performance.now());
         if (impacts.length > 0) {
             impactSpawns = [...impactSpawns, ...impacts];
         }
-        setTimeout(() => (phaserFlashes = []), 100);
     }
 
     function firePhaserWithVisual() {
@@ -361,7 +362,7 @@
         syncClient.reset(initialState);
 
         if (playMode === 'local') {
-            isConnected = true;
+            connectionTracker.setConnected(true);
             localSession = createLocalSpaceWarSession({
                 sync: syncClient,
                 onFinished: state => {
@@ -382,11 +383,12 @@
                 offlineMessage: OFFLINE_MESSAGE,
                 gapLostMessage: GAP_LOST_MESSAGE,
                 onConnected: connected => {
-                    isConnected = connected;
+                    connectionTracker.setConnected(connected);
                 },
                 onRoomError: error => {
                     roomError = error;
                     if (error) {
+                        connectionTracker.setFailed();
                         logger.error('[SpaceWarGame]', error);
                     }
                 }
@@ -453,12 +455,14 @@
         if (handleDiagKey) document.removeEventListener('keydown', handleDiagKey);
         window.removeEventListener('keydown', onZoomKey);
         inputHandler.stop();
+        connectionTracker.destroy();
         localSession?.destroy();
         matchSession?.destroy();
     });
 
     $effect(() => {
-        const enabled = !!canControl;
+        const dialogOpen = showInstructionsModal || showResignConfirmModal;
+        const enabled = !!canControl && !dialogOpen;
         inputHandler.setEnabled(enabled);
         if (!enabled) {
             lastSentControl = { ...NEUTRAL_SHIP_CONTROL };
@@ -597,7 +601,8 @@
                     {localSlotIndex}
                     {isSpectating}
                     {hasResigned}
-                    {isConnected}
+                    isConnected={connectionLabel === 'live'}
+                    isConnecting={connectionLabel === 'connecting'}
                     {countdownText}
                     onNewGame={handleNewGame}
                     onResign={localSlotIndex !== null ? () => (showResignConfirmModal = true) : undefined}

@@ -12,6 +12,8 @@
         isSpectating: boolean;
         hasResigned?: boolean;
         isConnected?: boolean;
+        /** First room connection still in flight: show "Connecting" instead of "Offline". */
+        isConnecting?: boolean;
         countdownText?: string;
         onNewGame?: () => void;
         onResign?: () => void;
@@ -25,6 +27,7 @@
         isSpectating,
         hasResigned = false,
         isConnected = false,
+        isConnecting = false,
         countdownText = '',
         onNewGame = undefined,
         onResign = undefined,
@@ -105,7 +108,7 @@
     </div>
 
     <div class="connection-status-bottom" data-testid="connection-status">
-        <ConnectionStatus {isConnected} size="sm" />
+        <ConnectionStatus {isConnected} connecting={isConnecting} size="sm" />
     </div>
 </div>
 

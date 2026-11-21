@@ -130,9 +130,9 @@ export function drawPhaserBeam(
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = '#60a5fa';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.shadowColor = '#3b82f6';
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = 10;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
