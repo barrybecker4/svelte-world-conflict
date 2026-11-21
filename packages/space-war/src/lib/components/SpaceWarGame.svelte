@@ -16,6 +16,7 @@
     import { SpaceWarRoomWebSocketClient } from '#lib/client/websocket/SpaceWarRoomWebSocketClient.js';
     import { SpaceWarSyncClient, cloneGameState } from '#lib/client/sync/SpaceWarSyncClient.js';
     import { InputHandler } from '#lib/client/input/InputHandler.js';
+    import { isDiagnosticsToggleKey } from '#lib/client/input/diagnosticsKey.js';
     import { ConnectionLabelTracker, type ConnectionLabel } from '#lib/client/connection/connectionLabel.js';
     import { shouldApplyControlWhileDisabled } from '#lib/client/input/controlSubmit.js';
     import { loadGameCreator, loadGameConfiguration, saveGameCreator } from '#lib/client/stores/clientStorage.js';
@@ -262,6 +263,20 @@
         }
     }
 
+    function showDiagnostics() {
+        diagEnabled = true;
+        diagSnapshot = diagnostics.snapshot();
+        diagUpdateInterval ??= setInterval(() => {
+            diagSnapshot = diagnostics.snapshot();
+        }, 1000);
+    }
+
+    function hideDiagnostics() {
+        diagEnabled = false;
+        if (diagUpdateInterval) clearInterval(diagUpdateInterval);
+        diagUpdateInterval = null;
+    }
+
     function pushRenderSnapshots(prev: SpaceWarState, next: SpaceWarState) {
         diagnostics.recordUpdate(_currentLerpT, next.tick);
         const advanced = advanceRenderSnapshots({
@@ -320,11 +335,8 @@
         const creator = loadGameCreator(gameId);
         if (creator) localSlotIndex = creator.playerSlotIndex;
 
-        diagEnabled = new URLSearchParams(location.search).has('diag');
-        if (diagEnabled) {
-            diagUpdateInterval = setInterval(() => {
-                diagSnapshot = diagnostics.snapshot();
-            }, 1000);
+        if (new URLSearchParams(location.search).has('diag')) {
+            showDiagnostics();
         }
 
         await audioSystem.enable();
@@ -403,19 +415,14 @@
         rafId = requestAnimationFrame(renderLoop);
 
         handleDiagKey = (e: KeyboardEvent) => {
-            if (e.key === 'd' || e.key === 'D') {
-                const json = diagnostics.dumpJson();
-                console.log('[SW] diagnostics dump', json);
-                diagSnapshot = diagnostics.snapshot();
-                if (!diagEnabled) {
-                    diagEnabled = true;
-                }
-                if (!diagUpdateInterval) {
-                    diagUpdateInterval = setInterval(() => {
-                        diagSnapshot = diagnostics.snapshot();
-                    }, 1000);
-                }
+            if (!isDiagnosticsToggleKey(e)) return;
+            e.preventDefault();
+            if (diagEnabled) {
+                hideDiagnostics();
+                return;
             }
+            console.log('[SW] diagnostics dump', diagnostics.dumpJson());
+            showDiagnostics();
         };
         document.addEventListener('keydown', handleDiagKey);
 
@@ -676,7 +683,7 @@
 {#if diagEnabled && diagSnapshot}
     {@const s = diagSnapshot}
     <div class="diag-overlay" role="status" aria-label="Network diagnostics">
-        <div class="diag-title">DIAGNOSTICS <span class="diag-hint">[D] dump JSON</span></div>
+        <div class="diag-title">DIAGNOSTICS <span class="diag-hint">[`] hide</span></div>
         <div class="diag-row">
             <span class="diag-label">RTT</span>
             <span class="diag-val">
