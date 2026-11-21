@@ -309,6 +309,9 @@
                 maybeOpenSidePanelForSelection(ids);
             },
             onModeChange: syncControllerMode,
+            onNotice: (message, kind) => {
+                toast({ message, variant: kind === 'error' ? 'warning' : 'info', duration: 3500, compact: true });
+            },
             onToggleTechTree: () => {
                 if (techTreeOpen) techTreeOpen = false;
                 else if (canCommand()) techTreeOpen = true;

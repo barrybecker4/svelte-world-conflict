@@ -44,3 +44,68 @@ describe('applyPlaceStructure builders', () => {
         expect(state.arena.walkable).toBe(walkableBefore);
     });
 });
+
+describe('replacing an engineer queue', () => {
+    function findSpots(state: WarfrontState, count: number): Array<{ x: number; y: number }> {
+        const hq = hqOf(state, 0);
+        const spots: Array<{ x: number; y: number }> = [];
+        for (let r = 120; r < 600 && spots.length < count; r += 90) {
+            for (let a = 0; a < Math.PI * 2 && spots.length < count; a += Math.PI / 4) {
+                const x = hq.x + Math.cos(a) * r;
+                const y = hq.y + Math.sin(a) * r;
+                if (!validatePlacement(state, 'powerPlant', x, y).ok) continue;
+                if (spots.some(s => Math.hypot(s.x - x, s.y - y) < 120)) continue;
+                spots.push({ x, y });
+            }
+        }
+        if (spots.length < count) throw new Error('Not enough build spots');
+        return spots;
+    }
+
+    function setup() {
+        const state = makePlayingState();
+        const engineer = Object.values(state.units).find(u => u.owner === 0 && u.type === 'engineer')!;
+        for (const u of Object.values(state.units)) {
+            if (u.owner === 0 && u.id !== engineer.id) delete state.units[u.id];
+        }
+        return { state, engineer };
+    }
+
+    it('removes never-started blueprints dropped by a non-queued placement', () => {
+        const { state, engineer } = setup();
+        const [a, b, c] = findSpots(state, 3);
+        const first = applyPlaceStructure(state, 0, 'powerPlant', a!.x, a!.y, [engineer.id], false)!;
+        const queued = applyPlaceStructure(state, 0, 'powerPlant', b!.x, b!.y, [engineer.id], true)!;
+        expect(engineer.orders).toHaveLength(2);
+
+        const replacement = applyPlaceStructure(state, 0, 'powerPlant', c!.x, c!.y, [engineer.id], false)!;
+
+        expect(engineer.orders.map(o => o.targetId)).toEqual([replacement.id]);
+        expect(state.structures[first.id]).toBeUndefined();
+        expect(state.structures[queued.id]).toBeUndefined();
+        expect(validatePlacement(state, 'powerPlant', a!.x, a!.y).ok).toBe(true);
+    });
+
+    it('keeps a dropped blueprint that construction already started on', () => {
+        const { state, engineer } = setup();
+        const [a, b] = findSpots(state, 2);
+        const started = applyPlaceStructure(state, 0, 'powerPlant', a!.x, a!.y, [engineer.id], false)!;
+        started.buildProgress = 0.2;
+
+        applyPlaceStructure(state, 0, 'powerPlant', b!.x, b!.y, [engineer.id], false);
+
+        expect(state.structures[started.id]).toBeDefined();
+    });
+
+    it('keeps a dropped blueprint another engineer is still assigned to', () => {
+        const { state, engineer } = setup();
+        const helper = { ...engineer, id: 'u_helper', orders: [] };
+        state.units[helper.id] = helper;
+        const [a, b] = findSpots(state, 2);
+        const shared = applyPlaceStructure(state, 0, 'powerPlant', a!.x, a!.y, [engineer.id, helper.id], false)!;
+
+        applyPlaceStructure(state, 0, 'powerPlant', b!.x, b!.y, [engineer.id], false);
+
+        expect(state.structures[shared.id]).toBeDefined();
+    });
+});
