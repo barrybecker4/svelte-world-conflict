@@ -2,8 +2,10 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Controls',
         content: [
-            'Use arrow keys to drive: Left/Right to rotate, Up to move forward, Down to reverse. Hold both to turn while moving.',
-            'Press Space to fire. One bullet at a time.'
+            'Left / Right arrows (or A / D) turn your tank for as long as you hold them. A quick tap turns it a little.',
+            'Turning is relative to where the tank faces, so it works the same in any direction. Turn without driving to spin in place.',
+            'Up / Down arrows (or W / S) drive forward and reverse. Hold Up and a turn key together to curve while moving.',
+            'Press Space to fire. One bullet at a time. On touch screens, use the on-screen arrows and FIRE.'
         ]
     },
     {

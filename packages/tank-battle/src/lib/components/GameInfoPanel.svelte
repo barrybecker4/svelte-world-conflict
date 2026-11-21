@@ -87,8 +87,16 @@
     <PlayerLeaderboard {sortedPlayers} {localSlotIndex} />
 
     <div class="controls-hint">
-        <span class="controls-hint-desktop">Arrows to drive · Space to fire</span>
-        <span class="controls-hint-mobile">On-screen buttons to drive · FIRE to shoot</span>
+        <span class="controls-hint-desktop">
+            <span class="controls-hint-line">← → or A / D: turn (hold)</span>
+            <span class="controls-hint-line">↑ ↓ or W / S: forward / reverse</span>
+            <span class="controls-hint-line">Space: fire</span>
+        </span>
+        <span class="controls-hint-mobile">
+            <span class="controls-hint-line">◀ ▶: turn (hold)</span>
+            <span class="controls-hint-line">▲ ▼: forward / reverse</span>
+            <span class="controls-hint-line">FIRE: shoot</span>
+        </span>
     </div>
 
     {#if isFinished && onNewGame}
@@ -222,6 +230,11 @@
         margin-bottom: 0.75rem;
     }
 
+    .controls-hint-desktop,
+    .controls-hint-line {
+        display: block;
+    }
+
     .controls-hint-mobile {
         display: none;
     }
@@ -232,7 +245,7 @@
         }
 
         .controls-hint-mobile {
-            display: inline;
+            display: block;
         }
     }
 
