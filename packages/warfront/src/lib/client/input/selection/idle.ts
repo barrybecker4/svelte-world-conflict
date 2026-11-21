@@ -7,13 +7,16 @@ function sortById<T extends { id: string }>(items: T[]): T[] {
     return items;
 }
 
-/** Next id when cycling a sorted idle list. Wraps; null when empty. */
-export function nextIdleId(idleIds: string[], currentSelection: Set<string>): string | null {
+/**
+ * Next id after `cursor` in a sorted idle list (round-robin). Wraps; null when empty.
+ * The cursor need not still be idle: a just-ordered unit can look idle until the server
+ * echoes its order, and must not be picked again on the next press.
+ */
+export function nextIdleId(idleIds: string[], cursor: string | null): string | null {
     if (idleIds.length === 0) return null;
-    if (currentSelection.size === 1) {
-        const selectedId = currentSelection.values().next().value as string;
-        const idx = idleIds.indexOf(selectedId);
-        if (idx >= 0) return idleIds[(idx + 1) % idleIds.length]!;
+    if (cursor !== null) {
+        const next = idleIds.find(id => id > cursor);
+        if (next !== undefined) return next;
     }
     return idleIds[0]!;
 }
@@ -32,18 +35,11 @@ export function listIdleEngineers(state: WarfrontState, slot: number | null): Un
     return sortById(idle);
 }
 
-/**
- * Next idle engineer id when cycling. If the current single selection is an idle engineer,
- * advance to the next; otherwise return the first. Wraps around. Null when none idle.
- */
-export function nextIdleEngineerId(
-    state: WarfrontState,
-    slot: number | null,
-    currentSelection: Set<string>
-): string | null {
+/** Next idle engineer id after `cursor` (round-robin by id). Null when none idle. */
+export function nextIdleEngineerId(state: WarfrontState, slot: number | null, cursor: string | null): string | null {
     return nextIdleId(
         listIdleEngineers(state, slot).map(u => u.id),
-        currentSelection
+        cursor
     );
 }
 
@@ -62,17 +58,10 @@ export function listIdleFactories(state: WarfrontState, slot: number | null): St
     return sortById(idle);
 }
 
-/**
- * Next idle factory id when cycling. If the current single selection is an idle factory,
- * advance to the next; otherwise return the first. Wraps around. Null when none idle.
- */
-export function nextIdleFactoryId(
-    state: WarfrontState,
-    slot: number | null,
-    currentSelection: Set<string>
-): string | null {
+/** Next idle factory id after `cursor` (round-robin by id). Null when none idle. */
+export function nextIdleFactoryId(state: WarfrontState, slot: number | null, cursor: string | null): string | null {
     return nextIdleId(
         listIdleFactories(state, slot).map(s => s.id),
-        currentSelection
+        cursor
     );
 }

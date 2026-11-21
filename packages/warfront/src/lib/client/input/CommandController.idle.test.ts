@@ -50,17 +50,48 @@ describe('CommandController selectNextIdleEngineer', () => {
             .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     }
 
-    it('selects the first idle engineer and centers the camera', () => {
+    it('selects the first idle engineer and centers the camera when it is off-screen', () => {
         const engineers = ownEngineers();
         expect(engineers.length).toBeGreaterThanOrEqual(2);
-        engineers[0]!.x = 111;
-        engineers[0]!.y = 222;
+        engineers[0]!.x = 1500;
+        engineers[0]!.y = 1200;
 
         const ok = controller.selectNextIdleEngineer();
         expect(ok).toBe(true);
         expect([...controller.selection]).toEqual([engineers[0]!.id]);
-        expect(renderer.camera.x).toBe(111);
-        expect(renderer.camera.y).toBe(222);
+        expect(renderer.camera.x).toBe(1500);
+        expect(renderer.camera.y).toBe(1200);
+    });
+
+    it('does not move the camera when the idle engineer is already well in view', () => {
+        const engineers = ownEngineers();
+        engineers[0]!.x = 380;
+        engineers[0]!.y = 320;
+
+        expect(controller.selectNextIdleEngineer()).toBe(true);
+        expect([...controller.selection]).toEqual([engineers[0]!.id]);
+        expect(renderer.camera.x).toBe(400);
+        expect(renderer.camera.y).toBe(300);
+    });
+
+    it('does not re-pick an engineer that was just ordered but still looks idle locally', () => {
+        const engineers = ownEngineers();
+        expect(engineers.length).toBeGreaterThanOrEqual(2);
+        expect(controller.selectNextIdleEngineer()).toBe(true);
+        expect([...controller.selection]).toEqual([engineers[0]!.id]);
+        // Order submitted, server echo not yet applied: engineer 0 still has no orders.
+        expect(controller.selectNextIdleEngineer()).toBe(true);
+        expect([...controller.selection]).toEqual([engineers[1]!.id]);
+    });
+
+    it('continues the cycle after the selection is cleared', () => {
+        const engineers = ownEngineers();
+        expect(engineers.length).toBeGreaterThanOrEqual(3);
+        controller.selectNextIdleEngineer();
+        controller.selectNextIdleEngineer();
+        controller.selection = new Set();
+        expect(controller.selectNextIdleEngineer()).toBe(true);
+        expect([...controller.selection]).toEqual([engineers[2]!.id]);
     });
 
     it('skips busy engineers when cycling', () => {
@@ -180,17 +211,17 @@ describe('CommandController selectNextIdleFactory', () => {
             .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     }
 
-    it('selects the first idle factory and centers the camera', () => {
+    it('selects the first idle factory and centers the camera when it is off-screen', () => {
         const factories = ownIdleFactories();
         expect(factories.length).toBeGreaterThanOrEqual(1);
-        factories[0]!.x = 333;
-        factories[0]!.y = 444;
+        factories[0]!.x = 1333;
+        factories[0]!.y = 1444;
 
         const ok = controller.selectNextIdleFactory();
         expect(ok).toBe(true);
         expect([...controller.selection]).toEqual([factories[0]!.id]);
-        expect(renderer.camera.x).toBe(333);
-        expect(renderer.camera.y).toBe(444);
+        expect(renderer.camera.x).toBe(1333);
+        expect(renderer.camera.y).toBe(1444);
     });
 
     it('skips busy factories when cycling', () => {
