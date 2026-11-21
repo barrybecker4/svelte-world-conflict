@@ -11,6 +11,13 @@
     let gameId = $derived(page.params.gameId);
     const load = useGamePageLoad(() => gameId);
     let rematchArriveSentForGameId = $state<string | null>(null);
+    /** Set when the lobby filled and the match began without this client pressing Start. */
+    let startNotice = $state<string | undefined>(undefined);
+
+    function handleGameStarted(detail: { autoStarted: boolean }) {
+        startNotice = detail.autoStarted ? 'All seats filled — the battle started automatically.' : undefined;
+        load.reloadQuiet();
+    }
 
     $effect(() => {
         const g = load.pendingGame;
@@ -53,11 +60,11 @@
     <WaitingRoom
         {gameId}
         initialGame={load.pendingGame}
-        onGameStarted={load.reloadQuiet}
+        onGameStarted={handleGameStarted}
         onGameLeft={() => goto('/')}
     />
 {:else if load.gameState && gameId}
-    <WarfrontGame {gameId} initialState={load.gameState} playMode={load.playMode} />
+    <WarfrontGame {gameId} initialState={load.gameState} playMode={load.playMode} {startNotice} />
 {:else}
     <div class="state-container">
         <p class="error-text">Game not found</p>
