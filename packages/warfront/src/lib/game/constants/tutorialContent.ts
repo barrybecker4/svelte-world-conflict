@@ -13,7 +13,7 @@ export const TUTORIAL_CARDS = [
         content: [
             'On touch: long-press then drag to pan, or two-finger drag; pinch to zoom. On desktop: right-drag, middle-drag, trackpad scroll, or arrow keys to pan; pinch/Ctrl-wheel or =/- to zoom.',
             'Space or O toggles the full-map overview. F jumps to your HQ.',
-            'Tap/drag on the minimap to move the camera.'
+            'Tap/drag on the minimap to move the camera. On desktop, right-click the minimap to send selected units there, or press A then click it to attack-move.'
         ]
     },
     {

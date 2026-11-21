@@ -101,6 +101,23 @@ export class CommandController {
         this.refreshAttackMovePreview(world.x, world.y);
     }
 
+    /**
+     * Order from a minimap click (world coords). Attack-moves when A-mode is armed or `attackMove`;
+     * otherwise moves selected units, or sets the rally point for selected structures.
+     * Returns true when an order was issued (the caller should not also pan the camera).
+     */
+    minimapCommandAt(worldX: number, worldY: number, opts: { attackMove: boolean; queue: boolean }): boolean {
+        if (!this.hooks.canCommand() || this.selection.size === 0) return false;
+        const queue = opts.queue || this.queueOrders;
+        if (opts.attackMove || this.mode.kind === 'attackMove') {
+            const issued = this.issueAttackMoveCommand(worldX, worldY, queue);
+            this.setMode({ kind: 'normal' });
+            return issued;
+        }
+        if (this.issueGroundCommand(worldX, worldY, queue)) return true;
+        return this.issueRallyAtWorld(worldX, worldY);
+    }
+
     stopSelected(): void {
         if (!this.hooks.canCommand()) return;
         const { unitIds } = splitSelection(this.hooks.getState(), this.selection);
@@ -342,33 +359,32 @@ export class CommandController {
     }
 
     private issueRallyAt(clientX: number, clientY: number): void {
-        if (!this.hooks.canCommand()) return;
-        const slot = this.hooks.getLocalSlot();
-        if (slot === null) return;
         const world = this.toWorld(clientX, clientY);
-        for (const action of buildRallyActions(
-            this.hooks.getState(),
-            this.selection,
-            slot,
-            world.x,
-            world.y
-        )) {
-            this.hooks.submit(action);
-        }
+        this.issueRallyAtWorld(world.x, world.y);
     }
 
-    private issueGroundCommand(x: number, y: number, queue: boolean): void {
-        if (!this.hooks.canCommand()) return;
+    private issueRallyAtWorld(x: number, y: number): boolean {
+        if (!this.hooks.canCommand()) return false;
         const slot = this.hooks.getLocalSlot();
-        if (slot === null) return;
+        if (slot === null) return false;
+        const actions = buildRallyActions(this.hooks.getState(), this.selection, slot, x, y);
+        for (const action of actions) this.hooks.submit(action);
+        return actions.length > 0;
+    }
+
+    private issueGroundCommand(x: number, y: number, queue: boolean): boolean {
+        if (!this.hooks.canCommand()) return false;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return false;
         const action = buildGroundCommand(this.hooks.getState(), this.selection, slot, x, y, queue);
         if (action) this.hooks.submit(action);
+        return !!action;
     }
 
-    private issueAttackMoveCommand(x: number, y: number, queue: boolean): void {
-        if (!this.hooks.canCommand()) return;
+    private issueAttackMoveCommand(x: number, y: number, queue: boolean): boolean {
+        if (!this.hooks.canCommand()) return false;
         const slot = this.hooks.getLocalSlot();
-        if (slot === null) return;
+        if (slot === null) return false;
         const action = buildAttackMoveCommand(
             this.hooks.getState(),
             this.selection,
@@ -378,6 +394,7 @@ export class CommandController {
             queue
         );
         if (action) this.hooks.submit(action);
+        return !!action;
     }
 
     private refreshPlacementPreview(cursorX: number, cursorY: number): void {

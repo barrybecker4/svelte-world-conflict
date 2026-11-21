@@ -214,6 +214,28 @@ describe('CommandController selection and orders', () => {
         expect(controller.mode.kind).toBe('attackMove');
     });
 
+    it('minimap order moves selected units to the world point and keeps selection', () => {
+        selectUnit();
+        expect(controller.minimapCommandAt(1200, 900, { attackMove: false, queue: false })).toBe(true);
+        expect(controller.selection.has(unitId)).toBe(true);
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({ order: { kind: 'move', x: 1200, y: 900 } });
+    });
+
+    it('minimap order attack-moves when A-mode is armed, then returns to normal', () => {
+        selectUnit();
+        controller.setAttackMoveMode();
+        expect(controller.minimapCommandAt(1200, 900, { attackMove: false, queue: false })).toBe(true);
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({ order: { kind: 'attackMove', x: 1200, y: 900 } });
+        expect(controller.mode.kind).toBe('normal');
+    });
+
+    it('minimap order does nothing without a selection', () => {
+        expect(controller.minimapCommandAt(1200, 900, { attackMove: false, queue: false })).toBe(false);
+        expect(submitted).toHaveLength(0);
+    });
+
     it('moves on right-click and keeps selection', () => {
         selectUnit();
 
