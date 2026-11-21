@@ -45,6 +45,8 @@
 
     let currentCard = $state(0);
     let isOpen = $state(true);
+    /** Only animate after the user navigates, so the first card is never stuck at opacity 0. */
+    let hasNavigated = $state(false);
 
     const totalCards = $derived(tutorialCards.length);
     const currentTutorial = $derived(tutorialCards[currentCard]);
@@ -52,12 +54,17 @@
     const isFirstCard = $derived(currentCard === 0);
     const hasCards = $derived(totalCards > 0);
 
+    function goToCard(index: number) {
+        hasNavigated = true;
+        currentCard = index;
+    }
+
     function nextCard() {
-        currentCard = (currentCard + 1) % totalCards;
+        goToCard((currentCard + 1) % totalCards);
     }
 
     function prevCard() {
-        currentCard = (currentCard - 1 + totalCards) % totalCards;
+        goToCard((currentCard - 1 + totalCards) % totalCards);
     }
 
     function complete() {
@@ -130,6 +137,7 @@
                         <div
                             class="tutorial-card"
                             class:has-image={!!card.image}
+                            class:animate={hasNavigated}
                             class:inactive={i !== currentCard}
                             aria-hidden={i !== currentCard}
                             inert={i !== currentCard}
@@ -161,8 +169,17 @@
                 <div class="bottom-box">
                     <!-- Slide indicator dots -->
                     <div class="slide-dots">
-                        {#each Array(totalCards) as _, i}
-                            <span class="dot" class:active={currentCard === i}></span>
+                        {#each tutorialCards as card, i (i)}
+                            <button
+                                type="button"
+                                class="dot"
+                                class:active={currentCard === i}
+                                aria-label={`Go to slide ${i + 1}: ${card.title}`}
+                                aria-current={currentCard === i ? 'step' : undefined}
+                                title={card.title}
+                                data-testid="instructions-dot"
+                                onclick={() => goToCard(i)}
+                            ></button>
                         {/each}
                     </div>
 
@@ -294,6 +311,9 @@
 
     .tutorial-card {
         min-height: 0;
+    }
+
+    .tutorial-card.animate {
         animation: fadeIn 0.4s ease-in-out;
     }
 
@@ -527,21 +547,34 @@
     .slide-dots {
         display: flex;
         justify-content: center;
-        gap: 0.5rem;
+        gap: 0.25rem;
     }
 
+    /* 10px dot centred in a 24px hit target. */
     .dot {
-        width: 10px;
-        height: 10px;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: none;
         border-radius: 50%;
-        background: var(--border-light);
+        background: radial-gradient(circle, var(--border-light) 5px, transparent 5.5px);
+        cursor: pointer;
+        touch-action: manipulation;
         transition: all 0.2s ease;
     }
 
+    .dot:hover:not(.active) {
+        background: radial-gradient(circle, var(--text-tertiary) 5px, transparent 5.5px);
+    }
+
+    .dot:focus-visible {
+        outline: 2px solid var(--game-accent-soft);
+        outline-offset: 2px;
+    }
+
     .dot.active {
-        background: linear-gradient(135deg, #60a5fa, #a855f7);
-        transform: scale(1.3);
-        box-shadow: 0 0 12px rgba(96, 165, 250, 0.6);
+        background: radial-gradient(circle, #a855f7 0, #60a5fa 6.5px, transparent 7px);
+        filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.6));
     }
 
     .button-wrapper {
