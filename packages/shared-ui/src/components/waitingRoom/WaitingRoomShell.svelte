@@ -275,7 +275,11 @@
                             <p class="start-anyway-hint">{adapter.copy.startAnywayHint}</p>
                         </div>
                     {/if}
-                    <Button variant="danger" size="lg" onclick={leaveGame}>{adapter.copy.leaveLabel}</Button>
+                    {#if currentPlayerId !== null}
+                        <Button variant="danger" size="lg" onclick={leaveGame}>{adapter.copy.leaveLabel}</Button>
+                    {:else}
+                        <Button variant="secondary" size="lg" onclick={() => onGameLeft?.()}>Back</Button>
+                    {/if}
                 </div>
             {/if}
         </LoadingState>
