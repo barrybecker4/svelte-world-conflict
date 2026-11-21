@@ -79,6 +79,15 @@
     function stopPropagation(event: Event) {
         event.stopPropagation();
     }
+
+    /**
+     * Keys stay inside the dialog, so Escape is handled here; the window listener never sees it.
+     * An inner widget that consumed Escape (preventDefault) keeps the dialog open.
+     */
+    function handleDialogKeydown(event: KeyboardEvent) {
+        if (!event.defaultPrevented) handleKeydown(event);
+        event.stopPropagation();
+    }
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
@@ -90,7 +99,7 @@
             class="modal-wrapper"
             style="width: {width}; max-height: {height}"
             onclick={stopPropagation}
-            onkeydown={stopPropagation}
+            onkeydown={handleDialogKeydown}
             role="dialog"
             tabindex="-1"
             aria-labelledby={showHeader && title ? 'modal-title' : undefined}

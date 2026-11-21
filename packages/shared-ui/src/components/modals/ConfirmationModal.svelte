@@ -103,7 +103,10 @@
             bind:this={dialogElement}
             class="confirmation-modal"
             onclick={e => e.stopPropagation()}
-            onkeydown={e => e.stopPropagation()}
+            onkeydown={e => {
+                if (!e.defaultPrevented) handleKeydown(e);
+                e.stopPropagation();
+            }}
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirmation-modal-title"
