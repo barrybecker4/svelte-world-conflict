@@ -58,8 +58,8 @@ export const WARFRONT_CONSTANTS = {
         }
     },
 
-    /** Force-finish when no human command-like actions while playing. */
-    IDLE_ACTION_TIMEOUT_MS: 120_000,
+    /** Force-finish when no human command-like actions while playing (4 minutes). */
+    IDLE_ACTION_TIMEOUT_MS: 240_000,
 
     STALE_GAME_TIMEOUT_MS: 60 * 60 * 1000,
     ERROR_MESSAGE_TIMEOUT_MS: 3000,

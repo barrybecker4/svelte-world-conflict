@@ -35,6 +35,11 @@ export interface TickRoomIdleTimeout<TState extends TickRoomGameState, TAction> 
     isActionableHuman(state: TState, slotIndex: number): boolean;
     /** Default: `phase === 'playing'`. */
     isActionIdlePhase?(state: TState): boolean;
+    /**
+     * When true, never timeout while any AI is alive (defaults to false).
+     * Use for games where AI keeps the match active regardless of human input.
+     */
+    hasActiveAI?(state: TState): boolean;
     createIdleTimeoutAction(): TAction;
 }
 
