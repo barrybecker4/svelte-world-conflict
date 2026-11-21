@@ -1,12 +1,4 @@
-import {
-    Application,
-    Container,
-    Graphics,
-    RenderTexture,
-    Sprite,
-    Texture,
-    TilingSprite
-} from 'pixi.js';
+import { Application, Container, Graphics, RenderTexture, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { isEconomyUpgradeActive } from '#lib/game/constants/researchEligibility.js';
 import { STRUCTURE_TYPES, structureHasAimingTurret, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
@@ -16,12 +8,7 @@ import { isPointVisible, type VisionGrid } from '#lib/game/simulation/map/vision
 import { areAllied } from '#lib/game/teams/teams.js';
 import { clampCamera, createCamera, type CameraState } from '#lib/client/camera/camera.js';
 import { ART_SCALE, drawMine } from '#lib/renderer/terrain/mineArt.js';
-import {
-    drawBuildBeams,
-    drawTracers,
-    ExplosionGlowPool,
-    ExplosionSpritePool
-} from '#lib/renderer/fx/combatFx.js';
+import { drawBuildBeams, drawTracers, ExplosionGlowPool, ExplosionSpritePool } from '#lib/renderer/fx/combatFx.js';
 import { updateEconomyIdleFx } from '#lib/renderer/fx/economyIdleFx.js';
 import {
     economyStructureGlowStyle,
@@ -34,17 +21,9 @@ import { ProjectileLayer } from '#lib/renderer/fx/projectileLayer.js';
 import { phaseOffset } from '#lib/renderer/fx/phaseOffset.js';
 import { hashString, lerpAngle } from '#lib/renderer/helpers/renderHelpers.js';
 import { generateGlowTexture, generateScorchTexture } from '#lib/renderer/terrain/textures.js';
-import {
-    committedOrderPaths,
-    type CommittedOrderPath,
-    type OrderPathPreview
-} from '#lib/game/ui/orderPathFeedback.js';
+import { committedOrderPaths, type CommittedOrderPath, type OrderPathPreview } from '#lib/game/ui/orderPathFeedback.js';
 import { rallyMarkersForSelection } from '#lib/game/ui/rallyPoints.js';
-import {
-    loadWarfrontArt,
-    structureGlowTexture,
-    warmExplosionFrames
-} from '#lib/renderer/assets/spriteAssets.js';
+import { loadWarfrontArt, structureGlowTexture, warmExplosionFrames } from '#lib/renderer/assets/spriteAssets.js';
 import { THEMES, type ThemePalette } from '#lib/renderer/terrain/themes.js';
 import {
     advanceEntityPose,
@@ -75,6 +54,8 @@ const ICON_ZOOM = 0.32;
 const SCORCH_REBUILD_MS = 250;
 /** Cap live fading stamps so rebuild cost and GPU work stay bounded. */
 const MAX_SCORCH_STAMPS = 96;
+/** Permanent ('never' fade) stamps kept so the decal texture can be repainted after GPU context loss. */
+const MAX_PERMANENT_SCORCH_STAMPS = 1024;
 /** Recreate shared FX Graphics this often so Pixi clear/redraw cannot unbounded-grow buffers. */
 const FX_GRAPHICS_RECYCLE_MS = 2_000;
 /** Icons keep at least this many screen pixels of size. */
@@ -140,6 +121,12 @@ export class WarfrontRenderer {
     private structureGlowTex!: Texture;
     private seenExplosions = new Set<string>();
     private scorchStamps: ScorchStamp[] = [];
+    private permanentScorchStamps: ScorchStamp[] = [];
+    /** Set when the WebGL context is restored: render-texture contents are lost and must be repainted. */
+    private decalRepaintNeeded = false;
+    private readonly onContextRestored = (): void => {
+        this.decalRepaintNeeded = true;
+    };
     private lastScorchRebuildAt = 0;
     private lastFxGraphicsRecycleAt = 0;
     /** Empty container reused when clearing the fading scorch render-texture. */
@@ -177,6 +164,7 @@ export class WarfrontRenderer {
             return;
         }
         container.appendChild(this.app.canvas);
+        this.app.canvas.addEventListener('webglcontextrestored', this.onContextRestored);
 
         await loadWarfrontArt();
         if (this.destroyed) {
@@ -195,13 +183,7 @@ export class WarfrontRenderer {
         this.explosionGlowPool = new ExplosionGlowPool(this.explosionGlowLayer, this.glowTexture);
         this.explosionSpritePool = new ExplosionSpritePool(this.explosionSpriteLayer);
 
-        const built = buildWorldTerrain(
-            this.terrainLayer,
-            this.decalLayer,
-            state,
-            this.theme,
-            DECAL_RESOLUTION
-        );
+        const built = buildWorldTerrain(this.terrainLayer, this.decalLayer, state, this.theme, DECAL_RESOLUTION);
         this.waterTile = built.waterTile;
         this.decalTexture = built.decalTexture;
         this.buildMines(state);
@@ -358,16 +340,7 @@ export class WarfrontRenderer {
             const economyUpgraded = this.structureEconomyUpgraded(s);
             let visual = this.visuals.get(id);
             if (!visual) {
-                visual = this.createVisual(
-                    id,
-                    'structure',
-                    s.type,
-                    s.owner,
-                    s.x,
-                    s.y,
-                    s.heading,
-                    economyUpgraded
-                );
+                visual = this.createVisual(id, 'structure', s.type, s.owner, s.x, s.y, s.heading, economyUpgraded);
             } else if (visual.economyUpgraded !== economyUpgraded) {
                 syncEconomyUpgradeFx(visual, economyUpgraded, this.structureGlowTex);
             }
@@ -378,10 +351,7 @@ export class WarfrontRenderer {
         for (const [id, visual] of this.visuals) {
             if (visual.kind === 'structure' && !state.structures[id]) {
                 const ghost = this.ghosts.get(id);
-                if (
-                    ghost &&
-                    shouldDropGhostOnStructureGone(fogOn, this.vision, ghost.x, ghost.y)
-                ) {
+                if (ghost && shouldDropGhostOnStructureGone(fogOn, this.vision, ghost.x, ghost.y)) {
                     this.dropGhost(id);
                 }
                 this.removeVisual(id);
@@ -457,18 +427,17 @@ export class WarfrontRenderer {
             this.seenExplosions.add(explosion.id);
             const scale = scorchStampScale(explosion.size, DECAL_RESOLUTION);
             const rotation = (hashString(explosion.id) % 628) / 100;
+            const stamp = { x: explosion.x, y: explosion.y, scale, rotation, stampedAt: performance.now() };
             if (fadeMs === null) {
-                this.renderScorchStamp(explosion.x, explosion.y, scale, rotation, 1, false);
+                this.renderScorchStamp(stamp);
+                this.permanentScorchStamps.push(stamp);
             } else {
-                this.scorchStamps.push({
-                    x: explosion.x,
-                    y: explosion.y,
-                    scale,
-                    rotation,
-                    stampedAt: performance.now()
-                });
+                this.scorchStamps.push(stamp);
                 addedFading = true;
             }
+        }
+        if (this.permanentScorchStamps.length > MAX_PERMANENT_SCORCH_STAMPS) {
+            this.permanentScorchStamps.splice(0, this.permanentScorchStamps.length - MAX_PERMANENT_SCORCH_STAMPS);
         }
         if (this.scorchStamps.length > MAX_SCORCH_STAMPS) {
             this.scorchStamps.splice(0, this.scorchStamps.length - MAX_SCORCH_STAMPS);
@@ -479,9 +448,7 @@ export class WarfrontRenderer {
     }
 
     private scorchFadeMs(state: WarfrontState): number | null {
-        const fade =
-            state.gameplaySettings.scorchedEarthFade ??
-            WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE.default;
+        const fade = state.gameplaySettings.scorchedEarthFade ?? WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE.default;
         return WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE.durationMs[fade];
     }
 
@@ -489,6 +456,12 @@ export class WarfrontRenderer {
         const state = this.state;
         if (!state || !this.decalTexture) return;
         const fadeMs = this.scorchFadeMs(state);
+        if (this.decalRepaintNeeded) {
+            this.decalRepaintNeeded = false;
+            if (fadeMs === null) this.repaintPermanentScorch();
+            else this.rebuildScorchDecals(fadeMs);
+            return;
+        }
         if (fadeMs === null) return;
         const now = performance.now();
         if (now - this.lastScorchRebuildAt < SCORCH_REBUILD_MS) return;
@@ -514,11 +487,7 @@ export class WarfrontRenderer {
         // Single batched render — avoid N× renderer.render (was causing 100–250ms frames).
         this.scorchBatch.removeChildren().forEach(c => c.destroy());
         for (const stamp of this.scorchStamps) {
-            const sprite = new Sprite(this.scorchTexture);
-            sprite.anchor.set(0.5);
-            sprite.position.set(stamp.x * DECAL_RESOLUTION, stamp.y * DECAL_RESOLUTION);
-            sprite.scale.set(stamp.scale);
-            sprite.rotation = stamp.rotation;
+            const sprite = this.scorchSprite(stamp);
             sprite.alpha = scorchFadeAlpha(stamp.stampedAt, now, fadeMs);
             this.scorchBatch.addChild(sprite);
         }
@@ -531,23 +500,30 @@ export class WarfrontRenderer {
         this.lastScorchRebuildAt = now;
     }
 
-    private renderScorchStamp(
-        x: number,
-        y: number,
-        scale: number,
-        rotation: number,
-        alpha: number,
-        clear: boolean
-    ): void {
+    private repaintPermanentScorch(): void {
         if (!this.decalTexture) return;
-        const stamp = new Sprite(this.scorchTexture);
-        stamp.anchor.set(0.5);
-        stamp.position.set(x * DECAL_RESOLUTION, y * DECAL_RESOLUTION);
-        stamp.scale.set(scale);
-        stamp.rotation = rotation;
-        stamp.alpha = alpha;
-        this.app.renderer.render({ container: stamp, target: this.decalTexture, clear });
-        stamp.destroy();
+        this.scorchBatch.removeChildren().forEach(c => c.destroy());
+        for (const stamp of this.permanentScorchStamps) {
+            this.scorchBatch.addChild(this.scorchSprite(stamp));
+        }
+        this.app.renderer.render({ container: this.scorchBatch, target: this.decalTexture, clear: true });
+        this.scorchBatch.removeChildren().forEach(c => c.destroy());
+    }
+
+    private renderScorchStamp(stamp: ScorchStamp): void {
+        if (!this.decalTexture) return;
+        const sprite = this.scorchSprite(stamp);
+        this.app.renderer.render({ container: sprite, target: this.decalTexture, clear: false });
+        sprite.destroy();
+    }
+
+    private scorchSprite(stamp: ScorchStamp): Sprite {
+        const sprite = new Sprite(this.scorchTexture);
+        sprite.anchor.set(0.5);
+        sprite.position.set(stamp.x * DECAL_RESOLUTION, stamp.y * DECAL_RESOLUTION);
+        sprite.scale.set(stamp.scale);
+        sprite.rotation = stamp.rotation;
+        return sprite;
     }
 
     setSelection(ids: Set<string>): void {
@@ -722,7 +698,10 @@ export class WarfrontRenderer {
         const y = visual.prevY + (visual.curY - visual.prevY) * t;
         visual.root.position.set(x, y);
 
-        if (visual.kind === 'unit' || (visual.kind === 'structure' && structureHasAimingTurret(visual.type as StructureTypeId))) {
+        if (
+            visual.kind === 'unit' ||
+            (visual.kind === 'structure' && structureHasAimingTurret(visual.type as StructureTypeId))
+        ) {
             const heading = lerpAngle(visual.prevHeading, visual.curHeading, t);
             visual.detail.rotation = heading;
             visual.icon.rotation = heading;
@@ -781,11 +760,7 @@ export class WarfrontRenderer {
     }
 
     private rememberGhost(s: StructureState): void {
-        if (
-            !this.fogSprite ||
-            this.localSlot === null ||
-            areAllied(this.state!, s.owner, this.localSlot)
-        ) {
+        if (!this.fogSprite || this.localSlot === null || areAllied(this.state!, s.owner, this.localSlot)) {
             return;
         }
         if (!this.vision || !isPointVisible(this.vision, s.x, s.y)) return;
@@ -849,6 +824,7 @@ export class WarfrontRenderer {
         this.explosionSpritePool?.clear();
         this.projectiles.destroy();
         if (this.app.renderer) {
+            this.app.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
             this.app.destroy(true, { children: true, texture: true });
         }
     }
