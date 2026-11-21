@@ -32,6 +32,7 @@
     import { localPlayerWon } from '#lib/game/ui/battleResults.js';
     import { teamLabel } from '#lib/game/teams/teams.js';
     import { shouldOpenTechTreeForSelection } from '#lib/game/research/researchPlant.js';
+    import { playerViewPoint } from '#lib/game/ui/spectatorView.js';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const HQ_MINIMAP_PULSE_MS = 4_000;
@@ -109,9 +110,16 @@
               : undefined
     );
     const localWon = $derived(localPlayerWon(latestState, localSlotIndex));
+    /** Eliminated or resigned: the local economy is no longer live, so hide it. */
+    const isWatching = $derived(isSpectating || hasResigned);
 
     function canCommand(): boolean {
         return playerCanCommand(latestState.phase, localSlotIndex, hasResigned, isSpectating);
+    }
+
+    function watchPlayer(slotIndex: number): void {
+        const point = playerViewPoint(latestState, slotIndex);
+        if (point) controller?.moveCameraTo(point.x, point.y);
     }
 
     function toggleTechTree(): void {
@@ -554,6 +562,7 @@
                         sidePanelOpen = false;
                         showInstructionsModal = true;
                     }}
+                    onWatchPlayer={watchPlayer}
                     onSelectFreeEngineer={() => controller?.selectNextIdleEngineer()}
                     onSelectIdleFactory={() => controller?.selectNextIdleFactory()}
                     onToggleTechTree={toggleTechTree}
@@ -603,7 +612,9 @@
 
                     {#if rendererReady}
                         <div class="hud-top">
-                            {#if localEconomy}
+                            {#if isWatching && latestState.phase !== 'finished'}
+                                <span class="spectating-chip" data-testid="spectating-chip">Spectating</span>
+                            {:else if localEconomy && !isWatching}
                                 <ResourceBar economy={localEconomy} />
                             {/if}
                         </div>
@@ -745,6 +756,16 @@
     }
     .hud-top :global(*) {
         pointer-events: auto;
+    }
+    .spectating-chip {
+        padding: 0.35rem 0.85rem;
+        background: rgba(9, 13, 22, 0.82);
+        border: 1px solid #263041;
+        border-radius: 10px;
+        color: #cbd5e1;
+        font-size: 0.85rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
     }
     .hud-bottom-left {
         position: absolute;
