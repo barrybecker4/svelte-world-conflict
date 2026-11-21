@@ -3,9 +3,9 @@ export const TUTORIAL_CARDS = [
         title: 'Command Your Army',
         content: [
             'Tap or left-click to select a unit or structure; drag to lasso a group. Double-tap/double-click selects all of the same type on screen (units, towers, artillery, …). Ctrl/Cmd+A selects all mobile units.',
-            'With units selected, tap or click ground to move. Use Attack Move (A or the Move button) then tap the ground to advance while engaging. Long-press or right-click an enemy to attack; long-press or right-click a friendly to assist/repair.',
+            'With units selected, tap ground (touch) or right-click it (desktop) to move. Use Attack Move (A or the Move button) then tap the ground to advance while engaging. Long-press or right-click an enemy to attack; long-press or right-click a friendly to assist/repair.',
             'On touch, turn on Queue in the command panel to append orders. On desktop, hold Shift with right-click to queue. Stop (S) halts and holds fire until the next attack order.',
-            'Press Escape (or double-click empty ground on desktop) to clear selection.'
+            'Press Escape, click empty ground (desktop), or double-tap empty ground (touch) to clear selection.'
         ]
     },
     {
@@ -13,7 +13,7 @@ export const TUTORIAL_CARDS = [
         content: [
             'On touch: long-press then drag to pan, or two-finger drag; pinch to zoom. On desktop: right-drag, middle-drag, trackpad scroll, or arrow keys to pan; pinch/Ctrl-wheel or =/- to zoom.',
             'Space or O toggles the full-map overview. F jumps to your HQ.',
-            'Tap/drag on the minimap to move the camera.'
+            'Tap/drag on the minimap to move the camera. On desktop, right-click the minimap to send selected units there, or press A then click it to attack-move.'
         ]
     },
     {

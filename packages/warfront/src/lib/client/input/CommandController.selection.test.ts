@@ -79,22 +79,9 @@ describe('CommandController selection and orders', () => {
         win.dispatchEvent(ev);
     }
 
-    it('moves on empty click when units are selected', () => {
+    it('left-click on empty ground deselects units without issuing an order', () => {
         selectUnit();
         emptyClick(80, 80);
-
-        expect(controller.selection.has(unitId)).toBe(true);
-        expect(submitted).toHaveLength(1);
-        expect(submitted[0]).toMatchObject({ order: { kind: 'move', x: 80, y: 80 } });
-    });
-
-    it('double-click empty deselects', () => {
-        selectUnit();
-        emptyClick(80, 80);
-        expect(submitted).toHaveLength(1);
-        submitted.length = 0;
-
-        emptyClick(90, 90);
 
         expect(controller.selection.size).toBe(0);
         expect(submitted).toHaveLength(0);
@@ -212,6 +199,28 @@ describe('CommandController selection and orders', () => {
         Object.defineProperty(ev, 'target', { value: canvas });
         win.dispatchEvent(ev);
         expect(controller.mode.kind).toBe('attackMove');
+    });
+
+    it('minimap order moves selected units to the world point and keeps selection', () => {
+        selectUnit();
+        expect(controller.minimapCommandAt(1200, 900, { attackMove: false, queue: false })).toBe(true);
+        expect(controller.selection.has(unitId)).toBe(true);
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({ order: { kind: 'move', x: 1200, y: 900 } });
+    });
+
+    it('minimap order attack-moves when A-mode is armed, then returns to normal', () => {
+        selectUnit();
+        controller.setAttackMoveMode();
+        expect(controller.minimapCommandAt(1200, 900, { attackMove: false, queue: false })).toBe(true);
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({ order: { kind: 'attackMove', x: 1200, y: 900 } });
+        expect(controller.mode.kind).toBe('normal');
+    });
+
+    it('minimap order does nothing without a selection', () => {
+        expect(controller.minimapCommandAt(1200, 900, { attackMove: false, queue: false })).toBe(false);
+        expect(submitted).toHaveLength(0);
     });
 
     it('moves on right-click and keeps selection', () => {

@@ -208,6 +208,12 @@ export function buildContextCommand(
     return ground ? { kind: 'action', action: ground } : null;
 }
 
+export type PlaceStructureResult =
+    | { ok: true; action: WarfrontAction; builderIds: string[] }
+    | { ok: false; reason: string };
+
+const NO_BUILDER_REASON = 'No engineer available to build this';
+
 /** Place structure if valid; null when placement fails. */
 export function buildPlaceStructureAction(
     state: WarfrontState,
@@ -218,21 +224,38 @@ export function buildPlaceStructureAction(
     worldY: number,
     queue: boolean
 ): WarfrontAction | null {
+    const result = resolvePlaceStructure(state, selection, slot, structureType, worldX, worldY, queue);
+    return result.ok ? result.action : null;
+}
+
+/** Like buildPlaceStructureAction, but explains why a placement cannot be issued. */
+export function resolvePlaceStructure(
+    state: WarfrontState,
+    selection: Set<string>,
+    slot: number,
+    structureType: StructureTypeId,
+    worldX: number,
+    worldY: number,
+    queue: boolean
+): PlaceStructureResult {
     const { unitIds } = splitSelection(state, selection);
     const selectedBuilders = selectedEngineers(state, unitIds);
     const placement = validatePlacement(state, structureType, worldX, worldY);
 
     if (placement.ok) {
         const builders = resolveBuilders(state, slot, selectedBuilders, placement.x, placement.y);
-        return {
+        if (builders.length === 0) return { ok: false, reason: NO_BUILDER_REASON };
+        const builderIds = builders.map(b => b.id);
+        const action: WarfrontAction = {
             type: 'placeStructure',
             slotIndex: slot,
             structureType,
             x: placement.x,
             y: placement.y,
-            builderIds: builders.map(b => b.id),
+            builderIds,
             queue
         };
+        return { ok: true, action, builderIds };
     }
 
     // Re-clicking an occupied deposit: send builders to the existing incomplete extractor
@@ -241,18 +264,22 @@ export function buildPlaceStructureAction(
         const extractor = findIncompleteOwnExtractorNear(state, slot, worldX, worldY);
         if (extractor) {
             const builders = resolveBuilders(state, slot, selectedBuilders, extractor.x, extractor.y);
-            if (builders.length > 0) {
-                return buildOrderForStructure(
-                    builders.map(b => b.id),
-                    slot,
-                    extractor,
-                    queue
-                );
-            }
+            if (builders.length === 0) return { ok: false, reason: NO_BUILDER_REASON };
+            const builderIds = builders.map(b => b.id);
+            return { ok: true, action: buildOrderForStructure(builderIds, slot, extractor, queue), builderIds };
         }
     }
 
-    return null;
+    return { ok: false, reason: placement.reason ?? 'Cannot build here' };
+}
+
+/** Builders whose pending build orders a non-queued order would replace. */
+export function countReplacedBuildOrders(state: WarfrontState, builderIds: string[]): number {
+    let count = 0;
+    for (const id of builderIds) {
+        count += state.units[id]?.orders.filter(o => o.kind === 'build').length ?? 0;
+    }
+    return count;
 }
 
 /** True when the placement ghost should show as valid (including resume-build on occupied deposits). */

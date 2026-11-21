@@ -32,11 +32,11 @@
             class="score"
             data-testid="player-army"
             title={player.eliminated
-                ? 'Eliminated'
+                ? `Eliminated · Units killed: ${player.unitsKilled}`
                 : `Army size: ${armySizes.get(player.slotIndex) ?? 0} · Units killed: ${player.unitsKilled}`}
         >
             {#if player.eliminated}
-                OUT
+                OUT {player.unitsKilled}K
             {:else}
                 {armySizes.get(player.slotIndex) ?? 0}⚔ {player.unitsKilled}K
             {/if}

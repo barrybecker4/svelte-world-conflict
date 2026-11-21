@@ -10,16 +10,15 @@ describe('leaderboardStats', () => {
         expect([...sizes.values()].reduce((a, b) => a + b, 0)).toBe(Object.keys(state.units).length);
     });
 
-    it('sorts eliminated players last, then by kills', () => {
+    it('keeps a stable slot order regardless of kills or elimination', () => {
         const a = makeTestPlayer(0);
         a.unitsKilled = 5;
         const b = makeTestPlayer(1);
         b.unitsKilled = 10;
         const c = makeTestPlayer(2);
         c.eliminated = true;
-        c.unitsKilled = 99;
 
-        expect(compareLeaderboardPlayers(b, a)).toBeLessThan(0);
+        expect(compareLeaderboardPlayers(a, b)).toBeLessThan(0);
         expect(compareLeaderboardPlayers(c, a)).toBeGreaterThan(0);
 
         const state = makeTestState(2);
@@ -27,7 +26,15 @@ describe('leaderboardStats', () => {
         state.players[1]!.unitsKilled = 5;
         state.players[0]!.eliminated = true;
         const sorted = sortedLeaderboardPlayers(state);
-        expect(sorted[0]!.slotIndex).toBe(1);
-        expect(sorted[1]!.slotIndex).toBe(0);
+        expect(sorted.map(p => p.slotIndex)).toEqual([0, 1]);
+    });
+
+    it('groups by team in teams mode, then by slot', () => {
+        const a = makeTestPlayer(0);
+        a.teamId = 1;
+        const b = makeTestPlayer(1);
+        b.teamId = 0;
+        expect(compareLeaderboardPlayers(a, b, true)).toBeGreaterThan(0);
+        expect(compareLeaderboardPlayers(a, b, false)).toBeLessThan(0);
     });
 });

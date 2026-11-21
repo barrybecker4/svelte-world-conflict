@@ -7,7 +7,8 @@ import {
     buildAttackMoveCommand,
     buildContextCommand,
     buildGroundCommand,
-    buildPlaceStructureAction,
+    countReplacedBuildOrders,
+    resolvePlaceStructure,
     buildRallyActions,
     isPlacementPreviewOk
 } from '#lib/client/input/commands/commandIssuers.js';
@@ -18,6 +19,7 @@ import {
     type MapKeyboardActions
 } from '#lib/client/input/keyboard/keyboardBindings.js';
 import { MapPointerRouter, type MapPointerHost } from '#lib/client/input/pointer/mapPointerRouter.js';
+import { viewWorldBounds } from '#lib/client/input/pointer/pointerSelection.js';
 import {
     nextIdleEngineerId,
     nextIdleFactoryId,
@@ -37,6 +39,16 @@ export type { ControllerHooks, ControllerMode } from '#lib/client/input/controll
  * Pointer/mouse quirks live in {@link MapPointerRouter}; camera in {@link CameraInput};
  * hotkeys in {@link handleMapKeyDown}.
  */
+/** Fraction of the view kept as an edge margin when deciding whether to pan to an entity. */
+const REVEAL_MARGIN = 0.12;
+
+function isWellInView(renderer: WarfrontRenderer, x: number, y: number): boolean {
+    const b = viewWorldBounds(renderer.camera, renderer.viewWidth, renderer.viewHeight);
+    const mx = (b.maxX - b.minX) * REVEAL_MARGIN;
+    const my = (b.maxY - b.minY) * REVEAL_MARGIN;
+    return x >= b.minX + mx && x <= b.maxX - mx && y >= b.minY + my && y <= b.maxY - my;
+}
+
 export class CommandController {
     selection = new Set<string>();
     mode: ControllerMode = { kind: 'normal' };
@@ -58,6 +70,9 @@ export class CommandController {
     private previewCellKey: string | null = null;
     /** World point used for that search, so a selection change can refresh without a new cell. */
     private previewWorld: { x: number; y: number } | null = null;
+    /** Last ids picked by the idle cycle buttons; the next press continues after them. */
+    private lastIdleEngineerId: string | null = null;
+    private lastIdleFactoryId: string | null = null;
 
     constructor(renderer: WarfrontRenderer, hooks: ControllerHooks) {
         this.renderer = renderer;
@@ -99,6 +114,23 @@ export class CommandController {
         const world = this.toWorld(cursor.x, cursor.y);
         this.previewCellKey = null;
         this.refreshAttackMovePreview(world.x, world.y);
+    }
+
+    /**
+     * Order from a minimap click (world coords). Attack-moves when A-mode is armed or `attackMove`;
+     * otherwise moves selected units, or sets the rally point for selected structures.
+     * Returns true when an order was issued (the caller should not also pan the camera).
+     */
+    minimapCommandAt(worldX: number, worldY: number, opts: { attackMove: boolean; queue: boolean }): boolean {
+        if (!this.hooks.canCommand() || this.selection.size === 0) return false;
+        const queue = opts.queue || this.queueOrders;
+        if (opts.attackMove || this.mode.kind === 'attackMove') {
+            const issued = this.issueAttackMoveCommand(worldX, worldY, queue);
+            this.setMode({ kind: 'normal' });
+            return issued;
+        }
+        if (this.issueGroundCommand(worldX, worldY, queue)) return true;
+        return this.issueRallyAtWorld(worldX, worldY);
     }
 
     stopSelected(): void {
@@ -176,22 +208,30 @@ export class CommandController {
         this.camera.centerOnHome();
     }
 
-    /** Select the next idle engineer and center the camera on it. Returns false if none free. */
+    /** Select the next idle engineer (round-robin); pans only if it is off-screen. False if none free. */
     selectNextIdleEngineer(): boolean {
         const state = this.hooks.getState();
-        const id = nextIdleEngineerId(state, this.hooks.getLocalSlot(), this.selection);
+        const id = nextIdleEngineerId(state, this.hooks.getLocalSlot(), this.idleCursor(this.lastIdleEngineerId));
         const unit = id ? state.units[id] : undefined;
         if (!unit) return false;
-        return this.selectAndCenter(id!, unit.x, unit.y);
+        this.lastIdleEngineerId = unit.id;
+        return this.selectAndReveal(unit.id, unit.x, unit.y);
     }
 
-    /** Select the next idle factory and center the camera on it. Returns false if none free. */
+    /** Select the next idle factory (round-robin); pans only if it is off-screen. False if none free. */
     selectNextIdleFactory(): boolean {
         const state = this.hooks.getState();
-        const id = nextIdleFactoryId(state, this.hooks.getLocalSlot(), this.selection);
+        const id = nextIdleFactoryId(state, this.hooks.getLocalSlot(), this.idleCursor(this.lastIdleFactoryId));
         const structure = id ? state.structures[id] : undefined;
         if (!structure) return false;
-        return this.selectAndCenter(id!, structure.x, structure.y);
+        this.lastIdleFactoryId = structure.id;
+        return this.selectAndReveal(structure.id, structure.x, structure.y);
+    }
+
+    /** Continue after the single selected entity, else after the last cycled one. */
+    private idleCursor(lastCycled: string | null): string | null {
+        if (this.selection.size === 1) return this.selection.values().next().value as string;
+        return lastCycled;
     }
 
     toggleOverview(): void {
@@ -285,10 +325,11 @@ export class CommandController {
         );
     }
 
-    private selectAndCenter(id: string, x: number, y: number): boolean {
+    /** Select one entity; move the camera only when it is outside the comfortable view area. */
+    private selectAndReveal(id: string, x: number, y: number): boolean {
         this.selection = new Set([id]);
         this.emitSelection();
-        this.camera.moveTo(x, y);
+        if (!isWellInView(this.renderer, x, y)) this.camera.moveTo(x, y);
         return true;
     }
 
@@ -342,33 +383,32 @@ export class CommandController {
     }
 
     private issueRallyAt(clientX: number, clientY: number): void {
-        if (!this.hooks.canCommand()) return;
-        const slot = this.hooks.getLocalSlot();
-        if (slot === null) return;
         const world = this.toWorld(clientX, clientY);
-        for (const action of buildRallyActions(
-            this.hooks.getState(),
-            this.selection,
-            slot,
-            world.x,
-            world.y
-        )) {
-            this.hooks.submit(action);
-        }
+        this.issueRallyAtWorld(world.x, world.y);
     }
 
-    private issueGroundCommand(x: number, y: number, queue: boolean): void {
-        if (!this.hooks.canCommand()) return;
+    private issueRallyAtWorld(x: number, y: number): boolean {
+        if (!this.hooks.canCommand()) return false;
         const slot = this.hooks.getLocalSlot();
-        if (slot === null) return;
+        if (slot === null) return false;
+        const actions = buildRallyActions(this.hooks.getState(), this.selection, slot, x, y);
+        for (const action of actions) this.hooks.submit(action);
+        return actions.length > 0;
+    }
+
+    private issueGroundCommand(x: number, y: number, queue: boolean): boolean {
+        if (!this.hooks.canCommand()) return false;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return false;
         const action = buildGroundCommand(this.hooks.getState(), this.selection, slot, x, y, queue);
         if (action) this.hooks.submit(action);
+        return !!action;
     }
 
-    private issueAttackMoveCommand(x: number, y: number, queue: boolean): void {
-        if (!this.hooks.canCommand()) return;
+    private issueAttackMoveCommand(x: number, y: number, queue: boolean): boolean {
+        if (!this.hooks.canCommand()) return false;
         const slot = this.hooks.getLocalSlot();
-        if (slot === null) return;
+        if (slot === null) return false;
         const action = buildAttackMoveCommand(
             this.hooks.getState(),
             this.selection,
@@ -378,6 +418,7 @@ export class CommandController {
             queue
         );
         if (action) this.hooks.submit(action);
+        return !!action;
     }
 
     private refreshPlacementPreview(cursorX: number, cursorY: number): void {
@@ -410,8 +451,9 @@ export class CommandController {
         const cursor = this.pointer.getCursor();
         const world = this.toWorld(cursor.x, cursor.y);
         const queue = keepPlacing || this.placedThisSession;
-        const action = buildPlaceStructureAction(
-            this.hooks.getState(),
+        const state = this.hooks.getState();
+        const result = resolvePlaceStructure(
+            state,
             this.selection,
             slot,
             this.mode.structureType,
@@ -419,8 +461,21 @@ export class CommandController {
             world.y,
             queue
         );
-        if (!action) return;
-        this.hooks.submit(action);
+        if (!result.ok) {
+            this.hooks.onNotice?.(result.reason, 'error');
+            return;
+        }
+        if (!queue) {
+            const replaced = countReplacedBuildOrders(state, result.builderIds);
+            if (replaced > 0) {
+                const plural = replaced === 1 ? '' : 's';
+                this.hooks.onNotice?.(
+                    `Replaced ${replaced} queued build${plural}. Hold Shift (or turn on Queue) to add to the queue instead.`,
+                    'info'
+                );
+            }
+        }
+        this.hooks.submit(result.action);
         this.placedThisSession = true;
         if (!keepPlacing) this.cancelMode();
     }

@@ -280,7 +280,8 @@ export class MapPointerRouter {
             this.host.selection,
             pending.shiftKey,
             now,
-            this.lastEmptyMoveAt
+            this.lastEmptyMoveAt,
+            pending.pointerType
         );
         if (intent.kind === 'clear') {
             this.host.clearSelection();
