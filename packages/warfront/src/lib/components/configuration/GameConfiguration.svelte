@@ -27,6 +27,8 @@
 
     interface Props {
         onBackHome?: () => void;
+        /** Reopen the callsign screen so the host can rename before creating the game. */
+        onEditName?: () => void;
         onGameCreated?: (detail: {
             playerSlots: PlayerSlot[];
             settings: {
@@ -40,9 +42,10 @@
         }) => void;
     }
 
-    let { onBackHome, onGameCreated }: Props = $props();
+    let { onBackHome, onEditName, onGameCreated }: Props = $props();
 
     let playerSlots: PlayerSlot[] = $state([]);
+    const hostName = $derived(playerSlots.find(s => s.slotIndex === 0)?.name ?? '');
     let arenaId = $state<ArenaId>(DEFAULT_ARENA_ID);
     let fogOfWar = $state(true);
     let gameSpeed = $state<number>(cfg.GAME_SPEED.default);
@@ -190,6 +193,14 @@
             </AccordionItem>
 
             <AccordionItem id="players" title="Players ({playerSlots.length}/{WARFRONT_CONSTANTS.MAX_PLAYERS})">
+                {#if onEditName && hostName}
+                    <p class="host-name-row" data-testid="host-name-row">
+                        You are hosting as <strong>{hostName}</strong>
+                        <Button variant="ghost" size="sm" onclick={onEditName} data-testid="change-host-name">
+                            Change name
+                        </Button>
+                    </p>
+                {/if}
                 <PlayerSlotsManager
                     {playerSlots}
                     {matchMode}
@@ -223,6 +234,16 @@
 </div>
 
 <style>
+    .host-name-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.5rem;
+        margin: 0 0 0.5rem;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+
     .game-configuration {
         min-height: 100vh;
         background: linear-gradient(135deg, var(--color-gray-800, #1e293b) 0%, var(--color-gray-700, #334155) 100%);
