@@ -58,6 +58,8 @@ export function createTickRoomHost<
     let gameRecord: TRecord | null = null;
     let running = false;
     let lastTickMs = 0;
+    /** Target time of the last scheduled tick alarm (fixedRateTicks only). */
+    let lastTickTargetAt: number | null = null;
     let lastKvPersistAt = 0;
     let lastDoPersistAt = 0;
     let lastCheckpointKey: string | number | undefined;
@@ -335,10 +337,11 @@ export function createTickRoomHost<
         // When leaving quiescence (e.g. steer/thrust/fire), pull a pending idle-check
         // alarm forward so the next tickFrame is not delayed by up to idleCheckMs.
         if (!adapter.isQuiescent(gameRecord.gameState)) {
-            const desired = now() + adapter.tickMs;
+            const desired = nextTickTarget();
             const alarm = await storage.getAlarm();
             if (alarm === null || alarm > desired) {
                 await storage.setAlarm(desired);
+                if (adapter.fixedRateTicks) lastTickTargetAt = desired;
             }
             return;
         }
@@ -349,6 +352,12 @@ export function createTickRoomHost<
                 await storage.setAlarm(now() + idleCheckMs);
             }
         }
+    }
+
+    function nextTickTarget(): number {
+        const t = now();
+        if (!adapter.fixedRateTicks || lastTickTargetAt === null) return t + adapter.tickMs;
+        return Math.max(lastTickTargetAt + adapter.tickMs, t);
     }
 
     function sendSnapshotToSession(sessionId: string, record: TRecord): void {
@@ -603,7 +612,9 @@ export function createTickRoomHost<
             running = true;
             const firstAlarmMs = isClientDrive ? idleCheckMs : adapter.tickMs;
             if (!isClientDrive || adapter.idleTimeout) {
-                await storage.setAlarm(now() + firstAlarmMs);
+                const firstAlarmAt = now() + firstAlarmMs;
+                await storage.setAlarm(firstAlarmAt);
+                if (adapter.fixedRateTicks && !isClientDrive) lastTickTargetAt = firstAlarmAt;
             }
         }
 

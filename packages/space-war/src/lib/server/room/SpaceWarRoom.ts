@@ -18,6 +18,7 @@ export const SpaceWarRoom = defineTickRoomDurableObject<
 >({
     roomName: 'SpaceWarRoom',
     tickMs: SPACE_WAR_CONSTANTS.TICK_MS,
+    fixedRateTicks: true,
     reduce: reduceSpaceWar,
     isQuiescent: isSpaceWarQuiescent,
     createTickAction: () => ({ type: 'tickFrame', nowMs: Date.now() }),

@@ -88,6 +88,7 @@ describe('createTickRoomHost', () => {
         projectTickSnapshot?: (state: TestState) => TestState;
         durableCheckpointKey?: (state: TestState) => string | number;
         startGate?: TickRoomAdapter<{ unused: true }, TestRecord, TestState, TestAction>['startGate'];
+        fixedRateTicks?: boolean;
     }) {
         const doStorage = createFakeDoStorage();
         const kvPuts: string[] = [];
@@ -111,6 +112,7 @@ describe('createTickRoomHost', () => {
             projectTickSnapshot: opts?.projectTickSnapshot,
             durableCheckpointKey: opts?.durableCheckpointKey,
             startGate: opts?.startGate,
+            fixedRateTicks: opts?.fixedRateTicks,
             reduce(state, action) {
                 state.actionSeq += 1;
                 if (action.type === 'bump') state.score += 1;
@@ -227,6 +229,52 @@ describe('createTickRoomHost', () => {
         expect(stored?.gameState?.actionSeq).toBe(1);
         expect(stored?.gameState?.score).toBe(10);
         expect(notifier.gameAction).not.toHaveBeenCalled();
+    });
+
+    describe('tick alarm cadence', () => {
+        async function startRoom(fixedRateTicks: boolean) {
+            const ctx = setup({ fixedRateTicks });
+            await ctx.host.fetch(
+                new Request('https://room/start', {
+                    method: 'POST',
+                    body: JSON.stringify({ gameRecord: makeRecord() })
+                })
+            );
+            /** The DO runtime clears a delivered alarm before invoking alarm(). */
+            const fire = async () => {
+                await ctx.doStorage.deleteAlarm();
+                await ctx.host.alarm();
+            };
+            return { ...ctx, fire };
+        }
+
+        it('default: next alarm is tickMs after the tick finished, so latency stretches it', async () => {
+            const { fire, doStorage, advance } = await startRoom(false);
+            expect(doStorage.getAlarmAt()).toBe(10_050);
+            advance(80); // alarm delivered 30 ms late
+            await fire();
+            expect(doStorage.getAlarmAt()).toBe(10_130);
+        });
+
+        it('fixedRateTicks: next alarm stays on the tickMs grid despite late delivery', async () => {
+            const { fire, doStorage, advance } = await startRoom(true);
+            expect(doStorage.getAlarmAt()).toBe(10_050);
+            advance(80);
+            await fire();
+            expect(doStorage.getAlarmAt()).toBe(10_100);
+            advance(30); // 10_110
+            await fire();
+            expect(doStorage.getAlarmAt()).toBe(10_150);
+        });
+
+        it('fixedRateTicks: after a stall, fires one tick immediately and does not burst', async () => {
+            const { fire, doStorage, advance } = await startRoom(true);
+            advance(2_000); // 12_000, far past the 10_050 target
+            await fire();
+            expect(doStorage.getAlarmAt()).toBe(12_000);
+            await fire();
+            expect(doStorage.getAlarmAt()).toBe(12_050);
+        });
     });
 
     it('throttles DO storage puts across rapid ticks and high-rate client actions', async () => {
