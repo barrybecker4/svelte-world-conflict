@@ -69,6 +69,23 @@ describe('validatePlacement', () => {
         expect(result.y).toBe(mine.y);
     });
 
+    it('names the structure when a non-extractor is aimed at a deposit', () => {
+        const state = makeTestState(1);
+        const mine = state.arena.mines[0]!;
+        const result = validatePlacement(state, 'powerPlant', mine.x + 5, mine.y);
+        expect(result.ok).toBe(false);
+        expect(result.reason).toBe(
+            `${STRUCTURE_TYPES.powerPlant.name} can't go on a mass deposit. Use ${STRUCTURE_TYPES.extractor.name}.`
+        );
+    });
+
+    it('still accepts an extractor aimed directly at a free deposit', () => {
+        const state = makeTestState(1);
+        for (const mine of state.arena.mines.filter(m => !m.extractorId)) {
+            expect(validatePlacement(state, 'extractor', mine.x, mine.y).ok).toBe(true);
+        }
+    });
+
     it('rejects placement on water cells', () => {
         const state = makeTestState(1, { arenaId: 'rivergate' });
         const water = normalizeArenaWater(state.arena);
