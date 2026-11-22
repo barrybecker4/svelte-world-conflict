@@ -76,9 +76,9 @@
                 scoringMode={game.codeCracker.options.scoringMode}
                 positions={game.codeCracker.options.positions}
                 showAutoScore={board.status === 'waiting_score'}
-                autoScoreLabel={board.pending
-                    ? `Auto-score (${countdown(board.pending.scoreDeadlineAt)})`
-                    : 'Auto-score'}
+                autoScoreTitle={board.pending
+                    ? `Score this guess now (auto-scores in ${countdown(board.pending.scoreDeadlineAt)})`
+                    : 'Score this guess now'}
                 onAutoScore={() => onAutoScore(board.slotIndex)}
                 compact={squish && !focused}
             />
