@@ -18,6 +18,7 @@
         positions?: number;
         showAutoScore?: boolean;
         autoScoreLabel?: string;
+        autoScoreTitle?: string;
         onAutoScore?: () => void | Promise<void>;
         compact?: boolean;
     }
@@ -27,7 +28,8 @@
         scoringMode,
         positions: positionsProp,
         showAutoScore = false,
-        autoScoreLabel = 'Auto-score',
+        autoScoreLabel = 'Score',
+        autoScoreTitle = '',
         onAutoScore,
         compact = false
     }: Props = $props();
@@ -66,9 +68,18 @@
             <span class="num">{board.guesses.length + 1}</span>
             <PegRow pegs={board.pending.pegs} size={compact ? 'sm' : 'md'} />
             {#if showAutoScore}
-                <Button variant="primary" onclick={() => onAutoScore?.()} data-testid="auto-score">
-                    {autoScoreLabel}
-                </Button>
+                <div class="trailing">
+                    <Button
+                        variant="primary"
+                        size="sm"
+                        title={autoScoreTitle}
+                        customClass="score-btn"
+                        onclick={() => onAutoScore?.()}
+                        data-testid="auto-score"
+                    >
+                        {autoScoreLabel}
+                    </Button>
+                </div>
             {/if}
         </div>
     {/if}
@@ -81,7 +92,9 @@
                 scoringMode={scoringMode}
                 size={compact ? 'sm' : 'md'}
             />
-            <ScoreBadges counts={g.counts} />
+            <div class="trailing">
+                <ScoreBadges counts={g.counts} />
+            </div>
         </div>
     {/each}
 </div>
@@ -98,6 +111,7 @@
         padding: 0.5rem;
         background: #e8dcc4;
         container-type: inline-size;
+        --badges-gap: 0.35rem;
         /* Fill column: peg*positions + badge*2 + chrome = 100cqw */
         --peg-size: max(
             var(--peg-floor, 1.75rem),
@@ -131,5 +145,24 @@
         font-size: 0.75rem;
         color: #5c4a32;
         text-align: right;
+    }
+    .trailing {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-shrink: 0;
+        min-width: calc(
+            2 * (var(--peg-size, 1.75rem) * var(--badge-peg-ratio, 0.85)) + var(--badges-gap, 0.35rem)
+        );
+        width: calc(
+            2 * (var(--peg-size, 1.75rem) * var(--badge-peg-ratio, 0.85)) + var(--badges-gap, 0.35rem)
+        );
+    }
+    :global(.score-btn) {
+        padding-left: 0.4rem !important;
+        padding-right: 0.4rem !important;
+        font-size: 0.7rem !important;
+        white-space: nowrap;
+        max-width: 100%;
     }
 </style>
