@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { GameRecord } from '#lib/game/types.js';
+    import { winnerSeatIndex } from '#lib/client/winnerPresentation.js';
     import { guesserNavSummary } from '#lib/game/redact.js';
     import { AudioButton, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
@@ -28,29 +29,42 @@
     let showFeedbackDialog = $state(false);
 
     const rows = $derived(guesserNavSummary(game));
+    const winnerSlot = $derived(
+        winnerSeatIndex({
+            status: game.status,
+            winnerSlotIndex: game.codeCracker.winnerSlotIndex,
+            noWinner: game.codeCracker.noWinner
+        })
+    );
 </script>
 
 <nav class="nav" aria-label="Guessers" data-testid="guesser-nav">
     <h2 class="title">Guessers</h2>
     <ul>
         {#each rows as row (row.slotIndex)}
+            {@const isWinner = winnerSlot === row.slotIndex}
             <li>
                 <button
                     type="button"
                     class="row"
                     class:focused={focusedSlot === row.slotIndex}
+                    class:winner={isWinner}
                     class:waiting={row.status === 'waiting_score'}
                     class:eliminated={row.status === 'eliminated'}
                     class:solved={row.status === 'solved'}
                     disabled={!clickable}
                     onclick={() => onFocus?.(row.slotIndex)}
                     data-testid={`nav-guesser-${row.slotIndex}`}
+                    data-winner={isWinner ? 'true' : undefined}
                 >
                     <span class="name">{row.name || `Seat ${row.slotIndex}`}</span>
                     <span class="meta">
                         <span class="count">{row.guessCount}</span>
                         {#if row.lastBlack !== null && row.lastWhite !== null}
                             <span class="last">{row.lastBlack}● {row.lastWhite}○</span>
+                        {/if}
+                        {#if isWinner}
+                            <span class="winner-label">Winner</span>
                         {/if}
                     </span>
                 </button>
@@ -145,6 +159,14 @@
     }
     .row.solved {
         box-shadow: inset 3px 0 0 #22c55e;
+    }
+    .row.winner {
+        box-shadow: inset 3px 0 0 #22c55e;
+        background: rgb(34 197 94 / 0.12);
+    }
+    .winner-label {
+        color: #4ade80;
+        font-weight: 700;
     }
     .name {
         font-size: 0.85rem;

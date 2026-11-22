@@ -27,6 +27,7 @@
     import MasterSecretBar from '#lib/components/MasterSecretBar.svelte';
     import MasterColumns from '#lib/components/MasterColumns.svelte';
     import { clearAiTimers, scheduleAiGuesses } from '#lib/client/aiActor.js';
+    import { nextFocusedSlot } from '#lib/client/winnerPresentation.js';
 
     const storage = createClientStorage({ prefix: 'cc_' });
 
@@ -101,6 +102,7 @@
 
     function applyGame(data: GameRecord) {
         const wasLocked = prevLocked;
+        const previousStatus = game?.status ?? null;
         game = data;
         prevLocked = data.codeCracker.secretLocked;
         if (!wasLocked && data.codeCracker.secretLocked && data.status === 'ACTIVE') {
@@ -109,10 +111,14 @@
                 if (lockNotice) lockNotice = null;
             }, 4000);
         }
-        if (focusedSlot === null) {
-            const pending = data.codeCracker.boards.find(b => b.status === 'waiting_score');
-            focusedSlot = pending?.slotIndex ?? data.codeCracker.boards[0]?.slotIndex ?? null;
-        }
+        focusedSlot = nextFocusedSlot({
+            previousStatus,
+            status: data.status,
+            winnerSlotIndex: data.codeCracker.winnerSlotIndex,
+            noWinner: data.codeCracker.noWinner,
+            focusedSlot,
+            boards: data.codeCracker.boards
+        });
         if (data.status === 'PENDING') {
             rememberHost(data.hostSlotIndex, data.gameId);
             phase = 'waiting';

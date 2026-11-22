@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { GameRecord } from '#lib/game/types.js';
+    import { winnerSeatIndex } from '#lib/client/winnerPresentation.js';
     import { canFitEqualColumns, COLUMN_GAP_REM, remToPx } from './columnLayout.js';
     import GuessStack from './GuessStack.svelte';
 
@@ -15,6 +16,13 @@
 
     const boards = $derived(game.codeCracker.boards);
     const positions = $derived(game.codeCracker.options.positions);
+    const winnerSlot = $derived(
+        winnerSeatIndex({
+            status: game.status,
+            winnerSlotIndex: game.codeCracker.winnerSlotIndex,
+            noWinner: game.codeCracker.noWinner
+        })
+    );
 
     let columnsEl = $state<HTMLDivElement | null>(null);
     let squish = $state(false);
@@ -59,14 +67,20 @@
     {#each boards as board (board.slotIndex)}
         {@const player = game.players.find(p => p.slotIndex === board.slotIndex)}
         {@const focused = focusedSlot === board.slotIndex}
+        {@const isWinner = winnerSlot === board.slotIndex}
         <section
             class="col"
             class:focused
+            class:winner={isWinner}
             class:pending={board.status === 'waiting_score'}
             data-testid={`master-col-${board.slotIndex}`}
+            data-winner={isWinner ? 'true' : undefined}
         >
             <button type="button" class="head" onclick={() => onFocus(board.slotIndex)}>
                 {player?.name ?? `Seat ${board.slotIndex}`}
+                {#if isWinner}
+                    <span class="winner-chip">Winner</span>
+                {/if}
                 {#if board.status === 'waiting_score' && board.pending}
                     <span class="timer">{countdown(board.pending.scoreDeadlineAt)}</span>
                 {/if}
@@ -122,6 +136,17 @@
     }
     .col.focused .head {
         outline: 2px solid var(--game-accent-500, #38bdf8);
+    }
+    .col.winner {
+        border-color: rgb(34 197 94 / 0.65);
+        background: rgb(34 197 94 / 0.12);
+    }
+    .winner-chip {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #4ade80;
     }
     .head {
         display: flex;
