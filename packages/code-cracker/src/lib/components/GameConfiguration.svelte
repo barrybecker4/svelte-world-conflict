@@ -22,13 +22,11 @@
         MIN_PLAYERS,
         MIN_POSITIONS
     } from '#lib/game/constants.js';
-
-    type SeatKind = 'human' | 'open' | 'ai';
-
-    interface LocalSeat {
-        kind: SeatKind;
-        difficulty: AiDifficulty;
-    }
+    import {
+        resizeLocalSeats,
+        type LocalSeat,
+        type SeatKind
+    } from './gameConfigurationSeats.js';
 
     interface Props {
         playerName: string;
@@ -58,11 +56,7 @@
     let aiThinkDelaySeconds = $state(DEFAULT_AI_THINK_DELAY_SECONDS);
 
     function resizeSeats(n: number) {
-        const next = [...seats];
-        while (next.length < n) next.push({ kind: 'open', difficulty: 'medium' });
-        const trimmed = next.slice(0, n);
-        if (trimmed[0]) trimmed[0] = { ...trimmed[0], kind: 'human' };
-        seats = trimmed;
+        seats = resizeLocalSeats(seats, n);
         if (masterSlotIndex >= n) masterSlotIndex = 0;
         seatCount = n;
     }
