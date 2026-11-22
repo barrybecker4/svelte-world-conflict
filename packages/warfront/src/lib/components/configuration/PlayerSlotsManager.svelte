@@ -37,7 +37,7 @@
 <style>
     .slots-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
         gap: 0.5rem;
     }
 </style>

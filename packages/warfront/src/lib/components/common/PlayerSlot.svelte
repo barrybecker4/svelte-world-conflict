@@ -24,6 +24,9 @@
     }: Props = $props();
 
     const slotColor = $derived(getPlayerColor(slot.slotIndex));
+    const displayName = $derived(
+        slot.name || (slot.type === 'AI' ? `AI ${slot.slotIndex + 1}` : `Player ${slot.slotIndex + 1}`)
+    );
     const showTeams = $derived(matchMode === 'teams');
     const teamOptions = [0, 1, 2, 3];
 </script>
@@ -47,10 +50,8 @@
                     🔓
                 {/if}
             </span>
-            {#if slot.type === 'Set'}
-                <span class="player-name">{slot.name || `Player ${slot.slotIndex + 1}`}</span>
-            {:else if slot.type === 'AI'}
-                <span class="player-name">{slot.name || `AI ${slot.slotIndex + 1}`}</span>
+            {#if slot.type === 'Set' || slot.type === 'AI'}
+                <span class="player-name" title={displayName} data-testid="slot-player-name">{displayName}</span>
             {:else if slot.type === 'Open'}
                 <span class="open-text">&lt;Open&gt;</span>
             {/if}
@@ -137,13 +138,15 @@
         display: flex;
         align-items: center;
         gap: 0.5em;
+        min-width: 0;
         font-weight: 500;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
 
     .player-name {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
         color: var(--text-primary);
     }
 
