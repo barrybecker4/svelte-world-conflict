@@ -7,12 +7,26 @@
         unlocked: ReadonlySet<ResearchProjectId>;
         placingType: StructureTypeId | null;
         onPlaceStructure: (type: StructureTypeId) => void;
+        onCancelPlacement?: () => void;
     }
 
-    let { unlocked, placingType, onPlaceStructure }: Props = $props();
+    let { unlocked, placingType, onPlaceStructure, onCancelPlacement }: Props = $props();
 </script>
 
-<div class="palette-title">Build</div>
+<!-- Fixed-height header: Cancel place appears here so the build buttons never move. -->
+<div class="palette-header">
+    <span class="palette-title">Build</span>
+    {#if placingType !== null && onCancelPlacement}
+        <button
+            class="cancel-btn"
+            onclick={() => onCancelPlacement?.()}
+            title="Cancel structure placement (Esc)"
+            data-testid="cancel-placement"
+        >
+            Cancel place
+        </button>
+    {/if}
+</div>
 <div class="build-grid" data-testid="build-palette">
     {#each BUILDABLE_STRUCTURES as type (type)}
         {@const def = STRUCTURE_TYPES[type]}
@@ -34,6 +48,29 @@
 </div>
 
 <style>
+    .palette-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 1.5rem;
+    }
+    .cancel-btn {
+        height: 100%;
+        padding: 0 8px;
+        font-size: 0.66rem;
+        border-radius: 5px;
+        border: 1px solid #7f1d1d;
+        background: #16203a;
+        color: #fca5a5;
+        cursor: pointer;
+    }
+    .cancel-btn:hover {
+        background: #2a1620;
+    }
+    .cancel-btn:focus-visible {
+        outline: 2px solid var(--game-accent, #38bdf8);
+        outline-offset: 1px;
+    }
     .palette-title {
         font-size: 0.65rem;
         letter-spacing: 0.08em;
