@@ -30,17 +30,19 @@
         display: flex;
         gap: 0.35rem;
         align-items: center;
+        flex-shrink: 0;
     }
     .peg {
-        width: 1.75rem;
-        height: 1.75rem;
+        width: var(--peg-size, 1.75rem);
+        height: var(--peg-size, 1.75rem);
         border-radius: 999px;
         border: 3px solid transparent;
         box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35);
+        flex-shrink: 0;
     }
     .sm .peg {
-        width: 1.15rem;
-        height: 1.15rem;
+        width: var(--peg-size-sm, 1.15rem);
+        height: var(--peg-size-sm, 1.15rem);
         border-width: 2px;
     }
     .peg.black {

@@ -1,5 +1,13 @@
 <script lang="ts">
     import type { GuesserBoard, ScoringMode } from '#lib/game/types.js';
+    import {
+        BADGES_GAP_REM,
+        BADGE_TO_PEG_RATIO,
+        PEG_GAP_REM,
+        PEG_SIZE_REM,
+        ROW_GAP_REM,
+        ROW_NUM_WIDTH_REM
+    } from './columnLayout.js';
     import PegRow from './PegRow.svelte';
     import ScoreBadges from './ScoreBadges.svelte';
     import { Button } from 'shared-ui';
@@ -7,6 +15,7 @@
     interface Props {
         board: GuesserBoard;
         scoringMode: ScoringMode;
+        positions?: number;
         showAutoScore?: boolean;
         autoScoreLabel?: string;
         onAutoScore?: () => void | Promise<void>;
@@ -16,20 +25,42 @@
     let {
         board,
         scoringMode,
+        positions: positionsProp,
         showAutoScore = false,
         autoScoreLabel = 'Auto-score',
         onAutoScore,
         compact = false
     }: Props = $props();
 
+    const positions = $derived(
+        positionsProp ??
+            board.pending?.pegs.length ??
+            board.guesses[0]?.pegs.length ??
+            4
+    );
+
     const rows = $derived(
         [...board.guesses]
             .map((g, idx) => ({ g, num: idx + 1 }))
             .reverse()
     );
+
+    /** Fixed rem chrome beside fluid pegs/badges (num, row gaps, peg gaps, badge gap). */
+    const rowChromeRem = $derived(
+        ROW_NUM_WIDTH_REM +
+            ROW_GAP_REM +
+            Math.max(0, positions - 1) * PEG_GAP_REM +
+            ROW_GAP_REM +
+            BADGES_GAP_REM
+    );
 </script>
 
-<div class="stack" class:compact data-testid={`guess-stack-${board.slotIndex}`}>
+<div
+    class="stack"
+    class:compact
+    style={`--positions:${positions};--row-chrome:${rowChromeRem}rem;--badge-peg-ratio:${BADGE_TO_PEG_RATIO};--peg-floor:${PEG_SIZE_REM}rem`}
+    data-testid={`guess-stack-${board.slotIndex}`}
+>
     {#if board.pending}
         <div class="guess pending" data-testid="pending-guess">
             <span class="num">{board.guesses.length + 1}</span>
@@ -50,11 +81,7 @@
                 scoringMode={scoringMode}
                 size={compact ? 'sm' : 'md'}
             />
-            {#if scoringMode === 'traditional' || !compact}
-                <ScoreBadges counts={g.counts} />
-            {:else}
-                <ScoreBadges counts={g.counts} />
-            {/if}
+            <ScoreBadges counts={g.counts} />
         </div>
     {/each}
 </div>
@@ -67,14 +94,31 @@
         overflow: auto;
         flex: 1;
         min-height: 0;
+        min-width: 0;
         padding: 0.5rem;
         background: #e8dcc4;
+        container-type: inline-size;
+        /* Fill column: peg*positions + badge*2 + chrome = 100cqw */
+        --peg-size: max(
+            var(--peg-floor, 1.75rem),
+            calc(
+                (100cqw - var(--row-chrome, 2.85rem)) /
+                    (var(--positions, 4) + 2 * var(--badge-peg-ratio, 0.85))
+            )
+        );
+        --peg-size-sm: 1.15rem;
+    }
+    .stack.compact {
+        --peg-size: 1.15rem;
+        --peg-size-sm: 1.15rem;
     }
     .guess {
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        width: max-content;
+        min-width: 100%;
     }
     .guess.pending {
         background: rgb(251 191 36 / 0.12);
@@ -83,6 +127,7 @@
     }
     .num {
         width: 1.5rem;
+        flex-shrink: 0;
         font-size: 0.75rem;
         color: #5c4a32;
         text-align: right;

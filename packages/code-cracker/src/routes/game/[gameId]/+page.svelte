@@ -369,7 +369,11 @@
             {:else}
                 <div class="guesser-main">
                     {#if myBoard}
-                        <GuessStack board={myBoard} scoringMode={game.codeCracker.options.scoringMode} />
+                        <GuessStack
+                            board={myBoard}
+                            scoringMode={game.codeCracker.options.scoringMode}
+                            positions={game.codeCracker.options.positions}
+                        />
                         {#if phase === 'playing' && myBoard.status === 'active'}
                             <GuessComposer
                                 positions={game.codeCracker.options.positions}

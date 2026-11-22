@@ -18,17 +18,20 @@
         display: flex;
         gap: 0.35rem;
         align-items: center;
+        flex-shrink: 0;
     }
     .badge {
-        min-width: 1.5rem;
-        height: 1.5rem;
+        --badge-size: calc(var(--peg-size, 1.75rem) * var(--badge-peg-ratio, 0.85));
+        min-width: var(--badge-size);
+        height: var(--badge-size);
         padding: 0 0.35rem;
         border-radius: 999px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.75rem;
+        font-size: max(0.65rem, calc(var(--badge-size) * 0.5));
         font-weight: 700;
+        flex-shrink: 0;
     }
     .black {
         background: #0a0a0a;

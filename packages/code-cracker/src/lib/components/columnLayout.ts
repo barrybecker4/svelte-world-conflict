@@ -1,0 +1,52 @@
+/** Layout constants matching GuessStack / PegRow / ScoreBadges base (md) sizes in rem. */
+export const COLUMN_GAP_REM = 0.5;
+export const COLUMN_PADDING_X_REM = 1; // .stack padding 0.5rem × 2
+export const ROW_NUM_WIDTH_REM = 1.5;
+export const ROW_GAP_REM = 0.5;
+export const PEG_SIZE_REM = 1.75;
+export const PEG_GAP_REM = 0.35;
+export const BADGE_SIZE_REM = 1.5;
+export const BADGE_GAP_REM = 0.35;
+export const BADGES_GAP_REM = 0.35; // between black and white badge
+/** Badge diameter as a fraction of peg size when fluid-filling a column. */
+export const BADGE_TO_PEG_RATIO = 0.85;
+
+/**
+ * Minimum column content width (rem) so one guess row fits without wrapping
+ * at base peg/badge sizes: num + pegs + badges + gaps + stack padding.
+ */
+export function minColumnWidthRem(positions: number): number {
+    const pegsWidth = positions * PEG_SIZE_REM + Math.max(0, positions - 1) * PEG_GAP_REM;
+    const badgesWidth = BADGE_SIZE_REM * 2 + BADGES_GAP_REM;
+    return (
+        COLUMN_PADDING_X_REM +
+        ROW_NUM_WIDTH_REM +
+        ROW_GAP_REM +
+        pegsWidth +
+        ROW_GAP_REM +
+        badgesWidth
+    );
+}
+
+/** Convert rem to CSS pixels using root font size (default 16). */
+export function remToPx(rem: number, rootFontPx = 16): number {
+    return rem * rootFontPx;
+}
+
+/**
+ * Whether N equal columns fit in the container without forcing unreadably thin columns.
+ * `gapPx` is the flex gap between columns; `rootFontPx` maps rem thresholds to pixels.
+ */
+export function canFitEqualColumns(
+    containerWidthPx: number,
+    columnCount: number,
+    positions: number,
+    gapPx = remToPx(COLUMN_GAP_REM),
+    rootFontPx = 16
+): boolean {
+    if (columnCount <= 0) return true;
+    if (containerWidthPx <= 0) return false;
+    const minColPx = remToPx(minColumnWidthRem(positions), rootFontPx);
+    const gaps = Math.max(0, columnCount - 1) * gapPx;
+    return containerWidthPx >= columnCount * minColPx + gaps;
+}
