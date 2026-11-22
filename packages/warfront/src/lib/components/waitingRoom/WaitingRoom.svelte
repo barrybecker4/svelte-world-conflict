@@ -14,6 +14,7 @@
     import { ARENAS, DEFAULT_ARENA_ID } from '#lib/game/maps/arenaDefs.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import { playWindows } from '#lib/config/playWindows.js';
+    import { waitingRoomSlotLabel } from '#lib/game/ui/waitingRoomSlotLabel.js';
 
     interface Props {
         gameId: string;
@@ -57,6 +58,7 @@
             }
         },
         buildSlotInfo,
+        slotLabel: waitingRoomSlotLabel,
         settingsLine: game => {
             const s = game?.pendingConfiguration?.settings;
             if (!s) {
