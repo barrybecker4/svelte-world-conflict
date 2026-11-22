@@ -148,7 +148,7 @@
     .trailing {
         display: flex;
         align-items: center;
-        justify-content: flex-end;
+        justify-content: center;
         flex-shrink: 0;
         min-width: calc(
             2 * (var(--peg-size, 1.75rem) * var(--badge-peg-ratio, 0.85)) + var(--badges-gap, 0.35rem)
