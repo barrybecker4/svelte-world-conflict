@@ -109,6 +109,10 @@ playwright/.cache/
 # Local development
 .clasp.json
 
+# Superpowers brainstorm / companion sessions
+.superpowers/
+**/.superpowers/
+
 # Reference files (old versions)
 **/OLD_GAS_VERSION/
 /.claude/settings.local.json
