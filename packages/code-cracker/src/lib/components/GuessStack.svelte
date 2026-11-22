@@ -124,6 +124,11 @@
     .stack.compact {
         --peg-size: 1.15rem;
         --peg-size-sm: 1.15rem;
+        /* Start scrolled to the trailing Score/badges when the row overflows. */
+        direction: rtl;
+    }
+    .stack.compact .guess {
+        direction: ltr;
     }
     .guess {
         display: flex;
