@@ -84,6 +84,64 @@ describe('CommandController selectNextIdleEngineer', () => {
         expect([...controller.selection]).toEqual([engineers[1]!.id]);
     });
 
+    it('skips an engineer walking to a build until the server echoes its order', () => {
+        const engineers = ownEngineers();
+        const submitted: WarfrontAction[] = [];
+        controller.destroy();
+        controller = new CommandController(renderer, {
+            getState: () => state,
+            getVision: () => null,
+            getLocalSlot: () => 0,
+            canCommand: () => true,
+            submit: a => submitted.push(a),
+            onSelectionChange: () => {}
+        });
+        for (const e of engineers.slice(1)) e.orders = [{ kind: 'move', x: 1, y: 1 }];
+
+        controller.selectNextIdleEngineer();
+        expect([...controller.selection]).toEqual([engineers[0]!.id]);
+        controller.minimapCommandAt(900, 900, { attackMove: false, queue: false });
+        expect(submitted).toHaveLength(1);
+
+        // Echo not applied yet: the only "idle" engineer is the one just ordered.
+        controller.selection = new Set();
+        expect(controller.selectNextIdleEngineer()).toBe(false);
+        expect(controller.selection.size).toBe(0);
+
+        // Echo arrives, then the order finishes: idle again.
+        engineers[0]!.orders = [{ kind: 'build', x: 900, y: 900 }];
+        expect(controller.pendingOrderIds().size).toBe(0);
+        engineers[0]!.orders = [];
+        expect(controller.selectNextIdleEngineer()).toBe(true);
+    });
+
+    it('stops hiding a pending engineer after the echo timeout', () => {
+        const engineers = ownEngineers();
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+        controller.selection = new Set([engineers[0]!.id]);
+        controller.minimapCommandAt(900, 900, { attackMove: false, queue: false });
+        expect(controller.pendingOrderIds().has(engineers[0]!.id)).toBe(true);
+        now.mockReturnValue(1000 + 60_000);
+        expect(controller.pendingOrderIds().has(engineers[0]!.id)).toBe(false);
+    });
+
+    it('selects all idle engineers at once, skipping busy ones', () => {
+        const engineers = ownEngineers();
+        engineers[0]!.orders = [{ kind: 'move', x: 1, y: 1 }];
+        expect(controller.selectAllIdleEngineers()).toBe(true);
+        expect([...controller.selection].sort()).toEqual(engineers.slice(1).map(e => e.id));
+    });
+
+    it('Shift+E selects all idle engineers', () => {
+        const engineers = ownEngineers();
+        const ev = new Event('keydown', { bubbles: true, cancelable: true }) as KeyboardEvent;
+        Object.defineProperty(ev, 'key', { value: 'E' });
+        Object.defineProperty(ev, 'shiftKey', { value: true });
+        Object.defineProperty(ev, 'target', { value: canvas });
+        win.dispatchEvent(ev);
+        expect(controller.selection.size).toBe(engineers.length);
+    });
+
     it('continues the cycle after the selection is cleared', () => {
         const engineers = ownEngineers();
         expect(engineers.length).toBeGreaterThanOrEqual(3);

@@ -25,6 +25,7 @@ export const CONTROLS_REFERENCE: ControlSection[] = [
             },
             { keys: 'Ctrl/Cmd+A', action: 'Select all combat units (engineers excluded)' },
             { keys: 'E', action: 'Select the next idle engineer' },
+            { keys: 'Shift+E', action: 'Select all idle engineers' },
             { keys: 'Ctrl/Cmd+1–5', action: 'Save a control group' },
             { keys: '1–5', action: 'Recall a control group' },
             { keys: 'Esc / click empty ground', action: 'Clear the selection' }

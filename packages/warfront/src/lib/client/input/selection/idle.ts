@@ -21,8 +21,15 @@ export function nextIdleId(idleIds: string[], cursor: string | null): string | n
     return idleIds[0]!;
 }
 
-/** Own idle engineers (buildPower > 0, no orders), sorted by id for stable cycling. */
-export function listIdleEngineers(state: WarfrontState, slot: number | null): UnitState[] {
+/**
+ * Own idle engineers (buildPower > 0, no orders), sorted by id for stable cycling.
+ * `exclude` holds units whose order was sent but not yet echoed by the server.
+ */
+export function listIdleEngineers(
+    state: WarfrontState,
+    slot: number | null,
+    exclude?: ReadonlySet<string>
+): UnitState[] {
     if (slot === null) return [];
     const idle: UnitState[] = [];
     for (const id of Object.keys(state.units)) {
@@ -30,15 +37,21 @@ export function listIdleEngineers(state: WarfrontState, slot: number | null): Un
         if (u.owner !== slot) continue;
         if (UNIT_TYPES[u.type].buildPower <= 0) continue;
         if (u.orders.length > 0) continue;
+        if (exclude?.has(id)) continue;
         idle.push(u);
     }
     return sortById(idle);
 }
 
 /** Next idle engineer id after `cursor` (round-robin by id). Null when none idle. */
-export function nextIdleEngineerId(state: WarfrontState, slot: number | null, cursor: string | null): string | null {
+export function nextIdleEngineerId(
+    state: WarfrontState,
+    slot: number | null,
+    cursor: string | null,
+    exclude?: ReadonlySet<string>
+): string | null {
     return nextIdleId(
-        listIdleEngineers(state, slot).map(u => u.id),
+        listIdleEngineers(state, slot, exclude).map(u => u.id),
         cursor
     );
 }

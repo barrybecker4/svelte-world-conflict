@@ -20,7 +20,9 @@ import {
 } from '#lib/client/input/keyboard/keyboardBindings.js';
 import { MapPointerRouter, type MapPointerHost } from '#lib/client/input/pointer/mapPointerRouter.js';
 import { viewWorldBounds } from '#lib/client/input/pointer/pointerSelection.js';
+import type { WarfrontAction } from '#lib/game/actions/types.js';
 import {
+    listIdleEngineers,
     nextIdleEngineerId,
     nextIdleFactoryId,
     pickAllMobileUnits,
@@ -40,6 +42,9 @@ export type { ControllerHooks, ControllerMode } from '#lib/client/input/controll
  * Pointer/mouse quirks live in {@link MapPointerRouter}; camera in {@link CameraInput};
  * hotkeys in {@link handleMapKeyDown}.
  */
+/** How long a sent order hides a unit from the idle list while waiting for the server echo. */
+const PENDING_ORDER_MS = 3000;
+
 /** Fraction of the view kept as an edge margin when deciding whether to pan to an entity. */
 const REVEAL_MARGIN = 0.12;
 
@@ -74,6 +79,8 @@ export class CommandController {
     /** Last ids picked by the idle cycle buttons; the next press continues after them. */
     private lastIdleEngineerId: string | null = null;
     private lastIdleFactoryId: string | null = null;
+    /** Units sent an order the server has not echoed yet (id -> expiry, ms). */
+    private pendingOrders = new Map<string, number>();
 
     constructor(renderer: WarfrontRenderer, hooks: ControllerHooks) {
         this.renderer = renderer;
@@ -139,7 +146,7 @@ export class CommandController {
         const { unitIds } = splitSelection(this.hooks.getState(), this.selection);
         const slot = this.hooks.getLocalSlot();
         if (unitIds.length > 0 && slot !== null) {
-            this.hooks.submit({ type: 'stop', slotIndex: slot, unitIds });
+            this.submit({ type: 'stop', slotIndex: slot, unitIds });
         }
     }
 
@@ -149,7 +156,7 @@ export class CommandController {
         if (slot === null) return;
         const targets = demolishSelection(this.hooks.getState(), this.selection, slot);
         if (!targets) return;
-        this.hooks.submit({
+        this.submit({
             type: 'demolish',
             slotIndex: slot,
             unitIds: targets.unitIds,
@@ -161,35 +168,35 @@ export class CommandController {
         if (!this.hooks.canCommand()) return;
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
-        this.hooks.submit({ type: 'queueUnit', slotIndex: slot, structureId, unitType });
+        this.submit({ type: 'queueUnit', slotIndex: slot, structureId, unitType });
     }
 
     clearQueue(structureId: string): void {
         if (!this.hooks.canCommand()) return;
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
-        this.hooks.submit({ type: 'clearQueue', slotIndex: slot, structureId });
+        this.submit({ type: 'clearQueue', slotIndex: slot, structureId });
     }
 
     setAutoBuild(structureId: string, unitType: UnitTypeId): void {
         if (!this.hooks.canCommand()) return;
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
-        this.hooks.submit({ type: 'setAutoBuild', slotIndex: slot, structureId, unitType });
+        this.submit({ type: 'setAutoBuild', slotIndex: slot, structureId, unitType });
     }
 
     setHoldFire(structureIds: string[], holdFire: boolean): void {
         if (!this.hooks.canCommand()) return;
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
-        this.hooks.submit({ type: 'setHoldFire', slotIndex: slot, structureIds, holdFire });
+        this.submit({ type: 'setHoldFire', slotIndex: slot, structureIds, holdFire });
     }
 
     setResearchProject(projectId: ResearchProjectId, active: boolean): void {
         if (!this.hooks.canCommand()) return;
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
-        this.hooks.submit({ type: 'setResearchProject', slotIndex: slot, projectId, active });
+        this.submit({ type: 'setResearchProject', slotIndex: slot, projectId, active });
     }
 
     /** Prune dead entities from the selection; call after every authoritative update. */
@@ -212,11 +219,49 @@ export class CommandController {
     /** Select the next idle engineer (round-robin); pans only if it is off-screen. False if none free. */
     selectNextIdleEngineer(): boolean {
         const state = this.hooks.getState();
-        const id = nextIdleEngineerId(state, this.hooks.getLocalSlot(), this.idleCursor(this.lastIdleEngineerId));
+        const id = nextIdleEngineerId(
+            state,
+            this.hooks.getLocalSlot(),
+            this.idleCursor(this.lastIdleEngineerId),
+            this.pendingOrderIds()
+        );
         const unit = id ? state.units[id] : undefined;
         if (!unit) return false;
         this.lastIdleEngineerId = unit.id;
         return this.selectAndReveal(unit.id, unit.x, unit.y);
+    }
+
+    /** Select every idle engineer at once. False if none free. */
+    selectAllIdleEngineers(): boolean {
+        const engineers = listIdleEngineers(this.hooks.getState(), this.hooks.getLocalSlot(), this.pendingOrderIds());
+        if (engineers.length === 0) return false;
+        this.replaceSelection(new Set(engineers.map(u => u.id)));
+        const noun = engineers.length === 1 ? 'idle engineer' : 'idle engineers';
+        this.hooks.onNotice?.(`Selected ${engineers.length} ${noun}.`, 'info');
+        return true;
+    }
+
+    /** Ids with an order in flight; drops entries the server has echoed or that have expired. */
+    pendingOrderIds(): ReadonlySet<string> {
+        const state = this.hooks.getState();
+        const now = Date.now();
+        for (const [id, expiry] of this.pendingOrders) {
+            const unit = state.units[id];
+            if (!unit || unit.orders.length > 0 || now >= expiry) this.pendingOrders.delete(id);
+        }
+        return new Set(this.pendingOrders.keys());
+    }
+
+    private submit(action: WarfrontAction): void {
+        const expiry = Date.now() + PENDING_ORDER_MS;
+        if (action.type === 'command') {
+            for (const id of action.unitIds) this.pendingOrders.set(id, expiry);
+        } else if (action.type === 'placeStructure') {
+            for (const id of action.builderIds) this.pendingOrders.set(id, expiry);
+        } else if (action.type === 'stop') {
+            for (const id of action.unitIds) this.pendingOrders.delete(id);
+        }
+        this.hooks.submit(action);
     }
 
     /** Select the next idle factory (round-robin); pans only if it is off-screen. False if none free. */
@@ -379,7 +424,7 @@ export class CommandController {
             this.issueRallyAt(clientX, clientY);
             return;
         }
-        this.hooks.submit(result.action);
+        this.submit(result.action);
         this.setMode({ kind: 'normal' });
     }
 
@@ -393,7 +438,7 @@ export class CommandController {
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return false;
         const actions = buildRallyActions(this.hooks.getState(), this.selection, slot, x, y);
-        for (const action of actions) this.hooks.submit(action);
+        for (const action of actions) this.submit(action);
         return actions.length > 0;
     }
 
@@ -402,7 +447,7 @@ export class CommandController {
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return false;
         const action = buildGroundCommand(this.hooks.getState(), this.selection, slot, x, y, queue);
-        if (action) this.hooks.submit(action);
+        if (action) this.submit(action);
         return !!action;
     }
 
@@ -418,7 +463,7 @@ export class CommandController {
             y,
             queue
         );
-        if (action) this.hooks.submit(action);
+        if (action) this.submit(action);
         return !!action;
     }
 
@@ -476,7 +521,7 @@ export class CommandController {
                 );
             }
         }
-        this.hooks.submit(result.action);
+        this.submit(result.action);
         this.placedThisSession = true;
         if (!keepPlacing) this.cancelMode();
     }
@@ -493,6 +538,9 @@ export class CommandController {
             centerOnHome: () => this.centerOnHome(),
             selectNextIdleEngineer: () => {
                 this.selectNextIdleEngineer();
+            },
+            selectAllIdleEngineers: () => {
+                this.selectAllIdleEngineers();
             },
             toggleOverview: () => this.toggleOverview(),
             toggleTechTree: () => this.hooks.onToggleTechTree?.(),
