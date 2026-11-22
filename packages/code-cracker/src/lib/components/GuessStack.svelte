@@ -60,7 +60,7 @@
 <div
     class="stack"
     class:compact
-    style={`--positions:${positions};--row-chrome:${rowChromeRem}rem;--badge-peg-ratio:${BADGE_TO_PEG_RATIO};--peg-floor:${PEG_SIZE_REM}rem`}
+    style={`--positions:${positions};--row-chrome:${rowChromeRem}rem;--badge-peg-ratio:${BADGE_TO_PEG_RATIO};--peg-floor:${PEG_SIZE_REM}rem;--badges-gap:${BADGES_GAP_REM}rem`}
     data-testid={`guess-stack-${board.slotIndex}`}
 >
     {#if board.pending}
@@ -111,7 +111,6 @@
         padding: 0.5rem;
         background: #e8dcc4;
         container-type: inline-size;
-        --badges-gap: 0.35rem;
         /* Fill column: peg*positions + badge*2 + chrome = 100cqw */
         --peg-size: max(
             var(--peg-floor, 1.75rem),

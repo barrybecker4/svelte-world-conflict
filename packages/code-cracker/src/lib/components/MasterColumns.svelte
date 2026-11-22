@@ -78,7 +78,7 @@
                 showAutoScore={board.status === 'waiting_score'}
                 autoScoreTitle={board.pending
                     ? `Score this guess now (auto-scores in ${countdown(board.pending.scoreDeadlineAt)})`
-                    : 'Score this guess now'}
+                    : ''}
                 onAutoScore={() => onAutoScore(board.slotIndex)}
                 compact={squish && !focused}
             />
