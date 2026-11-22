@@ -1,9 +1,11 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { audioSystem } from '#lib/client/audio/index.js';
+    import { resultPresentation } from '#lib/client/resultPresentation.js';
 
     interface Props {
         localWon: boolean;
+        isMaster?: boolean;
         winnerName: string;
         busy?: boolean;
         onRematch: () => void;
@@ -11,14 +13,24 @@
         onClose: () => void;
     }
 
-    let { localWon, winnerName, busy = false, onRematch, onHome, onClose }: Props = $props();
+    let {
+        localWon,
+        isMaster = false,
+        winnerName,
+        busy = false,
+        onRematch,
+        onHome,
+        onClose
+    }: Props = $props();
+
+    const presentation = $derived(resultPresentation({ isMaster, localWon, winnerName }));
 
     let cardEl = $state<HTMLDivElement | null>(null);
     let fanfarePlayed = false;
 
     $effect(() => {
-        const sound = localWon ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
-        if (fanfarePlayed || typeof window === 'undefined') return;
+        const sound = presentation.fanfare;
+        if (!sound || fanfarePlayed || typeof window === 'undefined') return;
         fanfarePlayed = true;
         void audioSystem.playSound(sound).catch(() => {});
     });
@@ -40,18 +52,18 @@
         bind:this={cardEl}
         role="dialog"
         aria-modal="true"
-        aria-label={localWon ? 'Victory' : 'Defeat'}
+        aria-label={presentation.title}
         tabindex="-1"
-        data-outcome={localWon ? 'victory' : 'defeat'}
+        data-outcome={presentation.outcome}
     >
-        <h2 class:victory={localWon} data-testid="result-outcome">{localWon ? 'Victory' : 'Defeat'}</h2>
-        <p class="winner-line" data-testid="result-winner">
-            {#if localWon}
-                You cracked the secret.
-            {:else}
-                {winnerName} cracked the secret.
-            {/if}
-        </p>
+        <h2
+            class:victory={presentation.outcome === 'victory'}
+            class:cracked={presentation.outcome === 'cracked'}
+            data-testid="result-outcome"
+        >
+            {presentation.title}
+        </h2>
+        <p class="winner-line" data-testid="result-winner">{presentation.body}</p>
         <div class="actions">
             <Button variant="primary" disabled={busy} onclick={onRematch} data-testid="rematch">Rematch</Button>
             <Button variant="ghost" onclick={onHome}>Home</Button>
@@ -93,6 +105,9 @@
     }
     .result-card h2.victory {
         color: #4ade80;
+    }
+    .result-card h2.cracked {
+        color: #94a3b8;
     }
     .winner-line {
         margin: 0;

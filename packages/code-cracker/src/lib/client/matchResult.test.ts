@@ -18,7 +18,7 @@ describe('solveResult', () => {
         });
     });
 
-    it('shows defeat and the loss fanfare to the master and the other guessers', () => {
+    it('shows defeat and the loss fanfare to non-winning guessers (Master UI overrides separately)', () => {
         expect(solveResult({ ...solved, mySlotIndex: 0 })).toEqual({
             show: true,
             localWon: false,

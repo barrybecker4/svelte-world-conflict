@@ -411,6 +411,7 @@
         {#if outcome.show}
             <ResultDialog
                 localWon={outcome.localWon}
+                isMaster={!!isMaster}
                 {winnerName}
                 {busy}
                 onRematch={handleRematch}
