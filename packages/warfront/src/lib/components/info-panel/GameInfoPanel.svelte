@@ -72,11 +72,13 @@
         localSlotIndex !== null ? gameState.players.find(p => p.slotIndex === localSlotIndex) : null
     );
     const isFinished = $derived(gameState.phase === 'finished');
-    const hasFreeEngineer = $derived(listIdleEngineers(gameState, localSlotIndex).length > 0);
+    const idleEngineerCount = $derived(listIdleEngineers(gameState, localSlotIndex).length);
+    const hasFreeEngineer = $derived(idleEngineerCount > 0);
     const canSelectFreeEngineer = $derived(
         !!onSelectFreeEngineer && !isSpectating && localSlotIndex !== null && hasFreeEngineer && !isFinished
     );
-    const hasIdleFactory = $derived(listIdleFactories(gameState, localSlotIndex).length > 0);
+    const idleFactoryCount = $derived(listIdleFactories(gameState, localSlotIndex).length);
+    const hasIdleFactory = $derived(idleFactoryCount > 0);
     const canSelectIdleFactory = $derived(
         !!onSelectIdleFactory && !isSpectating && localSlotIndex !== null && hasIdleFactory && !isFinished
     );
@@ -114,7 +116,7 @@
                     data-testid="select-free-engineer"
                     title="Select next free engineer (E)"
                 >
-                    Select idle engineer
+                    Select idle engineer ({idleEngineerCount})
                 </Button>
             {/if}
             {#if onSelectIdleFactory && !isSpectating}
@@ -127,7 +129,7 @@
                     data-testid="select-idle-factory"
                     title="Select next idle factory"
                 >
-                    Select idle factory
+                    Select idle factory ({idleFactoryCount})
                 </Button>
             {/if}
             {#if showTechTreeButton}
