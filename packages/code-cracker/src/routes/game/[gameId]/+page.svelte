@@ -27,6 +27,7 @@
     import MasterSecretBar from '#lib/components/MasterSecretBar.svelte';
     import MasterColumns from '#lib/components/MasterColumns.svelte';
     import { clearAiTimers, scheduleAiGuesses } from '#lib/client/aiActor.js';
+    import { shouldForceRevealSecret } from '#lib/client/secretReveal.js';
     import { nextFocusedSlot } from '#lib/client/winnerPresentation.js';
 
     const storage = createClientStorage({ prefix: 'cc_' });
@@ -350,6 +351,10 @@
             locked={game.codeCracker.secretLocked}
             canEdit={!!isMaster}
             {busy}
+            forceReveal={shouldForceRevealSecret({
+                status: game.status,
+                noWinner: game.codeCracker.noWinner
+            })}
             onLock={handleLock}
         />
 

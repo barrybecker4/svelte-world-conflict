@@ -10,10 +10,12 @@
         locked: boolean;
         canEdit: boolean;
         busy?: boolean;
+        forceReveal?: boolean;
         onLock: (pegs: ColorIndex[]) => void | Promise<void>;
     }
 
-    let { options, secret, locked, canEdit, busy = false, onLock }: Props = $props();
+    let { options, secret, locked, canEdit, busy = false, forceReveal = false, onLock }: Props =
+        $props();
 
     let hidden = $state(true);
     let draft = $state<(ColorIndex | null)[]>([]);
@@ -40,18 +42,20 @@
     </div>
 
     {#if locked}
-        {#if hidden}
+        {#if forceReveal || !hidden}
+            <PegRow pegs={secret} />
+        {:else}
             <div class="hidden-row" aria-hidden="true">
                 {#each secret as _, i (i)}
                     <span class="dot">?</span>
                 {/each}
             </div>
-        {:else}
-            <PegRow pegs={secret} />
         {/if}
-        <Button variant="ghost" onclick={() => (hidden = !hidden)} data-testid="toggle-secret">
-            {hidden ? 'Show' : 'Hide'}
-        </Button>
+        {#if !forceReveal}
+            <Button variant="ghost" onclick={() => (hidden = !hidden)} data-testid="toggle-secret">
+                {hidden ? 'Show' : 'Hide'}
+            </Button>
+        {/if}
     {:else if canEdit}
         <ColorSlotPicker
             positions={options.positions}
