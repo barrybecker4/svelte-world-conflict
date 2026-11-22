@@ -48,16 +48,49 @@ export function resolveSlotTeamId(slot: PlayerSlot, matchMode: MatchMode | undef
     return slot.teamId ?? 0;
 }
 
-/** Apply FFA (unique team per slot) or even halves split across lobby slots. */
-export function applyTeamPreset(slots: PlayerSlot[], preset: 'ffa' | 'halves'): PlayerSlot[] {
-    const sorted = [...slots].sort((a, b) => a.slotIndex - b.slotIndex);
+/** Apply FFA (unique team per slot) or alternate slots between Team A and Team B. */
+export function applyTeamPreset(slots: PlayerSlot[], preset: 'ffa' | 'alternate'): PlayerSlot[] {
     if (preset === 'ffa') {
         return slots.map(s => ({ ...s, teamId: s.slotIndex }));
     }
 
-    const half = Math.ceil(sorted.length / 2);
-    const bySlot = new Map(sorted.map((s, i) => [s.slotIndex, i < half ? 0 : 1]));
+    const sorted = [...slots].sort((a, b) => a.slotIndex - b.slotIndex);
+    const bySlot = new Map(sorted.map((s, i) => [s.slotIndex, i % 2]));
     return slots.map(s => ({ ...s, teamId: bySlot.get(s.slotIndex) ?? 0 }));
+}
+
+/** Team choices for an arena: one team per seat would just be free-for-all. */
+export function maxTeamCount(seats: number): number {
+    return Math.max(2, seats - 1);
+}
+
+/** Team a newly added teams-mode slot should join: the smallest of the teams in use (min. A and B). */
+export function balancedTeamId(slots: PlayerSlot[], teamCount: number = 2): number {
+    const counts = new Map<number, number>([
+        [0, 0],
+        [1, 0]
+    ]);
+    for (const slot of slots) {
+        const id = slot.teamId ?? 0;
+        if (id < teamCount) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    let best = 0;
+    for (const [id, count] of [...counts].sort((a, b) => a[0] - b[0])) {
+        if (count < counts.get(best)!) best = id;
+    }
+    return best;
+}
+
+/** Move slots whose team no longer exists (smaller arena) onto the smallest valid team. */
+export function clampSlotTeams(slots: PlayerSlot[], teamCount: number): PlayerSlot[] {
+    let next = slots;
+    for (const slot of slots) {
+        if ((slot.teamId ?? 0) < teamCount) continue;
+        const others = next.filter(s => s.slotIndex !== slot.slotIndex);
+        const teamId = balancedTeamId(others, teamCount);
+        next = next.map(s => (s.slotIndex === slot.slotIndex ? { ...s, teamId } : s));
+    }
+    return next;
 }
 
 export function setSlotTeamId(slots: PlayerSlot[], slotIndex: number, teamId: number): PlayerSlot[] {

@@ -17,7 +17,7 @@
     import { ensureSpawnAssignments } from '#lib/game/maps/spawnAssignments.js';
     import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '#lib/client/stores/clientStorage.js';
     import { ARENAS, DEFAULT_ARENA_ID, type ArenaId } from '#lib/game/maps/arenaDefs.js';
-    import { validateTeamSetup } from '#lib/game/teams/teams.js';
+    import { clampSlotTeams, maxTeamCount, validateTeamSetup } from '#lib/game/teams/teams.js';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
     import ArenaPicker from './ArenaPicker.svelte';
@@ -62,6 +62,7 @@
     const arena = $derived(ARENAS[arenaId]);
     const arenaTooSmall = $derived(playerSlots.length > arena.maxPlayers);
     const arenaFull = $derived(playerSlots.length >= arena.maxPlayers);
+    const teamCount = $derived(maxTeamCount(arena.maxPlayers));
 
     function withEnsuredSpawns(slots: PlayerSlot[], pads = padCount): PlayerSlot[] {
         return ensureSpawnAssignments(slots, pads);
@@ -110,16 +111,17 @@
 
     function handleArenaChange(next: ArenaId) {
         arenaId = next;
-        playerSlots = withEnsuredSpawns(playerSlots, ARENAS[next].spawns.length);
+        const slots = matchMode === 'teams' ? clampSlotTeams(playerSlots, maxTeamCount(ARENAS[next].maxPlayers)) : playerSlots;
+        playerSlots = withEnsuredSpawns(slots, ARENAS[next].spawns.length);
     }
 
     function handleAddOpenSlot() {
-        const next = addOpenSlot(playerSlots, arena.maxPlayers);
+        const next = addOpenSlot(playerSlots, arena.maxPlayers, matchMode);
         if (next) playerSlots = withEnsuredSpawns(next);
     }
 
     function handleAddAIPlayer() {
-        const next = addAISlot(playerSlots, arena.maxPlayers);
+        const next = addAISlot(playerSlots, arena.maxPlayers, matchMode);
         if (next) playerSlots = withEnsuredSpawns(next);
     }
 
@@ -137,8 +139,9 @@
     }
 
     function handleMatchModeChange(mode: MatchMode) {
+        if (mode === matchMode) return;
         matchMode = mode;
-        playerSlots = withEnsuredSpawns(applyTeamPreset(playerSlots, mode === 'ffa' ? 'ffa' : 'halves'));
+        playerSlots = withEnsuredSpawns(applyTeamPreset(playerSlots, mode === 'ffa' ? 'ffa' : 'alternate'));
     }
 
     async function createGame() {
@@ -209,9 +212,28 @@
                         </Button>
                     </p>
                 {/if}
+                <div class="match-mode-row" data-testid="players-match-mode">
+                    {#if matchMode === 'teams'}
+                        <span>Teams: pick each commander's team below.</span>
+                        <Button variant="ghost" size="sm" onclick={() => handleMatchModeChange('ffa')}>
+                            Switch to free-for-all
+                        </Button>
+                    {:else}
+                        <span>Free-for-all: every commander fights alone.</span>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onclick={() => handleMatchModeChange('teams')}
+                            data-testid="players-play-teams"
+                        >
+                            Play in teams
+                        </Button>
+                    {/if}
+                </div>
                 <PlayerSlotsManager
                     {playerSlots}
                     {matchMode}
+                    {teamCount}
                     onRemove={handleRemoveSlot}
                     onDifficultyChange={handleDifficultyChange}
                     onTeamChange={handleTeamChange}
@@ -254,6 +276,16 @@
 <style>
     .arena-full-hint {
         margin: 0.5rem 0 0;
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+    }
+
+    .match-mode-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.5rem;
+        margin: 0 0 0.5rem;
         font-size: 0.8rem;
         color: var(--text-secondary);
     }

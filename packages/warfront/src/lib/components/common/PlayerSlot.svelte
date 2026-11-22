@@ -6,6 +6,8 @@
     interface Props {
         slot: PlayerSlotType;
         matchMode?: MatchMode;
+        /** Number of teams offered in the team picker. */
+        teamCount?: number;
         isCurrent?: boolean;
         showRemoveButton?: boolean;
         onRemove?: (() => void) | null;
@@ -16,6 +18,7 @@
     let {
         slot,
         matchMode = 'ffa',
+        teamCount = 2,
         isCurrent = false,
         showRemoveButton = false,
         onRemove = null,
@@ -25,7 +28,11 @@
 
     const slotColor = $derived(getPlayerColor(slot.slotIndex));
     const showTeams = $derived(matchMode === 'teams');
-    const teamOptions = [0, 1, 2, 3];
+    const teamOptions = $derived.by(() => {
+        const ids = Array.from({ length: teamCount }, (_, i) => i);
+        const current = slot.teamId ?? 0;
+        return ids.includes(current) ? ids : [...ids, current];
+    });
 </script>
 
 <div

@@ -6,6 +6,7 @@
     interface Props {
         playerSlots: PlayerSlotType[];
         matchMode?: MatchMode;
+        teamCount?: number;
         onRemove: (index: number) => void;
         onDifficultyChange: (index: number, difficulty: AiDifficulty) => void;
         onTeamChange?: (index: number, teamId: number) => void;
@@ -14,6 +15,7 @@
     let {
         playerSlots,
         matchMode = 'ffa',
+        teamCount = 2,
         onRemove,
         onDifficultyChange,
         onTeamChange
@@ -25,6 +27,7 @@
         <PlayerSlot
             {slot}
             {matchMode}
+            {teamCount}
             isCurrent={slot.slotIndex === 0}
             showRemoveButton={playerSlots.length > WARFRONT_CONSTANTS.MIN_PLAYERS}
             onRemove={() => onRemove(slot.slotIndex)}

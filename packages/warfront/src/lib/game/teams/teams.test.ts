@@ -4,6 +4,9 @@ import {
     applyTeamPreset,
     areAllied,
     assignTeamSpawns,
+    balancedTeamId,
+    clampSlotTeams,
+    maxTeamCount,
     isHostile,
     resolveSlotTeamId,
     teamLabel,
@@ -31,7 +34,7 @@ describe('teams helpers', () => {
         expect(teamLabel(1)).toBe('Team B');
     });
 
-    it('applies FFA and halves presets', () => {
+    it('applies FFA and alternate presets', () => {
         const slots: PlayerSlot[] = [
             { slotIndex: 0, type: 'Set', name: 'A' },
             { slotIndex: 1, type: 'AI', name: 'B' },
@@ -41,8 +44,41 @@ describe('teams helpers', () => {
         const ffa = applyTeamPreset(slots, 'ffa');
         expect(ffa.map(s => s.teamId)).toEqual([0, 1, 2, 3]);
 
-        const halves = applyTeamPreset(slots, 'halves');
-        expect(halves.map(s => s.teamId)).toEqual([0, 0, 1, 1]);
+        const alternate = applyTeamPreset(slots, 'alternate');
+        expect(alternate.map(s => s.teamId)).toEqual([0, 1, 0, 1]);
+    });
+
+    it('puts the host and pre-added AI on opposite teams', () => {
+        const slots: PlayerSlot[] = [
+            { slotIndex: 0, type: 'Set', name: 'Host' },
+            { slotIndex: 1, type: 'AI', name: 'Bot' }
+        ];
+        expect(applyTeamPreset(slots, 'alternate').map(s => s.teamId)).toEqual([0, 1]);
+    });
+
+    it('caps team choices below one team per seat', () => {
+        expect(maxTeamCount(2)).toBe(2);
+        expect(maxTeamCount(4)).toBe(3);
+        expect(maxTeamCount(8)).toBe(7);
+    });
+
+    it('balances new slots onto the smallest team', () => {
+        const slots: PlayerSlot[] = [
+            { slotIndex: 0, type: 'Set', teamId: 0 },
+            { slotIndex: 1, type: 'AI', teamId: 1 }
+        ];
+        expect(balancedTeamId(slots, 3)).toBe(0);
+        expect(balancedTeamId([...slots, { slotIndex: 2, type: 'Open', teamId: 0 }], 3)).toBe(1);
+        expect(balancedTeamId([{ slotIndex: 0, type: 'Set', teamId: 0 }], 3)).toBe(1);
+    });
+
+    it('moves slots off teams the arena no longer offers', () => {
+        const slots: PlayerSlot[] = [
+            { slotIndex: 0, type: 'Set', teamId: 0 },
+            { slotIndex: 1, type: 'AI', teamId: 0 },
+            { slotIndex: 2, type: 'AI', teamId: 4 }
+        ];
+        expect(clampSlotTeams(slots, 2).map(s => s.teamId)).toEqual([0, 0, 1]);
     });
 
     it('validates teams mode needs two teams', () => {
