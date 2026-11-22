@@ -48,6 +48,22 @@ export function seatedPlayersForRematchCreate<TPlayer extends RematchPlayerLike>
     return sourcePlayers.filter(p => p.isAI || p.slotIndex === initiatorSlotIndex);
 }
 
+/**
+ * Named-seat party rematch: keep every roster row, but clear non-initiator human names
+ * so the open-games lobby shows Join and join can reclaim the same slot/role.
+ */
+export function openAbsentNamedSeatHumans<TPlayer extends RematchPlayerLike>(
+    sourcePlayers: TPlayer[],
+    initiatorSlotIndex: number
+): TPlayer[] {
+    return sourcePlayers.map(p => {
+        if (p.isAI || p.slotIndex === initiatorSlotIndex) {
+            return { ...p };
+        }
+        return { ...p, name: '' };
+    });
+}
+
 export type ClaimRematchSeatResult = 'already_seated' | 'claimed' | 'unavailable';
 
 /**

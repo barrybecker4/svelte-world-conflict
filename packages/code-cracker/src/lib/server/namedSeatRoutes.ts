@@ -17,6 +17,12 @@ function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Play
         role: existing?.role ?? (joinSlot === game.masterSlotIndex ? 'master' : 'guesser')
     };
     game.players = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
+    const pendingSlot = game.pendingConfiguration?.playerSlots?.find(s => s.slotIndex === joinSlot);
+    if (pendingSlot && pendingSlot.type === 'Open') {
+        pendingSlot.type = 'Set';
+        pendingSlot.name = playerName;
+        delete pendingSlot.reservedFor;
+    }
     tryActivateWhenFull(game, Date.now());
     return newPlayer;
 }

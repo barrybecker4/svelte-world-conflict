@@ -3,26 +3,43 @@ import { activateGameFromLobby } from './startFromLobby';
 import { createInitialCodeCracker, guesserSlots } from './logic';
 import {
     markRematchArrival as markSharedRematchArrival,
+    openAbsentHumanRematchSlots,
+    openAbsentNamedSeatHumans,
     shouldAutoStartRematch,
     type MarkRematchArrivalResult
 } from 'multiplayer-framework/shared';
 
 export { isSeatedPlayer, namedHumanSeatIndexes as namedSeatIndexes } from 'multiplayer-framework/shared';
 
+function playerSlotsFromSource(source: GameRecord) {
+    return source.players.map(p => ({
+        slotIndex: p.slotIndex,
+        type: p.isAI ? ('AI' as const) : ('Set' as const),
+        name: p.name,
+        ...(p.aiDifficulty ? { difficulty: p.aiDifficulty } : {})
+    }));
+}
+
 export function createRematchRecord(
     source: GameRecord,
     newGameId: string,
     now = Date.now(),
-    _initiatorSlotIndex = 0
+    initiatorSlotIndex = 0
 ): GameRecord {
-    const players: Player[] = source.players.map(p => ({
-        slotIndex: p.slotIndex,
-        name: p.name,
-        color: p.color,
-        isAI: p.isAI ?? false,
-        role: p.role,
-        ...(p.aiDifficulty ? { aiDifficulty: p.aiDifficulty } : {})
-    }));
+    const playerSlots = openAbsentHumanRematchSlots(
+        playerSlotsFromSource(source),
+        initiatorSlotIndex
+    );
+    const players: Player[] = openAbsentNamedSeatHumans(source.players, initiatorSlotIndex).map(
+        p => ({
+            slotIndex: p.slotIndex,
+            name: p.name,
+            color: p.color,
+            isAI: p.isAI ?? false,
+            role: p.role,
+            ...(p.aiDifficulty ? { aiDifficulty: p.aiDifficulty } : {})
+        })
+    );
 
     const game: GameRecord = {
         gameId: newGameId,
@@ -34,11 +51,14 @@ export function createRematchRecord(
         createdAt: now,
         lastMoveAt: now,
         lastUpdateAt: now,
-        rematchArrivedSlots: []
+        rematchArrivedSlots: [initiatorSlotIndex],
+        pendingConfiguration: { playerSlots }
     };
 
     if (shouldAutoStartRematch(game)) {
         activateGameFromLobby(game, now);
+        delete game.rematchArrivedSlots;
+        delete game.pendingConfiguration;
     }
 
     return game;

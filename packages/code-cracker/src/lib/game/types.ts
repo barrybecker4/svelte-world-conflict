@@ -66,6 +66,14 @@ export interface CodeCrackerState {
     secretLockedAt: number | null;
 }
 
+export interface RematchPendingSlot {
+    slotIndex: number;
+    type: string;
+    name?: string;
+    reservedFor?: string;
+    difficulty?: AiDifficulty;
+}
+
 export interface GameRecord {
     gameId: string;
     status: GameStatus;
@@ -79,6 +87,10 @@ export interface GameRecord {
     /** Master seat index (exactly one). */
     masterSlotIndex: number;
     rematchArrivedSlots?: number[];
+    /** Rematch lobbies: Open seats for absent peers (lobby Join + arrival gating). */
+    pendingConfiguration?: {
+        playerSlots: RematchPendingSlot[];
+    };
 }
 
 export interface OpenGameInfo {

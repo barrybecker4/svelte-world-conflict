@@ -9,6 +9,7 @@ import {
     markRematchArrival,
     namedHumanSeatIndexes,
     openAbsentHumanRematchSlots,
+    openAbsentNamedSeatHumans,
     parseRematchBody,
     promoteFinishedToCompleted,
     seatedPlayersForRematchCreate,
@@ -307,6 +308,16 @@ describe('openAbsentHumanRematchSlots / claimRematchSeat', () => {
                 0
             ).map(p => p.name)
         ).toEqual(['Host', 'Bot']);
+        expect(
+            openAbsentNamedSeatHumans(
+                [
+                    { slotIndex: 0, name: 'Host' },
+                    { slotIndex: 1, name: 'Guest' },
+                    { slotIndex: 2, name: 'Bot', isAI: true }
+                ],
+                0
+            ).map(p => p.name)
+        ).toEqual(['Host', '', 'Bot']);
     });
 
     it('claims an Open configured seat for a returning peer', () => {

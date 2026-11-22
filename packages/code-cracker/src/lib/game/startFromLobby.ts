@@ -48,6 +48,8 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
     game.status = 'ACTIVE';
     game.lastMoveAt = now;
     game.lastUpdateAt = now;
+    delete game.rematchArrivedSlots;
+    delete game.pendingConfiguration;
     const gSlots = guesserSlots(game.players);
     const opts = game.codeCracker?.options;
     game.codeCracker = createInitialCodeCracker(opts, gSlots);

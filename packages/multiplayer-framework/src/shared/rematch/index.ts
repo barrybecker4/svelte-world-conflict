@@ -9,6 +9,7 @@ export { markRematchArrival, type MarkRematchArrivalResult } from './arrival';
 export {
     pendingHasOpenSlots,
     openAbsentHumanRematchSlots,
+    openAbsentNamedSeatHumans,
     seatedPlayersForRematchCreate,
     claimRematchSeat,
     type RematchPendingSlotLike,
