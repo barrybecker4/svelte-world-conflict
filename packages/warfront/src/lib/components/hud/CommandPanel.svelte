@@ -88,7 +88,6 @@
             shouldHideCommandPanelForResearchPlant(summary.structure, summary.unitIds.length, localSlotIndex)
     );
     const showTouchModifiers = $derived(coarsePointer);
-    const showCancelPlacement = $derived(placingType !== null && !!onCancelPlacement);
 </script>
 
 {#if selection.size > 0 && (!hideForResearchPlant || (commandsEnabled && demolishTargets))}
@@ -171,20 +170,8 @@
                         </p>
                     </div>
                 {/if}
-                {#if showCancelPlacement}
-                    <div class="action-row">
-                        <button
-                            class="cmd-btn danger"
-                            onclick={() => onCancelPlacement?.()}
-                            title="Cancel structure placement"
-                            data-testid="cancel-placement"
-                        >
-                            Cancel place
-                        </button>
-                    </div>
-                {/if}
                 {#if summary.engineerIds.length > 0}
-                    <BuildPalette {unlocked} {placingType} {onPlaceStructure} />
+                    <BuildPalette {unlocked} {placingType} {onPlaceStructure} {onCancelPlacement} />
                 {/if}
             {/if}
         {:else if artilleryFire}
@@ -309,10 +296,6 @@
         border-color: #38bdf8;
         background: #0c4a6e;
         color: #e0f2fe;
-    }
-    .cmd-btn.danger {
-        border-color: #7f1d1d;
-        color: #fca5a5;
     }
     .cmd-btn:focus-visible {
         outline: 2px solid var(--game-accent, #38bdf8);
