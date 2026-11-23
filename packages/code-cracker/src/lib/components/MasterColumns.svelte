@@ -90,6 +90,7 @@
                 {board}
                 scoringMode={game.codeCracker.options.scoringMode}
                 positions={game.codeCracker.options.positions}
+                maxGuesses={game.codeCracker.options.maxGuesses}
                 showAutoScore={board.status === 'waiting_score'}
                 autoScoreTitle={board.pending
                     ? `Score this guess now (auto-scores in ${countdown(board.pending.scoreDeadlineAt)})`

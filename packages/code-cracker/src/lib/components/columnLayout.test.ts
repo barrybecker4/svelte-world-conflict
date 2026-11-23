@@ -12,8 +12,8 @@ import {
 describe('fluidPegSizeRem', () => {
     const chrome = 2.85;
 
-    it('caps diameter so radius stays at most 100px at 16px root', () => {
-        expect(remToPx(PEG_SIZE_MAX_REM) / 2).toBe(100);
+    it('caps diameter so a wide column still shows many guess rows', () => {
+        expect(remToPx(PEG_SIZE_MAX_REM)).toBeLessThanOrEqual(48);
         const huge = fluidPegSizeRem(200, 4, chrome);
         expect(huge).toBe(PEG_SIZE_MAX_REM);
     });
@@ -23,7 +23,7 @@ describe('fluidPegSizeRem', () => {
     });
 
     it('scales between floor and ceil when the column is moderately wide', () => {
-        const mid = fluidPegSizeRem(40, 4, chrome);
+        const mid = fluidPegSizeRem(15, 4, chrome);
         expect(mid).toBeGreaterThan(PEG_SIZE_REM);
         expect(mid).toBeLessThan(PEG_SIZE_MAX_REM);
     });
@@ -36,8 +36,9 @@ describe('minColumnWidthRem', () => {
     });
 
     it('covers num + 4 pegs + badges + padding at base sizes', () => {
-        // padding 1 + num 1.5 + gap 0.5 + pegs (4*1.75 + 3*0.35) + gap 0.5 + badges (1.5*2 + 0.35)
-        const expected = 1 + 1.5 + 0.5 + (7 + 1.05) + 0.5 + (3 + 0.35);
+        // stack padding 1 + row padding/border 0.825 + num 1.5 + gap 0.5
+        // + pegs (4*1.75 + 3*0.35) + gap 0.5 + badges (1.5*2 + 0.35)
+        const expected = 1 + 0.825 + 1.5 + 0.5 + (7 + 1.05) + 0.5 + (3 + 0.35);
         expect(minColumnWidthRem(4)).toBeCloseTo(expected);
     });
 });
