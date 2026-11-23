@@ -4,11 +4,13 @@
     import {
         ConfirmationModal,
         ConnectionError,
+        ConnectionLabelTracker,
         CollapsibleSidePanel,
         GameInstructionsModal,
         IconButton,
         ToastContainer,
-        toast
+        toast,
+        type ConnectionLabel
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
@@ -93,7 +95,9 @@
     let sidePanelOpen = $state(false);
     /** Last selection ids used for side-panel auto-open; prune-only updates must not reopen the drawer. */
     let sidePanelSelectionIds = new Set<string>();
-    let isConnected = $state(false);
+    /** Debounced label: "connecting" until the first open, so the match never starts on "Offline". */
+    let connectionLabel = $state<ConnectionLabel>('connecting');
+    const connectionTracker = new ConnectionLabelTracker(label => (connectionLabel = label));
     let roomError = $state<string | null>(null);
     let rendererReady = $state(false);
     let techTreeOpen = $state(false);
@@ -301,8 +305,11 @@
                 vision = next;
                 renderer?.setVision(next);
             },
-            onConnected: connected => (isConnected = connected),
-            onRoomError: error => (roomError = error),
+            onConnected: connected => connectionTracker.setConnected(connected),
+            onRoomError: error => {
+                roomError = error;
+                if (error) connectionTracker.setFailed();
+            },
             onClearGhosts: () => renderer?.clearGhosts(),
             onRefreshSelection: () => controller?.refreshSelection(),
             onShowResultOverlayImmediate: () => {
@@ -400,6 +407,7 @@
         controller?.destroy();
         renderer?.destroy();
         session?.destroy();
+        connectionTracker.destroy();
     });
 
     function handlePlaceStructure(type: StructureTypeId): void {
@@ -551,7 +559,8 @@
                     {localSlotIndex}
                     {isSpectating}
                     {hasResigned}
-                    {isConnected}
+                    isConnected={connectionLabel === 'live'}
+                    isConnecting={connectionLabel === 'connecting'}
                     onResign={localSlotIndex !== null ? () => (showResignConfirmModal = true) : undefined}
                     onLeave={handleLeave}
                     rematchBusy={rematchBusy}

@@ -1,7 +1,14 @@
 <script lang="ts">
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
+    import {
+        ConfirmationModal,
+        ConnectionError,
+        ConnectionLabelTracker,
+        CollapsibleSidePanel,
+        GameInstructionsModal,
+        type ConnectionLabel
+    } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import {
         createTickRoomMatchSession,
@@ -17,7 +24,6 @@
     import { SpaceWarSyncClient, cloneGameState } from '#lib/client/sync/SpaceWarSyncClient.js';
     import { InputHandler } from '#lib/client/input/InputHandler.js';
     import { isDiagnosticsToggleKey } from '#lib/client/input/diagnosticsKey.js';
-    import { ConnectionLabelTracker, type ConnectionLabel } from '#lib/client/connection/connectionLabel.js';
     import { shouldApplyControlWhileDisabled } from '#lib/client/input/controlSubmit.js';
     import { loadGameCreator, loadGameConfiguration, saveGameCreator } from '#lib/client/stores/clientStorage.js';
     import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
