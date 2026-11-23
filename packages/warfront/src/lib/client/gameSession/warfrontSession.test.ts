@@ -216,6 +216,34 @@ describe('computeStateUpdateEffects combat and outcome', () => {
         expect(effects.playWarningSound).toBe(true);
     });
 
+    it('reports damage to a local non-HQ structure without the HQ warning', () => {
+        const prev = makeTestState(2);
+        const hq = Object.values(prev.structures).find(s => s.type === 'hq' && s.owner === 0)!;
+        prev.structures.mex = { ...structuredClone(hq), id: 'mex', type: 'extractor', x: 900, y: 700 };
+        const next = structuredClone(prev);
+        next.structures.mex!.hp -= 5;
+        const effects = computeStateUpdateEffects(prev, next, 0);
+        expect(effects.playWarningSound).toBe(false);
+        expect(effects.structureDamage).toEqual({ type: 'extractor', x: 900, y: 700, destroyed: false });
+    });
+
+    it('reports a destroyed local structure and ignores enemy losses', () => {
+        const prev = makeTestState(2);
+        const hq = Object.values(prev.structures).find(s => s.type === 'hq' && s.owner === 0)!;
+        prev.structures.mex = { ...structuredClone(hq), id: 'mex', type: 'extractor', x: 900, y: 700 };
+        prev.structures.enemyMex = { ...structuredClone(hq), id: 'enemyMex', type: 'extractor', owner: 1 };
+        const next = structuredClone(prev);
+        delete next.structures.enemyMex;
+        expect(computeStateUpdateEffects(prev, next, 0).structureDamage).toBeNull();
+        delete next.structures.mex;
+        expect(computeStateUpdateEffects(prev, next, 0).structureDamage).toEqual({
+            type: 'extractor',
+            x: 900,
+            y: 700,
+            destroyed: true
+        });
+    });
+
     it('flags justFinished and justEliminated', () => {
         const prev = makeTestState(2);
         prev.phase = 'playing';

@@ -7,23 +7,17 @@ import { WarfrontRoomWebSocketClient } from '#lib/client/net/WarfrontRoomWebSock
 import { WarfrontSyncClient, cloneGameState, getLastCloneMs } from '#lib/client/net/WarfrontSyncClient.js';
 import {
     applyMatchUpdateEffects,
+    type AlertLocation,
     type MatchEffectSinks
 } from '#lib/client/gameSession/matchEffects.js';
 import { isPlayerSpectating } from '#lib/client/gameSession/warfrontSession.js';
-import {
-    createLocalWarfrontSession,
-    type LocalWarfrontSession
-} from '#lib/client/gameSession/localWarfrontSession.js';
-import {
-    startLocalPerfDiagnostics,
-    type LocalPerfDiagnostics
-} from '#lib/client/gameSession/localPerfDiagnostics.js';
+import { createLocalWarfrontSession, type LocalWarfrontSession } from '#lib/client/gameSession/localWarfrontSession.js';
+import { startLocalPerfDiagnostics, type LocalPerfDiagnostics } from '#lib/client/gameSession/localPerfDiagnostics.js';
 import type { WarfrontPlayMode } from '#lib/game/playMode.js';
 
 const OFFLINE_MESSAGE =
     'Not connected to room worker. Run npm run dev -w warfront from the repo root and confirm the ROOM process is up.';
-const GAP_LOST_MESSAGE =
-    'Lost room WebSocket during play. Reconnect or restart the warfront room worker.';
+const GAP_LOST_MESSAGE = 'Lost room WebSocket during play. Reconnect or restart the warfront room worker.';
 
 export interface MatchSessionHooks {
     getLocalSlotIndex: () => number | null;
@@ -37,6 +31,8 @@ export interface MatchSessionHooks {
     onScheduleResultOverlay: (won: boolean) => void;
     /** Local HQ alert just opened. The shell pulses the minimap; the camera stays put. */
     onHqUnderAttack: () => void;
+    /** An outlying (non-HQ) structure alert just opened at this location. */
+    onStructureUnderAttack: (location: AlertLocation) => void;
     /** Called when a local (browser-authoritative) match finishes. */
     onLocalFinished?: (state: WarfrontState) => void;
     /** Optional Pixi frame timing for local stall diagnostics. */
@@ -55,6 +51,7 @@ export class MatchSession {
     private hooks: MatchSessionHooks;
     private fireThrottle = { lastAt: 0 };
     private hqAlert = { lastAt: 0 };
+    private structureAlert = { lastAt: 0 };
     private core: TickRoomMatchSession<WarfrontAction> | null = null;
     private localSession: LocalWarfrontSession | null = null;
     private localPerf: LocalPerfDiagnostics | null = null;
@@ -84,11 +81,7 @@ export class MatchSession {
         return this.syncClient.getSnapshot().state;
     }
 
-    async start(
-        gameId: string,
-        initialState: WarfrontState,
-        playMode: WarfrontPlayMode = 'room'
-    ): Promise<void> {
+    async start(gameId: string, initialState: WarfrontState, playMode: WarfrontPlayMode = 'room'): Promise<void> {
         if (this.core || this.localSession) {
             throw new Error('MatchSession.start called twice');
         }
@@ -168,7 +161,8 @@ export class MatchSession {
             localSlotIndex,
             this.hooks.effectSinks,
             this.fireThrottle,
-            this.hqAlert
+            this.hqAlert,
+            this.structureAlert
         );
         if (outcome.clearGhosts) this.hooks.onClearGhosts();
         if (outcome.showResultOverlayImmediate) this.hooks.onShowResultOverlayImmediate();
@@ -176,6 +170,7 @@ export class MatchSession {
             this.hooks.onScheduleResultOverlay(outcome.scheduleResultOverlay.won);
         }
         if (outcome.hqUnderAttack) this.hooks.onHqUnderAttack();
+        if (outcome.structureUnderAttack) this.hooks.onStructureUnderAttack(outcome.structureUnderAttack);
     }
 }
 

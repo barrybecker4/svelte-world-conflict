@@ -14,10 +14,7 @@ import {
 } from '#lib/client/input/commands/commandIssuers.js';
 import type { ControllerHooks, ControllerMode } from '#lib/client/input/controllerTypes.js';
 import { recallGroup, saveGroup } from '#lib/client/input/commands/controlGroups.js';
-import {
-    handleMapKeyDown,
-    type MapKeyboardActions
-} from '#lib/client/input/keyboard/keyboardBindings.js';
+import { handleMapKeyDown, type MapKeyboardActions } from '#lib/client/input/keyboard/keyboardBindings.js';
 import { MapPointerRouter, type MapPointerHost } from '#lib/client/input/pointer/mapPointerRouter.js';
 import { viewWorldBounds } from '#lib/client/input/pointer/pointerSelection.js';
 import type { WarfrontAction } from '#lib/game/actions/types.js';
@@ -60,6 +57,7 @@ export class CommandController {
     mode: ControllerMode = { kind: 'normal' };
     /** Sticky Queue (touch HUD): append orders instead of replacing. */
     queueOrders = false;
+    private lastAlert: { x: number; y: number } | null = null;
     /** Sticky Chain (touch HUD): keep placing after each blueprint. */
     chainPlace = false;
 
@@ -218,6 +216,20 @@ export class CommandController {
         this.camera.centerOnHome();
     }
 
+    /** Remember where the latest structure alert happened so G can jump there. */
+    setLastAlert(x: number, y: number): void {
+        this.lastAlert = { x, y };
+    }
+
+    jumpToLastAlert(): void {
+        if (this.lastAlert) this.camera.moveTo(this.lastAlert.x, this.lastAlert.y);
+    }
+
+    /** Whether a world point is comfortably on screen. */
+    isInView(x: number, y: number): boolean {
+        return isWellInView(this.renderer, x, y);
+    }
+
     /** Select the next idle engineer (round-robin); pans only if it is off-screen. False if none free. */
     selectNextIdleEngineer(): boolean {
         const state = this.hooks.getState();
@@ -364,13 +376,7 @@ export class CommandController {
         this.previewCellKey = key;
         this.previewWorld = { x: worldX, y: worldY };
         this.renderer.setOrderPathPreview(
-            previewOrderPath(
-                this.hooks.getState(),
-                this.selection,
-                worldX,
-                worldY,
-                this.hooks.getLocalSlot()
-            )
+            previewOrderPath(this.hooks.getState(), this.selection, worldX, worldY, this.hooks.getLocalSlot())
         );
     }
 
@@ -458,14 +464,7 @@ export class CommandController {
         if (!this.hooks.canCommand()) return false;
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return false;
-        const action = buildAttackMoveCommand(
-            this.hooks.getState(),
-            this.selection,
-            slot,
-            x,
-            y,
-            queue
-        );
+        const action = buildAttackMoveCommand(this.hooks.getState(), this.selection, slot, x, y, queue);
         if (action) this.submit(action);
         return !!action;
     }
@@ -478,19 +477,8 @@ export class CommandController {
             this.renderer.setPlacementPreview(this.mode.structureType, world.x, world.y, false);
             return;
         }
-        const preview = isPlacementPreviewOk(
-            this.hooks.getState(),
-            slot,
-            this.mode.structureType,
-            world.x,
-            world.y
-        );
-        this.renderer.setPlacementPreview(
-            this.mode.structureType,
-            preview.x,
-            preview.y,
-            preview.ok
-        );
+        const preview = isPlacementPreviewOk(this.hooks.getState(), slot, this.mode.structureType, world.x, world.y);
+        this.renderer.setPlacementPreview(this.mode.structureType, preview.x, preview.y, preview.ok);
     }
 
     private confirmPlacement(keepPlacing: boolean): void {
@@ -539,6 +527,7 @@ export class CommandController {
                 else this.clearSelection();
             },
             centerOnHome: () => this.centerOnHome(),
+            jumpToLastAlert: () => this.jumpToLastAlert(),
             selectNextIdleEngineer: () => {
                 this.selectNextIdleEngineer();
             },

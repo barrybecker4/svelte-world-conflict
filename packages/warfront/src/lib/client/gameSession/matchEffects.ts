@@ -1,13 +1,22 @@
+import { STRUCTURE_TYPES } from '#lib/game/constants/structureTypes.js';
 import { researchCompleteToast } from '#lib/game/constants/researchEligibility.js';
 import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
 import { SOUNDS, type SoundType } from '#lib/client/audio/sounds.js';
-import { computeStateUpdateEffects } from '#lib/client/gameSession/stateUpdateEffects.js';
+import { computeStateUpdateEffects, type StructureDamage } from '#lib/client/gameSession/stateUpdateEffects.js';
 import { localPlayerWon, ordinal } from '#lib/game/ui/battleResults.js';
 
 export const FIRE_SOUND_THROTTLE_MS = 180;
 /** One HQ-under-attack alert per this window, not on every hit. */
 export const HQ_ALERT_COOLDOWN_MS = 12_000;
 const HQ_ALERT_TOAST_MS = 6_000;
+/** One outlying-structure alert per this window, so a sustained raid does not spam. */
+export const STRUCTURE_ALERT_COOLDOWN_MS = 15_000;
+const STRUCTURE_ALERT_TOAST_MS = 6_000;
+
+export interface AlertLocation {
+    x: number;
+    y: number;
+}
 
 export interface MatchEffectSinks {
     playSound: (sound: SoundType) => void;
@@ -20,6 +29,8 @@ export interface MatchEffectSinks {
         compact: boolean;
     }) => void;
     now: () => number;
+    /** True when the world point is already on screen (no alert needed). */
+    isInView?: (x: number, y: number) => boolean;
 }
 
 export interface MatchEffectOutcome {
@@ -32,6 +43,8 @@ export interface MatchEffectOutcome {
     justEliminated: boolean;
     /** Local HQ lost HP and the 12s alert window was open. */
     hqUnderAttack: boolean;
+    /** Location of a raided non-HQ structure when its alert window was open. */
+    structureUnderAttack: AlertLocation | null;
 }
 
 /**
@@ -44,7 +57,8 @@ export function applyMatchUpdateEffects(
     localSlotIndex: number | null,
     sinks: MatchEffectSinks,
     fireThrottle: { lastAt: number },
-    hqAlert: { lastAt: number } = { lastAt: 0 }
+    hqAlert: { lastAt: number } = { lastAt: 0 },
+    structureAlert: { lastAt: number } = { lastAt: 0 }
 ): MatchEffectOutcome {
     if (!prev) {
         if (next.phase === 'finished') {
@@ -53,7 +67,8 @@ export function applyMatchUpdateEffects(
                 showResultOverlayImmediate: true,
                 scheduleResultOverlay: null,
                 justEliminated: false,
-                hqUnderAttack: false
+                hqUnderAttack: false,
+                structureUnderAttack: null
             };
         }
         return {
@@ -61,7 +76,8 @@ export function applyMatchUpdateEffects(
             showResultOverlayImmediate: false,
             scheduleResultOverlay: null,
             justEliminated: false,
-            hqUnderAttack: false
+            hqUnderAttack: false,
+            structureUnderAttack: null
         };
     }
 
@@ -109,6 +125,9 @@ export function applyMatchUpdateEffects(
             compact: true
         });
     }
+    const structureUnderAttack = hqUnderAttack
+        ? null
+        : alertStructureDamage(effects.structureDamage, now, sinks, structureAlert);
     sinks.setBuildHum(effects.buildHumActive && next.phase === 'playing');
 
     if (effects.justEliminated && !effects.justFinished) {
@@ -139,7 +158,8 @@ export function applyMatchUpdateEffects(
             showResultOverlayImmediate: false,
             scheduleResultOverlay: { won },
             justEliminated: effects.justEliminated,
-            hqUnderAttack
+            hqUnderAttack,
+            structureUnderAttack
         };
     }
 
@@ -148,6 +168,28 @@ export function applyMatchUpdateEffects(
         showResultOverlayImmediate: false,
         scheduleResultOverlay: null,
         justEliminated: effects.justEliminated,
-        hqUnderAttack
+        hqUnderAttack,
+        structureUnderAttack
     };
+}
+
+function alertStructureDamage(
+    damage: StructureDamage | null,
+    now: number,
+    sinks: MatchEffectSinks,
+    structureAlert: { lastAt: number }
+): AlertLocation | null {
+    if (!damage) return null;
+    if (structureAlert.lastAt !== 0 && now - structureAlert.lastAt < STRUCTURE_ALERT_COOLDOWN_MS) return null;
+    if (sinks.isInView?.(damage.x, damage.y)) return null;
+    structureAlert.lastAt = now;
+    sinks.playSound(SOUNDS.WARNING);
+    const name = STRUCTURE_TYPES[damage.type].name;
+    sinks.toast({
+        message: `${name} ${damage.destroyed ? 'destroyed' : 'under attack'}. Press G to jump there.`,
+        variant: 'warning',
+        duration: STRUCTURE_ALERT_TOAST_MS,
+        compact: true
+    });
+    return { x: damage.x, y: damage.y };
 }

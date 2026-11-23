@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SOUNDS } from '#lib/client/audio/sounds.js';
-import { applyMatchUpdateEffects, HQ_ALERT_COOLDOWN_MS } from '#lib/client/gameSession/matchEffects.js';
+import {
+    applyMatchUpdateEffects,
+    HQ_ALERT_COOLDOWN_MS,
+    STRUCTURE_ALERT_COOLDOWN_MS
+} from '#lib/client/gameSession/matchEffects.js';
 import { computeMatchVision } from '#lib/client/gameSession/MatchSession.js';
 import { makeTestState } from '#lib/game/state/testStateFactory.js';
 
@@ -122,7 +126,7 @@ describe('applyMatchUpdateEffects', () => {
         expect(alert.lastAt).toBe(1000 + HQ_ALERT_COOLDOWN_MS);
     });
 
-    it('does not alert for non-HQ damage or another commander HQ', () => {
+    it('does not raise the HQ alert for non-HQ damage or another commander HQ', () => {
         const prev = makeTestState(2);
         prev.phase = 'playing';
         const hq = Object.values(prev.structures).find(s => s.type === 'hq' && s.owner === 0)!;
@@ -134,12 +138,9 @@ describe('applyMatchUpdateEffects', () => {
         const damagedPlant = structuredClone(prev);
         damagedPlant.structures[plant.id]!.hp -= 10;
         const plantAlert = { lastAt: 0 };
-        const plantSinks = sinks();
-        const plantOutcome = applyMatchUpdateEffects(prev, damagedPlant, 0, plantSinks, { lastAt: 0 }, plantAlert);
+        const plantOutcome = applyMatchUpdateEffects(prev, damagedPlant, 0, sinks(), { lastAt: 0 }, plantAlert);
 
         expect(plantOutcome.hqUnderAttack).toBe(false);
-        expect(plantSinks.playSound).not.toHaveBeenCalledWith(SOUNDS.WARNING);
-        expect(plantSinks.toast).not.toHaveBeenCalled();
         expect(plantAlert.lastAt).toBe(0);
 
         const damagedEnemy = structuredClone(prev);
@@ -155,15 +156,68 @@ describe('applyMatchUpdateEffects', () => {
         expect(enemyAlert.lastAt).toBe(0);
     });
 
+    it('alerts once per window when an outlying structure is raided off screen', () => {
+        const prev = makeTestState(2);
+        prev.phase = 'playing';
+        const hq = Object.values(prev.structures).find(s => s.type === 'hq' && s.owner === 0)!;
+        prev.structures.mex = { ...structuredClone(hq), id: 'mex', type: 'extractor', x: 900, y: 700 };
+        const alert = { lastAt: 0 };
+        const s = sinks();
+
+        const first = structuredClone(prev);
+        first.structures.mex!.hp -= 10;
+        const firstOutcome = applyMatchUpdateEffects(prev, first, 0, s, { lastAt: 0 }, { lastAt: 0 }, alert);
+
+        expect(firstOutcome.hqUnderAttack).toBe(false);
+        expect(firstOutcome.structureUnderAttack).toEqual({ x: 900, y: 700 });
+        expect(s.playSound).toHaveBeenCalledWith(SOUNDS.WARNING);
+        expect(s.toast).toHaveBeenCalledWith(
+            expect.objectContaining({
+                message: 'Mass Extractor under attack. Press G to jump there.',
+                variant: 'warning'
+            })
+        );
+
+        s.toast.mockClear();
+        s.now.mockReturnValue(1000 + STRUCTURE_ALERT_COOLDOWN_MS - 1);
+        const second = structuredClone(first);
+        delete second.structures.mex;
+        const secondOutcome = applyMatchUpdateEffects(first, second, 0, s, { lastAt: 0 }, { lastAt: 0 }, alert);
+        expect(secondOutcome.structureUnderAttack).toBeNull();
+        expect(s.toast).not.toHaveBeenCalled();
+
+        s.now.mockReturnValue(1000 + STRUCTURE_ALERT_COOLDOWN_MS);
+        const thirdOutcome = applyMatchUpdateEffects(first, second, 0, s, { lastAt: 0 }, { lastAt: 0 }, alert);
+        expect(thirdOutcome.structureUnderAttack).toEqual({ x: 900, y: 700 });
+        expect(s.toast).toHaveBeenCalledWith(
+            expect.objectContaining({ message: 'Mass Extractor destroyed. Press G to jump there.' })
+        );
+    });
+
+    it('skips the structure alert when the raid is already on screen', () => {
+        const prev = makeTestState(2);
+        prev.phase = 'playing';
+        const hq = Object.values(prev.structures).find(s => s.type === 'hq' && s.owner === 0)!;
+        prev.structures.mex = { ...structuredClone(hq), id: 'mex', type: 'extractor' };
+        const next = structuredClone(prev);
+        next.structures.mex!.hp -= 10;
+        const alert = { lastAt: 0 };
+        const s = { ...sinks(), isInView: vi.fn(() => true) };
+
+        const outcome = applyMatchUpdateEffects(prev, next, 0, s, { lastAt: 0 }, { lastAt: 0 }, alert);
+
+        expect(outcome.structureUnderAttack).toBeNull();
+        expect(s.toast).not.toHaveBeenCalled();
+        expect(alert.lastAt).toBe(0);
+    });
+
     it('throttles repeated fire (tracer) sounds', () => {
         const prev = makeTestState(2);
         prev.phase = 'playing';
         prev.tick = 10;
         const next = structuredClone(prev);
         next.tick = 11;
-        next.tracers = [
-            { id: 't1', fromX: 0, fromY: 0, toX: 10, toY: 10, ticksRemaining: 2, style: 'kinetic' }
-        ];
+        next.tracers = [{ id: 't1', fromX: 0, fromY: 0, toX: 10, toY: 10, ticksRemaining: 2, style: 'kinetic' }];
 
         const s = sinks();
         const throttle = { lastAt: 0 };
@@ -188,9 +242,7 @@ describe('applyMatchUpdateEffects', () => {
         prev.tick = 10;
         const next = structuredClone(prev);
         next.tick = 11;
-        next.tracers = [
-            { id: 't1', fromX: 0, fromY: 0, toX: 10, toY: 10, ticksRemaining: 4, style: 'lightning' }
-        ];
+        next.tracers = [{ id: 't1', fromX: 0, fromY: 0, toX: 10, toY: 10, ticksRemaining: 4, style: 'lightning' }];
 
         const s = sinks();
         applyMatchUpdateEffects(prev, next, 0, s, { lastAt: 0 });

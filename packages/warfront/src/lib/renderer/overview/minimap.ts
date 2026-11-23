@@ -7,6 +7,14 @@ import { terrainObstacleWalkable } from '#lib/renderer/helpers/renderHelpers.js'
 import { paintCanvasTerrain, require2dContext } from '#lib/renderer/terrain/canvasTerrainPaint.js';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
+const ALERT_COLOR = '#ef4444';
+
+/** A red minimap ring at a world location until `until` (performance.now ms). */
+export interface AlertPing {
+    x: number;
+    y: number;
+    until: number;
+}
 
 /** Canvas-2D minimap: terrain background cached once, entities + viewport redrawn on demand. */
 export class Minimap {
@@ -32,7 +40,8 @@ export class Minimap {
         viewH: number,
         localSlot: number | null,
         vision: VisionGrid | null,
-        hqPulseUntil = 0
+        hqPulseUntil = 0,
+        alertPing: AlertPing | null = null
     ): void {
         if (!this.terrainCache) this.terrainCache = this.buildTerrainCache(state);
         const ctx = require2dContext(this.canvas, 'Minimap');
@@ -50,6 +59,9 @@ export class Minimap {
         }
 
         this.drawEntities(ctx, state, sx, sy, fogOn, localSlot, vision, hqPulseUntil);
+        if (alertPing && performance.now() < alertPing.until) {
+            drawAlertRing(ctx, alertPing.x * sx, alertPing.y * sy);
+        }
 
         const halfW = viewW / 2 / camera.zoom;
         const halfH = viewH / 2 / camera.zoom;
@@ -110,11 +122,7 @@ export class Minimap {
                 ctx.lineWidth = 1;
                 ctx.strokeRect(s.x * sx - 3, s.y * sy - 3, 6, 6);
                 if (localSlot !== null && s.owner === localSlot && performance.now() < hqPulseUntil) {
-                    ctx.strokeStyle = '#ef4444';
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.arc(s.x * sx, s.y * sy, 8, 0, Math.PI * 2);
-                    ctx.stroke();
+                    drawAlertRing(ctx, s.x * sx, s.y * sy);
                 }
             }
         }
@@ -146,4 +154,12 @@ export class Minimap {
     destroy(): void {
         this.terrainCache = null;
     }
+}
+
+function drawAlertRing(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+    ctx.strokeStyle = ALERT_COLOR;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.stroke();
 }

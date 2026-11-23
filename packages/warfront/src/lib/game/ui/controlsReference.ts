@@ -60,7 +60,8 @@ export const CONTROLS_REFERENCE: ControlSection[] = [
             },
             { keys: 'Ctrl+wheel / trackpad pinch / = and -', touch: 'Pinch', action: 'Zoom' },
             { keys: 'Space / O', action: 'Toggle the full-map overview' },
-            { keys: 'F', action: 'Jump to your HQ' }
+            { keys: 'F', action: 'Jump to your HQ' },
+            { keys: 'G', action: 'Jump to the last building under attack' }
         ]
     },
     {

@@ -28,7 +28,7 @@
     import type { VisionGrid } from '#lib/game/simulation/map/vision.js';
     import { isAtUnitCap } from '#lib/game/simulation/economy/factorySpawn.js';
     import { WarfrontRenderer } from '#lib/renderer/WarfrontRenderer.js';
-    import { Minimap } from '#lib/renderer/overview/minimap.js';
+    import { Minimap, type AlertPing } from '#lib/renderer/overview/minimap.js';
     import { CommandController } from '#lib/client/input/CommandController.js';
     import GameInfoPanel from '#lib/components/info-panel/GameInfoPanel.svelte';
     import ResourceBar from '#lib/components/hud/ResourceBar.svelte';
@@ -67,13 +67,7 @@
         startNotice?: string;
     }
 
-    let {
-        gameId,
-        initialState,
-        playMode = 'room',
-        initialRematchGameId,
-        startNotice
-    }: Props = $props();
+    let { gameId, initialState, playMode = 'room', initialRematchGameId, startNotice }: Props = $props();
     let completeInFlight = false;
     let checkpointInFlight = false;
     let lastCheckpointTick = -1;
@@ -111,6 +105,7 @@
     let session: MatchSession | null = null;
     let minimapInterval: ReturnType<typeof setInterval> | null = null;
     let hqPulseUntil = 0;
+    let structureAlertPing: AlertPing | null = null;
     let checkpointInterval: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -191,10 +186,7 @@
      * Persist local mid-match progress to KV so reload / Back→Forward resume mid-battle.
      * Serializes once in GameApiClient (no cloneGameState) to avoid main-thread freezes.
      */
-    async function persistLocalCheckpoint(options?: {
-        keepalive?: boolean;
-        force?: boolean;
-    }): Promise<void> {
+    async function persistLocalCheckpoint(options?: { keepalive?: boolean; force?: boolean }): Promise<void> {
         if (playMode !== 'local' || completeInFlight) return;
         const state = checkpointState();
         if (!state) return;
@@ -279,7 +271,10 @@
     }
 
     onMount(async () => {
-        localSlotIndex = resolveLocalSlotIndex(gameId, untrack(() => initialState.players));
+        localSlotIndex = resolveLocalSlotIndex(
+            gameId,
+            untrack(() => initialState.players)
+        );
 
         await audioSystem.enable();
 
@@ -287,7 +282,11 @@
         if (notice) toast({ title: 'Match started', message: notice, variant: 'info', duration: 6000 });
 
         renderer = new WarfrontRenderer();
-        await renderer.init(rendererContainer!, untrack(() => cloneGameState(initialState)), localSlotIndex);
+        await renderer.init(
+            rendererContainer!,
+            untrack(() => cloneGameState(initialState)),
+            localSlotIndex
+        );
         if (!renderer.app.renderer) {
             roomError = RENDERER_INIT_ERROR;
             return;
@@ -321,6 +320,10 @@
             onHqUnderAttack: () => {
                 hqPulseUntil = performance.now() + HQ_MINIMAP_PULSE_MS;
             },
+            onStructureUnderAttack: ({ x, y }) => {
+                structureAlertPing = { x, y, until: performance.now() + HQ_MINIMAP_PULSE_MS };
+                controller?.setLastAlert(x, y);
+            },
             onLocalFinished: state => {
                 void persistLocalComplete(state);
             },
@@ -330,7 +333,8 @@
                     void audioSystem.setBuildHum(active);
                 },
                 toast,
-                now: () => performance.now()
+                now: () => performance.now(),
+                isInView: (x, y) => controller?.isInView(x, y) ?? false
             }
         });
 
@@ -368,7 +372,11 @@
             });
         }
 
-        await session.start(gameId, untrack(() => initialState), playMode);
+        await session.start(
+            gameId,
+            untrack(() => initialState),
+            playMode
+        );
 
         if (playMode === 'local' && untrack(() => initialState.phase) !== 'finished') {
             checkpointInterval = setInterval(() => {
@@ -389,7 +397,8 @@
                     renderer.viewHeight,
                     localSlotIndex,
                     vision,
-                    hqPulseUntil
+                    hqPulseUntil,
+                    structureAlertPing
                 );
             }
         }, 120);
@@ -465,9 +474,7 @@
     async function enterRematchGame(rematchId: string): Promise<void> {
         const creator = loadGameCreator(gameId);
         const seat =
-            localSlotIndex !== null
-                ? latestState.players.find(p => p.slotIndex === localSlotIndex)
-                : undefined;
+            localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex) : undefined;
         if (seat && !seat.isAI) {
             saveGameCreator(rematchId, {
                 playerId: String(seat.slotIndex),
@@ -563,8 +570,8 @@
                     isConnecting={connectionLabel === 'connecting'}
                     onResign={localSlotIndex !== null ? () => (showResignConfirmModal = true) : undefined}
                     onLeave={handleLeave}
-                    rematchBusy={rematchBusy}
-                    rematchError={rematchError}
+                    {rematchBusy}
+                    {rematchError}
                     hasRematch={!!rematchGameId}
                     onRematch={localSlotIndex !== null ? handleRematch : undefined}
                     onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
@@ -586,7 +593,7 @@
                             {selection}
                             {localSlotIndex}
                             {placingType}
-                            attackMoveActive={attackMoveActive}
+                            {attackMoveActive}
                             commandsEnabled={canCommand()}
                             {queueOrders}
                             {chainPlace}
@@ -617,9 +624,9 @@
                         ></canvas>
                     </div>
                     <p id="warfront-match-keys" class="a11y-hint">
-                        F jumps home. A attack-move. S stop. Arrow keys pan. E selects the next idle engineer (Shift+E: all idle). Space or
-                        O toggles the overview. Tab opens the tech tree. Question mark lists all controls. Escape clears
-                        the selection.
+                        F jumps home. A attack-move. S stop. Arrow keys pan. E selects the next idle engineer (Shift+E:
+                        all idle). Space or O toggles the overview. Tab opens the tech tree. Question mark lists all
+                        controls. Escape clears the selection.
                     </p>
 
                     {#if rendererReady}
@@ -669,8 +676,7 @@
                                 variant: 'warning',
                                 duration: 3000,
                                 compact: true
-                            })
-                        }
+                            })}
                     />
 
                     {#if latestState.phase === 'countdown' && countdownText}

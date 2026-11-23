@@ -8,6 +8,7 @@ function actions(): MapKeyboardActions {
         stopSelected: vi.fn(),
         onEscape: vi.fn(),
         centerOnHome: vi.fn(),
+        jumpToLastAlert: vi.fn(),
         selectNextIdleEngineer: vi.fn(),
         toggleOverview: vi.fn(),
         toggleTechTree: vi.fn(),
@@ -47,6 +48,12 @@ describe('handleMapKeyDown focus handling', () => {
         expect(a.selectNextIdleEngineer).toHaveBeenCalled();
         expect(handleMapKeyDown(keydown('ArrowLeft', slider), a)).toBe(false);
         expect(a.notePanKey).not.toHaveBeenCalled();
+    });
+
+    it('G jumps to the last structure alert', () => {
+        const a = actions();
+        expect(handleMapKeyDown(keydown('g', null), a)).toBe(true);
+        expect(a.jumpToLastAlert).toHaveBeenCalled();
     });
 
     it('text fields keep letter keys but Escape still reaches the map', () => {

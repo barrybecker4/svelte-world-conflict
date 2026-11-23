@@ -1,4 +1,5 @@
 import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
+import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
 import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
 import { hasActiveBuildWork } from '#lib/game/simulation/construction/constructionWork.js';
 
@@ -18,10 +19,19 @@ export interface StateUpdateEffects {
     /** Projects that newly unlocked for the local player this update. */
     newlyUnlockedResearch: ResearchProjectId[];
     playWarningSound: boolean;
+    /** A local non-HQ structure lost HP or was destroyed this update (first one found). */
+    structureDamage: StructureDamage | null;
     /** Local engineers are on-site actively building or assisting. */
     buildHumActive: boolean;
     justFinished: boolean;
     justEliminated: boolean;
+}
+
+export interface StructureDamage {
+    type: StructureTypeId;
+    x: number;
+    y: number;
+    destroyed: boolean;
 }
 
 /** True when a local engineer is stopped at a build/assist target (mirrors economy build-power). */
@@ -49,9 +59,7 @@ function detectCombatFx(
     }
     const tickAdvanced = next.tick > prev.tick;
     const prevTracerIds = new Set(prev.tracers.map(t => t.id));
-    const spawnedTracers = tickAdvanced
-        ? next.tracers.filter(t => !prevTracerIds.has(t.id))
-        : [];
+    const spawnedTracers = tickAdvanced ? next.tracers.filter(t => !prevTracerIds.has(t.id)) : [];
     const newLightning = spawnedTracers.some(t => t.style === 'lightning');
     const newFire = spawnedTracers.some(t => t.style !== 'lightning');
     const newProjectile = next.projectiles.some(p => p.ticksElapsed === 0) && tickAdvanced;
@@ -70,13 +78,20 @@ function detectConstructionFx(
     localSlotIndex: number
 ): Pick<
     StateUpdateEffects,
-    'playPlaceSound' | 'playBuildCompleteSound' | 'playUnitReadySound' | 'playQueueSound' | 'playWarningSound' | 'buildHumActive'
+    | 'playPlaceSound'
+    | 'playBuildCompleteSound'
+    | 'playUnitReadySound'
+    | 'playQueueSound'
+    | 'playWarningSound'
+    | 'structureDamage'
+    | 'buildHumActive'
 > {
     let playPlaceSound = false;
     let playBuildCompleteSound = false;
     let playUnitReadySound = false;
     let playQueueSound = false;
     let playWarningSound = false;
+    let structureDamage: StructureDamage | null = null;
     const buildHumActive = isLocalBuildHumActive(next, localSlotIndex);
 
     for (const id of Object.keys(next.structures)) {
@@ -88,8 +103,18 @@ function detectConstructionFx(
             continue;
         }
         if (before.buildProgress < 1 && s.buildProgress >= 1) playBuildCompleteSound = true;
-        if (s.hp < before.hp && s.type === 'hq') playWarningSound = true;
+        if (s.hp < before.hp) {
+            if (s.type === 'hq') playWarningSound = true;
+            else structureDamage ??= { type: s.type, x: s.x, y: s.y, destroyed: false };
+        }
         if (s.buildQueue.length > before.buildQueue.length) playQueueSound = true;
+    }
+
+    for (const id of Object.keys(prev.structures)) {
+        const before = prev.structures[id]!;
+        if (before.owner !== localSlotIndex || before.type === 'hq' || next.structures[id]) continue;
+        structureDamage = { type: before.type, x: before.x, y: before.y, destroyed: true };
+        break;
     }
 
     const prevPlayer = prev.players.find(p => p.slotIndex === localSlotIndex);
@@ -104,6 +129,7 @@ function detectConstructionFx(
         playUnitReadySound,
         playQueueSound,
         playWarningSound,
+        structureDamage,
         buildHumActive
     };
 }
@@ -171,6 +197,7 @@ export function computeStateUpdateEffects(
             playResearchCompleteSound: false,
             newlyUnlockedResearch: [],
             playWarningSound: false,
+            structureDamage: null,
             buildHumActive: false,
             ...outcome
         };
