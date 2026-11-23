@@ -3,6 +3,7 @@
     import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
     import { ARENAS, type ArenaId } from '#lib/game/maps/arenaDefs.js';
     import { teamLabel } from '#lib/game/teams/teams.js';
+    import { spawnPadTooltipText } from '#lib/game/ui/spawnPadTooltip.js';
     import { drawArenaPreview } from '#lib/renderer/overview/arenaPreview.js';
     import { moveOrSwapSpawn } from '#lib/game/maps/spawnAssignments.js';
 
@@ -21,6 +22,7 @@
     let dragFromPad = $state<number | null>(null);
     let dragX = $state(0);
     let dragY = $state(0);
+    let hoveredPad = $state<number | null>(null);
 
     const def = $derived(ARENAS[arenaId]);
     const pads = $derived(def.spawns);
@@ -76,12 +78,23 @@
         if (!occupantByPad.has(padIndex)) return;
         e.preventDefault();
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        hoveredPad = null;
         dragFromPad = padIndex;
         const local = clientToOverlay(e.clientX, e.clientY);
         if (local) {
             dragX = local.x;
             dragY = local.y;
         }
+    }
+
+    function onPadPointerEnter(padIndex: number) {
+        if (dragFromPad !== null) return;
+        if (!occupantByPad.has(padIndex)) return;
+        hoveredPad = padIndex;
+    }
+
+    function onPadPointerLeave(padIndex: number) {
+        if (hoveredPad === padIndex) hoveredPad = null;
     }
 
     function onPadPointerMove(e: PointerEvent) {
@@ -113,6 +126,19 @@
     const dragSlot = $derived(
         dragFromPad !== null ? (occupantByPad.get(dragFromPad) ?? null) : null
     );
+
+    const tip = $derived.by(() => {
+        if (dragFromPad !== null || hoveredPad === null) return null;
+        const occupant = occupantByPad.get(hoveredPad);
+        const pad = pads[hoveredPad];
+        if (!occupant || !pad) return null;
+        return {
+            text: spawnPadTooltipText(occupant, matchMode),
+            fx: pad.fx,
+            fy: pad.fy,
+            below: pad.fy < 0.12
+        };
+    });
 </script>
 
 <div class="spawn-preview" data-testid="arena-spawn-preview">
@@ -121,6 +147,7 @@
         {#each pads as pad, i (i)}
             {@const occupant = occupantByPad.get(i)}
             {@const dragging = dragFromPad === i}
+            {@const tipText = occupant ? spawnPadTooltipText(occupant, matchMode) : null}
             <button
                 type="button"
                 class="pad"
@@ -128,13 +155,18 @@
                 class:dragging
                 style={padStyle(pad.fx, pad.fy)}
                 data-testid="spawn-pad-{i}"
-                aria-label={occupant
-                    ? `Spawn ${i + 1}, slot ${occupant.slotIndex + 1}`
+                aria-label={tipText
+                    ? `Spawn ${i + 1}, ${tipText}`
                     : `Empty spawn ${i + 1}`}
+                onpointerenter={() => onPadPointerEnter(i)}
+                onpointerleave={() => onPadPointerLeave(i)}
                 onpointerdown={e => onPadPointerDown(e, i)}
                 onpointermove={onPadPointerMove}
                 onpointerup={onPadPointerUp}
-                onpointercancel={() => (dragFromPad = null)}
+                onpointercancel={() => {
+                    dragFromPad = null;
+                    hoveredPad = null;
+                }}
             >
                 {#if occupant && !dragging}
                     <span
@@ -165,6 +197,18 @@
                 {#if showTeams}
                     <span class="team-name">{teamLabel(dragSlot.teamId ?? dragSlot.slotIndex)}</span>
                 {/if}
+            </div>
+        {/if}
+
+        {#if tip}
+            <div
+                class="pad-tooltip"
+                class:below={tip.below}
+                role="tooltip"
+                data-testid="spawn-pad-tooltip"
+                style="left: {tip.fx * 100}%; top: {tip.fy * 100}%;"
+            >
+                {tip.text}
             </div>
         {/if}
     </div>
@@ -265,6 +309,25 @@
         border: 2px dashed rgba(248, 250, 252, 0.45);
         background: rgba(15, 23, 42, 0.35);
         pointer-events: none;
+    }
+    .pad-tooltip {
+        position: absolute;
+        z-index: 3;
+        transform: translate(-50%, calc(-100% - 0.45rem));
+        padding: 0.35rem 0.5rem;
+        border-radius: 6px;
+        border: 1px solid #475569;
+        background: rgba(15, 23, 42, 0.97);
+        color: #f8fafc;
+        font-size: 0.7rem;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+    .pad-tooltip.below {
+        transform: translate(-50%, 0.45rem);
     }
     .hint {
         margin: 0;
