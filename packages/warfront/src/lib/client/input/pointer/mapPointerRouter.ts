@@ -58,6 +58,8 @@ export interface MapPointerHost {
     refreshPlacementPreview: (cursorX: number, cursorY: number) => void;
     /** World cursor while attack-move is armed. The host recomputes only on a new cell. */
     refreshAttackMovePreview: (worldX: number, worldY: number) => void;
+    /** Cursor left the map (over HUD): drop the attack-move hover path. */
+    clearAttackMovePreview: () => void;
 }
 
 /**
@@ -84,6 +86,8 @@ export class MapPointerRouter {
         lastClickStructureType: null
     };
     private cursor = { x: 0, y: 0 };
+    /** Last pointer move was over the map canvas itself (not a HUD panel layered on top). */
+    private cursorOnMap = false;
     private pendingEmpty: {
         clientX: number;
         clientY: number;
@@ -110,6 +114,11 @@ export class MapPointerRouter {
         this.host = host;
         this.camera = camera;
         this.canvas = host.renderer.app.canvas;
+    }
+
+    /** True when the last pointer position was on the map rather than over HUD chrome. */
+    isCursorOnMap(): boolean {
+        return this.cursorOnMap;
     }
 
     /** Cursor used for placement confirm (follows last pointermove / touch aim). */
@@ -437,6 +446,7 @@ export class MapPointerRouter {
             this.host.mode.kind === 'placing' ? pointerType : 'mouse'
         );
         this.cursor = this.host.mode.kind === 'placing' ? aim : { x: e.clientX, y: e.clientY };
+        this.cursorOnMap = e.target === this.canvas;
 
         if (isOverCanvas(this.canvas, e.clientX, e.clientY)) {
             this.secondary.noteCanvasPoint(e.clientX, e.clientY);
@@ -464,8 +474,12 @@ export class MapPointerRouter {
         }
 
         if (this.host.mode.kind === 'attackMove') {
-            const world = this.toWorld(e.clientX, e.clientY);
-            this.host.refreshAttackMovePreview(world.x, world.y);
+            if (this.cursorOnMap) {
+                const world = this.toWorld(e.clientX, e.clientY);
+                this.host.refreshAttackMovePreview(world.x, world.y);
+            } else {
+                this.host.clearAttackMovePreview();
+            }
         }
 
         if (this.pointerDown && this.pointerDown.button === 0) {

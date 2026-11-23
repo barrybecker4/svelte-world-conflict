@@ -242,6 +242,25 @@ describe('CommandController selection and orders', () => {
         expect(controller.mode.kind).toBe('normal');
     });
 
+    it('arming attack-move from the HUD draws no order path until the cursor is on the map', () => {
+        selectUnit();
+        const preview = vi.mocked(renderer.setOrderPathPreview);
+        dispatch(win, 'pointermove', { clientX: 100, clientY: 100, target: new EventTarget() });
+        preview.mockClear();
+
+        controller.setAttackMoveMode();
+        expect(controller.mode.kind).toBe('attackMove');
+        expect(preview.mock.calls.some(([p]) => p !== null)).toBe(false);
+        expect(submitted).toHaveLength(0);
+
+        dispatch(win, 'pointermove', { clientX: 500, clientY: 400, target: canvas });
+        expect(preview.mock.calls.some(([p]) => p !== null)).toBe(true);
+
+        dispatch(win, 'pointermove', { clientX: 100, clientY: 100, target: new EventTarget() });
+        expect(preview).toHaveBeenLastCalledWith(null);
+        expect(submitted).toHaveLength(0);
+    });
+
     it('minimap order does nothing without a selection', () => {
         expect(controller.minimapCommandAt(1200, 900, { attackMove: false, queue: false })).toBe(false);
         expect(submitted).toHaveLength(0);
