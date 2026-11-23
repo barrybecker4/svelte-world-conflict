@@ -19,9 +19,9 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Economy',
         content: [
-            'Mass and energy stream in per second and drain as you build.',
-            'Build extractors on crystal deposits for mass and power plants for energy.',
-            'If drains exceed income everything slows down — watch the STALLED warning.'
+            'Mass and energy stream in per second and drain as you build. The bar shows stock / storage cap.',
+            'Build extractors on crystal deposits for mass and power plants for energy — both raise income and storage.',
+            'If drains exceed income everything slows down — the short resource glows and the bar shows MASS STALLED or ENERGY STALLED.'
         ]
     },
     {

@@ -51,11 +51,64 @@ describe('economyDisplay', () => {
         expect(metrics.massNet).toBe(17.5);
         expect(metrics.energyNet).toBe(-5);
         expect(metrics.stalled).toBe(true);
+        expect(metrics.massEmpty).toBe(false);
+        expect(metrics.energyEmpty).toBe(false);
+        expect(metrics.massFull).toBe(false);
+        expect(metrics.energyFull).toBe(true);
+        expect(metrics.stallResource).toBe('energy');
     });
 
     it('treats full stallFactor as not stalled', () => {
         expect(resourceBarMetrics(economy({ stallFactor: 1 })).stalled).toBe(false);
+        expect(resourceBarMetrics(economy({ stallFactor: 1 })).stallResource).toBeNull();
         expect(resourceBarMetrics(economy({ stallFactor: 0.999 })).stalled).toBe(false);
         expect(resourceBarMetrics(economy({ stallFactor: 0.998 })).stalled).toBe(true);
+    });
+
+    it('flags empty and full stockpiles', () => {
+        const empty = resourceBarMetrics(economy({ mass: 0.5, energy: 0 }));
+        expect(empty.massEmpty).toBe(true);
+        expect(empty.energyEmpty).toBe(true);
+        expect(empty.massFull).toBe(false);
+        expect(empty.energyFull).toBe(false);
+
+        const full = resourceBarMetrics(
+            economy({ mass: 1000, energy: 999.6, massStorage: 1000, energyStorage: 1000 })
+        );
+        expect(full.massFull).toBe(true);
+        expect(full.energyFull).toBe(true);
+        expect(full.massEmpty).toBe(false);
+    });
+
+    it('picks mass as stall bottleneck when mass pressure is lower', () => {
+        const metrics = resourceBarMetrics(
+            economy({
+                mass: 0,
+                energy: 500,
+                massIncome: 2,
+                energyIncome: 20,
+                massDrain: 10,
+                energyDrain: 5,
+                stallFactor: 0.2
+            })
+        );
+        expect(metrics.stalled).toBe(true);
+        expect(metrics.stallResource).toBe('mass');
+    });
+
+    it('picks energy as stall bottleneck when energy pressure is lower', () => {
+        const metrics = resourceBarMetrics(
+            economy({
+                mass: 500,
+                energy: 0,
+                massIncome: 20,
+                energyIncome: 2,
+                massDrain: 5,
+                energyDrain: 10,
+                stallFactor: 0.2
+            })
+        );
+        expect(metrics.stalled).toBe(true);
+        expect(metrics.stallResource).toBe('energy');
     });
 });

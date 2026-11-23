@@ -17,21 +17,57 @@ export function formatRate(n: number): string {
     return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
+export type StallResource = 'mass' | 'energy';
+
 export interface ResourceBarMetrics {
     massRatio: number;
     energyRatio: number;
     massNet: number;
     energyNet: number;
     stalled: boolean;
+    massEmpty: boolean;
+    energyEmpty: boolean;
+    massFull: boolean;
+    energyFull: boolean;
+    /** Which resource is limiting stall when stalled; null when not stalled. */
+    stallResource: StallResource | null;
 }
 
-/** Derived Mass/Energy bar fill ratios, net rates, and stall flag. */
+function isEmpty(stock: number): boolean {
+    return stock < 1;
+}
+
+function isFull(stock: number, storage: number): boolean {
+    return stock >= storage - 0.5;
+}
+
+/**
+ * Approximate which resource limits stallFactor using per-second stock + income vs drain
+ * (mirrors computeStall without needing a sim tick).
+ */
+function stallBottleneck(economy: EconomyState): StallResource {
+    const massPressure =
+        economy.massDrain > 0 ? (economy.mass + economy.massIncome) / economy.massDrain : Infinity;
+    const energyPressure =
+        economy.energyDrain > 0
+            ? (economy.energy + economy.energyIncome) / economy.energyDrain
+            : Infinity;
+    return massPressure <= energyPressure ? 'mass' : 'energy';
+}
+
+/** Derived Mass/Energy bar fill ratios, net rates, empty/full, and stall bottleneck. */
 export function resourceBarMetrics(economy: EconomyState): ResourceBarMetrics {
+    const stalled = economy.stallFactor < 0.999;
     return {
         massRatio: Math.min(1, economy.mass / Math.max(1, economy.massStorage)),
         energyRatio: Math.min(1, economy.energy / Math.max(1, economy.energyStorage)),
         massNet: economy.massIncome - economy.massDrain * economy.stallFactor,
         energyNet: economy.energyIncome - economy.energyDrain * economy.stallFactor,
-        stalled: economy.stallFactor < 0.999
+        stalled,
+        massEmpty: isEmpty(economy.mass),
+        energyEmpty: isEmpty(economy.energy),
+        massFull: isFull(economy.mass, economy.massStorage),
+        energyFull: isFull(economy.energy, economy.energyStorage),
+        stallResource: stalled ? stallBottleneck(economy) : null
     };
 }
