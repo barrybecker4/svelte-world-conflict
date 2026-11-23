@@ -16,7 +16,11 @@ export const CONTROLS_REFERENCE: ControlSection[] = [
         title: 'Select',
         entries: [
             { keys: 'Left-click', touch: 'Tap', action: 'Select a unit or structure' },
-            { keys: 'Left-drag', touch: 'Drag', action: 'Box-select units' },
+            {
+                keys: 'Left-drag',
+                touch: 'Drag',
+                action: 'Box-select units (combat units first; engineers only if the box has no army)'
+            },
             { keys: 'Shift+click / Shift+drag', action: 'Add to or remove from the selection' },
             {
                 keys: 'Double-click',

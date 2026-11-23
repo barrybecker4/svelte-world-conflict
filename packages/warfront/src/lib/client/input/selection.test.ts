@@ -148,6 +148,27 @@ describe('pickInRect', () => {
         expect(ids).toContain(own.id);
     });
 
+    it('prefers combat units over engineers in a mixed box', () => {
+        const state = makeTestState(1);
+        const units = Object.values(state.units).filter(u => u.owner === 0);
+        const engineer = units.find(u => u.type === 'engineer')!;
+        const tank = { ...engineer, id: 'u_tank_test', type: 'tank' as const };
+        state.units[tank.id] = tank;
+        for (const u of [engineer, tank]) {
+            u.x = 200;
+            u.y = 200;
+        }
+        expect(pickInRect(state, 150, 150, 250, 250, 0)).toEqual([tank.id]);
+    });
+
+    it('selects engineers when the box holds no combat units', () => {
+        const state = makeTestState(1);
+        const engineer = Object.values(state.units).find(u => u.owner === 0 && u.type === 'engineer')!;
+        engineer.x = 200;
+        engineer.y = 200;
+        expect(pickInRect(state, 150, 150, 250, 250, 0)).toContain(engineer.id);
+    });
+
     it('falls back to a single own structure when no units match', () => {
         const state = makeTestState(1);
         const hq = firstStructure(state, 0);
