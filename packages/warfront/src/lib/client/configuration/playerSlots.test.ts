@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { addAISlot, addOpenSlot, createDefaultSlots, getNextSlotIndex, removeSlot } from './playerSlots';
-import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import {
+    addAISlot,
+    addOpenSlot,
+    applyTeamPreset,
+    createDefaultSlots,
+    getNextSlotIndex,
+    removeSlot,
+    setSlotDifficulty
+} from './playerSlots';
+import { DEFAULT_AI_DIFFICULTY, WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
 describe('playerSlots', () => {
     it('finds next unused slot index', () => {
@@ -39,6 +47,19 @@ describe('playerSlots', () => {
         expect(slots).toHaveLength(3);
         expect(addOpenSlot(slots, 3)).toBeNull();
         expect(addAISlot(slots, 3)).toBeNull();
+    });
+
+    it('gives a new AI the same difficulty as the existing AI', () => {
+        const slots = setSlotDifficulty(createDefaultSlots('Pilot'), 1, 'easy');
+        expect(addAISlot(slots)?.[2]?.difficulty).toBe('easy');
+        expect(addAISlot([createDefaultSlots('Pilot')[0]!])?.[1]?.difficulty).toBe(DEFAULT_AI_DIFFICULTY);
+    });
+
+    it('balances new slots across teams in teams mode', () => {
+        let slots = applyTeamPreset(createDefaultSlots('Pilot'), 'alternate');
+        slots = addOpenSlot(slots, 4, 'teams')!;
+        slots = addAISlot(slots, 4, 'teams')!;
+        expect(slots.map(s => s.teamId)).toEqual([0, 1, 0, 1]);
     });
 
     it('protects slot 0 and minimum player count on remove', () => {
