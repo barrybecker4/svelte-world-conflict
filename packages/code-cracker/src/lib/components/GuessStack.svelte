@@ -12,7 +12,7 @@
     } from './columnLayout.js';
     import PegRow from './PegRow.svelte';
     import ScoreBadges from './ScoreBadges.svelte';
-    import { Button } from 'shared-ui';
+    import { Button, Spinner } from 'shared-ui';
 
     interface Props {
         board: GuesserBoard;
@@ -71,8 +71,8 @@
         <div class="guess pending" data-testid="pending-guess">
             <span class="num">{board.guesses.length + 1}</span>
             <PegRow pegs={board.pending.pegs} size={compact ? 'sm' : 'md'} />
-            {#if showAutoScore}
-                <div class="trailing">
+            <div class="trailing" aria-busy="true" aria-label="Waiting for score">
+                {#if showAutoScore}
                     <Button
                         variant="primary"
                         size="sm"
@@ -83,8 +83,10 @@
                     >
                         {autoScoreLabel}
                     </Button>
-                </div>
-            {/if}
+                {:else}
+                    <Spinner size="sm" className="score-wait-spinner" />
+                {/if}
+            </div>
         </div>
     {/if}
     {#each rows as { g, num } (num)}
