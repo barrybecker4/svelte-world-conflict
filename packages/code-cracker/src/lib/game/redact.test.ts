@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialCodeCracker, lockSecret, setSecretDraft, submitGuess } from './logic';
-import { redactGameForSlot } from './redact';
+import { applyScoreForBoard, createInitialCodeCracker, lockSecret, setSecretDraft, submitGuess } from './logic';
+import { guesserNavSummary, redactGameForSlot } from './redact';
 import type { GameRecord, Player } from './types';
 
 function baseGame(): GameRecord {
@@ -51,5 +51,31 @@ describe('redactGameForSlot', () => {
         expect(b1.pending).toBeNull();
         expect(b1.guesses).toEqual([]);
         expect(b1.status).toBe('waiting_score');
+    });
+
+    it('keeps other guessers progress without their pegs', () => {
+        let game = baseGame();
+        game = submitGuess(game, 1, [0, 2, 1], 1000);
+        game = applyScoreForBoard(game, 1, 1100);
+        game = submitGuess(game, 1, [0, 0, 0], 1200);
+        const for2 = redactGameForSlot(game, 2);
+        const b1 = for2.codeCracker.boards.find(b => b.slotIndex === 1)!;
+        expect(b1.guesses).toEqual([]);
+        expect(b1.progress).toEqual({ guessCount: 1, last: { black: 1, white: 2 } });
+
+        const nav = guesserNavSummary(for2).find(r => r.slotIndex === 1)!;
+        expect(nav.guessCount).toBe(1);
+        expect(nav.lastBlack).toBe(1);
+        expect(nav.lastWhite).toBe(2);
+        expect(nav.status).toBe('waiting_score');
+    });
+
+    it('keeps progress in the broadcast payload', () => {
+        let game = baseGame();
+        game = submitGuess(game, 2, [2, 1, 0], 1000);
+        game = applyScoreForBoard(game, 2, 1100);
+        const broadcast = redactGameForSlot(game, null);
+        const b2 = broadcast.codeCracker.boards.find(b => b.slotIndex === 2)!;
+        expect(b2.progress).toEqual({ guessCount: 1, last: { black: 1, white: 2 } });
     });
 });
