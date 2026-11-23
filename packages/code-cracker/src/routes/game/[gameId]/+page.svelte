@@ -31,6 +31,7 @@
     import { shouldForceRevealSecret } from '#lib/client/secretReveal.js';
     import { nextFocusedSlot } from '#lib/client/winnerPresentation.js';
     import { secondsLeft } from '#lib/client/countdown.js';
+    import { isStaleUpdate } from '#lib/client/staleUpdate.js';
 
     const storage = createClientStorage({ prefix: 'cc_' });
     const CELEBRATE_MS = 2100;
@@ -103,6 +104,7 @@
     }
 
     function applyGame(data: GameRecord) {
+        if (isStaleUpdate(game, data)) return;
         const wasLocked = prevLocked;
         const previousStatus = game?.status ?? null;
         game = data;
@@ -145,18 +147,9 @@
         scheduleAiGuesses(data, data.gameId, mySlotIndex, aiTimers);
     }
 
-    function handleWsGameUpdate(state: CodeCrackerState & { status?: string }) {
-        if (!game || !state || typeof state !== 'object') return;
-        if (!('boards' in state)) {
-            void loadGame({ silent: true });
-            return;
-        }
-        applyGame({
-            ...game,
-            status: (state.status as GameRecord['status']) ?? game.status,
-            codeCracker: state
-        });
-        // Refetch redacted full record for safety
+    /** The broadcast carries boards stripped for every viewer, so fetch this seat's view instead. */
+    function handleWsGameUpdate() {
+        if (!game) return;
         void loadGame({ silent: true });
     }
 
