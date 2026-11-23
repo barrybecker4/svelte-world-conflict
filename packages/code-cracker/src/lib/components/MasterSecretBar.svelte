@@ -51,7 +51,7 @@
                 {/each}
             </div>
         {/if}
-        {#if !forceReveal}
+        {#if !forceReveal && canEdit}
             <Button variant="ghost" onclick={() => (hidden = !hidden)} data-testid="toggle-secret">
                 {hidden ? 'Show' : 'Hide'}
             </Button>
