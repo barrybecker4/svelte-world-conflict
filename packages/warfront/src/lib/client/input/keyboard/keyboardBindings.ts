@@ -19,12 +19,30 @@ export interface MapKeyboardActions {
     recallGroup(group: number): void;
 }
 
+const NON_TEXT_INPUT_TYPES = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color']);
+const SLIDER_KEYS = new Set(['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'home', 'end', 'pageup', 'pagedown']);
+
+/**
+ * Whether a focused control should keep this key from the map. Text entry keeps every key.
+ * Sliders/checkboxes only keep the keys they use, so map hotkeys (and Esc to cancel placement)
+ * still work after adjusting game speed.
+ */
+function focusedControlOwnsKey(target: EventTarget | null, key: string): boolean {
+    const el = target as HTMLElement | null;
+    const tag = el?.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return true;
+    if (tag !== 'INPUT') return false;
+    const type = ((el as HTMLInputElement).type || 'text').toLowerCase();
+    if (!NON_TEXT_INPUT_TYPES.has(type)) return true;
+    if (type === 'range') return SLIDER_KEYS.has(key);
+    return key === ' ';
+}
+
 /** Handle a map keydown. Returns true when the event was consumed as a binding. */
 export function handleMapKeyDown(e: KeyboardEvent, actions: MapKeyboardActions): boolean {
-    const tag = (e.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return false;
     if (typeof e.key !== 'string') return false;
     const key = e.key.toLowerCase();
+    if (key !== 'escape' && focusedControlOwnsKey(e.target, key)) return false;
 
     if (key >= '1' && key <= String(GROUP_COUNT)) {
         const group = Number(key);
