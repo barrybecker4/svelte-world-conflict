@@ -3,9 +3,10 @@ import { UNIT_TYPES, type UnitTypeId } from '#lib/game/constants/unitTypes.js';
 import {
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER,
+    RESEARCH_PROJECTS,
     type ResearchProjectId
 } from '#lib/game/constants/researchProjects.js';
-import { hasResearch, isEconomyUpgradeActive } from '#lib/game/constants/researchEligibility.js';
+import { canStartResearch, hasResearch, isEconomyUpgradeActive } from '#lib/game/constants/researchEligibility.js';
 import type { StructureState, WarfrontState } from '#lib/game/entities/gameTypes.js';
 import { formatRate } from '#lib/game/ui/economyDisplay.js';
 
@@ -111,6 +112,47 @@ export function isStructureBuildable(
 ): boolean {
     const req = STRUCTURE_TYPES[type].requiresResearch;
     return req === null || hasResearch(unlocked, req);
+}
+
+export interface StructureLockInfo {
+    projectId: ResearchProjectId;
+    projectName: string;
+    status: 'researching' | 'available' | 'needsPrereq';
+    /** Any one of these must be researched first (only for needsPrereq). */
+    prereqNames: string[];
+}
+
+/** What research unlocks a structure, or null when it is already buildable. */
+export function structureLockInfo(
+    type: StructureTypeId,
+    unlocked: ReadonlySet<ResearchProjectId>,
+    researchingIds: ReadonlySet<string> = new Set()
+): StructureLockInfo | null {
+    const projectId = STRUCTURE_TYPES[type].requiresResearch;
+    if (projectId === null || hasResearch(unlocked, projectId)) return null;
+    const project = RESEARCH_PROJECTS[projectId];
+    const base = { projectId, projectName: project.name, prereqNames: [] };
+    if (researchingIds.has(projectId)) return { ...base, status: 'researching' };
+    if (canStartResearch(unlocked, projectId)) return { ...base, status: 'available' };
+    return {
+        ...base,
+        status: 'needsPrereq',
+        prereqNames: project.requires.map(id => RESEARCH_PROJECTS[id].name)
+    };
+}
+
+export function structureLockLabel(info: StructureLockInfo): string {
+    return info.status === 'researching' ? `Researching ${info.projectName}` : `Needs ${info.projectName}`;
+}
+
+export function structureLockTooltip(structureName: string, info: StructureLockInfo): string {
+    if (info.status === 'researching') {
+        return `${structureName} — unlocks when ${info.projectName} research completes`;
+    }
+    if (info.status === 'available') {
+        return `${structureName} — research ${info.projectName} in the tech tree to unlock`;
+    }
+    return `${structureName} — research ${info.projectName} to unlock (requires ${info.prereqNames.join(' or ')} first)`;
 }
 
 export function projectProgressPercent(

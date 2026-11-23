@@ -6,7 +6,10 @@ import {
     artilleryHoldFireSelection,
     isStructureBuildable,
     producibleUnitsFor,
-    structureIncomeLine
+    structureIncomeLine,
+    structureLockInfo,
+    structureLockLabel,
+    structureLockTooltip
 } from '#lib/game/ui/commandPanelModel.js';
 
 function addStructure(state: WarfrontState, owner: number, type: StructureState['type']): StructureState {
@@ -106,6 +109,43 @@ describe('isStructureBuildable', () => {
         expect(isStructureBuildable('tower', new Set())).toBe(true);
         expect(isStructureBuildable('heavyTower', new Set())).toBe(false);
         expect(isStructureBuildable('heavyTower', new Set(['advancedDefense']))).toBe(true);
+    });
+});
+
+describe('structureLockInfo', () => {
+    it('returns null for buildable structures', () => {
+        expect(structureLockInfo('tower', new Set())).toBeNull();
+        expect(structureLockInfo('heavyTower', new Set(['advancedDefense']))).toBeNull();
+    });
+
+    it('names the research and its prerequisites when not yet startable', () => {
+        const info = structureLockInfo('heavyTower', new Set())!;
+        expect(info).toMatchObject({
+            projectId: 'advancedDefense',
+            status: 'needsPrereq',
+            prereqNames: ['Land Health I', 'Vision Range']
+        });
+        expect(structureLockLabel(info)).toBe('Needs Advanced Defense');
+        expect(structureLockTooltip('Heavy Tower', info)).toContain('requires Land Health I or Vision Range first');
+    });
+
+    it('reports available when prerequisites are met', () => {
+        const info = structureLockInfo('heavyTower', new Set(['landHealth1']))!;
+        expect(info.status).toBe('available');
+        expect(info.prereqNames).toEqual([]);
+        expect(structureLockTooltip('Heavy Tower', info)).toContain('tech tree');
+    });
+
+    it('reports researching when the project is active', () => {
+        const info = structureLockInfo('heavyArtillery', new Set(['advancedDefense']), new Set(['advancedArtillery']))!;
+        expect(info.status).toBe('researching');
+        expect(structureLockLabel(info)).toBe('Researching Advanced Artillery');
+    });
+
+    it('covers shield generator', () => {
+        const info = structureLockInfo('shieldGenerator', new Set())!;
+        expect(info.projectName).toBe('Shield Generator');
+        expect(info.prereqNames).toEqual(['Structure Health']);
     });
 });
 

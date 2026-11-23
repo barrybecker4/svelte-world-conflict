@@ -1,16 +1,17 @@
 <script lang="ts">
     import { BUILDABLE_STRUCTURES, STRUCTURE_TYPES, type StructureTypeId } from '#lib/game/constants/structureTypes.js';
     import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
-    import { isStructureBuildable } from '#lib/game/ui/commandPanelModel.js';
+    import { structureLockInfo, structureLockLabel, structureLockTooltip } from '#lib/game/ui/commandPanelModel.js';
 
     interface Props {
         unlocked: ReadonlySet<ResearchProjectId>;
+        researchingIds?: ReadonlySet<string>;
         placingType: StructureTypeId | null;
         onPlaceStructure: (type: StructureTypeId) => void;
         onCancelPlacement?: () => void;
     }
 
-    let { unlocked, placingType, onPlaceStructure, onCancelPlacement }: Props = $props();
+    let { unlocked, researchingIds, placingType, onPlaceStructure, onCancelPlacement }: Props = $props();
 </script>
 
 <!-- Fixed-height header: Cancel place appears here so the build buttons never move. -->
@@ -30,19 +31,26 @@
 <div class="build-grid" data-testid="build-palette">
     {#each BUILDABLE_STRUCTURES as type (type)}
         {@const def = STRUCTURE_TYPES[type]}
-        {@const available = isStructureBuildable(type, unlocked)}
+        {@const lock = structureLockInfo(type, unlocked, researchingIds)}
+        {@const tooltip = lock
+            ? structureLockTooltip(def.name, lock)
+            : `${def.name} — ${def.massCost} mass, ${def.energyCost} energy`}
         <button
             class="build-btn"
             class:active={placingType === type}
-            disabled={!available}
-            title={available
-                ? `${def.name} — ${def.massCost} mass, ${def.energyCost} energy`
-                : `${def.name} — requires research`}
+            class:locked={lock !== null}
+            disabled={lock !== null}
+            title={tooltip}
+            aria-label={tooltip}
             onclick={() => onPlaceStructure(type)}
             data-testid="build-{type}"
         >
             <span class="build-name">{def.name}</span>
-            <span class="build-cost">{def.massCost}m {def.energyCost}e</span>
+            {#if lock}
+                <span class="build-lock" data-testid="build-lock-{type}">{structureLockLabel(lock)}</span>
+            {:else}
+                <span class="build-cost">{def.massCost}m {def.energyCost}e</span>
+            {/if}
         </button>
     {/each}
 </div>
@@ -108,8 +116,19 @@
         background: #12291e;
     }
     .build-btn:disabled {
-        opacity: 0.4;
         cursor: not-allowed;
+    }
+    .build-btn.locked {
+        border-style: dashed;
+        background: #0e1424;
+    }
+    .build-btn.locked .build-name {
+        color: #7d8ba1;
+    }
+    .build-lock {
+        font-size: 0.6rem;
+        color: #fbbf24;
+        line-height: 1.2;
     }
     .build-name {
         font-size: 0.72rem;

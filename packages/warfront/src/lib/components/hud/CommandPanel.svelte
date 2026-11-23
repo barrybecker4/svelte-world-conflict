@@ -78,6 +78,7 @@
     const summary = $derived(summarizeSelection(gameState, selection));
     const research = $derived(localSlotIndex !== null ? gameState.research[localSlotIndex] : undefined);
     const unlocked = $derived(new Set(research?.unlocked ?? []));
+    const researchingIds = $derived(new Set<string>(research?.active ?? []));
     const producibleUnits = $derived(producibleUnitsFor(summary.structure, unlocked));
     const structureIncome = $derived(structureIncomeLine(summary.structure, gameState));
     const artilleryFire = $derived(artilleryHoldFireSelection(gameState, selection, localSlotIndex));
@@ -171,7 +172,13 @@
                     </div>
                 {/if}
                 {#if summary.engineerIds.length > 0}
-                    <BuildPalette {unlocked} {placingType} {onPlaceStructure} {onCancelPlacement} />
+                    <BuildPalette
+                        {unlocked}
+                        {researchingIds}
+                        {placingType}
+                        {onPlaceStructure}
+                        {onCancelPlacement}
+                    />
                 {/if}
             {/if}
         {:else if artilleryFire}
