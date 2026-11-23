@@ -266,8 +266,25 @@ describe('CommandController selectNextIdleFactory', () => {
                     s.production === null &&
                     s.buildQueue.length === 0
             )
-            .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+            .sort((a, b) => {
+                const ka = `${a.type === 'hq' ? 1 : 0}:${a.id}`;
+                const kb = `${b.type === 'hq' ? 1 : 0}:${b.id}`;
+                return ka < kb ? -1 : ka > kb ? 1 : 0;
+            });
     }
+
+    it('picks a Land Factory before the Command Nexus', () => {
+        addFactory('s_zzzz_factory', 100, 100);
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        expect(hq.id < 's_zzzz_factory').toBe(true);
+
+        expect(controller.selectNextIdleFactory()).toBe(true);
+        expect([...controller.selection]).toEqual(['s_zzzz_factory']);
+        expect(controller.selectNextIdleFactory()).toBe(true);
+        expect([...controller.selection]).toEqual([hq.id]);
+        expect(controller.selectNextIdleFactory()).toBe(true);
+        expect([...controller.selection]).toEqual(['s_zzzz_factory']);
+    });
 
     it('selects the first idle factory and centers the camera when it is off-screen', () => {
         const factories = ownIdleFactories();
