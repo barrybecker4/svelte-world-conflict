@@ -103,8 +103,14 @@ export function validatePlacement(state: WarfrontState, type: StructureTypeId, x
 
     // Keep clear of mines so deposits stay buildable.
     for (const mine of state.arena.mines) {
-        if (distSq(mine.x, mine.y, x, y) < (def.radius + 20) * (def.radius + 20)) {
-            return { ok: false, x, y, mine: null, reason: 'Too close to a mass deposit' };
+        const d2 = distSq(mine.x, mine.y, x, y);
+        if (d2 < (def.radius + 20) * (def.radius + 20)) {
+            const onDeposit = d2 <= MINE_SNAP_DIST * MINE_SNAP_DIST;
+            const extractorName = STRUCTURE_TYPES.extractor.name;
+            const reason = onDeposit
+                ? `${def.name} can't go on a mass deposit. Use ${extractorName}.`
+                : 'Too close to a mass deposit';
+            return { ok: false, x, y, mine: null, reason };
         }
     }
 
