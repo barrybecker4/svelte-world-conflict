@@ -59,8 +59,11 @@ export function makeRenderer(canvas: FakeCanvas): WarfrontRenderer {
     } as unknown as WarfrontRenderer;
 }
 
+/** `init.target` overrides `event.target` (e.g. a window-level move that is "over" the canvas). */
 export function dispatch(target: EventTarget, type: string, init: Record<string, unknown> = {}) {
-    target.dispatchEvent(new FakePointerEvent(type, init));
+    const ev = new FakePointerEvent(type, init);
+    if (init.target) Object.defineProperty(ev, 'target', { value: init.target });
+    target.dispatchEvent(ev);
 }
 
 /** Stub rAF and install a fake `window` EventTarget for controller listeners. */

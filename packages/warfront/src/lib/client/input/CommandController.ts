@@ -111,6 +111,8 @@ export class CommandController {
         if (!this.hooks.canCommand()) return;
         if (this.selection.size === 0) return;
         this.setMode({ kind: 'attackMove' });
+        // Armed from the HUD button: no path until the cursor is back on the map.
+        if (!this.pointer.isCursorOnMap()) return;
         const cursor = this.pointer.getCursor();
         const world = this.toWorld(cursor.x, cursor.y);
         this.previewCellKey = null;
@@ -290,7 +292,8 @@ export class CommandController {
             issueRallyAt: (x, y) => this.issueRallyAt(x, y),
             confirmPlacement: keep => this.confirmPlacement(keep),
             refreshPlacementPreview: (x, y) => this.refreshPlacementPreview(x, y),
-            refreshAttackMovePreview: (x, y) => this.refreshAttackMovePreview(x, y)
+            refreshAttackMovePreview: (x, y) => this.refreshAttackMovePreview(x, y),
+            clearAttackMovePreview: () => this.clearOrderPathPreview()
         };
     }
 
