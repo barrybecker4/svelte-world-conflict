@@ -733,6 +733,9 @@
 
 <style>
     .game-container {
+        /* Shift+click queueing must not highlight HUD text. */
+        user-select: none;
+        -webkit-user-select: none;
         height: 100dvh;
         display: flex;
         flex-direction: column;
