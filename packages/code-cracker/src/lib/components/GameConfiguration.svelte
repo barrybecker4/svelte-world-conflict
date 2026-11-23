@@ -22,32 +22,21 @@
         MIN_PLAYERS,
         MIN_POSITIONS
     } from '#lib/game/constants.js';
-    import {
-        resizeLocalSeats,
-        type LocalSeat,
-        type SeatKind
-    } from './gameConfigurationSeats.js';
+    import { initialLocalSeats, resizeLocalSeats, type LocalSeat, type SeatKind } from './gameConfigurationSeats.js';
 
     interface Props {
         playerName: string;
         busy?: boolean;
         error?: string | null;
         onBack: () => void;
-        onCreate: (
-            seats: CreateGameSeat[],
-            masterSlotIndex: number,
-            options: GameOptions
-        ) => void | Promise<void>;
+        onCreate: (seats: CreateGameSeat[], masterSlotIndex: number, options: GameOptions) => void | Promise<void>;
     }
 
     let { playerName, busy = false, error = null, onBack, onCreate }: Props = $props();
 
     let seatCount = $state(DEFAULT_MAX_PLAYERS);
     let masterSlotIndex = $state(0);
-    let seats = $state<LocalSeat[]>([
-        { kind: 'human', difficulty: 'medium' },
-        { kind: 'ai', difficulty: 'medium' }
-    ]);
+    let seats = $state<LocalSeat[]>(initialLocalSeats(DEFAULT_MAX_PLAYERS));
     let positions = $state(DEFAULT_POSITIONS);
     let numColors = $state(DEFAULT_COLORS);
     let scoringMode = $state<ScoringMode>('traditional');
@@ -107,7 +96,7 @@
     {/if}
 
     <label>
-        Players ({MIN_PLAYERS}–{MAX_PLAYERS})
+        Players, including the Master ({MIN_PLAYERS}–{MAX_PLAYERS})
         <input
             type="number"
             min={MIN_PLAYERS}
@@ -119,6 +108,9 @@
             }}
             data-testid="seat-count"
         />
+        <span class="seat-summary" data-testid="seat-summary"
+            >1 Master + {seatCount - 1} {seatCount - 1 === 1 ? 'Guesser' : 'Guessers'}</span
+        >
     </label>
 
     <div class="seats">
@@ -148,8 +140,7 @@
                     {#if seat.kind === 'ai'}
                         <select
                             value={seat.difficulty}
-                            onchange={e =>
-                                setDiff(i, (e.currentTarget as HTMLSelectElement).value as AiDifficulty)}
+                            onchange={e => setDiff(i, (e.currentTarget as HTMLSelectElement).value as AiDifficulty)}
                         >
                             <option value="easy">Easy</option>
                             <option value="medium">Medium</option>
@@ -203,7 +194,12 @@
 
     <div class="actions">
         <Button variant="ghost" onclick={onBack} disabled={busy}>Back</Button>
-        <Button variant="primary" onclick={handleSubmit} disabled={busy || !playerName.trim()} data-testid="create-game">
+        <Button
+            variant="primary"
+            onclick={handleSubmit}
+            disabled={busy || !playerName.trim()}
+            data-testid="create-game"
+        >
             Create
         </Button>
     </div>
@@ -249,6 +245,10 @@
         gap: 0.25rem;
         font-size: 0.85rem;
         color: #cbd5e1;
+    }
+    .seat-summary {
+        font-size: 0.75rem;
+        color: #94a3b8;
     }
     input,
     select {
