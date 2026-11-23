@@ -7,6 +7,17 @@ export interface LocalSeat {
     difficulty: AiDifficulty;
 }
 
+/** Creator plus Open seats, so a new game is ready to share; Start Anyway fills Open seats with AI. */
+export function initialLocalSeats(n: number): LocalSeat[] {
+    return resizeLocalSeats(
+        [
+            { kind: 'human', difficulty: 'medium' },
+            { kind: 'open', difficulty: 'medium' }
+        ],
+        n
+    );
+}
+
 /** Grow/shrink the local seat list; new seats clone the previous seat's attributes. */
 export function resizeLocalSeats(seats: LocalSeat[], n: number): LocalSeat[] {
     const next = [...seats];
