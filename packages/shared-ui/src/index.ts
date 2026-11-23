@@ -130,6 +130,7 @@ export { getWaitingRoomSlotInfo, type WaitingRoomSlotInfo } from './utils/waitin
 export * from './utils/browserDetection';
 export * from './utils/installBanner';
 export * from './utils/captureGameScreenshot';
+export * from './utils/connectionLabel';
 export * from './utils/gameInfo';
 export * from './utils/gameId';
 export * from './utils/inviteLink';

@@ -23,6 +23,8 @@
         isSpectating: boolean;
         hasResigned?: boolean;
         isConnected?: boolean;
+        /** First connection still in flight: neutral "Connecting" instead of "Offline". */
+        isConnecting?: boolean;
         onResign?: () => void;
         onLeave?: () => void;
         rematchBusy?: boolean;
@@ -48,6 +50,7 @@
         isSpectating,
         hasResigned = false,
         isConnected = false,
+        isConnecting = false,
         onResign = undefined,
         onLeave = undefined,
         rematchBusy = false,
@@ -214,7 +217,7 @@
     </div>
 
     <div class="connection-status-bottom" data-testid="connection-status">
-        <ConnectionStatus {isConnected} size="sm" />
+        <ConnectionStatus {isConnected} connecting={isConnecting} size="sm" />
     </div>
 </div>
 
