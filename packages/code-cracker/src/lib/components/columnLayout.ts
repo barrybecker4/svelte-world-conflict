@@ -3,9 +3,11 @@ export const COLUMN_GAP_REM = 0.5;
 export const COLUMN_PADDING_X_REM = 1; // .stack padding 0.5rem × 2
 export const ROW_NUM_WIDTH_REM = 1.5;
 export const ROW_GAP_REM = 0.5;
+/** Horizontal padding + 1px border on every guess row (pending/cracked rows highlight in place). */
+export const ROW_PAD_X_REM = 2 * 0.35 + 2 / 16;
 export const PEG_SIZE_REM = 1.75;
-/** Max peg diameter when fluid-filling a wide column (100px radius at 16px root). */
-export const PEG_SIZE_MAX_REM = 12.5;
+/** Max peg diameter when fluid-filling a wide column (keeps many rows on screen). */
+export const PEG_SIZE_MAX_REM = 2.75;
 export const PEG_GAP_REM = 0.35;
 export const BADGE_SIZE_REM = 1.5;
 export const BADGE_GAP_REM = 0.35;
@@ -33,18 +35,13 @@ export function fluidPegSizeRem(
 
 /**
  * Minimum column content width (rem) so one guess row fits without wrapping
- * at base peg/badge sizes: num + pegs + badges + gaps + stack padding.
+ * at base peg/badge sizes: num + pegs + badges + gaps + row and stack padding.
  */
 export function minColumnWidthRem(positions: number): number {
     const pegsWidth = positions * PEG_SIZE_REM + Math.max(0, positions - 1) * PEG_GAP_REM;
     const badgesWidth = BADGE_SIZE_REM * 2 + BADGES_GAP_REM;
     return (
-        COLUMN_PADDING_X_REM +
-        ROW_NUM_WIDTH_REM +
-        ROW_GAP_REM +
-        pegsWidth +
-        ROW_GAP_REM +
-        badgesWidth
+        COLUMN_PADDING_X_REM + ROW_PAD_X_REM + ROW_NUM_WIDTH_REM + ROW_GAP_REM + pegsWidth + ROW_GAP_REM + badgesWidth
     );
 }
 

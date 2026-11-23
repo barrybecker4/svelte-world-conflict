@@ -434,6 +434,7 @@
                                     board={myBoard}
                                     scoringMode={g.codeCracker.options.scoringMode}
                                     positions={g.codeCracker.options.positions}
+                                    maxGuesses={g.codeCracker.options.maxGuesses}
                                     {celebrateCrack}
                                 />
                             {:else}
