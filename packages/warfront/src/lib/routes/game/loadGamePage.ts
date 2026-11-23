@@ -4,7 +4,12 @@ import type { WarfrontPlayMode } from '#lib/game/playMode.js';
 
 export type LoadGamePageResult =
     | { kind: 'pending'; pending: PendingGameData }
-    | { kind: 'ready'; gameState: WarfrontState; playMode: WarfrontPlayMode }
+    | {
+          kind: 'ready';
+          gameState: WarfrontState;
+          playMode: WarfrontPlayMode;
+          rematchGameId?: string;
+      }
     | { kind: 'error'; error: string };
 
 function asPending(data: GetGameResponse, gameId: string): PendingGameData {
@@ -29,7 +34,12 @@ export function parseGetGameResponse(gameId: string, data: GetGameResponse): Loa
         if (!data.gameState) {
             return { kind: 'error', error: `Game ${status.toLowerCase()} but state is missing` };
         }
-        return { kind: 'ready', gameState: data.gameState, playMode: data.playMode ?? 'room' };
+        return {
+            kind: 'ready',
+            gameState: data.gameState,
+            playMode: data.playMode ?? 'room',
+            rematchGameId: data.rematchGameId
+        };
     }
 
     if (data.error) {

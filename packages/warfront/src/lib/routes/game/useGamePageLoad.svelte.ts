@@ -8,6 +8,7 @@ export function useGamePageLoad(getGameId: () => string | undefined) {
     let gameState = $state<WarfrontState | null>(null);
     let pendingGame = $state<PendingGameData | null>(null);
     let playMode = $state<WarfrontPlayMode>('room');
+    let rematchGameId = $state<string | undefined>(undefined);
     let loading = $state(true);
     let error = $state<string | null>(null);
     let loadGeneration = 0;
@@ -38,6 +39,7 @@ export function useGamePageLoad(getGameId: () => string | undefined) {
         gameState = applied.gameState;
         pendingGame = applied.pendingGame;
         playMode = applied.playMode;
+        rematchGameId = applied.rematchGameId;
         error = applied.error;
         loading = false;
     }
@@ -59,6 +61,9 @@ export function useGamePageLoad(getGameId: () => string | undefined) {
         },
         get playMode() {
             return playMode;
+        },
+        get rematchGameId() {
+            return rematchGameId;
         },
         get loading() {
             return loading;

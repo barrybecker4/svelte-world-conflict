@@ -59,7 +59,8 @@ describe('parseGetGameResponse', () => {
         expect(parseGetGameResponse('wf_1', data)).toEqual({
             kind: 'ready',
             gameState: minimalState,
-            playMode: 'local'
+            playMode: 'local',
+            rematchGameId: undefined
         });
     });
 
@@ -68,7 +69,22 @@ describe('parseGetGameResponse', () => {
         expect(parseGetGameResponse('wf_1', data)).toEqual({
             kind: 'ready',
             gameState: minimalState,
-            playMode: 'room'
+            playMode: 'room',
+            rematchGameId: undefined
+        });
+    });
+
+    it('preserves rematchGameId on COMPLETED', () => {
+        const data: GetGameResponse = {
+            status: 'COMPLETED',
+            gameState: minimalState,
+            rematchGameId: 'wf_rematch'
+        };
+        expect(parseGetGameResponse('wf_1', data)).toEqual({
+            kind: 'ready',
+            gameState: minimalState,
+            playMode: 'room',
+            rematchGameId: 'wf_rematch'
         });
     });
 

@@ -5,6 +5,7 @@ import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.
 import { createRematchRecord } from '#lib/game/rematch.js';
 import type { GameRecord } from '#lib/server/storage/types.js';
 import { createRematchRouteKit } from 'multiplayer-framework/server';
+import { WarfrontRoomClient } from '#lib/server/room/WarfrontRoomClient.js';
 
 export const warfrontRematchRoutes = createRematchRouteKit<App.Platform, GameRecord>({
     createStorage: platform => GameStorage.create(platform),
@@ -26,8 +27,10 @@ export const warfrontRematchRoutes = createRematchRouteKit<App.Platform, GameRec
             await WebSocketNotifications.gameUpdate(rematchGame.gameId, rematchGame.gameState);
         }
     },
-    notifySourceUpdated: async () => {
-        // rematchGameId lives on the GameRecord; clients poll GET while the overlay is open.
+    notifySourceUpdated: async (sourceGame, platform) => {
+        // Local (≤1 human) games have no room sockets and no peers to tell.
+        if (sourceGame.playMode === 'local' || !sourceGame.rematchGameId) return;
+        await WarfrontRoomClient.create(platform).notifyRematch(sourceGame.gameId, sourceGame.rematchGameId);
     },
     notifyRosterChange: (game, started) => WebSocketNotifications.notifyLobbyRosterChange(game, started),
     handleError: (error, operation) => handleApiError(error, operation)

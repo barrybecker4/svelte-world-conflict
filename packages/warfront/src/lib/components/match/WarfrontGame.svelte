@@ -59,11 +59,19 @@
         gameId: string;
         initialState: WarfrontState;
         playMode?: WarfrontPlayMode;
+        /** Rematch sibling id if already linked on the completed source (page load / reload). */
+        initialRematchGameId?: string;
         /** One-time notice shown when the match opens (e.g. it auto-started when the lobby filled). */
         startNotice?: string;
     }
 
-    let { gameId, initialState, playMode = 'room', startNotice }: Props = $props();
+    let {
+        gameId,
+        initialState,
+        playMode = 'room',
+        initialRematchGameId,
+        startNotice
+    }: Props = $props();
     let completeInFlight = false;
     let checkpointInFlight = false;
     let lastCheckpointTick = -1;
@@ -78,8 +86,7 @@
     let showResultOverlay = $state(false);
     let rematchBusy = $state(false);
     let rematchError = $state<string | null>(null);
-    let rematchGameId = $state<string | undefined>(undefined);
-    let rematchPollTimer: ReturnType<typeof setInterval> | null = null;
+    let rematchGameId = $state<string | undefined>(untrack(() => initialRematchGameId));
     let showResignConfirmModal = $state(false);
     let showInstructionsModal = $state(false);
     let hasResigned = $state(false);
@@ -348,6 +355,12 @@
             }
         });
 
+        if (playMode !== 'local') {
+            session.roomClient.onRematchCreated(id => {
+                rematchGameId = id;
+            });
+        }
+
         await session.start(gameId, untrack(() => initialState), playMode);
 
         if (playMode === 'local' && untrack(() => initialState.phase) !== 'finished') {
@@ -382,10 +395,6 @@
         flushLocalCheckpoint();
         if (minimapInterval) clearInterval(minimapInterval);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
-        if (rematchPollTimer) {
-            clearInterval(rematchPollTimer);
-            rematchPollTimer = null;
-        }
         void audioSystem.setBuildHum(false);
         minimap?.destroy();
         controller?.destroy();
@@ -505,35 +514,6 @@
             rematchBusy = false;
         }
     }
-
-    // Poll while finished (not only while the overlay is open) so Join rematch
-    // still appears after Close, and during the overlay delay before it opens.
-    // KV only — a full game GET would keep waking the room after the sim stops.
-    $effect(() => {
-        if (latestState.phase !== 'finished') {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-            return;
-        }
-        const poll = async () => {
-            try {
-                const linked = await GameApiClient.getRematchGameId(gameId);
-                if (linked) rematchGameId = linked;
-            } catch {
-                /* ignore poll errors */
-            }
-        };
-        void poll();
-        rematchPollTimer = setInterval(() => void poll(), 2000);
-        return () => {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-        };
-    });
 
     async function handleConfirmResign(): Promise<void> {
         if (localSlotIndex === null) {

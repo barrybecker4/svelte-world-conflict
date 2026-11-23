@@ -15,6 +15,7 @@ describe('applyLoadGameResult', () => {
             gameState: null,
             pendingGame: null,
             playMode: 'room',
+            rematchGameId: undefined,
             error: 'boom'
         });
     });
@@ -24,6 +25,7 @@ describe('applyLoadGameResult', () => {
             gameState: null,
             pendingGame: pending,
             playMode: 'room',
+            rematchGameId: undefined,
             error: null
         });
     });
@@ -33,6 +35,24 @@ describe('applyLoadGameResult', () => {
             gameState: state,
             pendingGame: null,
             playMode: 'local',
+            rematchGameId: undefined,
+            error: null
+        });
+    });
+
+    it('preserves rematchGameId on ready', () => {
+        expect(
+            applyLoadGameResult({
+                kind: 'ready',
+                gameState: state,
+                playMode: 'room',
+                rematchGameId: 'wf_rematch'
+            })
+        ).toEqual({
+            gameState: state,
+            pendingGame: null,
+            playMode: 'room',
+            rematchGameId: 'wf_rematch',
             error: null
         });
     });

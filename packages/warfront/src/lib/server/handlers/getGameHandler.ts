@@ -71,7 +71,7 @@ export async function getGamePayload(
     };
 }
 
-/** Rematch overlay poll. KV only — must not wake the room after the match ends. */
+/** KV-only rematch link. Must not wake the room after the match ends. */
 export async function getRematchLink(
     gameId: string,
     gameStorage: Pick<GameStorage, 'loadGame'>
