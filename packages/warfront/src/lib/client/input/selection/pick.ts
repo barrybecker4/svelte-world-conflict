@@ -93,7 +93,11 @@ export function pickOwnStructureAt(
     return best;
 }
 
-/** Own units inside a world-space rect; falls back to own structures when no units match. */
+/**
+ * Own units inside a world-space rect; falls back to own structures when no units match.
+ * Combat units take priority: engineers are only picked when the box holds no combat units,
+ * so a box over a mixed group selects the army.
+ */
 export function pickInRect(
     state: WarfrontState,
     x0: number,
@@ -114,6 +118,8 @@ export function pickInRect(
         if (u.owner !== localSlot) continue;
         if (u.x >= minX && u.x <= maxX && u.y >= minY && u.y <= maxY) units.push(id);
     }
+    const combat = units.filter(id => UNIT_TYPES[state.units[id]!.type].buildPower <= 0);
+    if (combat.length > 0) return combat;
     if (units.length > 0) return units;
 
     for (const id of Object.keys(state.structures)) {
