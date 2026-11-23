@@ -4,12 +4,32 @@ export const COLUMN_PADDING_X_REM = 1; // .stack padding 0.5rem × 2
 export const ROW_NUM_WIDTH_REM = 1.5;
 export const ROW_GAP_REM = 0.5;
 export const PEG_SIZE_REM = 1.75;
+/** Max peg diameter when fluid-filling a wide column (100px radius at 16px root). */
+export const PEG_SIZE_MAX_REM = 12.5;
 export const PEG_GAP_REM = 0.35;
 export const BADGE_SIZE_REM = 1.5;
 export const BADGE_GAP_REM = 0.35;
 export const BADGES_GAP_REM = 0.35; // between black and white badge
 /** Badge diameter as a fraction of peg size when fluid-filling a column. */
 export const BADGE_TO_PEG_RATIO = 0.85;
+
+/**
+ * Fluid peg diameter (rem) for a column: fill available width, clamped between
+ * floor and ceil so pegs grow on wide boards but never become huge.
+ */
+export function fluidPegSizeRem(
+    containerWidthRem: number,
+    positions: number,
+    rowChromeRem: number,
+    floorRem = PEG_SIZE_REM,
+    ceilRem = PEG_SIZE_MAX_REM,
+    badgeRatio = BADGE_TO_PEG_RATIO
+): number {
+    const denom = positions + 2 * badgeRatio;
+    if (denom <= 0) return floorRem;
+    const fluid = (containerWidthRem - rowChromeRem) / denom;
+    return Math.min(ceilRem, Math.max(floorRem, fluid));
+}
 
 /**
  * Minimum column content width (rem) so one guess row fits without wrapping

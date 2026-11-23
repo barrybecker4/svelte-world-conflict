@@ -1,10 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import {
     COLUMN_GAP_REM,
+    PEG_SIZE_MAX_REM,
+    PEG_SIZE_REM,
     canFitEqualColumns,
+    fluidPegSizeRem,
     minColumnWidthRem,
     remToPx
 } from './columnLayout.js';
+
+describe('fluidPegSizeRem', () => {
+    const chrome = 2.85;
+
+    it('caps diameter so radius stays at most 100px at 16px root', () => {
+        expect(remToPx(PEG_SIZE_MAX_REM) / 2).toBe(100);
+        const huge = fluidPegSizeRem(200, 4, chrome);
+        expect(huge).toBe(PEG_SIZE_MAX_REM);
+    });
+
+    it('does not shrink below the floor on a narrow column', () => {
+        expect(fluidPegSizeRem(8, 4, chrome)).toBe(PEG_SIZE_REM);
+    });
+
+    it('scales between floor and ceil when the column is moderately wide', () => {
+        const mid = fluidPegSizeRem(40, 4, chrome);
+        expect(mid).toBeGreaterThan(PEG_SIZE_REM);
+        expect(mid).toBeLessThan(PEG_SIZE_MAX_REM);
+    });
+});
 
 describe('minColumnWidthRem', () => {
     it('grows with positions', () => {

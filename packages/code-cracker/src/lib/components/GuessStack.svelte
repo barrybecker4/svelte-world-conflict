@@ -4,6 +4,7 @@
         BADGES_GAP_REM,
         BADGE_TO_PEG_RATIO,
         PEG_GAP_REM,
+        PEG_SIZE_MAX_REM,
         PEG_SIZE_REM,
         ROW_GAP_REM,
         ROW_NUM_WIDTH_REM
@@ -60,7 +61,7 @@
 <div
     class="stack"
     class:compact
-    style={`--positions:${positions};--row-chrome:${rowChromeRem}rem;--badge-peg-ratio:${BADGE_TO_PEG_RATIO};--peg-floor:${PEG_SIZE_REM}rem;--badges-gap:${BADGES_GAP_REM}rem`}
+    style={`--positions:${positions};--row-chrome:${rowChromeRem}rem;--badge-peg-ratio:${BADGE_TO_PEG_RATIO};--peg-floor:${PEG_SIZE_REM}rem;--peg-ceil:${PEG_SIZE_MAX_REM}rem;--badges-gap:${BADGES_GAP_REM}rem`}
     data-testid={`guess-stack-${board.slotIndex}`}
 >
     {#if board.pending}
@@ -111,13 +112,14 @@
         padding: 0.5rem;
         background: #e8dcc4;
         container-type: inline-size;
-        /* Fill column: peg*positions + badge*2 + chrome = 100cqw */
-        --peg-size: max(
+        /* Fill column: peg*positions + badge*2 + chrome = 100cqw, capped */
+        --peg-size: clamp(
             var(--peg-floor, 1.75rem),
             calc(
                 (100cqw - var(--row-chrome, 2.85rem)) /
                     (var(--positions, 4) + 2 * var(--badge-peg-ratio, 0.85))
-            )
+            ),
+            var(--peg-ceil, 12.5rem)
         );
         --peg-size-sm: 1.15rem;
     }
