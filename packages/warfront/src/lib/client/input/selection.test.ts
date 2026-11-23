@@ -92,6 +92,30 @@ describe('pickAt', () => {
         expect(picked?.kind).toBe('unit');
     });
 
+    it('keeps a selected engineer when clicking beside it on its finished structure', () => {
+        const state = makeTestState(1);
+        const engineer = Object.values(state.units).find(u => u.owner === 0 && u.type === 'engineer')!;
+        const built = addTestStructure(state, 0, 'factory', 900, 700);
+        engineer.x = built.x + STRUCTURE_TYPES.factory.radius;
+        engineer.y = built.y;
+        const clickY = engineer.y + 18;
+
+        expect(pickAt(state, engineer.x, clickY, 0, null)?.id).toBe(built.id);
+        const picked = pickAt(state, engineer.x, clickY, 0, null, new Set([engineer.id]));
+        expect(picked?.id).toBe(engineer.id);
+    });
+
+    it('still selects a small structure when clicking its center with an engineer beside it', () => {
+        const state = makeTestState(1);
+        const engineer = Object.values(state.units).find(u => u.owner === 0 && u.type === 'engineer')!;
+        const built = addTestStructure(state, 0, 'tower', 900, 700);
+        engineer.x = built.x + STRUCTURE_TYPES.tower.radius + 4;
+        engineer.y = built.y;
+
+        const picked = pickAt(state, built.x, built.y, 0, null, new Set([engineer.id]));
+        expect(picked?.id).toBe(built.id);
+    });
+
     it('skips fogged enemies when fog and vision are active', () => {
         const state = makeTestState(2);
         state.gameplaySettings.fogOfWar = true;

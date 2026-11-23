@@ -6,6 +6,8 @@ import { distSq, isConstructionBegun } from '#lib/game/simulation/entityHelpers.
 import { areAllied } from '#lib/game/teams/teams.js';
 
 const PICK_PAD = 6;
+/** Extra reach for already-selected own units so a builder hugging a structure stays selected. */
+const SELECTED_UNIT_PICK_PAD = 16;
 
 export interface PickResult {
     id: string;
@@ -13,16 +15,22 @@ export interface PickResult {
     owner: number;
 }
 
-/** Entity under the cursor: own units first, then structures, then visible enemies. */
+/**
+ * Entity under the cursor: own units first, then structures, then visible enemies.
+ * Own units in `selected` also win a wider ring around them when the click is closer to
+ * them than to whatever else was hit, so a builder hugging its finished structure stays picked.
+ */
 export function pickAt(
     state: WarfrontState,
     x: number,
     y: number,
     localSlot: number | null,
-    vision: VisionGrid | null
+    vision: VisionGrid | null,
+    selected?: ReadonlySet<string>
 ): PickResult | null {
     let best: PickResult | null = null;
     let bestScore = Infinity;
+    let bestD2 = Infinity;
 
     const consider = (
         id: string,
@@ -42,6 +50,7 @@ export function pickAt(
         const score = tier * 1e9 + d2;
         if (score < bestScore) {
             bestScore = score;
+            bestD2 = d2;
             best = { id, kind, owner };
         }
     };
@@ -61,6 +70,32 @@ export function pickAt(
         if (!allied && !isConstructionBegun(s)) continue;
         if (fogOn && !allied && !isPointVisible(vision!, s.x, s.y)) continue;
         consider(id, 'structure', s.owner, s.x, s.y, STRUCTURE_TYPES[s.type].radius);
+    }
+    const picked = best as PickResult | null;
+    if (picked?.kind === 'unit' && picked.owner === localSlot) return picked;
+    return nearestSelectedUnit(state, x, y, localSlot, selected, bestD2) ?? picked;
+}
+
+/** Nearest own selected unit within its widened reach and closer than `maxD2`. */
+function nearestSelectedUnit(
+    state: WarfrontState,
+    x: number,
+    y: number,
+    localSlot: number | null,
+    selected: ReadonlySet<string> | undefined,
+    maxD2: number
+): PickResult | null {
+    if (localSlot === null || !selected) return null;
+    let best: PickResult | null = null;
+    let bestD2 = maxD2;
+    for (const id of selected) {
+        const u = state.units[id];
+        if (!u || u.owner !== localSlot) continue;
+        const reach = UNIT_TYPES[u.type].radius + SELECTED_UNIT_PICK_PAD;
+        const d2 = distSq(x, y, u.x, u.y);
+        if (d2 > reach * reach || d2 >= bestD2) continue;
+        bestD2 = d2;
+        best = { id, kind: 'unit', owner: u.owner };
     }
     return best;
 }

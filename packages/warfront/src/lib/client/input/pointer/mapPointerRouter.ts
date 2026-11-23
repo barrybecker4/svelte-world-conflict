@@ -666,7 +666,8 @@ export class MapPointerRouter {
         const world = this.toWorld(e.clientX, e.clientY);
         const slot = this.host.getLocalSlot();
         const state = this.host.getState();
-        const picked = pickAt(state, world.x, world.y, slot, this.host.getVision());
+        const selected = e.shiftKey ? undefined : this.host.selection;
+        const picked = pickAt(state, world.x, world.y, slot, this.host.getVision(), selected);
         if (picked) {
             if (this.hasSelectedUnits() && slot !== null && isHostile(state, picked.owner, slot)) {
                 // Touch double-tap hostile → context (same as primary attack, but queues via sticky).

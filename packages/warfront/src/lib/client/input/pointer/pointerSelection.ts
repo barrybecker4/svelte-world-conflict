@@ -78,7 +78,7 @@ export function applyClickSelect(
     viewWidth: number,
     viewHeight: number
 ): Set<string> {
-    const picked = pickAt(state, worldX, worldY, localSlot, vision);
+    const picked = pickAt(state, worldX, worldY, localSlot, vision, shiftKey ? undefined : selection);
     const pickedUnit = picked?.kind === 'unit' ? state.units[picked.id] : undefined;
     const pickedStructure =
         picked?.kind === 'structure' ? state.structures[picked.id] : undefined;
