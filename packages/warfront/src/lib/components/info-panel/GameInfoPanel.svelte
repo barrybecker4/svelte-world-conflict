@@ -33,7 +33,8 @@
         onShowInstructions?: () => void;
         /** Spectators: move the camera to a surviving commander's base. */
         onWatchPlayer?: (slotIndex: number) => void;
-        onSelectFreeEngineer?: () => void;
+        /** `all` is true on Shift+click: select every idle engineer instead of cycling. */
+        onSelectFreeEngineer?: (all: boolean) => void;
         onSelectIdleFactory?: () => void;
         onToggleTechTree?: () => void;
         onGameSpeedChange?: (speed: number) => void;
@@ -111,10 +112,10 @@
                     variant="secondary"
                     size="sm"
                     disabled={!canSelectFreeEngineer}
-                    onclick={onSelectFreeEngineer}
+                    onclick={(e: MouseEvent) => onSelectFreeEngineer?.(e.shiftKey)}
                     customClass="select-idle-btn"
                     data-testid="select-free-engineer"
-                    title="Select next free engineer (E)"
+                    title="Select next idle engineer (E). Shift+click selects all idle engineers (Shift+E)"
                 >
                     Select idle engineer ({idleEngineerCount})
                 </Button>

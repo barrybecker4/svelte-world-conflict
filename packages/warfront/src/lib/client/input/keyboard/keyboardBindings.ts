@@ -8,6 +8,7 @@ export interface MapKeyboardActions {
     onEscape(): void;
     centerOnHome(): void;
     selectNextIdleEngineer(): void;
+    selectAllIdleEngineers(): void;
     toggleOverview(): void;
     toggleTechTree(): void;
     toggleControlsHelp(): void;
@@ -55,7 +56,8 @@ export function handleMapKeyDown(e: KeyboardEvent, actions: MapKeyboardActions):
             actions.centerOnHome();
             return true;
         case 'e':
-            actions.selectNextIdleEngineer();
+            if (e.shiftKey) actions.selectAllIdleEngineers();
+            else actions.selectNextIdleEngineer();
             return true;
         case 'o':
         case ' ':

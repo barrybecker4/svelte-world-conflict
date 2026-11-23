@@ -584,7 +584,8 @@
                         showInstructionsModal = true;
                     }}
                     onWatchPlayer={watchPlayer}
-                    onSelectFreeEngineer={() => controller?.selectNextIdleEngineer()}
+                    onSelectFreeEngineer={all =>
+                        all ? controller?.selectAllIdleEngineers() : controller?.selectNextIdleEngineer()}
                     onSelectIdleFactory={() => controller?.selectNextIdleFactory()}
                     onToggleTechTree={toggleTechTree}
                     onGameSpeedChange={speed => submit({ type: 'setGameSpeed', gameSpeed: speed })}
@@ -627,7 +628,7 @@
                         ></canvas>
                     </div>
                     <p id="warfront-match-keys" class="a11y-hint">
-                        F jumps home. A attack-move. S stop. Arrow keys pan. E selects the next idle engineer. Space or
+                        F jumps home. A attack-move. S stop. Arrow keys pan. E selects the next idle engineer (Shift+E: all idle). Space or
                         O toggles the overview. Tab opens the tech tree. Question mark lists all controls. Escape clears
                         the selection.
                     </p>
