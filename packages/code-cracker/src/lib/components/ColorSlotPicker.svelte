@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, tick } from 'svelte';
+    import { onMount } from 'svelte';
     import { PALETTE } from '#lib/game/constants.js';
     import type { ColorIndex } from '#lib/game/types.js';
 
@@ -32,14 +32,20 @@
         if (disabled || busy) openIndex = null;
     });
 
+    /** Place before first paint, then follow the slot if the layout shifts while open. */
     $effect(() => {
         if (openIndex === null) {
             popoverStyle = 'visibility:hidden';
             return;
         }
         const index = openIndex;
-        popoverStyle = 'visibility:hidden;top:0;left:0';
-        void tick().then(() => placePopover(index));
+        let frame = 0;
+        const follow = () => {
+            placePopover(index);
+            frame = requestAnimationFrame(follow);
+        };
+        follow();
+        return () => cancelAnimationFrame(frame);
     });
 
     function placePopover(index: number) {
@@ -61,7 +67,8 @@
         left = Math.max(margin, Math.min(left, window.innerWidth - popRect.width - margin));
         top = Math.max(margin, Math.min(top, window.innerHeight - popRect.height - margin));
 
-        popoverStyle = `top:${Math.round(top)}px;left:${Math.round(left)}px;visibility:visible`;
+        const next = `top:${Math.round(top)}px;left:${Math.round(left)}px;visibility:visible`;
+        if (next !== popoverStyle) popoverStyle = next;
     }
 
     function toggle(i: number) {
@@ -72,9 +79,7 @@
     function pick(color: ColorIndex) {
         if (openIndex === null || disabled || busy) return;
         const slot = openIndex;
-        const next = Array.from({ length: positions }, (_, i) =>
-            i === slot ? color : (value[i] ?? null)
-        );
+        const next = Array.from({ length: positions }, (_, i) => (i === slot ? color : (value[i] ?? null)));
         onChange(next);
         openIndex = null;
     }
@@ -90,18 +95,11 @@
         function onKey(e: KeyboardEvent) {
             if (e.key === 'Escape') openIndex = null;
         }
-        function onReposition() {
-            if (openIndex !== null) placePopover(openIndex);
-        }
         document.addEventListener('pointerdown', onPointerDown);
         document.addEventListener('keydown', onKey);
-        window.addEventListener('resize', onReposition);
-        window.addEventListener('scroll', onReposition, true);
         return () => {
             document.removeEventListener('pointerdown', onPointerDown);
             document.removeEventListener('keydown', onKey);
-            window.removeEventListener('resize', onReposition);
-            window.removeEventListener('scroll', onReposition, true);
         };
     });
 </script>
@@ -129,13 +127,7 @@
 
 {#if openIndex !== null}
     {@const peg = value[openIndex] ?? null}
-    <div
-        class="popover"
-        bind:this={popoverEl}
-        style={popoverStyle}
-        role="listbox"
-        aria-label="Colors"
-    >
+    <div class="popover" bind:this={popoverEl} style={popoverStyle} role="listbox" aria-label="Colors">
         {#each Array.from({ length: numColors }, (_, c) => c) as c (c)}
             <button
                 type="button"

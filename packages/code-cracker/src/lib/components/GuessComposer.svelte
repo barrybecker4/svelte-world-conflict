@@ -9,6 +9,8 @@
         pegs: (ColorIndex | null)[];
         disabled?: boolean;
         busy?: boolean;
+        /** Seconds until the pending guess is auto-scored; set while waiting for a score. */
+        waitingSeconds?: number | null;
         onPegsChange: (pegs: (ColorIndex | null)[]) => void;
         onSubmit: (pegs: ColorIndex[]) => void | Promise<void>;
     }
@@ -19,16 +21,16 @@
         pegs,
         disabled = false,
         busy = false,
+        waitingSeconds = null,
         onPegsChange,
         onSubmit
     }: Props = $props();
 
-    const complete = $derived(
-        pegs.length === positions && pegs.every(p => p !== null)
-    );
+    const complete = $derived(pegs.length === positions && pegs.every(p => p !== null));
+    const waiting = $derived(waitingSeconds !== null);
 
     async function submit() {
-        if (!complete || disabled || busy) return;
+        if (!complete || disabled || busy || waiting) return;
         await onSubmit(pegs as ColorIndex[]);
     }
 </script>
@@ -43,9 +45,15 @@
         testidPrefix="compose"
         onChange={onPegsChange}
     />
+    {#if waiting}
+        <p class="waiting" role="status" data-testid="score-countdown">
+            Waiting for score…
+            {#if (waitingSeconds ?? 0) > 0}auto-scores in {waitingSeconds}s{:else}scoring now{/if}
+        </p>
+    {/if}
     <Button
         variant="primary"
-        disabled={!complete || disabled || busy}
+        disabled={!complete || disabled || busy || waiting}
         onclick={submit}
         data-testid="submit-guess"
     >
@@ -61,5 +69,10 @@
         padding: 0.75rem;
         flex-shrink: 0;
         border-bottom: 1px solid rgb(148 163 184 / 0.25);
+    }
+    .waiting {
+        margin: 0;
+        font-size: 0.85rem;
+        color: #fbbf24;
     }
 </style>
