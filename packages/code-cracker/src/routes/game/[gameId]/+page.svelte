@@ -30,6 +30,7 @@
     import { shouldCelebrateCrack } from '#lib/client/crackedRow.js';
     import { shouldForceRevealSecret } from '#lib/client/secretReveal.js';
     import { nextFocusedSlot } from '#lib/client/winnerPresentation.js';
+    import { secondsLeft } from '#lib/client/countdown.js';
 
     const storage = createClientStorage({ prefix: 'cc_' });
     const CELEBRATE_MS = 2100;
@@ -71,10 +72,7 @@
     const winnerName = $derived.by(() => {
         const current = game;
         if (!current || current.codeCracker.winnerSlotIndex === null) return 'A guesser';
-        return (
-            current.players.find(p => p.slotIndex === current.codeCracker.winnerSlotIndex)?.name ||
-            'A guesser'
-        );
+        return current.players.find(p => p.slotIndex === current.codeCracker.winnerSlotIndex)?.name || 'A guesser';
     });
 
     const me = $derived(game?.players.find(p => p.slotIndex === mySlotIndex) ?? null);
@@ -86,9 +84,7 @@
     });
     const isMaster = $derived(me?.role === 'master');
     const myBoard = $derived(
-        game && mySlotIndex !== null
-            ? game.codeCracker.boards.find(b => b.slotIndex === mySlotIndex) ?? null
-            : null
+        game && mySlotIndex !== null ? (game.codeCracker.boards.find(b => b.slotIndex === mySlotIndex) ?? null) : null
     );
 
     $effect(() => {
@@ -311,9 +307,7 @@
         }, 250);
         tickTimer = setInterval(() => {
             if (phase !== 'playing' || !game) return;
-            const due = game.codeCracker.boards.some(
-                b => b.pending && b.pending.scoreDeadlineAt <= Date.now()
-            );
+            const due = game.codeCracker.boards.some(b => b.pending && b.pending.scoreDeadlineAt <= Date.now());
             if (due) {
                 const api = new GameApiClient(gameId);
                 void api.tick(mySlotIndex).then(res => applyGame(res.game));
@@ -327,7 +321,6 @@
         if (clockTimer) clearInterval(clockTimer);
         if (celebrateTimer) clearTimeout(celebrateTimer);
     });
-
 </script>
 
 {#if phase === 'loading'}
@@ -349,11 +342,7 @@
 {:else if (phase === 'playing' || phase === 'completed') && game}
     {@const g = game}
     <div class="game-interface" data-testid="game-play">
-        <CollapsibleSidePanel
-            bind:open={sidePanelOpen}
-            panelWidth="13.25rem"
-            mainClass="cc-game-main"
-        >
+        <CollapsibleSidePanel bind:open={sidePanelOpen} panelWidth="13.25rem" mainClass="cc-game-main">
             {#snippet panel()}
                 <GuesserNav
                     game={g}
@@ -364,7 +353,7 @@
                     showSecretStatus={!isMaster}
                     secretLocked={g.codeCracker.secretLocked}
                     secret={g.codeCracker.secret}
-                    focusedSlot={focusedSlot}
+                    {focusedSlot}
                     clickable={!!isMaster}
                     playerName={me?.name ?? ''}
                     onFocus={slot => (focusedSlot = slot)}
@@ -407,20 +396,22 @@
                     {:else}
                         <div class="guesser-main">
                             {#if myBoard}
-                                {#if phase === 'playing' && myBoard.status === 'active'}
+                                {#if phase === 'playing' && (myBoard.status === 'active' || myBoard.status === 'waiting_score')}
+                                    <!-- Stays mounted while waiting so the layout and picker do not jump when the score lands. -->
                                     <GuessComposer
                                         positions={g.codeCracker.options.positions}
                                         numColors={g.codeCracker.options.numColors}
                                         pegs={guessDraft}
                                         disabled={!g.codeCracker.secretLocked}
                                         {busy}
+                                        waitingSeconds={myBoard.pending
+                                            ? secondsLeft(myBoard.pending.scoreDeadlineAt, now)
+                                            : null}
                                         onPegsChange={v => (guessDraft = v)}
                                         onSubmit={handleGuess}
                                     />
                                 {:else if !g.codeCracker.secretLocked}
                                     <p class="hint">Waiting for Master to lock the secret…</p>
-                                {:else if myBoard.status === 'waiting_score'}
-                                    <p class="hint">Waiting for score…</p>
                                 {:else if myBoard.status === 'eliminated'}
                                     <p class="hint">Eliminated.</p>
                                 {:else if myBoard.status === 'solved'}
@@ -444,12 +435,7 @@
 
                     {#if phase === 'completed' && !outcome.show}
                         <div class="footer">
-                            <Button
-                                variant="primary"
-                                onclick={handleRematch}
-                                disabled={busy}
-                                data-testid="rematch"
-                            >
+                            <Button variant="primary" onclick={handleRematch} disabled={busy} data-testid="rematch">
                                 Rematch
                             </Button>
                             <Button variant="ghost" onclick={() => goto('/')}>Home</Button>

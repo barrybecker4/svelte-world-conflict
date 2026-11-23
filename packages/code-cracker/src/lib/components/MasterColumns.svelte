@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { GameRecord } from '#lib/game/types.js';
     import { winnerSeatIndex } from '#lib/client/winnerPresentation.js';
+    import { secondsLeft } from '#lib/client/countdown.js';
     import { canFitEqualColumns, COLUMN_GAP_REM, remToPx } from './columnLayout.js';
     import GuessStack from './GuessStack.svelte';
 
@@ -13,14 +14,7 @@
         celebrateCrack?: boolean;
     }
 
-    let {
-        game,
-        focusedSlot,
-        onFocus,
-        onAutoScore,
-        now = Date.now(),
-        celebrateCrack = false
-    }: Props = $props();
+    let { game, focusedSlot, onFocus, onAutoScore, now = Date.now(), celebrateCrack = false }: Props = $props();
 
     const boards = $derived(game.codeCracker.boards);
     const positions = $derived(game.codeCracker.options.positions);
@@ -60,8 +54,7 @@
     });
 
     function countdown(deadline: number): string {
-        const s = Math.max(0, Math.ceil((deadline - now) / 1000));
-        return `${s}s`;
+        return `${secondsLeft(deadline, now)}s`;
     }
 </script>
 
