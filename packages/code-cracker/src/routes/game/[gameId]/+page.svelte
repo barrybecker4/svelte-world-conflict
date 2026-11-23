@@ -8,7 +8,7 @@
     import {
         LoadingState,
         Button,
-        GameInfoHeader,
+        CollapsibleSidePanel,
         GameInstructionsModal,
         ConfirmationModal,
         useWaitingRoomSync
@@ -51,6 +51,7 @@
     let dismissedGameId = $state<string | null>(null);
     let showInstructions = $state(false);
     let showResignConfirm = $state(false);
+    let sidePanelOpen = $state(false);
 
     const gameId = $derived(page.params.gameId as string);
 
@@ -326,115 +327,129 @@
         onGameLeft={() => goto('/')}
     />
 {:else if (phase === 'playing' || phase === 'completed') && game}
-    <div class="play" data-testid="game-play">
-        <GameInfoHeader
-            {gameId}
-            playerCount={game.players.filter(p => p.name).length}
-            maxPlayers={game.players.length}
-            isConnected={wsConnected}
-            headline={phase === 'completed'
-                ? game!.codeCracker.noWinner
-                    ? 'No winner'
-                    : `Winner: ${game!.players.find(p => p.slotIndex === game!.codeCracker.winnerSlotIndex)?.name ?? ''}`
-                : isMaster
-                  ? 'Master view'
-                  : 'Guesser view'}
-        />
-
-        {#if lockNotice}
-            <div class="notice" data-testid="lock-notice">{lockNotice}</div>
-        {/if}
-
-        <MasterSecretBar
-            options={game.codeCracker.options}
-            secret={game.codeCracker.secret}
-            locked={game.codeCracker.secretLocked}
-            canEdit={!!isMaster}
-            {busy}
-            forceReveal={shouldForceRevealSecret({
-                status: game.status,
-                noWinner: game.codeCracker.noWinner
-            })}
-            onLock={handleLock}
-        />
-
-        <div class="body">
-            <GuesserNav
-                {game}
-                focusedSlot={focusedSlot}
-                clickable={!!isMaster}
-                playerName={me?.name ?? ''}
-                onFocus={slot => (focusedSlot = slot)}
-                onShowInstructions={() => (showInstructions = true)}
-                onResign={canResign ? () => (showResignConfirm = true) : undefined}
-            />
-
-            {#if isMaster}
-                <MasterColumns
-                    {game}
-                    focusedSlot={focusedSlot ?? game.codeCracker.boards[0]?.slotIndex ?? 0}
+    {@const g = game}
+    <div class="game-interface" data-testid="game-play">
+        <CollapsibleSidePanel
+            bind:open={sidePanelOpen}
+            panelWidth="13.25rem"
+            mainClass="cc-game-main"
+        >
+            {#snippet panel()}
+                <GuesserNav
+                    game={g}
+                    headline={isMaster ? 'Master' : 'Guesser'}
+                    playerCount={g.players.filter(p => p.name).length}
+                    maxPlayers={g.players.length}
+                    isConnected={wsConnected}
+                    showSecretStatus={!isMaster}
+                    secretLocked={g.codeCracker.secretLocked}
+                    focusedSlot={focusedSlot}
+                    clickable={!!isMaster}
+                    playerName={me?.name ?? ''}
                     onFocus={slot => (focusedSlot = slot)}
-                    onAutoScore={handleScore}
-                    {now}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructions = true;
+                    }}
+                    onResign={canResign
+                        ? () => {
+                              sidePanelOpen = false;
+                              showResignConfirm = true;
+                          }
+                        : undefined}
                 />
-            {:else}
-                <div class="guesser-main">
-                    {#if myBoard}
-                        <GuessStack
-                            board={myBoard}
-                            scoringMode={game.codeCracker.options.scoringMode}
-                            positions={game.codeCracker.options.positions}
-                        />
-                        {#if phase === 'playing' && myBoard.status === 'active'}
-                            <GuessComposer
-                                positions={game.codeCracker.options.positions}
-                                numColors={game.codeCracker.options.numColors}
-                                pegs={guessDraft}
-                                disabled={!game.codeCracker.secretLocked}
-                                {busy}
-                                onPegsChange={v => (guessDraft = v)}
-                                onSubmit={handleGuess}
-                            />
-                        {:else if !game.codeCracker.secretLocked}
-                            <p class="hint">Waiting for Master to lock the secret…</p>
-                        {:else if myBoard.status === 'waiting_score'}
-                            <p class="hint">Waiting for score…</p>
-                        {:else if myBoard.status === 'eliminated'}
-                            <p class="hint">Eliminated.</p>
-                        {:else if myBoard.status === 'solved'}
-                            <p class="hint">You cracked the secret.</p>
-                        {:else if phase === 'completed' && game.codeCracker.winnerSlotIndex !== null}
-                            <p class="hint" data-testid="result-hint">
-                                {winnerName} cracked the secret.
-                            </p>
-                        {/if}
-                    {:else}
-                        <p class="hint">Spectating…</p>
+            {/snippet}
+            {#snippet main()}
+                <div class="main-column">
+                    {#if lockNotice}
+                        <div class="notice" data-testid="lock-notice">{lockNotice}</div>
                     {/if}
-                </div>
-            {/if}
-        </div>
 
-        {#if phase === 'completed' && !outcome.show}
-            <div class="footer">
-                <Button variant="primary" onclick={handleRematch} disabled={busy} data-testid="rematch">
-                    Rematch
-                </Button>
-                <Button variant="ghost" onclick={() => goto('/')}>Home</Button>
-            </div>
-        {/if}
-        {#if outcome.show}
-            <ResultDialog
-                localWon={outcome.localWon}
-                isMaster={!!isMaster}
-                {winnerName}
-                {busy}
-                onRematch={handleRematch}
-                onHome={() => goto('/')}
-                onClose={() => (dismissedGameId = gameId)}
-            />
-        {/if}
-        {#if error}<p class="err">{error}</p>{/if}
+                    {#if isMaster}
+                        <MasterSecretBar
+                            options={g.codeCracker.options}
+                            secret={g.codeCracker.secret}
+                            locked={g.codeCracker.secretLocked}
+                            canEdit={true}
+                            {busy}
+                            forceReveal={shouldForceRevealSecret({
+                                status: g.status,
+                                noWinner: g.codeCracker.noWinner
+                            })}
+                            onLock={handleLock}
+                        />
+                        <MasterColumns
+                            game={g}
+                            focusedSlot={focusedSlot ?? g.codeCracker.boards[0]?.slotIndex ?? 0}
+                            onFocus={slot => (focusedSlot = slot)}
+                            onAutoScore={handleScore}
+                            {now}
+                        />
+                    {:else}
+                        <div class="guesser-main">
+                            {#if myBoard}
+                                <GuessStack
+                                    board={myBoard}
+                                    scoringMode={g.codeCracker.options.scoringMode}
+                                    positions={g.codeCracker.options.positions}
+                                />
+                                {#if phase === 'playing' && myBoard.status === 'active'}
+                                    <GuessComposer
+                                        positions={g.codeCracker.options.positions}
+                                        numColors={g.codeCracker.options.numColors}
+                                        pegs={guessDraft}
+                                        disabled={!g.codeCracker.secretLocked}
+                                        {busy}
+                                        onPegsChange={v => (guessDraft = v)}
+                                        onSubmit={handleGuess}
+                                    />
+                                {:else if !g.codeCracker.secretLocked}
+                                    <p class="hint">Waiting for Master to lock the secret…</p>
+                                {:else if myBoard.status === 'waiting_score'}
+                                    <p class="hint">Waiting for score…</p>
+                                {:else if myBoard.status === 'eliminated'}
+                                    <p class="hint">Eliminated.</p>
+                                {:else if myBoard.status === 'solved'}
+                                    <p class="hint">You cracked the secret.</p>
+                                {:else if phase === 'completed' && g.codeCracker.winnerSlotIndex !== null}
+                                    <p class="hint" data-testid="result-hint">
+                                        {winnerName} cracked the secret.
+                                    </p>
+                                {/if}
+                            {:else}
+                                <p class="hint">Spectating…</p>
+                            {/if}
+                        </div>
+                    {/if}
+
+                    {#if phase === 'completed' && !outcome.show}
+                        <div class="footer">
+                            <Button
+                                variant="primary"
+                                onclick={handleRematch}
+                                disabled={busy}
+                                data-testid="rematch"
+                            >
+                                Rematch
+                            </Button>
+                            <Button variant="ghost" onclick={() => goto('/')}>Home</Button>
+                        </div>
+                    {/if}
+                    {#if outcome.show}
+                        <ResultDialog
+                            localWon={outcome.localWon}
+                            isMaster={!!isMaster}
+                            {winnerName}
+                            {busy}
+                            onRematch={handleRematch}
+                            onHome={() => goto('/')}
+                            onClose={() => (dismissedGameId = gameId)}
+                        />
+                    {/if}
+                    {#if error}<p class="err">{error}</p>{/if}
+                </div>
+            {/snippet}
+        </CollapsibleSidePanel>
     </div>
 
     {#if showInstructions}
@@ -464,20 +479,34 @@
 {/if}
 
 <style>
-    .wrap,
-    .play {
+    .wrap {
         min-height: 100vh;
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
         padding: 0.75rem;
     }
-    .body {
+    .game-interface {
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: #09090b;
+    }
+    .game-interface :global(.cc-game-main) {
         display: flex;
-        flex: 1;
+        flex-direction: column;
         min-height: 0;
-        border: 1px solid rgb(148 163 184 / 0.2);
-        border-radius: 0.5rem;
+        min-width: 0;
+        height: 100%;
+        overflow: hidden;
+        background: rgb(15 23 42 / 0.35);
+    }
+    .main-column {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
         overflow: hidden;
     }
     .guesser-main {
@@ -485,6 +514,8 @@
         display: flex;
         flex-direction: column;
         min-width: 0;
+        min-height: 0;
+        overflow: auto;
     }
     .notice {
         background: rgb(34 197 94 / 0.15);
@@ -492,6 +523,8 @@
         padding: 0.5rem 0.75rem;
         border-radius: 0.4rem;
         color: #86efac;
+        margin: 0.5rem 0.75rem 0;
+        flex-shrink: 0;
     }
     .hint {
         padding: 0.75rem;
@@ -499,9 +532,12 @@
     }
     .err {
         color: #f87171;
+        padding: 0.5rem 0.75rem;
     }
     .footer {
         display: flex;
         gap: 0.75rem;
+        padding: 0.75rem;
+        flex-shrink: 0;
     }
 </style>

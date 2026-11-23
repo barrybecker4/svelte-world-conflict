@@ -2,12 +2,24 @@
     import type { GameRecord } from '#lib/game/types.js';
     import { winnerSeatIndex } from '#lib/client/winnerPresentation.js';
     import { guesserNavSummary } from '#lib/game/redact.js';
-    import { AudioButton, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
+    import {
+        AudioButton,
+        ConnectionStatus,
+        FeedbackButton,
+        FeedbackDialog,
+        IconButton
+    } from 'shared-ui';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import { VERSION } from '#lib/version.js';
 
     interface Props {
         game: GameRecord;
+        headline: string;
+        playerCount: number;
+        maxPlayers: number;
+        isConnected?: boolean;
+        showSecretStatus?: boolean;
+        secretLocked?: boolean;
         focusedSlot?: number | null;
         onFocus?: (slot: number) => void;
         clickable?: boolean;
@@ -18,6 +30,12 @@
 
     let {
         game,
+        headline,
+        playerCount,
+        maxPlayers,
+        isConnected = false,
+        showSecretStatus = false,
+        secretLocked = false,
         focusedSlot = null,
         onFocus,
         clickable = false,
@@ -39,7 +57,23 @@
 </script>
 
 <nav class="nav" aria-label="Guessers" data-testid="guesser-nav">
-    <h2 class="title">Guessers</h2>
+    <header class="header">
+        <h1 class="headline" data-testid="play-headline">{headline}</h1>
+        <p class="player-status" data-testid="player-count">{playerCount}/{maxPlayers} players</p>
+    </header>
+
+    {#if showSecretStatus}
+        <div class="secret-status" data-testid="nav-secret-status">
+            <span class="secret-label">Secret</span>
+            {#if secretLocked}
+                <span class="locked" data-testid="secret-locked">Locked</span>
+            {:else}
+                <span class="unlocked" data-testid="secret-unlocked">Not locked</span>
+            {/if}
+        </div>
+    {/if}
+
+    <h2 class="section-title">Guessers</h2>
     <ul>
         {#each rows as row (row.slotIndex)}
             {@const isWinner = winnerSlot === row.slotIndex}
@@ -74,11 +108,17 @@
 
     <div class="icon-buttons" data-testid="nav-actions">
         <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
-        <IconButton title="Instructions" onclick={onShowInstructions} data-testid="instructions-btn">❓</IconButton>
+        <IconButton title="Instructions" onclick={onShowInstructions} data-testid="instructions-btn"
+            >❓</IconButton
+        >
         {#if onResign}
             <IconButton title="Resign" onclick={onResign} data-testid="resign-btn">🏳️</IconButton>
         {/if}
         <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
+    </div>
+
+    <div class="connection-status" data-testid="connection-status">
+        <ConnectionStatus {isConnected} size="sm" />
     </div>
 </nav>
 
@@ -92,16 +132,57 @@
 
 <style>
     .nav {
-        width: 13.25rem;
-        flex-shrink: 0;
+        height: 100%;
+        min-height: 0;
         display: flex;
         flex-direction: column;
-        min-height: 0;
-        border-right: 1px solid rgb(148 163 184 / 0.25);
         padding: 0.75rem 0.5rem;
-        background: rgb(15 23 42 / 0.55);
+        box-sizing: border-box;
     }
-    .title {
+    .header {
+        flex-shrink: 0;
+        padding: 0 0.35rem 0.65rem;
+        border-bottom: 1px solid rgb(148 163 184 / 0.25);
+        margin-bottom: 0.65rem;
+    }
+    .headline {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--game-accent-soft, #7dd3fc), var(--game-accent, #38bdf8));
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .player-status {
+        margin: 0.35rem 0 0;
+        font-size: 0.8rem;
+        color: #94a3b8;
+    }
+    .secret-status {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-shrink: 0;
+        padding: 0.35rem 0.35rem 0.65rem;
+        margin-bottom: 0.35rem;
+        border-bottom: 1px solid rgb(148 163 184 / 0.2);
+    }
+    .secret-label {
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+    .unlocked {
+        color: #fbbf24;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    .locked {
+        color: #4ade80;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    .section-title {
         font-size: 0.75rem;
         text-transform: uppercase;
         letter-spacing: 0.06em;
@@ -127,6 +208,10 @@
         padding-top: 0.75rem;
         border-top: 1px solid rgb(148 163 184 / 0.25);
         flex-shrink: 0;
+    }
+    .connection-status {
+        flex-shrink: 0;
+        padding: 0.5rem 0.35rem 0;
     }
     .row {
         width: 100%;
