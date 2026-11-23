@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { PALETTE } from '#lib/game/constants.js';
+    import { PALETTE, colorName } from '#lib/game/constants.js';
     import type { ColorIndex, PegMark, ScoringMode } from '#lib/game/types.js';
 
     interface Props {
@@ -10,16 +10,17 @@
         celebrate?: boolean;
     }
 
-    let {
-        pegs,
-        pegMarks = null,
-        scoringMode = 'traditional',
-        size = 'md',
-        celebrate = false
-    }: Props = $props();
+    let { pegs, pegMarks = null, scoringMode = 'traditional', size = 'md', celebrate = false }: Props = $props();
 </script>
 
-<div class="row" class:sm={size === 'sm'} class:celebrate data-testid="peg-row">
+<div
+    class="row"
+    class:sm={size === 'sm'}
+    class:celebrate
+    role="img"
+    aria-label={pegs.map(colorName).join(', ')}
+    data-testid="peg-row"
+>
     {#each pegs as color, i (i)}
         {@const mark = scoringMode === 'easy' && pegMarks ? pegMarks[i] : 'none'}
         <span
@@ -27,7 +28,7 @@
             class:black={mark === 'black'}
             class:white={mark === 'white'}
             style={`background:${PALETTE[color] ?? '#666'}`}
-            title={`Color ${color}`}
+            title={colorName(color)}
         ></span>
     {/each}
 </div>

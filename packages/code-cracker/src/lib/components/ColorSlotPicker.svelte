@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { PALETTE } from '#lib/game/constants.js';
+    import { PALETTE, colorName } from '#lib/game/constants.js';
     import type { ColorIndex } from '#lib/game/types.js';
 
     interface Props {
@@ -117,7 +117,8 @@
                 disabled={disabled || busy}
                 aria-haspopup="listbox"
                 aria-expanded={openIndex === i}
-                aria-label={`Position ${i + 1}`}
+                aria-label={`Position ${i + 1}: ${peg === null ? 'empty' : colorName(peg)}`}
+                title={peg === null ? undefined : colorName(peg)}
                 data-testid={`${testidPrefix}-slot-${i}`}
                 onclick={() => toggle(i)}
             ></button>
@@ -135,7 +136,8 @@
                 role="option"
                 aria-selected={peg === c}
                 style={`background:${PALETTE[c]}`}
-                aria-label={`Color ${c}`}
+                aria-label={colorName(c)}
+                title={colorName(c)}
                 data-testid={`palette-${c}`}
                 onclick={() => pick(c as ColorIndex)}
             ></button>

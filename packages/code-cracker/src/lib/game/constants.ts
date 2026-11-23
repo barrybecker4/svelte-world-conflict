@@ -33,6 +33,13 @@ export const PALETTE = [
     '#0f766e' // teal
 ] as const;
 
+/** Accessible names for PALETTE, index-aligned. */
+export const PALETTE_NAMES = ['Red', 'Blue', 'Green', 'Gold', 'Purple', 'Orange', 'Teal'] as const;
+
+export function colorName(color: number): string {
+    return PALETTE_NAMES[color] ?? `Color ${color + 1}`;
+}
+
 export const PLAYER_COLORS = [
     '#ef4444',
     '#3b82f6',
