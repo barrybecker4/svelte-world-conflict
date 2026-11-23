@@ -2,7 +2,12 @@
     import type { ResearchProjectId } from '#lib/game/constants/researchProjects.js';
     import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
     import { hasCompletedResearchPlant } from '#lib/game/research/researchPlant.js';
-    import { techNodeState } from '#lib/game/ui/research/techNodeState.js';
+    import {
+        effectiveResearchingIds,
+        settlePendingResearch,
+        techNodeState,
+        type PendingResearchToggles
+    } from '#lib/game/ui/research/techNodeState.js';
     import { calculateTechTreeLayout } from '#lib/game/ui/research/techTreeLayout.js';
     import { techTreeEdges } from '#lib/game/ui/research/techTreeEdges.js';
     import { researchTooltipContent } from '#lib/game/ui/research/researchTooltip.js';
@@ -10,6 +15,8 @@
     import TechTreeNode from './TechTreeNode.svelte';
     import TechNodeTooltip from './TechNodeTooltip.svelte';
 
+    /** How long an un-echoed toggle is shown before falling back to server state. */
+    const PENDING_TOGGLE_MS = 3000;
     const MARKER_DIM = 14;
     const MARKER_REF_X = 14;
     const MARKER_REF_Y = 4;
@@ -35,7 +42,32 @@
 
     let hoveredId = $state<ResearchProjectId | null>(null);
 
-    const researchingIds = $derived(new Set(research?.active ?? []));
+    let pending = $state.raw<PendingResearchToggles>({ start: new Set(), stop: new Set() });
+
+    $effect(() => {
+        const active = research?.active ?? [];
+        const settled = settlePendingResearch(active, unlocked, pending);
+        if (settled.start.size !== pending.start.size || settled.stop.size !== pending.stop.size) {
+            pending = settled;
+        }
+    });
+
+    const researchingIds = $derived(effectiveResearchingIds(research?.active ?? [], unlocked, pending));
+
+    function markPending(id: ResearchProjectId, starting: boolean) {
+        const start = new Set(pending.start);
+        const stop = new Set(pending.stop);
+        (starting ? stop : start).delete(id);
+        (starting ? start : stop).add(id);
+        pending = { start, stop };
+        setTimeout(() => {
+            const list = starting ? pending.start : pending.stop;
+            if (!list.has(id)) return;
+            const next = new Set(list);
+            next.delete(id);
+            pending = starting ? { start: next, stop: pending.stop } : { start: pending.start, stop: next };
+        }, PENDING_TOGGLE_MS);
+    }
 
     const hasResearchPlant = $derived(
         localSlotIndex !== null && hasCompletedResearchPlant(gameState, localSlotIndex)
@@ -50,6 +82,7 @@
         if (state === 'done' || state === 'locked') return;
         if (state === 'researching') {
             onSetResearch(id, false);
+            markPending(id, false);
             return;
         }
         if (!hasResearchPlant) {
@@ -57,6 +90,7 @@
             return;
         }
         onSetResearch(id, true);
+        markPending(id, true);
     }
 
     function onNodeHover(id: ResearchProjectId) {
