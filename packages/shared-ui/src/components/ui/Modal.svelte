@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { portal } from '../../actions/portal';
     import { getContext, type Snippet } from 'svelte';
     import { DRAGGABLE_MODALS_CONTEXT } from '../../composables/draggableModalContext';
     import { useDraggableModal } from '../../composables/useDraggableModal.svelte';
@@ -93,7 +94,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if isOpen}
-    <div class="modal-backdrop" onclick={handleBackdropClick} role="presentation">
+    <div use:portal class="modal-backdrop" onclick={handleBackdropClick} role="presentation">
         <div
             bind:this={wrapper}
             class="modal-wrapper"

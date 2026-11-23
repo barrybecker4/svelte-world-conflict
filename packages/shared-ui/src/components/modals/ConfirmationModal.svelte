@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { portal } from '../../actions/portal';
     import { getContext } from 'svelte';
     import { DRAGGABLE_MODALS_CONTEXT } from '../../composables/draggableModalContext';
     import { useDraggableModal } from '../../composables/useDraggableModal.svelte';
@@ -98,7 +99,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if isOpen}
-    <div class="modal-overlay" onclick={handleOverlayClick} role="presentation">
+    <div use:portal class="modal-overlay" onclick={handleOverlayClick} role="presentation">
         <div
             bind:this={dialogElement}
             class="confirmation-modal"
