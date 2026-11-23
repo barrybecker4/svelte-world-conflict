@@ -76,6 +76,26 @@ describe('slotUtils', () => {
             expect(countActivePlayers(game)).toBe(4);
             expect(countTotalActiveSlots(game)).toBe(4);
         });
+
+        it('counts Human seats used by Code Cracker / Matchwise pending views', () => {
+            const game = {
+                players: [
+                    { slotIndex: 0, name: 'Host' },
+                    { slotIndex: 1, name: 'G1' },
+                    { slotIndex: 2, name: 'AI (Medium)' }
+                ],
+                pendingConfiguration: {
+                    playerSlots: [
+                        { slotIndex: 0, type: 'Set', name: 'Host' },
+                        { slotIndex: 1, type: 'Human', name: 'G1' },
+                        { slotIndex: 2, type: 'AI', name: 'AI (Medium)' }
+                    ]
+                }
+            };
+
+            expect(countActivePlayers(game)).toBe(3);
+            expect(countTotalActiveSlots(game)).toBe(3);
+        });
     });
 });
 

@@ -186,6 +186,7 @@ export function countOpenSlots(game: any): number {
  * This counts all non-Off slots that are occupied:
  * - Set slots (host) are always counted
  * - AI slots are always counted
+ * - Human slots (seated joiners in Code Cracker / Matchwise-style views) are always counted
  * - Open slots are counted if filled by a human player
  */
 export function countActivePlayers(game: any): number {
@@ -195,7 +196,7 @@ export function countActivePlayers(game: any): number {
     for (const slot of slots) {
         if (!slot || slot.type === 'Off') continue;
 
-        if (slot.type === 'Set' || slot.type === 'AI') {
+        if (slot.type === 'Set' || slot.type === 'AI' || slot.type === 'Human') {
             count++;
         } else if (slot.type === 'Open') {
             // Check if this open slot has been filled by a human player
