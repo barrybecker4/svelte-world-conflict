@@ -10,9 +10,17 @@
         onFocus: (slot: number) => void;
         onAutoScore: (guesserSlot: number) => void | Promise<void>;
         now?: number;
+        celebrateCrack?: boolean;
     }
 
-    let { game, focusedSlot, onFocus, onAutoScore, now = Date.now() }: Props = $props();
+    let {
+        game,
+        focusedSlot,
+        onFocus,
+        onAutoScore,
+        now = Date.now(),
+        celebrateCrack = false
+    }: Props = $props();
 
     const boards = $derived(game.codeCracker.boards);
     const positions = $derived(game.codeCracker.options.positions);
@@ -95,6 +103,7 @@
                     : ''}
                 onAutoScore={() => onAutoScore(board.slotIndex)}
                 compact={squish && !focused}
+                celebrateCrack={celebrateCrack && isWinner}
             />
         </section>
     {/each}

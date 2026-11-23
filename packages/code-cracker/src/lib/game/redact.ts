@@ -41,9 +41,10 @@ export function redactGameForSlot(game: GameRecord, forSlot: number | null): Gam
         return emptyOtherBoard(b);
     });
 
+    const revealSecret = game.status === 'COMPLETED';
     const codeCracker: CodeCrackerState = {
         ...mb,
-        secret: [],
+        secret: revealSecret ? [...mb.secret] : [],
         boards
     };
 

@@ -7,12 +7,19 @@
         pegMarks?: PegMark[] | null;
         scoringMode?: ScoringMode;
         size?: 'sm' | 'md';
+        celebrate?: boolean;
     }
 
-    let { pegs, pegMarks = null, scoringMode = 'traditional', size = 'md' }: Props = $props();
+    let {
+        pegs,
+        pegMarks = null,
+        scoringMode = 'traditional',
+        size = 'md',
+        celebrate = false
+    }: Props = $props();
 </script>
 
-<div class="row" class:sm={size === 'sm'} data-testid="peg-row">
+<div class="row" class:sm={size === 'sm'} class:celebrate data-testid="peg-row">
     {#each pegs as color, i (i)}
         {@const mark = scoringMode === 'easy' && pegMarks ? pegMarks[i] : 'none'}
         <span
@@ -50,5 +57,21 @@
     }
     .peg.white {
         border-color: #f8fafc;
+    }
+    .row.celebrate .peg {
+        animation: peg-glow 0.7s ease-in-out 3;
+    }
+    @keyframes peg-glow {
+        0%,
+        100% {
+            box-shadow:
+                inset 0 0 0 1px rgb(0 0 0 / 0.35),
+                0 0 0 0 rgb(74 222 128 / 0);
+        }
+        50% {
+            box-shadow:
+                inset 0 0 0 1px rgb(0 0 0 / 0.35),
+                0 0 12px 3px rgb(74 222 128 / 0.75);
+        }
     }
 </style>

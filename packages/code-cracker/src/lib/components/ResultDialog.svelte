@@ -2,11 +2,14 @@
     import { Button } from 'shared-ui';
     import { audioSystem } from '#lib/client/audio/index.js';
     import { resultPresentation } from '#lib/client/resultPresentation.js';
+    import type { ColorIndex } from '#lib/game/types.js';
+    import PegRow from './PegRow.svelte';
 
     interface Props {
         localWon: boolean;
         isMaster?: boolean;
         winnerName: string;
+        secret?: ColorIndex[];
         busy?: boolean;
         onRematch: () => void;
         onHome: () => void;
@@ -17,6 +20,7 @@
         localWon,
         isMaster = false,
         winnerName,
+        secret = [],
         busy = false,
         onRematch,
         onHome,
@@ -64,6 +68,12 @@
             {presentation.title}
         </h2>
         <p class="winner-line" data-testid="result-winner">{presentation.body}</p>
+        {#if secret.length > 0}
+            <div class="secret" data-testid="result-secret">
+                <span class="secret-label">Secret</span>
+                <PegRow pegs={secret} />
+            </div>
+        {/if}
         <div class="actions">
             <Button variant="primary" disabled={busy} onclick={onRematch} data-testid="rematch">Rematch</Button>
             <Button variant="ghost" onclick={onHome}>Home</Button>
@@ -113,6 +123,20 @@
         margin: 0;
         color: #e2e8f0;
         font-size: 1.15rem;
+    }
+    .secret {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.45rem;
+        --peg-size: 2rem;
+    }
+    .secret-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #94a3b8;
     }
     .actions {
         display: flex;

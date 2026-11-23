@@ -27,10 +27,12 @@
     import MasterSecretBar from '#lib/components/MasterSecretBar.svelte';
     import MasterColumns from '#lib/components/MasterColumns.svelte';
     import { clearAiTimers, scheduleAiGuesses } from '#lib/client/aiActor.js';
+    import { shouldCelebrateCrack } from '#lib/client/crackedRow.js';
     import { shouldForceRevealSecret } from '#lib/client/secretReveal.js';
     import { nextFocusedSlot } from '#lib/client/winnerPresentation.js';
 
     const storage = createClientStorage({ prefix: 'cc_' });
+    const CELEBRATE_MS = 2100;
 
     let phase = $state<'loading' | 'waiting' | 'playing' | 'completed' | 'error'>('loading');
     let game = $state<GameRecord | null>(null);
@@ -41,6 +43,8 @@
     let lockNotice = $state<string | null>(null);
     let now = $state(Date.now());
     let busy = $state(false);
+    let celebrateCrack = $state(false);
+    let celebrateTimer: ReturnType<typeof setTimeout> | null = null;
     /** Survives GuessComposer remounts when AI/WS game sync refreshes the tree. */
     let guessDraft = $state<(ColorIndex | null)[]>([]);
 
@@ -121,6 +125,21 @@
             focusedSlot,
             boards: data.codeCracker.boards
         });
+        if (
+            shouldCelebrateCrack({
+                previousStatus,
+                status: data.status,
+                noWinner: data.codeCracker.noWinner,
+                winnerSlotIndex: data.codeCracker.winnerSlotIndex
+            })
+        ) {
+            celebrateCrack = true;
+            if (celebrateTimer) clearTimeout(celebrateTimer);
+            celebrateTimer = setTimeout(() => {
+                celebrateCrack = false;
+                celebrateTimer = null;
+            }, CELEBRATE_MS);
+        }
         if (data.status === 'PENDING') {
             rememberHost(data.hostSlotIndex, data.gameId);
             phase = 'waiting';
@@ -306,6 +325,7 @@
         clearAiTimers(aiTimers);
         if (tickTimer) clearInterval(tickTimer);
         if (clockTimer) clearInterval(clockTimer);
+        if (celebrateTimer) clearTimeout(celebrateTimer);
     });
 
 </script>
@@ -343,6 +363,7 @@
                     isConnected={wsConnected}
                     showSecretStatus={!isMaster}
                     secretLocked={g.codeCracker.secretLocked}
+                    secret={g.codeCracker.secret}
                     focusedSlot={focusedSlot}
                     clickable={!!isMaster}
                     playerName={me?.name ?? ''}
@@ -372,10 +393,7 @@
                             locked={g.codeCracker.secretLocked}
                             canEdit={true}
                             {busy}
-                            forceReveal={shouldForceRevealSecret({
-                                status: g.status,
-                                noWinner: g.codeCracker.noWinner
-                            })}
+                            forceReveal={shouldForceRevealSecret({ status: g.status })}
                             onLock={handleLock}
                         />
                         <MasterColumns
@@ -384,6 +402,7 @@
                             onFocus={slot => (focusedSlot = slot)}
                             onAutoScore={handleScore}
                             {now}
+                            {celebrateCrack}
                         />
                     {:else}
                         <div class="guesser-main">
@@ -392,6 +411,7 @@
                                     board={myBoard}
                                     scoringMode={g.codeCracker.options.scoringMode}
                                     positions={g.codeCracker.options.positions}
+                                    {celebrateCrack}
                                 />
                                 {#if phase === 'playing' && myBoard.status === 'active'}
                                     <GuessComposer
@@ -440,6 +460,7 @@
                             localWon={outcome.localWon}
                             isMaster={!!isMaster}
                             {winnerName}
+                            secret={g.codeCracker.secret}
                             {busy}
                             onRematch={handleRematch}
                             onHome={() => goto('/')}

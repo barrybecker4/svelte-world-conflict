@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { GameRecord } from '#lib/game/types.js';
+    import type { ColorIndex, GameRecord } from '#lib/game/types.js';
     import { winnerSeatIndex } from '#lib/client/winnerPresentation.js';
     import { guesserNavSummary } from '#lib/game/redact.js';
     import {
@@ -11,6 +11,7 @@
     } from 'shared-ui';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import { VERSION } from '#lib/version.js';
+    import PegRow from './PegRow.svelte';
 
     interface Props {
         game: GameRecord;
@@ -20,6 +21,7 @@
         isConnected?: boolean;
         showSecretStatus?: boolean;
         secretLocked?: boolean;
+        secret?: ColorIndex[];
         focusedSlot?: number | null;
         onFocus?: (slot: number) => void;
         clickable?: boolean;
@@ -36,6 +38,7 @@
         isConnected = false,
         showSecretStatus = false,
         secretLocked = false,
+        secret = [],
         focusedSlot = null,
         onFocus,
         clickable = false,
@@ -43,6 +46,8 @@
         onShowInstructions,
         onResign
     }: Props = $props();
+
+    const revealSecret = $derived(secret.length > 0 && game.status === 'COMPLETED');
 
     let showFeedbackDialog = $state(false);
 
@@ -65,7 +70,11 @@
     {#if showSecretStatus}
         <div class="secret-status" data-testid="nav-secret-status">
             <span class="secret-label">Secret</span>
-            {#if secretLocked}
+            {#if revealSecret}
+                <div class="secret-pegs" data-testid="nav-secret-pegs">
+                    <PegRow pegs={secret} size="sm" />
+                </div>
+            {:else if secretLocked}
                 <span class="locked" data-testid="secret-locked">Locked</span>
             {:else}
                 <span class="unlocked" data-testid="secret-unlocked">Not locked</span>
@@ -181,6 +190,11 @@
         color: #4ade80;
         font-size: 0.75rem;
         font-weight: 600;
+    }
+    .secret-pegs {
+        --peg-size-sm: 0.95rem;
+        min-width: 0;
+        overflow: hidden;
     }
     .section-title {
         font-size: 0.75rem;

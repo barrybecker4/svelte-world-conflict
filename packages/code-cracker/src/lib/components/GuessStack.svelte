@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { GuesserBoard, ScoringMode } from '#lib/game/types.js';
+    import { isCrackedGuess } from '#lib/client/crackedRow.js';
     import {
         BADGES_GAP_REM,
         BADGE_TO_PEG_RATIO,
@@ -22,6 +23,7 @@
         autoScoreTitle?: string;
         onAutoScore?: () => void | Promise<void>;
         compact?: boolean;
+        celebrateCrack?: boolean;
     }
 
     let {
@@ -32,7 +34,8 @@
         autoScoreLabel = 'Score',
         autoScoreTitle = '',
         onAutoScore,
-        compact = false
+        compact = false,
+        celebrateCrack = false
     }: Props = $props();
 
     const positions = $derived(
@@ -85,13 +88,15 @@
         </div>
     {/if}
     {#each rows as { g, num } (num)}
-        <div class="guess">
+        {@const cracked = isCrackedGuess(g.counts, positions)}
+        <div class="guess" class:cracked data-cracked={cracked ? 'true' : undefined}>
             <span class="num">{num}</span>
             <PegRow
                 pegs={g.pegs}
                 pegMarks={g.pegMarks}
                 scoringMode={scoringMode}
                 size={compact ? 'sm' : 'md'}
+                celebrate={cracked && celebrateCrack}
             />
             <div class="trailing">
                 <ScoreBadges counts={g.counts} />
@@ -144,6 +149,13 @@
         background: rgb(251 191 36 / 0.12);
         border-radius: 0.4rem;
         padding: 0.35rem;
+    }
+    .guess.cracked {
+        background: rgb(34 197 94 / 0.22);
+        border: 1px solid rgb(74 222 128 / 0.65);
+        border-radius: 0.4rem;
+        padding: 0.3rem 0.35rem;
+        box-shadow: 0 0 0 1px rgb(34 197 94 / 0.15);
     }
     .num {
         width: 1.5rem;

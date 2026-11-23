@@ -26,11 +26,16 @@ function baseGame(): GameRecord {
 }
 
 describe('redactGameForSlot', () => {
-    it('hides secret from guessers', () => {
+    it('hides secret from guessers while active', () => {
         const game = baseGame();
         const g = redactGameForSlot(game, 1);
         expect(g.codeCracker.secret).toEqual([]);
         expect(g.codeCracker.secretLocked).toBe(true);
+    });
+
+    it('reveals secret to guessers when completed', () => {
+        const game = { ...baseGame(), status: 'COMPLETED' as const };
+        expect(redactGameForSlot(game, 1).codeCracker.secret).toEqual([0, 1, 2]);
     });
 
     it('keeps secret for master', () => {

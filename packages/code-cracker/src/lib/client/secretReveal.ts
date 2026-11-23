@@ -1,7 +1,4 @@
-/** Master Secret bar should show pegs (no Hide) after a cracked win. */
-export function shouldForceRevealSecret(input: {
-    status: string;
-    noWinner: boolean;
-}): boolean {
-    return input.status === 'COMPLETED' && !input.noWinner;
+/** Secret bar / GuesserNav should show pegs (no Hide) after the match ends. */
+export function shouldForceRevealSecret(input: { status: string }): boolean {
+    return input.status === 'COMPLETED';
 }
