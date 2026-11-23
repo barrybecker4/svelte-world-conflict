@@ -210,7 +210,7 @@
         display: flex;
         flex-direction: column;
         gap: 0.25rem;
-        flex: 1;
+        flex-shrink: 1;
         min-height: 0;
         overflow: auto;
     }
@@ -218,13 +218,14 @@
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
-        margin-top: auto;
+        margin-top: 0.75rem;
         padding-top: 0.75rem;
         border-top: 1px solid rgb(148 163 184 / 0.25);
         flex-shrink: 0;
     }
     .connection-status {
         flex-shrink: 0;
+        margin-top: auto;
         padding: 0.5rem 0.35rem 0;
     }
     .row {

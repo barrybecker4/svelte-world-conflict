@@ -59,6 +59,7 @@
         flex-direction: column;
         gap: 0.75rem;
         padding: 0.75rem;
-        border-top: 1px solid rgb(148 163 184 / 0.25);
+        flex-shrink: 0;
+        border-bottom: 1px solid rgb(148 163 184 / 0.25);
     }
 </style>

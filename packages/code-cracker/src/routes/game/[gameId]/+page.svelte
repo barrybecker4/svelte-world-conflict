@@ -407,12 +407,6 @@
                     {:else}
                         <div class="guesser-main">
                             {#if myBoard}
-                                <GuessStack
-                                    board={myBoard}
-                                    scoringMode={g.codeCracker.options.scoringMode}
-                                    positions={g.codeCracker.options.positions}
-                                    {celebrateCrack}
-                                />
                                 {#if phase === 'playing' && myBoard.status === 'active'}
                                     <GuessComposer
                                         positions={g.codeCracker.options.positions}
@@ -436,6 +430,12 @@
                                         {winnerName} cracked the secret.
                                     </p>
                                 {/if}
+                                <GuessStack
+                                    board={myBoard}
+                                    scoringMode={g.codeCracker.options.scoringMode}
+                                    positions={g.codeCracker.options.positions}
+                                    {celebrateCrack}
+                                />
                             {:else}
                                 <p class="hint">Spectating…</p>
                             {/if}

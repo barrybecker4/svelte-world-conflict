@@ -25,7 +25,7 @@
         min-width: var(--badge-size);
         height: var(--badge-size);
         padding: 0 0.35rem;
-        border-radius: 999px;
+        border-radius: 0.2rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
