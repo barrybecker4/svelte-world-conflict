@@ -51,6 +51,13 @@ export interface GuesserBoard {
     guesses: ScoredGuess[];
     pending: PendingGuess | null;
     status: GuesserStatus;
+    /** Set when rows are redacted for another viewer: progress without pegs. */
+    progress?: BoardProgress;
+}
+
+export interface BoardProgress {
+    guessCount: number;
+    last: ScoreCounts | null;
 }
 
 export interface CodeCrackerState {

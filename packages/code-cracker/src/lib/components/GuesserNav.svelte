@@ -2,13 +2,7 @@
     import type { ColorIndex, GameRecord } from '#lib/game/types.js';
     import { winnerSeatIndex } from '#lib/client/winnerPresentation.js';
     import { guesserNavSummary } from '#lib/game/redact.js';
-    import {
-        AudioButton,
-        ConnectionStatus,
-        FeedbackButton,
-        FeedbackDialog,
-        IconButton
-    } from 'shared-ui';
+    import { AudioButton, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import { VERSION } from '#lib/version.js';
     import PegRow from './PegRow.svelte';
@@ -102,9 +96,18 @@
                 >
                     <span class="name">{row.name || `Seat ${row.slotIndex}`}</span>
                     <span class="meta">
-                        <span class="count">{row.guessCount}</span>
+                        <span class="count" data-testid={`nav-guess-count-${row.slotIndex}`}
+                            >{row.guessCount} {row.guessCount === 1 ? 'guess' : 'guesses'}</span
+                        >
                         {#if row.lastBlack !== null && row.lastWhite !== null}
-                            <span class="last">{row.lastBlack}● {row.lastWhite}○</span>
+                            <span
+                                class="last"
+                                title={`Last score: ${row.lastBlack} right color and spot, ${row.lastWhite} right color wrong spot`}
+                                >{row.lastBlack}● {row.lastWhite}○</span
+                            >
+                        {/if}
+                        {#if row.status === 'waiting_score'}
+                            <span class="waiting-label">scoring…</span>
                         {/if}
                         {#if isWinner}
                             <span class="winner-label">Winner</span>
@@ -117,9 +120,7 @@
 
     <div class="icon-buttons" data-testid="nav-actions">
         <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
-        <IconButton title="Instructions" onclick={onShowInstructions} data-testid="instructions-btn"
-            >❓</IconButton
-        >
+        <IconButton title="Instructions" onclick={onShowInstructions} data-testid="instructions-btn">❓</IconButton>
         {#if onResign}
             <IconButton title="Resign" onclick={onResign} data-testid="resign-btn">🏳️</IconButton>
         {/if}
@@ -277,11 +278,12 @@
     }
     .meta {
         display: flex;
+        flex-wrap: wrap;
         gap: 0.4rem;
         font-size: 0.7rem;
         color: #94a3b8;
     }
-    .count::before {
-        content: '#';
+    .waiting-label {
+        color: #fbbf24;
     }
 </style>

@@ -1,19 +1,29 @@
-import type { GameRecord, GuesserBoard, CodeCrackerState, Player } from './types';
+import type { BoardProgress, GameRecord, GuesserBoard, CodeCrackerState, Player } from './types';
+
+function boardProgress(board: GuesserBoard): BoardProgress {
+    if (board.progress) return board.progress;
+    const last = board.guesses[board.guesses.length - 1];
+    return {
+        guessCount: board.guesses.length,
+        last: last ? { ...last.counts } : null
+    };
+}
 
 function emptyOtherBoard(board: GuesserBoard): GuesserBoard {
     return {
         slotIndex: board.slotIndex,
         guesses: [],
         pending: null,
-        status: board.status
+        status: board.status,
+        progress: boardProgress(board)
     };
 }
 
 /**
  * Redact game for a viewer slot.
- * - Guesser: no secret; only own board rows; other boards stripped to status.
+ * - Guesser: no secret; only own board rows; other boards stripped to status + progress.
  * - Master: full state including secret.
- * - forSlot null (broadcast): strip secret and all guess rows (status only).
+ * - forSlot null (broadcast): strip secret and all guess rows (status + progress).
  */
 export function redactGameForSlot(game: GameRecord, forSlot: number | null): GameRecord {
     if (game.status === 'PENDING') {
@@ -27,8 +37,7 @@ export function redactGameForSlot(game: GameRecord, forSlot: number | null): Gam
         };
     }
 
-    const viewer: Player | undefined =
-        forSlot === null ? undefined : game.players.find(p => p.slotIndex === forSlot);
+    const viewer: Player | undefined = forSlot === null ? undefined : game.players.find(p => p.slotIndex === forSlot);
     const isMaster = viewer?.role === 'master';
 
     if (isMaster) {
@@ -64,14 +73,14 @@ export function guesserNavSummary(game: GameRecord): Array<{
         .filter(p => p.role === 'guesser')
         .map(p => {
             const board = game.codeCracker.boards.find(b => b.slotIndex === p.slotIndex);
-            const last = board?.guesses[board.guesses.length - 1];
+            const progress = board ? boardProgress(board) : { guessCount: 0, last: null };
             return {
                 slotIndex: p.slotIndex,
                 name: p.name,
-                guessCount: board?.guesses.length ?? 0,
+                guessCount: progress.guessCount,
                 status: board?.status ?? 'active',
-                lastBlack: last ? last.counts.black : null,
-                lastWhite: last ? last.counts.white : null
+                lastBlack: progress.last ? progress.last.black : null,
+                lastWhite: progress.last ? progress.last.white : null
             };
         });
 }
