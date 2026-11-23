@@ -12,6 +12,9 @@ const meta = {
         connecting: {
             control: { type: 'boolean' }
         },
+        finished: {
+            control: { type: 'boolean' }
+        },
         size: {
             control: { type: 'select' },
             options: ['sm', 'md', 'lg']
@@ -40,6 +43,14 @@ export const Connecting: Story = {
     args: {
         isConnected: false,
         connecting: true,
+        size: 'md'
+    }
+};
+
+export const Finished: Story = {
+    args: {
+        isConnected: false,
+        finished: true,
         size: 'md'
     }
 };
