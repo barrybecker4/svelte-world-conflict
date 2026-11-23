@@ -43,7 +43,16 @@ export function nextIdleEngineerId(state: WarfrontState, slot: number | null, cu
     );
 }
 
-/** Own completed factories with no production and empty queue, sorted by id for stable cycling. */
+/**
+ * Cycle key for idle factories: real factories first, the Command Nexus last.
+ * The Nexus counts as a factory (it builds engineers), but "Select idle factory" should
+ * land on a Land Factory before it.
+ */
+function factoryCycleKey(s: StructureState): string {
+    return `${s.type === 'hq' ? 1 : 0}:${s.id}`;
+}
+
+/** Own completed factories with no production and empty queue; Command Nexus last, then by id. */
 export function listIdleFactories(state: WarfrontState, slot: number | null): StructureState[] {
     if (slot === null) return [];
     const idle: StructureState[] = [];
@@ -55,13 +64,18 @@ export function listIdleFactories(state: WarfrontState, slot: number | null): St
         if (s.production !== null || s.buildQueue.length > 0) continue;
         idle.push(s);
     }
-    return sortById(idle);
+    return idle.sort((a, b) => {
+        const ka = factoryCycleKey(a);
+        const kb = factoryCycleKey(b);
+        return ka < kb ? -1 : ka > kb ? 1 : 0;
+    });
 }
 
-/** Next idle factory id after `cursor` (round-robin by id). Null when none idle. */
+/** Next idle factory id after `cursor` (round-robin, Command Nexus last). Null when none idle. */
 export function nextIdleFactoryId(state: WarfrontState, slot: number | null, cursor: string | null): string | null {
-    return nextIdleId(
-        listIdleFactories(state, slot).map(s => s.id),
-        cursor
-    );
+    const idle = listIdleFactories(state, slot);
+    const cursorStructure = cursor !== null ? state.structures[cursor] : undefined;
+    const cursorKey = cursorStructure ? factoryCycleKey(cursorStructure) : cursor;
+    const key = nextIdleId(idle.map(factoryCycleKey), cursorKey);
+    return key === null ? null : key.slice(key.indexOf(':') + 1);
 }
