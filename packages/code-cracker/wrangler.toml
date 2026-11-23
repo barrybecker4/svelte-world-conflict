@@ -16,14 +16,14 @@ preview_id = "local-dev-auth-kv"
 [env.preview]
 # Placeholder until a production CODE_CRACKER_KV namespace is created.
 kv_namespaces = [
-    { binding = "CODE_CRACKER_KV", id = "00000000000000000000000000000000" },
+    { binding = "CODE_CRACKER_KV", id = "58286d05149842a5a05261492d51d0d5" },
     { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 vars = { AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://code-cracker.barrybecker4.org" }
 
 [env.production]
 kv_namespaces = [
-    { binding = "CODE_CRACKER_KV", id = "00000000000000000000000000000000" },
+    { binding = "CODE_CRACKER_KV", id = "58286d05149842a5a05261492d51d0d5" },
     { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 vars = { AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://code-cracker.barrybecker4.org" }
