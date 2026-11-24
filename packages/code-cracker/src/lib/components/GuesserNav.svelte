@@ -128,7 +128,7 @@
     </div>
 
     <div class="connection-status" data-testid="connection-status">
-        <ConnectionStatus {isConnected} size="sm" />
+        <ConnectionStatus {isConnected} finished={game.status === 'COMPLETED'} size="sm" />
     </div>
 </nav>
 

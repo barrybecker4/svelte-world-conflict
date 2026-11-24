@@ -5,22 +5,34 @@
         reconnecting?: boolean;
         /** First connection attempt still in flight: neutral state instead of a red "Offline". */
         connecting?: boolean;
+        /** Match is over and live sync was closed on purpose: neutral state instead of "Offline". */
+        finished?: boolean;
         size?: 'sm' | 'md' | 'lg';
     }
 
-    let { isConnected = false, reconnecting = false, connecting = false, size = 'md' }: Props = $props();
+    let {
+        isConnected = false,
+        reconnecting = false,
+        connecting = false,
+        finished = false,
+        size = 'md'
+    }: Props = $props();
 
-    const showConnecting = $derived(connecting && !isConnected && !reconnecting);
+    const showConnecting = $derived(connecting && !isConnected && !reconnecting && !finished);
+    const showFinished = $derived(finished && !isConnected && !reconnecting);
 </script>
 
 <div
     class="connection-pill"
     class:connected={isConnected && !reconnecting}
     class:reconnecting
-    class:connecting={showConnecting}
-    class:disconnected={!isConnected && !reconnecting && !showConnecting}
+    class:connecting={showConnecting || showFinished}
+    class:disconnected={!isConnected && !reconnecting && !showConnecting && !showFinished}
 >
-    {#if reconnecting}
+    {#if showFinished}
+        <span class="dot"></span>
+        <span class="label">Finished</span>
+    {:else if reconnecting}
         <span class="dot spinning"></span>
         <span class="label">Reconnecting</span>
     {:else if showConnecting}
