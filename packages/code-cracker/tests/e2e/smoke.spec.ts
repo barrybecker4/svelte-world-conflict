@@ -1,16 +1,8 @@
-import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures/base-test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
 import { createCodeCrackerGame, joinCodeCrackerGame, navigateToGame } from './helpers/game-setup';
+import { lockSecretViaUi } from './helpers/play';
 import { TEST_PLAYERS } from './fixtures/test-data';
-
-async function lockSecretViaUi(page: Page, positions = 4): Promise<void> {
-    for (let i = 0; i < positions; i++) {
-        await page.getByTestId(`secret-slot-${i}`).click();
-        await page.getByTestId(`palette-${i % 4}`).click();
-    }
-    await page.getByTestId('lock-secret').click();
-}
 
 test.describe('Smoke @smoke', () => {
     test.setTimeout(120000);

@@ -5,6 +5,20 @@ import { TIMEOUTS } from '../fixtures/test-data';
 
 const GAME_PREFIX = 'cc_game_';
 
+export type CreateSeat =
+    | { kind: 'human'; name: string }
+    | { kind: 'open' }
+    | { kind: 'ai'; difficulty: 'easy' | 'medium' | 'hard' };
+
+export type CreateGameOptions = {
+    positions?: number;
+    numColors?: number;
+    scoringMode?: 'traditional' | 'easy';
+    maxGuesses?: number;
+    autoScoreSeconds?: number;
+    aiThinkDelaySeconds?: number;
+};
+
 async function setPlayerStorage(
     page: Page,
     gameId: string,
@@ -33,24 +47,32 @@ async function setPlayerStorage(
 export async function createCodeCrackerGame(
     page: Page,
     hostName: string,
-    opts?: { withAiGuesser?: boolean }
+    opts?: {
+        withAiGuesser?: boolean;
+        seats?: CreateSeat[];
+        options?: CreateGameOptions;
+        masterSlotIndex?: number;
+    }
 ): Promise<{ gameId: string; playerSlotIndex: number; playerName: string }> {
     const withAi = opts?.withAiGuesser !== false;
-    const seats = withAi
-        ? [{ kind: 'human', name: hostName }, { kind: 'ai', difficulty: 'medium' }]
-        : [{ kind: 'human', name: hostName }, { kind: 'open' }];
+    const seats: CreateSeat[] =
+        opts?.seats ??
+        (withAi
+            ? [{ kind: 'human', name: hostName }, { kind: 'ai', difficulty: 'medium' }]
+            : [{ kind: 'human', name: hostName }, { kind: 'open' }]);
 
     const response = await page.request.post('/api/game/new', {
         data: {
             seats,
-            masterSlotIndex: 0,
+            masterSlotIndex: opts?.masterSlotIndex ?? 0,
             options: {
                 positions: 4,
                 numColors: 4,
                 scoringMode: 'traditional',
                 maxGuesses: 12,
                 autoScoreSeconds: 10,
-                aiThinkDelaySeconds: 1
+                aiThinkDelaySeconds: 1,
+                ...opts?.options
             }
         },
         timeout: 10000

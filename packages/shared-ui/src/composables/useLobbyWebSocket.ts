@@ -4,7 +4,7 @@
  * when games are created, updated, or removed
  */
 
-import { onMount, onDestroy } from 'svelte';
+import { onMount } from 'svelte';
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { WebSocketConfig } from 'multiplayer-framework/shared';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
@@ -116,23 +116,23 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
         }
     }
 
+    // Use onMount cleanup instead of onDestroy: SSR onDestroy reads ssr_context.r,
+    // which is null when shared-ui resolves a different `svelte` copy than the game.
     onMount(() => {
-        // Initial check
         checkAndUpdateConnection();
 
         // Poll for enabled state changes (since we can't use $effect in .ts files)
-        // Check every 500ms - this is lightweight and ensures responsiveness
         if (typeof window !== 'undefined') {
             checkInterval = setInterval(checkAndUpdateConnection, 500);
         }
-    });
 
-    onDestroy(() => {
-        if (checkInterval) {
-            clearInterval(checkInterval);
-            checkInterval = null;
-        }
-        disconnect();
+        return () => {
+            if (checkInterval) {
+                clearInterval(checkInterval);
+                checkInterval = null;
+            }
+            disconnect();
+        };
     });
 
     return {
