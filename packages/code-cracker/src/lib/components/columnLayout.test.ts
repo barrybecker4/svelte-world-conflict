@@ -12,8 +12,9 @@ import {
 describe('fluidPegSizeRem', () => {
     const chrome = 2.85;
 
-    it('caps diameter so a wide column still shows many guess rows', () => {
-        expect(remToPx(PEG_SIZE_MAX_REM)).toBeLessThanOrEqual(48);
+    it('caps diameter at 100px so wide boards grow but stay under oversized rows', () => {
+        expect(PEG_SIZE_MAX_REM).toBe(6.25);
+        expect(remToPx(PEG_SIZE_MAX_REM)).toBe(100);
         const huge = fluidPegSizeRem(200, 4, chrome);
         expect(huge).toBe(PEG_SIZE_MAX_REM);
     });
@@ -23,9 +24,15 @@ describe('fluidPegSizeRem', () => {
     });
 
     it('scales between floor and ceil when the column is moderately wide', () => {
-        const mid = fluidPegSizeRem(15, 4, chrome);
+        const mid = fluidPegSizeRem(25, 4, chrome);
         expect(mid).toBeGreaterThan(PEG_SIZE_REM);
         expect(mid).toBeLessThan(PEG_SIZE_MAX_REM);
+    });
+
+    it('keeps growing past the old 2.75rem cap on a wide single board', () => {
+        const wide = fluidPegSizeRem(40, 4, chrome);
+        expect(wide).toBeGreaterThan(2.75);
+        expect(wide).toBeLessThanOrEqual(PEG_SIZE_MAX_REM);
     });
 });
 

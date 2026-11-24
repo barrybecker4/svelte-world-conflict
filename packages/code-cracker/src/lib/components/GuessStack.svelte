@@ -139,7 +139,7 @@
         --peg-size: clamp(
             var(--peg-floor, 1.75rem),
             calc((100cqw - var(--row-chrome, 2.85rem)) / (var(--positions, 4) + 2 * var(--badge-peg-ratio, 0.85))),
-            var(--peg-ceil, 12.5rem)
+            var(--peg-ceil, 6.25rem)
         );
         --peg-size-sm: 1.15rem;
     }
