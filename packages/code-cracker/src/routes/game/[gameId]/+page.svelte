@@ -378,6 +378,11 @@
                             forceReveal={shouldForceRevealSecret({ status: g.status })}
                             onLock={handleLock}
                         />
+                        {#if !g.codeCracker.secretLocked}
+                            <div class="setup-notice" data-testid="setup-notice" role="status">
+                                Set each color, then Lock secret so Guessers can begin.
+                            </div>
+                        {/if}
                         <MasterColumns
                             game={g}
                             focusedSlot={focusedSlot ?? g.codeCracker.boards[0]?.slotIndex ?? 0}
@@ -526,6 +531,17 @@
         color: #86efac;
         margin: 0.5rem 0.75rem 0;
         flex-shrink: 0;
+    }
+    .setup-notice {
+        background: rgb(251 191 36 / 0.12);
+        border: 1px solid rgb(251 191 36 / 0.45);
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.4rem;
+        color: #fbbf24;
+        margin: 0.5rem 0.75rem 0;
+        flex-shrink: 0;
+        font-weight: 600;
+        font-size: 0.9rem;
     }
     .hint {
         padding: 0.75rem;
