@@ -31,15 +31,37 @@ export function canResign(input: {
     return board?.status === 'active' || board?.status === 'waiting_score';
 }
 
+export const RESIGN_TITLE_MASTER = 'Resign: end the match for everyone with no winner';
+export const RESIGN_TITLE_GUESSER = 'Resign: forfeit and leave this match';
+
+/**
+ * Sidebar resign (flag) control. Hidden for spectators and AI; once it no longer applies it stays
+ * visible but disabled, with `reason` explaining why.
+ */
+export function resignButtonState(input: {
+    phase: PlayPhase;
+    game: GameRecord | null;
+    mySlotIndex: number | null;
+    me: Player | null;
+}): { show: boolean; title: string; reason: string | null } {
+    const { phase, me } = input;
+    if (!me || me.isAI || (phase !== 'playing' && phase !== 'completed')) {
+        return { show: false, title: '', reason: null };
+    }
+    const title = me.role === 'master' ? RESIGN_TITLE_MASTER : RESIGN_TITLE_GUESSER;
+    if (canResign(input)) return { show: true, title, reason: null };
+    const reason =
+        phase === 'completed'
+            ? 'The match is over, so there is nothing to resign.'
+            : 'You are already out of this match.';
+    return { show: true, title, reason };
+}
+
 export function hasOverdueScoreDeadline(boards: GuesserBoard[], now: number): boolean {
     return boards.some(b => b.pending !== null && b.pending.scoreDeadlineAt <= now);
 }
 
-export function rematchCreatorSnapshot(input: {
-    game: GameRecord;
-    mySlotIndex: number;
-    myName: string;
-}): {
+export function rematchCreatorSnapshot(input: { game: GameRecord; mySlotIndex: number; myName: string }): {
     playerId: string;
     playerSlotIndex: number;
     playerName: string;

@@ -13,6 +13,7 @@
     import {
         codeCrackerSlotLabel,
         toWaitingRoomPending,
+        waitingRoomSettingsText,
         type CodeCrackerWaitingGame,
         type SeatRecord
     } from '#lib/waitingRoom/pendingView.js';
@@ -32,13 +33,6 @@
         maxPlayers: MAX_PLAYERS,
         getPlayerColor: slotIndex => PLAYER_COLORS[slotIndex % PLAYER_COLORS.length]
     });
-
-    function settingsSummary(game: CodeCrackerWaitingGame | null): string {
-        const options = game?.pendingConfiguration.settings;
-        if (!options) return 'Default rules';
-        const scoring = options.scoringMode === 'easy' ? 'easy scoring' : 'traditional scoring';
-        return `${options.positions} pegs · ${options.numColors} colors · ${scoring} · ${options.maxGuesses} guesses`;
-    }
 
     function loadSeat(id: string): SeatRecord | null {
         const info = storage.loadGameCreator(id) as SeatRecord | null;
@@ -107,9 +101,11 @@
         buildSlotInfo,
         settingsLine: game => ({
             prefix: 'Rules',
-            text: settingsSummary(game)
+            text: waitingRoomSettingsText(game?.pendingConfiguration.settings)
         }),
         slotLabel: codeCrackerSlotLabel,
+        // Pre-fill the remembered name but let the player confirm or change it before joining.
+        autoJoinWithStoredName: false,
         copy: {
             loadingText: 'Loading Code Cracker…',
             joinTitle: 'Join this game',
