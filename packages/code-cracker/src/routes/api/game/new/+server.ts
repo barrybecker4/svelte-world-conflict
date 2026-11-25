@@ -1,53 +1,14 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '#lib/server/GameStorage.js';
-import { createInitialCodeCracker, guesserSlots } from '#lib/game/logic.js';
-import type { AiDifficulty, GameOptions, GameRecord, Player, PlayerRole } from '#lib/game/types.js';
 import { generateGameId, handleApiError } from '#lib/server/api-utils.js';
 import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
-import { MAX_PLAYERS, MIN_PLAYERS, PLAYER_COLORS } from '#lib/game/constants.js';
-import { normalizeOptions } from '#lib/game/options.js';
-import { activateGameFromLobby, aiDisplayName, canHostStart } from '#lib/game/startFromLobby.js';
+import { MAX_PLAYERS, MIN_PLAYERS } from '#lib/game/constants.js';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 import { redactGameForSlot } from '#lib/game/redact.js';
-
-type SeatBody =
-    | { kind: 'human'; name: string }
-    | { kind: 'open' }
-    | { kind: 'ai'; difficulty: AiDifficulty };
-
-function normalizeSeat(raw: unknown): SeatBody | null {
-    if (!raw || typeof raw !== 'object') return null;
-    const o = raw as Record<string, unknown>;
-    const kind = o.kind;
-    if (kind === 'open') return { kind: 'open' };
-    if (kind === 'human') {
-        const name = typeof o.name === 'string' ? o.name.trim() : '';
-        if (!name) return null;
-        return { kind: 'human', name };
-    }
-    if (kind === 'ai') {
-        const d = o.difficulty;
-        if (d === 'easy' || d === 'medium' || d === 'hard') return { kind: 'ai', difficulty: d };
-        return null;
-    }
-    return null;
-}
-
-function seatToPlayer(seat: SeatBody, slotIndex: number, role: PlayerRole): Player {
-    const color = PLAYER_COLORS[slotIndex % PLAYER_COLORS.length];
-    if (seat.kind === 'human') return { slotIndex, name: seat.name, color, isAI: false, role };
-    if (seat.kind === 'open') return { slotIndex, name: '', color, isAI: false, role };
-    return {
-        slotIndex,
-        name: aiDisplayName(seat.difficulty),
-        color,
-        isAI: true,
-        aiDifficulty: seat.difficulty,
-        role
-    };
-}
+import type { GameOptions } from '#lib/game/types.js';
+import { buildNewGameRecord, normalizeSeat, type SeatBody } from '#lib/server/createGame.js';
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
@@ -67,69 +28,27 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             seats.push(s);
         }
 
-        let masterSlotIndex =
-            typeof body.masterSlotIndex === 'number' ? Math.floor(body.masterSlotIndex) : 0;
-        if (masterSlotIndex < 0 || masterSlotIndex >= seats.length) {
-            return json({ error: 'Invalid masterSlotIndex' }, { status: 400 });
-        }
+        const masterSlotIndex =
+            typeof body.masterSlotIndex === 'number' ? body.masterSlotIndex : 0;
 
-        const humans = seats.filter(s => s.kind === 'human');
-        if (humans.length < 1) {
-            return json({ error: 'At least one human seat is required' }, { status: 400 });
-        }
+        const built = buildNewGameRecord({
+            seats,
+            masterSlotIndex,
+            options: (body.options as Partial<GameOptions> | undefined) ?? undefined,
+            creatorUserId,
+            gameId: generateGameId()
+        });
+        if (!built.ok) return json({ error: built.error }, { status: built.status });
 
-        const options: GameOptions = normalizeOptions(
-            (body.options as Partial<GameOptions> | undefined) ?? undefined
-        );
-
-        const players: Player[] = seats.map((seat, i) =>
-            seatToPlayer(seat, i, i === masterSlotIndex ? 'master' : 'guesser')
-        );
-        if (players.filter(p => p.role === 'guesser').length < 1) {
-            return json({ error: 'At least one guesser seat is required' }, { status: 400 });
-        }
-
-        const hostSlotIndex = players.findIndex(p => p.role === 'master' && !p.isAI && p.name);
-        const host =
-            hostSlotIndex >= 0
-                ? hostSlotIndex
-                : players.findIndex(p => !p.isAI && p.name);
-        if (host < 0) {
-            return json({ error: 'Host human not found' }, { status: 400 });
-        }
-        if (creatorUserId && !players[host].isAI) players[host].userId = creatorUserId;
-
-        const gameId = generateGameId();
-        const now = Date.now();
-        const game: GameRecord = {
-            gameId,
-            status: 'PENDING',
-            players,
-            codeCracker: createInitialCodeCracker(options, guesserSlots(players)),
-            createdAt: now,
-            lastMoveAt: now,
-            lastUpdateAt: now,
-            hostSlotIndex: host,
-            masterSlotIndex
-        };
-
-        // Full roster (humans + AIs already named) starts immediately.
-        if (canHostStart(game)) {
-            activateGameFromLobby(game, now);
-        }
-
+        const { game } = built;
+        const host = game.hostSlotIndex;
         const plat = requirePlatform(platform);
-        const storage = GameStorage.create(plat);
-        await storage.saveGame(game);
+        await GameStorage.create(plat).saveGame(game);
         await GameStatsService.create(plat).recordGameStarted();
         void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'code-cracker', 'started');
 
         if (game.status === 'PENDING') {
-            try {
-                await WebSocketNotifications.lobbyGameCreated(game);
-            } catch {
-                /* best-effort */
-            }
+            await WebSocketNotifications.lobbyGameCreated(game);
         }
         if (game.status === 'ACTIVE') {
             await WebSocketNotifications.gameStarted(game);
@@ -137,9 +56,9 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         }
 
         return json({
-            gameId,
+            gameId: game.gameId,
             playerSlotIndex: host,
-            player: players[host],
+            player: game.players[host],
             game: redactGameForSlot(game, host),
             message: 'Game created'
         });

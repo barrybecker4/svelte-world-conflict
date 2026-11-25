@@ -1,12 +1,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '#lib/server/GameStorage.js';
 import { handleApiError } from '#lib/server/api-utils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 import { mutationScore } from '#lib/server/mutations.js';
-import { redactGameForSlot } from '#lib/game/redact.js';
-import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
-import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import {
+    jsonMutationResult,
+    portsFromPlatform,
+    runGameMutation
+} from '#lib/server/runGameMutation.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -22,23 +23,19 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'playerSlotIndex and guesserSlot required' }, { status: 400 });
         }
 
-        const plat = requirePlatform(platform);
-        const storage = GameStorage.create(plat);
-        let game = await storage.loadGame(gameId);
-        if (!game) return json({ error: 'Game not found' }, { status: 404 });
-        if (slot !== game.masterSlotIndex) {
-            return json({ error: 'Only the Master can score' }, { status: 403 });
-        }
-
-        const prevStatus = game.status;
-        game = mutationScore(game, guesserSlot, Date.now());
-        await storage.saveGame(game);
-        if (prevStatus !== 'COMPLETED' && game.status === 'COMPLETED') {
-            await GameStatsService.create(plat).recordGameCompleted();
-        }
-        await WebSocketNotifications.gameUpdate(game);
-
-        return json({ success: true, game: redactGameForSlot(game, slot) });
+        const result = await runGameMutation({
+            ports: portsFromPlatform(requirePlatform(platform)),
+            gameId,
+            viewerSlot: slot,
+            mutate: game => {
+                if (slot !== game.masterSlotIndex) {
+                    return { error: 'Only the Master can score', status: 403 };
+                }
+                return mutationScore(game, guesserSlot, Date.now());
+            },
+            notify: 'update'
+        });
+        return jsonMutationResult(result);
     } catch (error) {
         return handleApiError(error, 'scoring guess', 400);
     }
