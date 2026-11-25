@@ -4,6 +4,14 @@ import { redactGameForSlot } from '#lib/game/redact.js';
 import { GameStorage } from '#lib/server/GameStorage.js';
 import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
+import { RemoteVersionConflictError, VersionConflictError } from 'multiplayer-framework/shared';
+
+/** Attempts per request when a concurrent save wins the optimistic-lock race. */
+const MAX_SAVE_ATTEMPTS = 3;
+
+function isVersionConflict(error: unknown): boolean {
+    return error instanceof VersionConflictError || error instanceof RemoteVersionConflictError;
+}
 
 export type MutationReject = { error: string; status: number };
 
@@ -23,7 +31,8 @@ export type NotifyMode = 'update' | 'started+update' | 'none';
 
 export type RunGameMutationPorts = {
     loadGame: (gameId: string) => Promise<GameRecord | null>;
-    saveGame: (game: GameRecord) => Promise<void>;
+    /** Rejects with a version conflict when the stored game changed since `expectedLastUpdateAt`. */
+    saveGame: (game: GameRecord, expectedLastUpdateAt?: number) => Promise<void>;
     notifyUpdate: (game: GameRecord) => Promise<void>;
     notifyStarted: (game: GameRecord) => Promise<void>;
     recordCompleted: () => Promise<void>;
@@ -33,7 +42,7 @@ export function portsFromPlatform(platform: App.Platform): RunGameMutationPorts 
     const storage = GameStorage.create(platform);
     return {
         loadGame: id => storage.loadGame(id),
-        saveGame: game => storage.saveGame(game),
+        saveGame: (game, expectedLastUpdateAt) => storage.saveGame(game, expectedLastUpdateAt),
         notifyUpdate: game => WebSocketNotifications.gameUpdate(game),
         notifyStarted: game => WebSocketNotifications.gameStarted(game),
         recordCompleted: () => GameStatsService.create(platform).recordGameCompleted()
@@ -91,6 +100,23 @@ export function jsonMutationResult(result: RunGameMutationOk | RunGameMutationEr
 export async function runGameMutation(
     input: RunGameMutationInput
 ): Promise<RunGameMutationOk | RunGameMutationErr> {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await attemptGameMutation(input);
+        } catch (error) {
+            if (!isVersionConflict(error) || attempt >= MAX_SAVE_ATTEMPTS) throw error;
+        }
+    }
+}
+
+/**
+ * Load, mutate, and save once. Active games save with an optimistic version check so two
+ * concurrent mutations (e.g. an auto-score tick and another guesser's submit) cannot
+ * silently overwrite each other; the caller retries on conflict against the fresh state.
+ */
+async function attemptGameMutation(
+    input: RunGameMutationInput
+): Promise<RunGameMutationOk | RunGameMutationErr> {
     const {
         ports,
         gameId,
@@ -117,7 +143,8 @@ export async function runGameMutation(
     const shouldPersist = !saveIfChanged || changed;
 
     if (shouldPersist) {
-        await ports.saveGame(next);
+        const expected = loaded.status === 'ACTIVE' ? prevUpdate : undefined;
+        await ports.saveGame(next, expected);
         if (recordCompletion && prevStatus !== 'COMPLETED' && next.status === 'COMPLETED') {
             await ports.recordCompleted();
         }
