@@ -6,7 +6,8 @@
         title?: string;
     }
 
-    let { onclick, title = 'Submit Feedback' }: Props = $props();
+    let { onclick, title = 'Send feedback: report a bug or request a feature' }: Props = $props();
 </script>
 
-<IconButton {onclick} {title} variant="default" size="md">💬</IconButton>
+<!-- Not a speech bubble: players read that as in-game chat, which no game has. -->
+<IconButton {onclick} {title} aria-label={title} variant="default" size="md" data-testid="feedback-btn">📝</IconButton>
