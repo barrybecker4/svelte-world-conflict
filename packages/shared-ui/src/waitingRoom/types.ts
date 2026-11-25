@@ -102,4 +102,6 @@ export interface WaitingRoomAdapter<TPending extends PendingGameLike> {
      * name and wait for the player to confirm, so a shared browser does not join as someone else.
      */
     autoJoinWithStoredName?: boolean;
+    /** Rematch lobbies: game-specific waiting copy (e.g. who must rejoin). Defaults to REMATCH_WAITING_TEXT. */
+    rematchWaitingText?: (game: TPending) => string;
 }

@@ -11,6 +11,7 @@
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import type { GameRecord } from '#lib/game/types.js';
     import {
+        codeCrackerRematchWaitingText,
         codeCrackerSlotLabel,
         toWaitingRoomPending,
         type CodeCrackerWaitingGame,
@@ -110,6 +111,7 @@
             text: settingsSummary(game)
         }),
         slotLabel: codeCrackerSlotLabel,
+        rematchWaitingText: codeCrackerRematchWaitingText,
         copy: {
             loadingText: 'Loading Code Cracker…',
             joinTitle: 'Join this game',

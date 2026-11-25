@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import {
-    countActivePlayers,
-    countOpenSlots,
-    countTotalActiveSlots
-} from '../../../../shared-ui/src/utils/slotUtils';
+import { countActivePlayers, countOpenSlots, countTotalActiveSlots } from '../../../../shared-ui/src/utils/slotUtils';
 import { createInitialCodeCracker } from '#lib/game/logic.js';
 import type { GameRecord, Player } from '#lib/game/types.js';
 import {
+    codeCrackerRematchWaitingText,
     codeCrackerSlotLabel,
     creatorRecordWithHostFlag,
     releaseNamedSeat,
-    toWaitingRoomPending
+    toWaitingRoomPending,
+    type CodeCrackerWaitingGame
 } from './pendingView';
 
 function makePending(players: Player[], hostSlotIndex = 0): GameRecord {
@@ -82,11 +80,7 @@ describe('toWaitingRoomPending', () => {
 
         expect(countOpenSlots(view)).toBe(0);
         expect(countActivePlayers(view)).toBe(3);
-        expect(view.pendingConfiguration.playerSlots.map(slot => slot.type)).toEqual([
-            'Set',
-            'Human',
-            'AI'
-        ]);
+        expect(view.pendingConfiguration.playerSlots.map(slot => slot.type)).toEqual(['Set', 'Human', 'AI']);
     });
 });
 
@@ -100,18 +94,12 @@ describe('codeCrackerSlotLabel', () => {
 
 describe('creatorRecordWithHostFlag', () => {
     it('marks the host so the shared shell shows Start Anyway', () => {
-        const record = creatorRecordWithHostFlag(
-            { playerId: '0', playerSlotIndex: 0, playerName: 'Host' },
-            0
-        );
+        const record = creatorRecordWithHostFlag({ playerId: '0', playerSlotIndex: 0, playerName: 'Host' }, 0);
         expect(record).toMatchObject({ isCreator: true, playerSlotIndex: 0 });
     });
 
     it('does not mark a joiner as the host', () => {
-        const record = creatorRecordWithHostFlag(
-            { playerId: '1', playerSlotIndex: 1, playerName: 'G1' },
-            0
-        );
+        const record = creatorRecordWithHostFlag({ playerId: '1', playerSlotIndex: 1, playerName: 'G1' }, 0);
         expect(record).toMatchObject({ playerSlotIndex: 1 });
         expect(record && 'isCreator' in record ? record.isCreator : undefined).not.toBe(true);
     });
@@ -131,5 +119,61 @@ describe('releaseNamedSeat', () => {
         const pending = makePending([host, openGuesser]);
         expect(releaseNamedSeat(pending, 1, 2_000_000)).toBeNull();
         expect(releaseNamedSeat({ ...pending, status: 'ACTIVE' }, 0, 2_000_000)).toBeNull();
+    });
+});
+
+describe('codeCrackerRematchWaitingText', () => {
+    const rematch = (overrides: Partial<CodeCrackerWaitingGame> = {}): CodeCrackerWaitingGame => ({
+        status: 'PENDING',
+        hostSlotIndex: 0,
+        masterSlotIndex: 0,
+        rematchArrivedSlots: [1],
+        masterReservedFor: 'Mia',
+        players: [{ slotIndex: 1, name: 'Gus' }],
+        pendingConfiguration: {
+            playerSlots: [
+                { slotIndex: 0, type: 'Open' },
+                { slotIndex: 1, type: 'Human', name: 'Gus' }
+            ],
+            settings: createInitialCodeCracker({}, [1]).options
+        },
+        ...overrides
+    });
+
+    it('tells guessers the rematch waits on the named Master', () => {
+        expect(codeCrackerRematchWaitingText(rematch())).toMatch(/^Waiting for Mia \(the Master\) to rejoin\./);
+    });
+
+    it('falls back to "the Master" when no name is reserved', () => {
+        expect(codeCrackerRematchWaitingText(rematch({ masterReservedFor: undefined }))).toMatch(
+            /^Waiting for the Master to rejoin/
+        );
+    });
+
+    it('uses the generic copy once the Master is back or is an AI', () => {
+        expect(codeCrackerRematchWaitingText(rematch({ rematchArrivedSlots: [1, 0] }))).toMatch(/^Rematch starts/);
+        const aiMaster = rematch();
+        aiMaster.pendingConfiguration.playerSlots[0] = { slotIndex: 0, type: 'AI', name: 'AI (Easy)' };
+        expect(codeCrackerRematchWaitingText(aiMaster)).toMatch(/^Rematch starts/);
+    });
+});
+
+describe('toWaitingRoomPending masterReservedFor', () => {
+    it('carries the absent Master reservation from a rematch lobby', () => {
+        const game = makePending(
+            [
+                { slotIndex: 0, name: '', color: '#f00', isAI: false, role: 'master' },
+                { slotIndex: 1, name: 'Gus', color: '#0f0', isAI: false, role: 'guesser' }
+            ],
+            1
+        );
+        game.masterSlotIndex = 0;
+        game.pendingConfiguration = {
+            playerSlots: [
+                { slotIndex: 0, type: 'Open', reservedFor: 'Mia' },
+                { slotIndex: 1, type: 'Set', name: 'Gus' }
+            ]
+        };
+        expect(toWaitingRoomPending(game).masterReservedFor).toBe('Mia');
     });
 });
