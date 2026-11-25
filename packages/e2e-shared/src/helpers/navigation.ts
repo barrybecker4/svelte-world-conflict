@@ -45,7 +45,16 @@ export async function startGameFromWaitingRoom(page: Page): Promise<void> {
     const startButton = page.getByTestId('start-game-btn');
     await expect(startButton).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
     await startButton.click();
+    await confirmStartAnywayIfAsked(page);
     await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+}
+
+/** Some games confirm Start Anyway in a dialog before filling open seats. */
+export async function confirmStartAnywayIfAsked(page: Page): Promise<void> {
+    const confirm = page.getByRole('dialog').getByRole('button', { name: 'Start Anyway' });
+    if (await confirm.isVisible({ timeout: 1000 }).catch(() => false)) {
+        await confirm.click();
+    }
 }
 
 export async function waitForAllGamesToLoad(pages: Page[]): Promise<void> {
