@@ -26,12 +26,15 @@
     const storage = createClientStorage({ prefix: 'cc_' });
     const CELEBRATE_MS = 2100;
     const LOCK_NOTICE_MS = 4000;
+    const WS_CONNECT_GRACE_MS = 15000;
 
     let phase = $state<PlayPhase>('loading');
     let game = $state<GameRecord | null>(null);
     let mySlotIndex = $state<number | null>(null);
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
+    let wsEverConnected = $state(false);
+    let wsConnectGraceOver = $state(false);
     let focusedSlot = $state<number | null>(null);
     let lockNotice = $state<string | null>(null);
     let now = $state(Date.now());
@@ -64,6 +67,7 @@
     const me = $derived(game?.players.find(p => p.slotIndex === mySlotIndex) ?? null);
     const resignAllowed = $derived(canResign({ phase, game, mySlotIndex, me }));
     const isMaster = $derived(me?.role === 'master');
+    const wsConnecting = $derived(!wsConnected && !wsEverConnected && !wsConnectGraceOver);
     const myBoard = $derived(
         game && mySlotIndex !== null
             ? (game.codeCracker.boards.find(b => b.slotIndex === mySlotIndex) ?? null)
@@ -144,7 +148,18 @@
         },
         onConnectionChange: connected => {
             wsConnected = connected;
+            if (connected) wsEverConnected = true;
         }
+    });
+
+    // Live sync only connects once play starts; show "Connecting" (not "Offline") until it does.
+    $effect(() => {
+        void gameId;
+        if (phase !== 'playing') return;
+        wsEverConnected = untrack(() => wsConnected);
+        wsConnectGraceOver = false;
+        const id = setTimeout(() => (wsConnectGraceOver = true), WS_CONNECT_GRACE_MS);
+        return () => clearTimeout(id);
     });
 
     async function loadGame(opts?: { silent?: boolean; id?: string }) {
@@ -308,6 +323,7 @@
         bind:guessDraft
         {lockNotice}
         {wsConnected}
+        {wsConnecting}
         {busy}
         {now}
         {celebrateCrack}
