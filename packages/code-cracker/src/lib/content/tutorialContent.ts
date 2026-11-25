@@ -4,7 +4,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
     {
         title: 'Roles',
         content: [
-            'One player is the <strong>Master</strong> who locks a secret color pattern.',
+            'One player is the <strong>Master</strong> who locks a secret color pattern. Colors may repeat in the secret (for example Blue, Gold, Red, Blue).',
             'Everyone else is a <strong>Guesser</strong> racing to crack that pattern on a private board.'
         ]
     },
