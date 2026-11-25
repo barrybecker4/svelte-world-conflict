@@ -26,6 +26,8 @@
         buildCreateOptions,
         buildCreateSeats,
         clampMasterSlot,
+        clampSeatCount,
+        typedSeatCount,
         initialLocalSeats,
         resizeLocalSeats,
         type LocalSeat,
@@ -43,6 +45,7 @@
     let { playerName, busy = false, error = null, onBack, onCreate }: Props = $props();
 
     let seatCount = $state(DEFAULT_MAX_PLAYERS);
+    let seatCountInput = $state<HTMLInputElement | null>(null);
     let masterSlotIndex = $state(0);
     let seats = $state<LocalSeat[]>(initialLocalSeats(DEFAULT_MAX_PLAYERS));
     let positions = $state(DEFAULT_POSITIONS);
@@ -58,6 +61,14 @@
         seatCount = n;
     }
 
+    /** Clamp and apply whatever is in the field, so Create never uses a stale count. */
+    function commitSeatCount() {
+        if (!seatCountInput) return;
+        const n = clampSeatCount(seatCountInput.value);
+        resizeSeats(n);
+        seatCountInput.value = String(n);
+    }
+
     function setKind(i: number, kind: SeatKind) {
         if (i === 0 && kind !== 'human') return; // creator stays human for create flow
         seats = seats.map((s, idx) => (idx === i ? { ...s, kind } : s));
@@ -69,6 +80,7 @@
 
     function handleSubmit() {
         if (!playerName.trim()) return;
+        commitSeatCount();
         onCreate(
             buildCreateSeats(seats, playerName),
             masterSlotIndex,
@@ -101,10 +113,12 @@
             min={MIN_PLAYERS}
             max={MAX_PLAYERS}
             value={seatCount}
-            onchange={e => {
-                const n = Number((e.currentTarget as HTMLInputElement).value);
-                if (Number.isFinite(n)) resizeSeats(Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, n)));
+            bind:this={seatCountInput}
+            oninput={e => {
+                const n = typedSeatCount((e.currentTarget as HTMLInputElement).value);
+                if (n !== null) resizeSeats(n);
             }}
+            onchange={commitSeatCount}
             data-testid="seat-count"
         />
         <span class="seat-summary" data-testid="seat-summary"
