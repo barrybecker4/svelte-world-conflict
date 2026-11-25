@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button } from 'shared-ui';
+    import { Button, EditablePlayerName } from 'shared-ui';
     import type { CreateGameSeat } from '#lib/client/GameApiClient.js';
     import type { AiDifficulty, GameOptions, ScoringMode } from '#lib/game/types.js';
     import {
@@ -36,13 +36,14 @@
 
     interface Props {
         playerName: string;
+        onPlayerNameChange: (name: string) => void;
         busy?: boolean;
         error?: string | null;
         onBack: () => void;
         onCreate: (seats: CreateGameSeat[], masterSlotIndex: number, options: GameOptions) => void | Promise<void>;
     }
 
-    let { playerName, busy = false, error = null, onBack, onCreate }: Props = $props();
+    let { playerName, onPlayerNameChange, busy = false, error = null, onBack, onCreate }: Props = $props();
 
     let seatCount = $state(DEFAULT_MAX_PLAYERS);
     let seatCountInput = $state<HTMLInputElement | null>(null);
@@ -140,7 +141,10 @@
                 </label>
                 <div class="seat-title">Seat {i + 1}{i === 0 ? ' (you)' : ''}</div>
                 {#if i === 0}
-                    <div class="you">{playerName.trim() || 'You'}</div>
+                    <div class="you" data-testid="creator-name">
+                        <EditablePlayerName {playerName} onNameChange={onPlayerNameChange} placeholder="Your name" />
+                    </div>
+                    <span class="name-hint">Click your name to change it</span>
                 {:else}
                     <select
                         value={seat.kind}
@@ -275,6 +279,10 @@
         display: flex;
         gap: 0.75rem;
         justify-content: flex-end;
+    }
+    .name-hint {
+        font-size: 0.7rem;
+        color: #94a3b8;
     }
     .master-pick {
         flex-direction: row;
