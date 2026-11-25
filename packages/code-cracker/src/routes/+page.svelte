@@ -99,6 +99,7 @@
 {:else if configuring}
     <GameConfiguration
         playerName={lobby.playerName}
+        onPlayerNameChange={lobby.handleNameChange}
         busy={createBusy}
         error={createError}
         onBack={() => (configuring = false)}

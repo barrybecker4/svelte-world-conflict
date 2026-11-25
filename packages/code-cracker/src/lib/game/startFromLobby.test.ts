@@ -5,6 +5,7 @@ import {
     canHostStart,
     canStartAnyway,
     fillEmptySeatsWithMediumAi,
+    withNumberedAiNames,
     tryActivateWhenFull
 } from './startFromLobby';
 
@@ -56,13 +57,13 @@ describe('startFromLobby', () => {
         fillEmptySeatsWithMediumAi(game);
         expect(game.players[0]).toMatchObject({ name: 'Host', isAI: false });
         expect(game.players[1]).toMatchObject({
-            name: 'AI (Medium)',
+            name: 'AI 1 (Medium)',
             isAI: true,
             aiDifficulty: 'medium',
             role: 'guesser'
         });
         expect(game.players[2]).toMatchObject({
-            name: 'AI (Medium)',
+            name: 'AI 2 (Medium)',
             isAI: true,
             aiDifficulty: 'medium'
         });
@@ -87,5 +88,26 @@ describe('startFromLobby', () => {
     it('canStartAnyway is false when roster is already full', () => {
         const game = makePending([host, namedGuesser]);
         expect(canStartAnyway(game)).toBe(false);
+    });
+});
+
+describe('withNumberedAiNames', () => {
+    const ai = (slotIndex: number, aiDifficulty: 'easy' | 'medium' | 'hard'): Player => ({
+        slotIndex,
+        name: 'AI',
+        color: '#000',
+        isAI: true,
+        aiDifficulty,
+        role: 'guesser'
+    });
+
+    it('keeps a lone AI unnumbered', () => {
+        expect(withNumberedAiNames([host, ai(1, 'easy')]).map(p => p.name)).toEqual(['Host', 'AI (Easy)']);
+    });
+
+    it('numbers several AIs in slot order so same-difficulty seats differ', () => {
+        expect(
+            withNumberedAiNames([host, ai(1, 'easy'), namedGuesser, ai(3, 'easy'), ai(4, 'hard')]).map(p => p.name)
+        ).toEqual(['Host', 'AI 1 (Easy)', 'G1', 'AI 2 (Easy)', 'AI 3 (Hard)']);
     });
 });

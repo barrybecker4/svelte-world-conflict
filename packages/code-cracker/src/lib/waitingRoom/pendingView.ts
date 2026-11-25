@@ -57,6 +57,20 @@ export function toWaitingRoomPending(game: GameRecord): CodeCrackerWaitingGame {
     };
 }
 
+/** Rules and timing shown in the waiting room so players can confirm settings before start. */
+export function waitingRoomSettingsText(options: GameOptions | null | undefined): string {
+    if (!options) return 'Default rules';
+    const scoring = options.scoringMode === 'easy' ? 'easy scoring' : 'traditional scoring';
+    return [
+        `${options.positions} pegs`,
+        `${options.numColors} colors`,
+        scoring,
+        `${options.maxGuesses} guesses`,
+        `auto-score after ${options.autoScoreSeconds}s`,
+        `AI think delay ${options.aiThinkDelaySeconds}s`
+    ].join(' · ');
+}
+
 export function codeCrackerSlotLabel(
     slotIndex: number,
     game: { masterSlotIndex: number } | null

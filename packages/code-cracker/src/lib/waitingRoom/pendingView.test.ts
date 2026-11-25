@@ -10,7 +10,8 @@ import {
     codeCrackerSlotLabel,
     creatorRecordWithHostFlag,
     releaseNamedSeat,
-    toWaitingRoomPending
+    toWaitingRoomPending,
+    waitingRoomSettingsText
 } from './pendingView';
 
 function makePending(players: Player[], hostSlotIndex = 0): GameRecord {
@@ -142,5 +143,24 @@ describe('releaseNamedSeat', () => {
         const pending = makePending([host, openGuesser]);
         expect(releaseNamedSeat(pending, 1, 2_000_000)).toBeNull();
         expect(releaseNamedSeat({ ...pending, status: 'ACTIVE' }, 0, 2_000_000)).toBeNull();
+    });
+});
+
+describe('waitingRoomSettingsText', () => {
+    it('includes the auto-score timer and AI think delay', () => {
+        expect(
+            waitingRoomSettingsText({
+                positions: 4,
+                numColors: 4,
+                scoringMode: 'traditional',
+                maxGuesses: 12,
+                autoScoreSeconds: 10,
+                aiThinkDelaySeconds: 2
+            })
+        ).toBe('4 pegs · 4 colors · traditional scoring · 12 guesses · auto-score after 10s · AI think delay 2s');
+    });
+
+    it('falls back when settings are missing', () => {
+        expect(waitingRoomSettingsText(null)).toBe('Default rules');
     });
 });

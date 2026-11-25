@@ -2,7 +2,12 @@ import { createInitialCodeCracker, guesserSlots } from '#lib/game/logic.js';
 import type { AiDifficulty, GameOptions, GameRecord, Player, PlayerRole } from '#lib/game/types.js';
 import { PLAYER_COLORS } from '#lib/game/constants.js';
 import { normalizeOptions } from '#lib/game/options.js';
-import { activateGameFromLobby, aiDisplayName, canHostStart } from '#lib/game/startFromLobby.js';
+import {
+    activateGameFromLobby,
+    aiDisplayName,
+    canHostStart,
+    withNumberedAiNames
+} from '#lib/game/startFromLobby.js';
 
 export type SeatBody =
     | { kind: 'human'; name: string }
@@ -72,8 +77,8 @@ export function buildNewGameRecord(input: CreateGameInput): CreateGameOk | Creat
     }
 
     const options = normalizeOptions(input.options);
-    const players: Player[] = seats.map((seat, i) =>
-        seatToPlayer(seat, i, i === masterSlotIndex ? 'master' : 'guesser')
+    const players: Player[] = withNumberedAiNames(
+        seats.map((seat, i) => seatToPlayer(seat, i, i === masterSlotIndex ? 'master' : 'guesser'))
     );
     if (players.filter(p => p.role === 'guesser').length < 1) {
         return { ok: false, error: 'At least one guesser seat is required', status: 400 };

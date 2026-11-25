@@ -3,6 +3,8 @@ import {
     buildCreateOptions,
     buildCreateSeats,
     clampMasterSlot,
+    clampSeatCount,
+    typedSeatCount,
     initialLocalSeats,
     resizeLocalSeats,
     type LocalSeat
@@ -111,5 +113,28 @@ describe('clampMasterSlot / buildCreateOptions', () => {
         expect(opts.numColors).toBeGreaterThanOrEqual(2);
         expect(opts.scoringMode).toBe('easy');
         expect(opts.maxGuesses).toBeGreaterThanOrEqual(1);
+    });
+});
+
+describe('typedSeatCount', () => {
+    it('applies an in-range count as soon as it is typed', () => {
+        expect(typedSeatCount('5')).toBe(5);
+        expect(typedSeatCount('12')).toBe(12);
+    });
+
+    it('ignores partial or out-of-range input until it is committed', () => {
+        expect(typedSeatCount('')).toBeNull();
+        expect(typedSeatCount('1')).toBeNull();
+        expect(typedSeatCount('13')).toBeNull();
+        expect(typedSeatCount('4.5')).toBeNull();
+    });
+});
+
+describe('clampSeatCount', () => {
+    it('clamps committed input into range', () => {
+        expect(clampSeatCount('1')).toBe(2);
+        expect(clampSeatCount('40')).toBe(12);
+        expect(clampSeatCount('')).toBe(2);
+        expect(clampSeatCount('6')).toBe(6);
     });
 });
