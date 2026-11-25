@@ -45,12 +45,15 @@
         testidPrefix="compose"
         onChange={onPegsChange}
     />
-    {#if waiting}
-        <p class="waiting" role="status" data-testid="score-countdown">
-            Waiting for score…
-            {#if (waitingSeconds ?? 0) > 0}auto-scores in {waitingSeconds}s{:else}scoring now{/if}
-        </p>
-    {/if}
+    <!-- Line is always reserved so the Submit button does not jump when a score is pending. -->
+    <p class="waiting" role="status">
+        {#if waiting}
+            <span data-testid="score-countdown">
+                Waiting for score…
+                {#if (waitingSeconds ?? 0) > 0}auto-scores in {waitingSeconds}s{:else}scoring now{/if}
+            </span>
+        {/if}
+    </p>
     <Button
         variant="primary"
         disabled={!complete || disabled || busy || waiting}
@@ -72,6 +75,8 @@
     }
     .waiting {
         margin: 0;
+        min-height: 1.3em;
+        line-height: 1.3;
         font-size: 0.85rem;
         color: #fbbf24;
     }

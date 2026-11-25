@@ -103,7 +103,7 @@
         {#snippet main()}
             <div class="main-column">
                 {#if lockNotice}
-                    <div class="notice" data-testid="lock-notice">{lockNotice}</div>
+                    <div class="notice" role="status" data-testid="lock-notice">{lockNotice}</div>
                 {/if}
 
                 {#if isMaster}
@@ -200,6 +200,7 @@
         background: rgb(15 23 42 / 0.35);
     }
     .main-column {
+        position: relative;
         flex: 1;
         display: flex;
         flex-direction: column;
@@ -208,13 +209,20 @@
         overflow: hidden;
     }
     .notice {
-        background: rgb(34 197 94 / 0.15);
-        border: 1px solid rgb(34 197 94 / 0.4);
+        /* Overlay so the banner never shifts the peg row under the pointer (#414). */
+        position: absolute;
+        left: 50%;
+        bottom: 1rem;
+        transform: translateX(-50%);
+        z-index: 20;
+        max-width: calc(100% - 1.5rem);
+        pointer-events: none;
+        background: rgb(20 83 45 / 0.95);
+        border: 1px solid rgb(34 197 94 / 0.6);
         padding: 0.5rem 0.75rem;
         border-radius: 0.4rem;
         color: #86efac;
-        margin: 0.5rem 0.75rem 0;
-        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
     }
     .err {
         color: #f87171;
