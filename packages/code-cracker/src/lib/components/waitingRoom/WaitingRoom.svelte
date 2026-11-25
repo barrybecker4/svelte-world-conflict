@@ -116,7 +116,9 @@
             namePlaceholder: 'Player name...',
             startLabel: 'Start Game',
             startAnywayLabel: 'Start Anyway',
-            startAnywayHint: 'Empty slots will be filled with medium AI',
+            startAnywayHint: 'Open seats become Medium AI guessers. Seats you set to AI keep their difficulty.',
+            startAnywayConfirm:
+                'Start now? Every Open seat will be filled with a Medium AI guesser, and players who have not joined yet will not be able to.',
             leaveLabel: 'Leave'
         }
     };

@@ -73,6 +73,8 @@ export type WaitingRoomCopy = {
     startLabel: string;
     startAnywayLabel: string;
     startAnywayHint: string;
+    /** When set, Start Anyway asks for confirmation with this message before filling open seats. */
+    startAnywayConfirm?: string;
     leaveLabel: string;
     /** Shown under the invite link when the server starts the match as soon as every seat is filled. */
     autoStartHint?: string;

@@ -48,6 +48,7 @@ test.describe('Smoke @smoke', () => {
         await navigateToGame(page, gameId);
         await expect(page.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
         await page.getByTestId('start-game-btn').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Start Anyway' }).click();
         await expect(page.getByTestId('game-play')).toBeVisible({ timeout: 30000 });
         await expect(page.getByTestId('secret-bar')).toBeVisible();
         await expect(page.getByTestId('setup-notice')).toBeVisible();

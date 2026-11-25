@@ -96,6 +96,17 @@ describe('codeCrackerSlotLabel', () => {
         expect(codeCrackerSlotLabel(0, game)).toBe('Master');
         expect(codeCrackerSlotLabel(1, game)).toBe('Guesser 1');
     });
+
+    it('numbers guessers in seat order when the Master is not the first seat', () => {
+        const game = { masterSlotIndex: 2 };
+        expect([0, 1, 2, 3, 4].map(i => codeCrackerSlotLabel(i, game))).toEqual([
+            'Guesser 1',
+            'Guesser 2',
+            'Master',
+            'Guesser 3',
+            'Guesser 4'
+        ]);
+    });
 });
 
 describe('creatorRecordWithHostFlag', () => {

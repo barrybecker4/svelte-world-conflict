@@ -31,6 +31,7 @@
         type LocalSeat,
         type SeatKind
     } from './gameConfigurationSeats.js';
+    import { seatRoleLabel } from '#lib/game/playerSlots.js';
 
     interface Props {
         playerName: string;
@@ -112,33 +113,40 @@
         >
     </label>
 
-    <div class="seats">
+    <p class="seats-help" id="master-help">
+        Choose which seat is the <strong>Master</strong> (sets the secret code). Every other seat is a Guesser.
+    </p>
+    <div class="seats" role="radiogroup" aria-describedby="master-help" aria-label="Seats">
         {#each seats as seat, i (i)}
-            <div class="seat" class:master={masterSlotIndex === i}>
-                <label class="master-pick">
+            {@const label = seatRoleLabel(i, masterSlotIndex)}
+            <div class="seat" class:master={masterSlotIndex === i} data-testid={`seat-card-${i}`}>
+                <div class="seat-title">{label}{i === 0 ? ' (you)' : ''}</div>
+                <label class="master-pick" title="The Master sets the secret code; all other seats guess it">
                     <input
                         type="radio"
                         name="master"
                         checked={masterSlotIndex === i}
                         onchange={() => (masterSlotIndex = i)}
+                        data-testid={`master-radio-${i}`}
                     />
-                    Master
+                    {masterSlotIndex === i ? 'Master' : 'Make Master'}
                 </label>
-                <div class="seat-title">Seat {i + 1}{i === 0 ? ' (you)' : ''}</div>
                 {#if i === 0}
                     <div class="you">{playerName.trim() || 'You'}</div>
                 {:else}
                     <select
                         value={seat.kind}
+                        aria-label={`${label}: who plays this seat`}
                         onchange={e => setKind(i, (e.currentTarget as HTMLSelectElement).value as SeatKind)}
                         data-testid={`seat-kind-${i}`}
                     >
-                        <option value="open">Open</option>
+                        <option value="open">Open (a person joins)</option>
                         <option value="ai">AI</option>
                     </select>
                     {#if seat.kind === 'ai'}
                         <select
                             value={seat.difficulty}
+                            aria-label={`${label}: AI difficulty`}
                             onchange={e => setDiff(i, (e.currentTarget as HTMLSelectElement).value as AiDifficulty)}
                         >
                             <option value="easy">Easy</option>
@@ -216,6 +224,11 @@
     .err {
         color: #f87171;
     }
+    .seats-help {
+        margin: 0;
+        font-size: 0.85rem;
+        color: #94a3b8;
+    }
     .seats {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
@@ -261,6 +274,9 @@
         display: flex;
         gap: 0.75rem;
         justify-content: flex-end;
+    }
+    .seat-title {
+        font-weight: 600;
     }
     .master-pick {
         flex-direction: row;
