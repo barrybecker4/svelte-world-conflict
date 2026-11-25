@@ -62,9 +62,10 @@
         if (next !== popoverStyle) popoverStyle = next;
     }
 
-    function toggle(i: number) {
+    /** Re-clicking the open slot keeps the popover open; outside click or Escape closes it. */
+    function openSlot(i: number) {
         if (disabled || busy) return;
-        openIndex = openIndex === i ? null : i;
+        openIndex = i;
     }
 
     function pick(color: ColorIndex) {
@@ -72,6 +73,21 @@
         const slot = openIndex;
         onChange(setColorAtSlot(value, positions, slot, color));
         openIndex = null;
+    }
+
+    /**
+     * Apply on pointerdown: a click needs down and up on the same element, so a re-render between
+     * them (live game updates arrive several times a second) silently dropped picks.
+     */
+    function onSwatchPointerDown(e: PointerEvent, color: ColorIndex) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        pick(color);
+    }
+
+    /** Keyboard activation (Enter/Space) arrives as a click with detail 0. */
+    function onSwatchClick(e: MouseEvent, color: ColorIndex) {
+        if (e.detail === 0) pick(color);
     }
 
     onMount(() => {
@@ -110,7 +126,7 @@
                 aria-label={`Position ${i + 1}: ${peg === null ? 'empty' : colorName(peg)}`}
                 title={peg === null ? undefined : colorName(peg)}
                 data-testid={`${testidPrefix}-slot-${i}`}
-                onclick={() => toggle(i)}
+                onclick={() => openSlot(i)}
             ></button>
         {/each}
     </div>
@@ -129,7 +145,8 @@
                 aria-label={colorName(c)}
                 title={colorName(c)}
                 data-testid={`palette-${c}`}
-                onclick={() => pick(c as ColorIndex)}
+                onpointerdown={e => onSwatchPointerDown(e, c as ColorIndex)}
+                onclick={e => onSwatchClick(e, c as ColorIndex)}
             ></button>
         {/each}
     </div>
@@ -147,6 +164,7 @@
     }
     .slot,
     .swatch {
+        touch-action: manipulation;
         width: 2rem;
         height: 2rem;
         border-radius: 999px;

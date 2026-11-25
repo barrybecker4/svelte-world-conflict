@@ -1,3 +1,4 @@
+import { seatRoleLabel } from '#lib/game/playerSlots.js';
 import type { GameOptions, GameRecord, Player } from '#lib/game/types.js';
 
 export type WaitingSlotType = 'Set' | 'AI' | 'Open' | 'Human';
@@ -95,8 +96,7 @@ export function codeCrackerSlotLabel(
     slotIndex: number,
     game: { masterSlotIndex: number } | null
 ): string {
-    if (game && slotIndex === game.masterSlotIndex) return 'Master';
-    return `Guesser ${slotIndex}`;
+    return seatRoleLabel(slotIndex, game?.masterSlotIndex ?? 0);
 }
 
 /** Shared shell shows Start Anyway only when the stored seat is the host. */

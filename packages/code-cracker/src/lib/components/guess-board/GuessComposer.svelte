@@ -36,15 +36,8 @@
 </script>
 
 <div class="composer" data-testid="guess-composer">
-    <ColorSlotPicker
-        {positions}
-        {numColors}
-        value={pegs}
-        {disabled}
-        {busy}
-        testidPrefix="compose"
-        onChange={onPegsChange}
-    />
+    <!-- Not gated on busy/waiting: the next guess can be built while any guess (even this one) is scored. -->
+    <ColorSlotPicker {positions} {numColors} value={pegs} {disabled} testidPrefix="compose" onChange={onPegsChange} />
     <!-- Line is always reserved so the Submit button does not jump when a score is pending. -->
     <p class="waiting" role="status">
         {#if waiting}

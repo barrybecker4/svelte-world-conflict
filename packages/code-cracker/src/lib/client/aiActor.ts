@@ -1,5 +1,6 @@
 import type { GameRecord } from '#lib/game/types.js';
 import { pickAiGuess } from '#lib/game/ai/pickGuess.js';
+import { aiMayGuessNow } from '#lib/game/ai/pacing.js';
 import { GameApiClient } from '#lib/client/GameApiClient.js';
 
 function scheduleOneAiGuess(
@@ -14,6 +15,8 @@ function scheduleOneAiGuess(
     if (!board) return;
     if (board.status !== 'active' || board.pending) return;
     if (timers.has(player.slotIndex)) return;
+    // Re-evaluated on every game update, so a held Easy AI resumes when a human submits.
+    if (!aiMayGuessNow(game, player.slotIndex)) return;
 
     const { positions, numColors, scoringMode } = game.codeCracker.options;
     const difficulty = player.aiDifficulty ?? 'medium';

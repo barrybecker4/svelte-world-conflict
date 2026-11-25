@@ -8,6 +8,7 @@
     import PlayerSlotCard from './PlayerSlotCard.svelte';
     import WaitingRoomStatusMessage from './WaitingRoomStatusMessage.svelte';
     import PlayWindowBanner from '../playWindows/PlayWindowBanner.svelte';
+    import ConfirmationModal from '../modals/ConfirmationModal.svelte';
     import { countOpenSlots, countActivePlayers, countTotalActiveSlots } from '../../utils/slotUtils';
     import { useWaitingRoomSync } from '../../composables/useWaitingRoomSync';
     import type { PendingGameLike, WaitingRoomAdapter } from '../../waitingRoom/types';
@@ -42,6 +43,7 @@
     let playerName = $state('');
     let joinLoading = $state(false);
     let joinError = $state<string | null>(null);
+    let confirmStartAnyway = $state(false);
 
     function triggerGameStartedOnce(autoStarted = true) {
         if (hasStarted) return;
@@ -195,6 +197,14 @@
         }
     }
 
+    function requestStartAnyway() {
+        if (adapter.copy.startAnywayConfirm) {
+            confirmStartAnyway = true;
+            return;
+        }
+        void startGame();
+    }
+
     async function leaveGame() {
         if (currentPlayerId !== null) {
             await adapter.game.leaveGame(gameId, currentPlayerId);
@@ -269,7 +279,7 @@
                                 size="lg"
                                 disabled={starting}
                                 loading={starting}
-                                onclick={startGame}
+                                onclick={requestStartAnyway}
                                 data-testid="start-game-btn"
                             >
                                 {adapter.copy.startAnywayLabel}
@@ -287,6 +297,21 @@
         </LoadingState>
     </div>
 </div>
+
+{#if adapter.copy.startAnywayConfirm}
+    <ConfirmationModal
+        isOpen={confirmStartAnyway}
+        title={adapter.copy.startAnywayLabel}
+        message={adapter.copy.startAnywayConfirm}
+        confirmText={adapter.copy.startAnywayLabel}
+        cancelText="Keep waiting"
+        onconfirm={() => {
+            confirmStartAnyway = false;
+            void startGame();
+        }}
+        oncancel={() => (confirmStartAnyway = false)}
+    />
+{/if}
 
 <style>
     .waiting-room-overlay {

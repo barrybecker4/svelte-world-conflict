@@ -35,3 +35,6 @@ Per-peg black/white borders derived from the **Secret** (more information than t
 
 **Auto-score**:
 Applying the true score from the stored **Secret** (Master click or review timer).
+
+**Easy AI pacing**:
+An Easy AI **Guesser** never gets more than one **Guess** ahead of the slowest human Guesser still playing, and sometimes ignores feedback. Medium and Hard AI are not paced.

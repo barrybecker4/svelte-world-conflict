@@ -213,7 +213,10 @@
 
     async function handleGuess(pegs: ColorIndex[]) {
         await runSeatAction('Guess failed', (api, slot) => api.guess(slot, pegs), res => {
-            guessDraft = emptyPegDraft(res.game.codeCracker.options.positions);
+            // The picker stays live while submitting; keep a draft the player already started changing.
+            if (guessDraft.every((p, i) => p === pegs[i])) {
+                guessDraft = emptyPegDraft(res.game.codeCracker.options.positions);
+            }
         });
     }
 

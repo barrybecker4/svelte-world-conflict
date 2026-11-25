@@ -33,6 +33,8 @@
         type LocalSeat,
         type SeatKind
     } from './gameConfigurationSeats.js';
+    import { seatRoleLabel } from '#lib/game/playerSlots.js';
+    import ClampedNumberField from './ClampedNumberField.svelte';
 
     interface Props {
         playerName: string;
@@ -127,19 +129,24 @@
         >
     </label>
 
-    <div class="seats">
+    <p class="seats-help" id="master-help">
+        Choose which seat is the <strong>Master</strong> (sets the secret code). Every other seat is a Guesser.
+    </p>
+    <div class="seats" role="radiogroup" aria-describedby="master-help" aria-label="Seats">
         {#each seats as seat, i (i)}
-            <div class="seat" class:master={masterSlotIndex === i}>
-                <label class="master-pick">
+            {@const label = seatRoleLabel(i, masterSlotIndex)}
+            <div class="seat" class:master={masterSlotIndex === i} data-testid={`seat-card-${i}`}>
+                <div class="seat-title">{label}{i === 0 ? ' (you)' : ''}</div>
+                <label class="master-pick" title="The Master sets the secret code; all other seats guess it">
                     <input
                         type="radio"
                         name="master"
                         checked={masterSlotIndex === i}
                         onchange={() => (masterSlotIndex = i)}
+                        data-testid={`master-radio-${i}`}
                     />
-                    Master
+                    {masterSlotIndex === i ? 'Master' : 'Make Master'}
                 </label>
-                <div class="seat-title">Seat {i + 1}{i === 0 ? ' (you)' : ''}</div>
                 {#if i === 0}
                     <div class="you" data-testid="creator-name">
                         <EditablePlayerName {playerName} onNameChange={onPlayerNameChange} placeholder="Your name" />
@@ -148,15 +155,17 @@
                 {:else}
                     <select
                         value={seat.kind}
+                        aria-label={`${label}: who plays this seat`}
                         onchange={e => setKind(i, (e.currentTarget as HTMLSelectElement).value as SeatKind)}
                         data-testid={`seat-kind-${i}`}
                     >
-                        <option value="open">Open</option>
+                        <option value="open">Open (a person joins)</option>
                         <option value="ai">AI</option>
                     </select>
                     {#if seat.kind === 'ai'}
                         <select
                             value={seat.difficulty}
+                            aria-label={`${label}: AI difficulty`}
                             onchange={e => setDiff(i, (e.currentTarget as HTMLSelectElement).value as AiDifficulty)}
                         >
                             <option value="easy">Easy</option>
@@ -170,18 +179,14 @@
     </div>
 
     <div class="opts">
-        <label>
-            Positions
-            <input type="number" min={MIN_POSITIONS} max={MAX_POSITIONS} bind:value={positions} />
-        </label>
-        <label>
-            Colors
-            <input type="number" min={MIN_COLORS} max={MAX_COLORS} bind:value={numColors} />
-        </label>
-        <label>
-            Max guesses
-            <input type="number" min={MIN_MAX_GUESSES} max={MAX_MAX_GUESSES} bind:value={maxGuesses} />
-        </label>
+        <ClampedNumberField label="Positions" min={MIN_POSITIONS} max={MAX_POSITIONS} bind:value={positions} />
+        <ClampedNumberField label="Colors" min={MIN_COLORS} max={MAX_COLORS} bind:value={numColors} />
+        <ClampedNumberField
+            label="Max guesses"
+            min={MIN_MAX_GUESSES}
+            max={MAX_MAX_GUESSES}
+            bind:value={maxGuesses}
+        />
         <label>
             Scoring
             <select bind:value={scoringMode} data-testid="scoring-mode">
@@ -189,24 +194,20 @@
                 <option value="easy">Easy scoring</option>
             </select>
         </label>
-        <label>
-            Auto-score timer (s)
-            <input
-                type="number"
-                min={MIN_AUTO_SCORE_SECONDS}
-                max={MAX_AUTO_SCORE_SECONDS}
-                bind:value={autoScoreSeconds}
-            />
-        </label>
-        <label>
-            AI think delay (s)
-            <input
-                type="number"
-                min={MIN_AI_THINK_DELAY_SECONDS}
-                max={MAX_AI_THINK_DELAY_SECONDS}
-                bind:value={aiThinkDelaySeconds}
-            />
-        </label>
+        <ClampedNumberField
+            label="Auto-score timer (s)"
+            min={MIN_AUTO_SCORE_SECONDS}
+            max={MAX_AUTO_SCORE_SECONDS}
+            bind:value={autoScoreSeconds}
+            testid="auto-score-seconds"
+        />
+        <ClampedNumberField
+            label="AI think delay (s)"
+            min={MIN_AI_THINK_DELAY_SECONDS}
+            max={MAX_AI_THINK_DELAY_SECONDS}
+            bind:value={aiThinkDelaySeconds}
+            testid="ai-think-delay"
+        />
     </div>
 
     <div class="actions">
@@ -233,6 +234,11 @@
     }
     .err {
         color: #f87171;
+    }
+    .seats-help {
+        margin: 0;
+        font-size: 0.85rem;
+        color: #94a3b8;
     }
     .seats {
         display: grid;
@@ -279,6 +285,9 @@
         display: flex;
         gap: 0.75rem;
         justify-content: flex-end;
+    }
+    .seat-title {
+        font-weight: 600;
     }
     .name-hint {
         font-size: 0.7rem;
