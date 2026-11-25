@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameRecord } from '#lib/game/types.js';
 import { createInitialCodeCracker } from '#lib/game/logic.js';
+import { VersionConflictError } from 'multiplayer-framework/shared';
 import {
     isMutationReject,
     runGameMutation,
@@ -173,5 +174,60 @@ describe('runGameMutation', () => {
             notify: 'started+update'
         });
         expect(order).toEqual(['started', 'update']);
+    });
+
+    it('saves active games with the loaded version for optimistic locking', async () => {
+        const game = sampleGame({ status: 'ACTIVE' });
+        const ports = mockPorts(game);
+        await runGameMutation({
+            ports,
+            gameId: 'cc-1',
+            viewerSlot: 0,
+            mutate: g => ({ ...g, lastUpdateAt: g.lastUpdateAt + 5 })
+        });
+        expect(ports.saveGame).toHaveBeenCalledWith(
+            expect.objectContaining({ lastUpdateAt: game.lastUpdateAt + 5 }),
+            game.lastUpdateAt
+        );
+    });
+
+    it('re-runs the mutation on fresh state after a version conflict', async () => {
+        const stale = sampleGame({ lastUpdateAt: 100 });
+        const fresh = sampleGame({ lastUpdateAt: 200 });
+        const ports = mockPorts(stale);
+        ports.loadGame.mockResolvedValueOnce(stale).mockResolvedValueOnce(fresh);
+        ports.saveGame.mockRejectedValueOnce(new VersionConflictError(100, 200));
+        const seen: number[] = [];
+        const result = await runGameMutation({
+            ports,
+            gameId: 'cc-1',
+            viewerSlot: 0,
+            mutate: g => {
+                seen.push(g.lastUpdateAt);
+                return { ...g, lastUpdateAt: g.lastUpdateAt + 1 };
+            }
+        });
+        expect(result.ok).toBe(true);
+        expect(seen).toEqual([100, 200]);
+        expect(ports.saveGame).toHaveBeenLastCalledWith(
+            expect.objectContaining({ lastUpdateAt: 201 }),
+            200
+        );
+        expect(ports.notifyUpdate).toHaveBeenCalledOnce();
+    });
+
+    it('gives up after repeated version conflicts', async () => {
+        const ports = mockPorts(sampleGame());
+        ports.saveGame.mockRejectedValue(new VersionConflictError(1, 2));
+        await expect(
+            runGameMutation({
+                ports,
+                gameId: 'cc-1',
+                viewerSlot: 0,
+                mutate: g => ({ ...g, lastUpdateAt: g.lastUpdateAt + 1 })
+            })
+        ).rejects.toBeInstanceOf(VersionConflictError);
+        expect(ports.saveGame).toHaveBeenCalledTimes(3);
+        expect(ports.notifyUpdate).not.toHaveBeenCalled();
     });
 });
