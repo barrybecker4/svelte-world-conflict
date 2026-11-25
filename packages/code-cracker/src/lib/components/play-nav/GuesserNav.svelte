@@ -22,6 +22,7 @@
         clickable?: boolean;
         playerName?: string;
         onShowInstructions?: () => void;
+        resign?: { show: boolean; title: string; reason: string | null };
         onResign?: () => void;
     }
 
@@ -40,6 +41,7 @@
         clickable = false,
         playerName = '',
         onShowInstructions,
+        resign = { show: false, title: '', reason: null },
         onResign
     }: Props = $props();
 
@@ -123,8 +125,17 @@
     <div class="icon-buttons" data-testid="nav-actions">
         <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
         <IconButton title="Instructions" onclick={onShowInstructions} data-testid="instructions-btn">❓</IconButton>
-        {#if onResign}
-            <IconButton title="Resign" onclick={onResign} data-testid="resign-btn">🏳️</IconButton>
+        {#if resign.show}
+            <!-- Wrapper carries the tooltip: disabled buttons do not show their own title in every browser. -->
+            <span class="resign" title={resign.reason ?? resign.title}>
+                <IconButton
+                    title={resign.reason ?? resign.title}
+                    aria-label={resign.reason ? `Resign unavailable: ${resign.reason}` : resign.title}
+                    disabled={resign.reason !== null}
+                    onclick={onResign}
+                    data-testid="resign-btn">🏳️</IconButton
+                >
+            </span>
         {/if}
         <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
     </div>
@@ -225,6 +236,9 @@
         padding-top: 0.75rem;
         border-top: 1px solid rgb(148 163 184 / 0.25);
         flex-shrink: 0;
+    }
+    .resign {
+        display: inline-flex;
     }
     .connection-status {
         flex-shrink: 0;
