@@ -31,6 +31,7 @@
         type LocalSeat,
         type SeatKind
     } from './gameConfigurationSeats.js';
+    import ClampedNumberField from './ClampedNumberField.svelte';
 
     interface Props {
         playerName: string;
@@ -152,18 +153,14 @@
     </div>
 
     <div class="opts">
-        <label>
-            Positions
-            <input type="number" min={MIN_POSITIONS} max={MAX_POSITIONS} bind:value={positions} />
-        </label>
-        <label>
-            Colors
-            <input type="number" min={MIN_COLORS} max={MAX_COLORS} bind:value={numColors} />
-        </label>
-        <label>
-            Max guesses
-            <input type="number" min={MIN_MAX_GUESSES} max={MAX_MAX_GUESSES} bind:value={maxGuesses} />
-        </label>
+        <ClampedNumberField label="Positions" min={MIN_POSITIONS} max={MAX_POSITIONS} bind:value={positions} />
+        <ClampedNumberField label="Colors" min={MIN_COLORS} max={MAX_COLORS} bind:value={numColors} />
+        <ClampedNumberField
+            label="Max guesses"
+            min={MIN_MAX_GUESSES}
+            max={MAX_MAX_GUESSES}
+            bind:value={maxGuesses}
+        />
         <label>
             Scoring
             <select bind:value={scoringMode} data-testid="scoring-mode">
@@ -171,24 +168,20 @@
                 <option value="easy">Easy scoring</option>
             </select>
         </label>
-        <label>
-            Auto-score timer (s)
-            <input
-                type="number"
-                min={MIN_AUTO_SCORE_SECONDS}
-                max={MAX_AUTO_SCORE_SECONDS}
-                bind:value={autoScoreSeconds}
-            />
-        </label>
-        <label>
-            AI think delay (s)
-            <input
-                type="number"
-                min={MIN_AI_THINK_DELAY_SECONDS}
-                max={MAX_AI_THINK_DELAY_SECONDS}
-                bind:value={aiThinkDelaySeconds}
-            />
-        </label>
+        <ClampedNumberField
+            label="Auto-score timer (s)"
+            min={MIN_AUTO_SCORE_SECONDS}
+            max={MAX_AUTO_SCORE_SECONDS}
+            bind:value={autoScoreSeconds}
+            testid="auto-score-seconds"
+        />
+        <ClampedNumberField
+            label="AI think delay (s)"
+            min={MIN_AI_THINK_DELAY_SECONDS}
+            max={MAX_AI_THINK_DELAY_SECONDS}
+            bind:value={aiThinkDelaySeconds}
+            testid="ai-think-delay"
+        />
     </div>
 
     <div class="actions">
