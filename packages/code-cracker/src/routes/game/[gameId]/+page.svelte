@@ -139,7 +139,8 @@
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => phase === 'playing',
+        // Stay subscribed after the match so a rematch started by someone else shows up (WS only, no polling).
+        enabled: () => phase === 'playing' || phase === 'completed',
         pollMode: syncPollMode,
         fetchState: () => loadGame({ silent: true }),
         onGameUpdate: handleWsGameUpdate,

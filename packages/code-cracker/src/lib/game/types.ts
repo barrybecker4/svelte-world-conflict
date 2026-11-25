@@ -94,6 +94,8 @@ export interface GameRecord {
     /** Master seat index (exactly one). */
     masterSlotIndex: number;
     rematchArrivedSlots?: number[];
+    /** Completed games: set once someone starts a rematch, so the others can be told to join it. */
+    rematchGameId?: string;
     /** Rematch lobbies: Open seats for absent peers (lobby Join + arrival gating). */
     pendingConfiguration?: {
         playerSlots: RematchPendingSlot[];

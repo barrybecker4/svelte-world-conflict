@@ -8,6 +8,8 @@ export type CodeCrackerWaitingGame = {
     hostSlotIndex: number;
     masterSlotIndex: number;
     rematchArrivedSlots?: number[];
+    /** Rematch lobbies: name the absent Master's seat is held for. */
+    masterReservedFor?: string;
     players: Array<{ slotIndex: number; name: string }>;
     pendingConfiguration: {
         playerSlots: Array<{ slotIndex: number; type: WaitingSlotType; name?: string }>;
@@ -29,6 +31,11 @@ function slotType(player: Player, hostSlotIndex: number): WaitingSlotType {
     return 'Human';
 }
 
+function masterReservation(game: GameRecord): { masterReservedFor?: string } {
+    const slot = game.pendingConfiguration?.playerSlots.find(s => s.slotIndex === game.masterSlotIndex);
+    return slot?.reservedFor ? { masterReservedFor: slot.reservedFor } : {};
+}
+
 /** Shape a Code Cracker record the way WaitingRoomShell counts seats. */
 export function toWaitingRoomPending(game: GameRecord): CodeCrackerWaitingGame {
     const playerSlots = game.players.map(player => {
@@ -47,6 +54,7 @@ export function toWaitingRoomPending(game: GameRecord): CodeCrackerWaitingGame {
         ...(game.rematchArrivedSlots !== undefined
             ? { rematchArrivedSlots: game.rematchArrivedSlots }
             : {}),
+        ...masterReservation(game),
         players: game.players
             .filter(player => player.name.trim().length > 0)
             .map(player => ({ slotIndex: player.slotIndex, name: player.name })),
@@ -55,6 +63,19 @@ export function toWaitingRoomPending(game: GameRecord): CodeCrackerWaitingGame {
             settings: game.codeCracker.options
         }
     };
+}
+
+/** Rematch lobby copy: a rematch cannot start until the Master is back, so say so and name them. */
+export function codeCrackerRematchWaitingText(game: CodeCrackerWaitingGame): string {
+    const masterSlot = game.pendingConfiguration.playerSlots.find(s => s.slotIndex === game.masterSlotIndex);
+    const masterHere =
+        masterSlot?.type === 'AI' || (game.rematchArrivedSlots ?? []).includes(game.masterSlotIndex);
+    if (masterHere) {
+        return 'Rematch starts automatically when every player is here. The host can also start early.';
+    }
+    const name = game.masterReservedFor;
+    const who = name ? `${name} (the Master)` : 'the Master';
+    return `Waiting for ${who} to rejoin. Their results screen shows that a rematch is waiting; it starts once they click Rematch and every player is here.`;
 }
 
 /** Rules and timing shown in the waiting room so players can confirm settings before start. */

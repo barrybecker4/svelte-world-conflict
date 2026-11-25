@@ -72,6 +72,7 @@
     } = $props();
 
     let sidePanelOpen = $state(false);
+    const rematchWaiting = $derived(phase === 'completed' && Boolean(game.rematchGameId));
 </script>
 
 <div class="game-interface" data-testid="game-play">
@@ -136,6 +137,11 @@
 
                 {#if phase === 'completed' && !outcomeShow}
                     <div class="footer">
+                        {#if rematchWaiting}
+                            <p class="rematch-invite" role="status" data-testid="rematch-invite">
+                                A rematch is waiting. Click Rematch to join it.
+                            </p>
+                        {/if}
                         <Button variant="primary" onclick={onRematch} disabled={busy} data-testid="rematch">
                             Rematch
                         </Button>
@@ -148,6 +154,7 @@
                         {isMaster}
                         {winnerName}
                         secret={game.codeCracker.secret}
+                        {rematchWaiting}
                         {busy}
                         {onRematch}
                         {onHome}
@@ -236,7 +243,14 @@
         color: #f87171;
         padding: 0.5rem 0.75rem;
     }
+    .rematch-invite {
+        flex-basis: 100%;
+        margin: 0;
+        color: #fbbf24;
+        font-weight: 600;
+    }
     .footer {
+        flex-wrap: wrap;
         display: flex;
         gap: 0.75rem;
         padding: 0.75rem;

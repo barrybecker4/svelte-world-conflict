@@ -10,6 +10,8 @@
         isMaster?: boolean;
         winnerName: string;
         secret?: ColorIndex[];
+        /** Someone already started a rematch; this player still needs to join it. */
+        rematchWaiting?: boolean;
         busy?: boolean;
         onRematch: () => void;
         onHome: () => void;
@@ -21,6 +23,7 @@
         isMaster = false,
         winnerName,
         secret = [],
+        rematchWaiting = false,
         busy = false,
         onRematch,
         onHome,
@@ -76,6 +79,11 @@
                 <PegRow pegs={secret} />
             </div>
         {/if}
+        {#if rematchWaiting}
+            <p class="rematch-invite" role="status" data-testid="rematch-invite">
+                A rematch is waiting. Click Rematch to join it.
+            </p>
+        {/if}
         <div class="actions">
             <Button variant="primary" disabled={busy} onclick={onRematch} data-testid="rematch">Rematch</Button>
             <Button variant="ghost" onclick={onHome}>Home</Button>
@@ -120,6 +128,11 @@
     }
     .result-card h2.cracked {
         color: #94a3b8;
+    }
+    .rematch-invite {
+        margin: 0;
+        color: #fbbf24;
+        font-weight: 600;
     }
     .winner-line {
         margin: 0;

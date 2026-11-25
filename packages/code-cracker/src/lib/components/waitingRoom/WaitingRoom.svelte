@@ -11,6 +11,7 @@
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import type { GameRecord } from '#lib/game/types.js';
     import {
+        codeCrackerRematchWaitingText,
         codeCrackerSlotLabel,
         toWaitingRoomPending,
         waitingRoomSettingsText,
@@ -104,6 +105,7 @@
             text: waitingRoomSettingsText(game?.pendingConfiguration.settings)
         }),
         slotLabel: codeCrackerSlotLabel,
+        rematchWaitingText: codeCrackerRematchWaitingText,
         // Pre-fill the remembered name but let the player confirm or change it before joining.
         autoJoinWithStoredName: false,
         copy: {

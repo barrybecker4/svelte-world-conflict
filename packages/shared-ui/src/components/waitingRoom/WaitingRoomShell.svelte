@@ -256,7 +256,9 @@
                 <WaitingRoomStatusMessage
                     {openSlotsCount}
                     {gameId}
-                    waitingText={game?.rematchArrivedSlots !== undefined ? REMATCH_WAITING_TEXT : undefined}
+                    waitingText={game?.rematchArrivedSlots !== undefined
+                        ? (adapter.rematchWaitingText?.(game) ?? REMATCH_WAITING_TEXT)
+                        : undefined}
                     autoStartHint={adapter.copy.autoStartHint}
                 />
 
