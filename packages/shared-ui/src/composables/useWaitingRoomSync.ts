@@ -3,7 +3,7 @@
  * See ADR 0011 (waiting-room-notify-contract).
  */
 
-import { onMount, onDestroy } from 'svelte';
+import { onMount } from 'svelte';
 import { writable, type Writable } from 'svelte/store';
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { WebSocketConfig } from 'multiplayer-framework/shared';
@@ -187,6 +187,7 @@ export function useWaitingRoomSync<TGameState = unknown>(
         currentPollMode = 'none';
     }
 
+    // Prefer onMount cleanup over onDestroy (SSR-safe across duplicate svelte copies).
     onMount(() => {
         setupVisibilityHandler();
         void syncConnectionState();
@@ -195,16 +196,16 @@ export function useWaitingRoomSync<TGameState = unknown>(
                 void syncConnectionState();
             }, 500);
         }
-    });
 
-    onDestroy(() => {
-        if (checkIntervalId) {
-            clearInterval(checkIntervalId);
-            checkIntervalId = null;
-        }
-        teardownVisibilityHandler();
-        stopPolling();
-        disconnect();
+        return () => {
+            if (checkIntervalId) {
+                clearInterval(checkIntervalId);
+                checkIntervalId = null;
+            }
+            teardownVisibilityHandler();
+            stopPolling();
+            disconnect();
+        };
     });
 
     return {

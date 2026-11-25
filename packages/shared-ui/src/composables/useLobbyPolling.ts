@@ -3,7 +3,7 @@
  * Stops polling when page is hidden, resumes when visible
  */
 
-import { onMount, onDestroy } from 'svelte';
+import { onMount } from 'svelte';
 
 export interface UseLobbyPollingOptions {
     pollInterval?: number; // Default: 5000ms
@@ -32,6 +32,7 @@ export function useLobbyPolling(options: UseLobbyPollingOptions) {
         }
     }
 
+    // Prefer onMount cleanup over onDestroy (SSR-safe across duplicate svelte copies).
     onMount(() => {
         startPolling();
 
@@ -49,14 +50,14 @@ export function useLobbyPolling(options: UseLobbyPollingOptions) {
             };
             document.addEventListener('visibilitychange', visibilityChangeHandler);
         }
-    });
 
-    onDestroy(() => {
-        stopPolling();
-        if (visibilityChangeHandler && typeof document !== 'undefined') {
-            document.removeEventListener('visibilitychange', visibilityChangeHandler);
-            visibilityChangeHandler = null;
-        }
+        return () => {
+            stopPolling();
+            if (visibilityChangeHandler && typeof document !== 'undefined') {
+                document.removeEventListener('visibilitychange', visibilityChangeHandler);
+                visibilityChangeHandler = null;
+            }
+        };
     });
 
     return {

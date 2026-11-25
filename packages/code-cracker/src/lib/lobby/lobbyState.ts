@@ -1,4 +1,3 @@
-import type { OpenGameDisplay } from '#lib/OpenGamesManager.js';
 import type { OpenGameInfo } from '#lib/game/types.js';
 import {
     createDefaultPendingLobbyMergeOptions,
@@ -6,6 +5,16 @@ import {
     summaryToNamedSeatLobbyRow,
     type LobbyMergeOptions
 } from 'multiplayer-framework/shared';
+
+export interface OpenGameDisplay {
+    gameId: string;
+    status: string;
+    creator: string;
+    playerCount: number;
+    maxPlayers: number;
+    createdAt: number;
+    players?: Array<{ slotIndex: number; name: string }>;
+}
 
 export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
     return {
@@ -19,7 +28,9 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
     };
 }
 
-export function summaryToOpenGameDisplay(summary: Parameters<typeof summaryToNamedSeatLobbyRow>[0]): OpenGameDisplay {
+export function summaryToOpenGameDisplay(
+    summary: Parameters<typeof summaryToNamedSeatLobbyRow>[0]
+): OpenGameDisplay {
     return summaryToNamedSeatLobbyRow(summary);
 }
 

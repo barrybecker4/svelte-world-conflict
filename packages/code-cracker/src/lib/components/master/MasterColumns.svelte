@@ -2,8 +2,8 @@
     import type { GameRecord } from '#lib/game/types.js';
     import { winnerSeatIndex } from '#lib/client/winnerPresentation.js';
     import { secondsLeft } from '#lib/client/countdown.js';
-    import { canFitEqualColumns, COLUMN_GAP_REM, remToPx } from './columnLayout.js';
-    import GuessStack from './GuessStack.svelte';
+    import { canFitEqualColumns, COLUMN_GAP_REM, remToPx } from '../guess-board/columnLayout.js';
+    import GuessStack from '../guess-board/GuessStack.svelte';
 
     interface Props {
         game: GameRecord;

@@ -33,6 +33,18 @@ export function fluidPegSizeRem(
     return Math.min(ceilRem, Math.max(floorRem, fluid));
 }
 
+/** Fixed rem chrome beside fluid pegs/badges (row padding, num, row gaps, peg gaps, badge gap). */
+export function rowChromeRem(positions: number): number {
+    return (
+        ROW_PAD_X_REM +
+        ROW_NUM_WIDTH_REM +
+        ROW_GAP_REM +
+        Math.max(0, positions - 1) * PEG_GAP_REM +
+        ROW_GAP_REM +
+        BADGES_GAP_REM
+    );
+}
+
 /**
  * Minimum column content width (rem) so one guess row fits without wrapping
  * at base peg/badge sizes: num + pegs + badges + gaps + row and stack padding.
@@ -41,7 +53,13 @@ export function minColumnWidthRem(positions: number): number {
     const pegsWidth = positions * PEG_SIZE_REM + Math.max(0, positions - 1) * PEG_GAP_REM;
     const badgesWidth = BADGE_SIZE_REM * 2 + BADGES_GAP_REM;
     return (
-        COLUMN_PADDING_X_REM + ROW_PAD_X_REM + ROW_NUM_WIDTH_REM + ROW_GAP_REM + pegsWidth + ROW_GAP_REM + badgesWidth
+        COLUMN_PADDING_X_REM +
+        ROW_PAD_X_REM +
+        ROW_NUM_WIDTH_REM +
+        ROW_GAP_REM +
+        pegsWidth +
+        ROW_GAP_REM +
+        badgesWidth
     );
 }
 

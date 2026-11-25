@@ -211,3 +211,41 @@ describe('resignSeat', () => {
         expect(() => resignSeat(game, 1)).toThrow(/AI cannot resign/);
     });
 });
+
+describe('validation and mid-score restore', () => {
+    it('rejects invalid secret drafts', () => {
+        const state = createInitialCodeCracker({ positions: 4, numColors: 4 }, [1]);
+        expect(() => setSecretDraft(state, [0, 1, 2])).toThrow(/Secret must have 4/);
+        expect(() => setSecretDraft(state, [0, 1, 2, 9])).toThrow(/Invalid color/);
+    });
+
+    it('rejects locking an empty secret', () => {
+        const state = createInitialCodeCracker({ positions: 4, numColors: 4 }, [1]);
+        expect(() => lockSecret(state)).toThrow(/fully set/);
+    });
+
+    it('restores board to active after a non-winning score', () => {
+        let game = makeGame();
+        game = {
+            ...game,
+            codeCracker: lockSecret(setSecretDraft(game.codeCracker, [0, 1, 2, 3]), 1_000_000)
+        };
+        game = submitGuess(game, 1, [0, 0, 0, 0], 1_000_000);
+        expect(game.codeCracker.boards[0].status).toBe('waiting_score');
+        game = applyScoreForBoard(game, 1, 1_000_100);
+        expect(game.status).toBe('ACTIVE');
+        expect(game.codeCracker.boards[0].status).toBe('active');
+        expect(game.codeCracker.boards[0].pending).toBeNull();
+    });
+
+    it('enforceScoreDeadlines is a no-op before the deadline', () => {
+        let game = makeGame();
+        game = {
+            ...game,
+            codeCracker: lockSecret(setSecretDraft(game.codeCracker, [0, 1, 2, 3]), 1_000_000)
+        };
+        game = submitGuess(game, 1, [1, 1, 1, 1], 1_000_000);
+        const next = enforceScoreDeadlines(game, 1_000_000 + 1_000);
+        expect(next.codeCracker.boards[0].pending).not.toBeNull();
+    });
+});

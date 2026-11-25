@@ -1,4 +1,4 @@
-import { onDestroy, onMount } from 'svelte';
+import { onMount } from 'svelte';
 import type { Writable } from 'svelte/store';
 import type { WebSocketConfig, LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import type { ClientStorage } from 'multiplayer-framework/shared';
@@ -79,6 +79,8 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
         void gamesManager.loadOpenGames();
     }
 
+    // Prefer onMount cleanup over onDestroy so SSR does not touch ssr_context when
+    // shared-ui and the game resolve different `svelte` package copies.
     onMount(() => {
         const resolved = resolveLobbyPlayerName(storage.loadPlayerName(), platformDisplayName);
         if (resolved.playerName) {
@@ -90,11 +92,11 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
             view = 'home';
             initGamesManager();
         }
-    });
 
-    onDestroy(() => {
-        unsub.forEach(fn => fn());
-        gamesManager?.destroy();
+        return () => {
+            unsub.forEach(fn => fn());
+            gamesManager?.destroy();
+        };
     });
 
     function handleNameSubmit(name: string) {

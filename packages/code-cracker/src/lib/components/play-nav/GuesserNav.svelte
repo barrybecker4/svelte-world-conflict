@@ -5,7 +5,7 @@
     import { AudioButton, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import { VERSION } from '#lib/version.js';
-    import PegRow from './PegRow.svelte';
+    import PegRow from '../guess-board/PegRow.svelte';
 
     interface Props {
         game: GameRecord;

@@ -2,7 +2,6 @@ import type { ColorIndex, GameRecord } from '#lib/game/types.js';
 import {
     applyScoreForBoard,
     enforceScoreDeadlines,
-    lockRandomSecret,
     lockSecret,
     resignSeat,
     setSecretDraft,
@@ -21,15 +20,6 @@ export function mutationLockSecret(game: GameRecord, now = Date.now()): GameReco
     return {
         ...game,
         codeCracker: lockSecret(game.codeCracker, now),
-        lastMoveAt: now,
-        lastUpdateAt: now
-    };
-}
-
-export function mutationLockRandomSecret(game: GameRecord, now = Date.now()): GameRecord {
-    return {
-        ...game,
-        codeCracker: lockRandomSecret(game.codeCracker, now),
         lastMoveAt: now,
         lastUpdateAt: now
     };

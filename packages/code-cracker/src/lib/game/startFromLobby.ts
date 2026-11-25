@@ -1,10 +1,6 @@
 import type { AiDifficulty, GameRecord } from './types';
 import { createInitialCodeCracker, guesserSlots, lockRandomSecret } from './logic';
 
-export function countNamedPlayers(game: GameRecord): number {
-    return game.players.filter(p => p.name.trim()).length;
-}
-
 export function canHostStart(game: GameRecord): boolean {
     if (game.status !== 'PENDING') return false;
     return game.players.every(p => p.name.trim().length > 0);

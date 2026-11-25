@@ -2,6 +2,8 @@
     import { onMount } from 'svelte';
     import { PALETTE, colorName } from '#lib/game/constants.js';
     import type { ColorIndex } from '#lib/game/types.js';
+    import { computePopoverPlacement } from './placePopover.js';
+    import { setColorAtSlot } from './pegDraft.js';
 
     interface Props {
         positions: number;
@@ -52,22 +54,11 @@
         if (!rootEl || !popoverEl) return;
         const slot = rootEl.querySelector<HTMLElement>(`[data-testid="${testidPrefix}-slot-${index}"]`);
         if (!slot) return;
-
-        const gap = 6;
-        const margin = 8;
-        const slotRect = slot.getBoundingClientRect();
-        const popRect = popoverEl.getBoundingClientRect();
-        const spaceBelow = window.innerHeight - slotRect.bottom - gap - margin;
-        const spaceAbove = slotRect.top - gap - margin;
-        const placeAbove = spaceBelow < popRect.height && spaceAbove >= spaceBelow;
-
-        let top = placeAbove ? slotRect.top - gap - popRect.height : slotRect.bottom + gap;
-        let left = slotRect.left + slotRect.width / 2 - popRect.width / 2;
-
-        left = Math.max(margin, Math.min(left, window.innerWidth - popRect.width - margin));
-        top = Math.max(margin, Math.min(top, window.innerHeight - popRect.height - margin));
-
-        const next = `top:${Math.round(top)}px;left:${Math.round(left)}px;visibility:visible`;
+        const next = computePopoverPlacement({
+            slotRect: slot.getBoundingClientRect(),
+            popRect: popoverEl.getBoundingClientRect(),
+            viewport: { width: window.innerWidth, height: window.innerHeight }
+        }).style;
         if (next !== popoverStyle) popoverStyle = next;
     }
 
@@ -79,8 +70,7 @@
     function pick(color: ColorIndex) {
         if (openIndex === null || disabled || busy) return;
         const slot = openIndex;
-        const next = Array.from({ length: positions }, (_, i) => (i === slot ? color : (value[i] ?? null)));
-        onChange(next);
+        onChange(setColorAtSlot(value, positions, slot, color));
         openIndex = null;
     }
 

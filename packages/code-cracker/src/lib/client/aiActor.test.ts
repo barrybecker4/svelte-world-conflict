@@ -5,7 +5,7 @@ import { scheduleAiGuesses } from './aiActor';
 
 const guess = vi.fn();
 
-vi.mock('#lib/GameApiClient.js', () => ({
+vi.mock('#lib/client/GameApiClient.js', () => ({
     GameApiClient: class {
         guess = guess;
     }

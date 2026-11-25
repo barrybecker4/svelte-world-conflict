@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import type { CreateGameSeat } from '#lib/GameApiClient.js';
+    import type { CreateGameSeat } from '#lib/client/GameApiClient.js';
     import type { AiDifficulty, GameOptions, ScoringMode } from '#lib/game/types.js';
     import {
         DEFAULT_AI_THINK_DELAY_SECONDS,
@@ -22,7 +22,15 @@
         MIN_PLAYERS,
         MIN_POSITIONS
     } from '#lib/game/constants.js';
-    import { initialLocalSeats, resizeLocalSeats, type LocalSeat, type SeatKind } from './gameConfigurationSeats.js';
+    import {
+        buildCreateOptions,
+        buildCreateSeats,
+        clampMasterSlot,
+        initialLocalSeats,
+        resizeLocalSeats,
+        type LocalSeat,
+        type SeatKind
+    } from './gameConfigurationSeats.js';
 
     interface Props {
         playerName: string;
@@ -46,7 +54,7 @@
 
     function resizeSeats(n: number) {
         seats = resizeLocalSeats(seats, n);
-        if (masterSlotIndex >= n) masterSlotIndex = 0;
+        masterSlotIndex = clampMasterSlot(masterSlotIndex, n);
         seatCount = n;
     }
 
@@ -59,29 +67,20 @@
         seats = seats.map((s, idx) => (idx === i ? { ...s, difficulty } : s));
     }
 
-    function buildSeats(): CreateGameSeat[] {
-        return seats.map((s, i) => {
-            if (i === 0 || s.kind === 'human') {
-                // Only seat 0 is the named creator human at create time
-                if (i === 0) return { kind: 'human', name: playerName.trim() };
-                return { kind: 'open' };
-            }
-            if (s.kind === 'open') return { kind: 'open' };
-            return { kind: 'ai', difficulty: s.difficulty };
-        });
-    }
-
     function handleSubmit() {
         if (!playerName.trim()) return;
-        const options: GameOptions = {
-            positions,
-            numColors,
-            scoringMode,
-            maxGuesses,
-            autoScoreSeconds,
-            aiThinkDelaySeconds
-        };
-        onCreate(buildSeats(), masterSlotIndex, options);
+        onCreate(
+            buildCreateSeats(seats, playerName),
+            masterSlotIndex,
+            buildCreateOptions({
+                positions,
+                numColors,
+                scoringMode,
+                maxGuesses,
+                autoScoreSeconds,
+                aiThinkDelaySeconds
+            })
+        );
     }
 </script>
 

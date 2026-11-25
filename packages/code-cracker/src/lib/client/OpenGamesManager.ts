@@ -1,20 +1,17 @@
 import { OpenGamesManager as BaseOpenGamesManager, simpleHostSlotInfo } from 'shared-ui';
-import { GameApiClient } from '#lib/GameApiClient.js';
+import { GameApiClient } from '#lib/client/GameApiClient.js';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
 import type { OpenGameInfo } from '#lib/game/types.js';
-import { createMbLobbyMergeOptions, mergeFetchedOpenGamesWithExisting, toOpenGameDisplay } from '#lib/lobbyState.js';
+import {
+    createMbLobbyMergeOptions,
+    mergeFetchedOpenGamesWithExisting,
+    toOpenGameDisplay,
+    type OpenGameDisplay
+} from '#lib/lobby/lobbyState.js';
 import { MAX_PLAYERS } from '#lib/game/constants.js';
 
-export interface OpenGameDisplay {
-    gameId: string;
-    status: string;
-    creator: string;
-    playerCount: number;
-    maxPlayers: number;
-    createdAt: number;
-    players?: Array<{ slotIndex: number; name: string }>;
-}
+export type { OpenGameDisplay };
 
 const storage = createClientStorage({ prefix: 'cc_' });
 

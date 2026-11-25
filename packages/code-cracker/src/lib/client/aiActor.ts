@@ -1,6 +1,32 @@
 import type { GameRecord } from '#lib/game/types.js';
 import { pickAiGuess } from '#lib/game/ai/pickGuess.js';
-import { GameApiClient } from '#lib/GameApiClient.js';
+import { GameApiClient } from '#lib/client/GameApiClient.js';
+
+function scheduleOneAiGuess(
+    game: GameRecord,
+    player: GameRecord['players'][number],
+    api: GameApiClient,
+    delayMs: number,
+    timers: Map<number, ReturnType<typeof setTimeout>>
+): void {
+    if (!player.isAI || player.role !== 'guesser') return;
+    const board = game.codeCracker.boards.find(b => b.slotIndex === player.slotIndex);
+    if (!board) return;
+    if (board.status !== 'active' || board.pending) return;
+    if (timers.has(player.slotIndex)) return;
+
+    const { positions, numColors, scoringMode } = game.codeCracker.options;
+    const difficulty = player.aiDifficulty ?? 'medium';
+    const t = setTimeout(() => {
+        timers.delete(player.slotIndex);
+        const pegs = pickAiGuess(board, positions, numColors, scoringMode, difficulty);
+        void api.guess(player.slotIndex, pegs).catch(err => {
+            console.error('[code-cracker] AI guess submit failed', err);
+            throw err;
+        });
+    }, delayMs);
+    timers.set(player.slotIndex, t);
+}
 
 /**
  * Client-side AI for seats this browser is responsible for hosting
@@ -22,26 +48,9 @@ export function scheduleAiGuesses(
 
     const delayMs = game.codeCracker.options.aiThinkDelaySeconds * 1000;
     const api = new GameApiClient(gameId);
-    const { positions, numColors, scoringMode } = game.codeCracker.options;
 
     for (const player of game.players) {
-        if (!player.isAI || player.role !== 'guesser') continue;
-        const board = game.codeCracker.boards.find(b => b.slotIndex === player.slotIndex);
-        if (!board) continue;
-        if (board.status !== 'active' || board.pending) continue;
-        if (timers.has(player.slotIndex)) continue;
-
-        const difficulty = player.aiDifficulty ?? 'medium';
-        const t = setTimeout(() => {
-            timers.delete(player.slotIndex);
-            try {
-                const pegs = pickAiGuess(board, positions, numColors, scoringMode, difficulty);
-                void api.guess(player.slotIndex, pegs);
-            } catch {
-                /* ignore */
-            }
-        }, delayMs);
-        timers.set(player.slotIndex, t);
+        scheduleOneAiGuess(game, player, api, delayMs, timers);
     }
 }
 

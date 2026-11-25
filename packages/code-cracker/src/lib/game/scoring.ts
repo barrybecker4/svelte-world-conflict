@@ -1,20 +1,23 @@
 import type { ColorIndex, PegMark, ScoreCounts, ScoringMode } from './types';
 
-/**
- * Classic black-and-white peg scoring with duplicates:
- * blacks first (exact position), then whites from remaining multisets.
- */
-export function scoreCounts(secret: ColorIndex[], guess: ColorIndex[]): ScoreCounts {
+/** Blacks first (exact position), then whites from remaining multisets. */
+function matchSecretAndGuess(secret: ColorIndex[], guess: ColorIndex[]): {
+    black: number;
+    white: number;
+    marks: PegMark[];
+} {
     const n = secret.length;
     if (guess.length !== n) {
         throw new Error(`Guess length ${guess.length} !== secret length ${n}`);
     }
+    const marks: PegMark[] = new Array(n).fill('none');
     const secretUsed = new Array(n).fill(false);
     const guessUsed = new Array(n).fill(false);
     let black = 0;
     for (let i = 0; i < n; i++) {
         if (guess[i] === secret[i]) {
             black++;
+            marks[i] = 'black';
             secretUsed[i] = true;
             guessUsed[i] = true;
         }
@@ -26,11 +29,21 @@ export function scoreCounts(secret: ColorIndex[], guess: ColorIndex[]): ScoreCou
             if (secretUsed[j]) continue;
             if (guess[i] === secret[j]) {
                 white++;
+                marks[i] = 'white';
                 secretUsed[j] = true;
                 break;
             }
         }
     }
+    return { black, white, marks };
+}
+
+/**
+ * Classic black-and-white peg scoring with duplicates:
+ * blacks first (exact position), then whites from remaining multisets.
+ */
+export function scoreCounts(secret: ColorIndex[], guess: ColorIndex[]): ScoreCounts {
+    const { black, white } = matchSecretAndGuess(secret, guess);
     return { black, white };
 }
 
@@ -38,33 +51,7 @@ export function scoreCounts(secret: ColorIndex[], guess: ColorIndex[]): ScoreCou
  * Easy scoring: black if exact; else white if that peg participates in classic leftover matching; else none.
  */
 export function scorePegMarks(secret: ColorIndex[], guess: ColorIndex[]): PegMark[] {
-    const n = secret.length;
-    if (guess.length !== n) {
-        throw new Error(`Guess length ${guess.length} !== secret length ${n}`);
-    }
-    const marks: PegMark[] = new Array(n).fill('none');
-    const secretUsed = new Array(n).fill(false);
-    const guessUsed = new Array(n).fill(false);
-
-    for (let i = 0; i < n; i++) {
-        if (guess[i] === secret[i]) {
-            marks[i] = 'black';
-            secretUsed[i] = true;
-            guessUsed[i] = true;
-        }
-    }
-    for (let i = 0; i < n; i++) {
-        if (guessUsed[i]) continue;
-        for (let j = 0; j < n; j++) {
-            if (secretUsed[j]) continue;
-            if (guess[i] === secret[j]) {
-                marks[i] = 'white';
-                secretUsed[j] = true;
-                break;
-            }
-        }
-    }
-    return marks;
+    return matchSecretAndGuess(secret, guess).marks;
 }
 
 export function countsFromPegMarks(marks: PegMark[]): ScoreCounts {
@@ -82,9 +69,8 @@ export function scoreGuess(
     guess: ColorIndex[],
     _mode: ScoringMode
 ): { counts: ScoreCounts; pegMarks: PegMark[] } {
-    const pegMarks = scorePegMarks(secret, guess);
-    const counts = scoreCounts(secret, guess);
-    return { counts, pegMarks };
+    const { black, white, marks } = matchSecretAndGuess(secret, guess);
+    return { counts: { black, white }, pegMarks: marks };
 }
 
 export function isPerfectScore(counts: ScoreCounts, positions: number): boolean {

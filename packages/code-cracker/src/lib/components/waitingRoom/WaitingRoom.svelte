@@ -6,7 +6,7 @@
         type WaitingRoomAdapter
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { GameApiClient } from '#lib/client/GameApiClient.js';
     import { MAX_PLAYERS, PLAYER_COLORS } from '#lib/game/constants.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import type { GameRecord } from '#lib/game/types.js';

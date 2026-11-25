@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
     import type { ColorIndex } from '#lib/game/types.js';
-    import ColorSlotPicker from './ColorSlotPicker.svelte';
+    import ColorSlotPicker from '../color-picker/ColorSlotPicker.svelte';
 
     interface Props {
         positions: number;

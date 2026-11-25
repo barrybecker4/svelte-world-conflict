@@ -4,13 +4,16 @@
     import {
         BADGES_GAP_REM,
         BADGE_TO_PEG_RATIO,
-        PEG_GAP_REM,
         PEG_SIZE_MAX_REM,
         PEG_SIZE_REM,
-        ROW_GAP_REM,
-        ROW_NUM_WIDTH_REM,
-        ROW_PAD_X_REM
+        rowChromeRem as computeRowChromeRem
     } from './columnLayout.js';
+    import {
+        guessesRemaining,
+        numberedGuessRows,
+        resolvePositions,
+        usedGuessSlots
+    } from './guessStackModel.js';
     import PegRow from './PegRow.svelte';
     import ScoreBadges from './ScoreBadges.svelte';
     import { Button, Spinner } from 'shared-ui';
@@ -41,22 +44,11 @@
         celebrateCrack = false
     }: Props = $props();
 
-    const positions = $derived(positionsProp ?? board.pending?.pegs.length ?? board.guesses[0]?.pegs.length ?? 4);
-
-    const rows = $derived([...board.guesses].map((g, idx) => ({ g, num: idx + 1 })).reverse());
-
-    const used = $derived(board.guesses.length + (board.pending ? 1 : 0));
-    const left = $derived(maxGuesses === null ? null : Math.max(0, maxGuesses - used));
-
-    /** Fixed rem chrome beside fluid pegs/badges (row padding, num, row gaps, peg gaps, badge gap). */
-    const rowChromeRem = $derived(
-        ROW_PAD_X_REM +
-            ROW_NUM_WIDTH_REM +
-            ROW_GAP_REM +
-            Math.max(0, positions - 1) * PEG_GAP_REM +
-            ROW_GAP_REM +
-            BADGES_GAP_REM
-    );
+    const positions = $derived(resolvePositions(positionsProp, board));
+    const rows = $derived(numberedGuessRows(board.guesses));
+    const used = $derived(usedGuessSlots(board));
+    const left = $derived(maxGuesses === null ? null : guessesRemaining(maxGuesses, used));
+    const rowChromeRem = $derived(computeRowChromeRem(positions));
 </script>
 
 <div

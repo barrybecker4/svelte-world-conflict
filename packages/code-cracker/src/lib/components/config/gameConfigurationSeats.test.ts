@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { initialLocalSeats, resizeLocalSeats, type LocalSeat } from './gameConfigurationSeats.js';
+import {
+    buildCreateOptions,
+    buildCreateSeats,
+    clampMasterSlot,
+    initialLocalSeats,
+    resizeLocalSeats,
+    type LocalSeat
+} from './gameConfigurationSeats.js';
 
 describe('initialLocalSeats', () => {
     it('starts with the creator and Open seats', () => {
@@ -65,5 +72,44 @@ describe('resizeLocalSeats', () => {
         ];
 
         expect(resizeLocalSeats(seats, 3)[0]).toEqual({ kind: 'human', difficulty: 'medium' });
+    });
+});
+
+describe('buildCreateSeats', () => {
+    it('maps creator, open, and AI seats for the create API', () => {
+        const seats: LocalSeat[] = [
+            { kind: 'human', difficulty: 'medium' },
+            { kind: 'open', difficulty: 'medium' },
+            { kind: 'ai', difficulty: 'hard' },
+            { kind: 'human', difficulty: 'easy' }
+        ];
+        expect(buildCreateSeats(seats, 'Ada')).toEqual([
+            { kind: 'human', name: 'Ada' },
+            { kind: 'open' },
+            { kind: 'ai', difficulty: 'hard' },
+            { kind: 'open' }
+        ]);
+    });
+});
+
+describe('clampMasterSlot / buildCreateOptions', () => {
+    it('resets master when the seat count shrinks past it', () => {
+        expect(clampMasterSlot(3, 2)).toBe(0);
+        expect(clampMasterSlot(1, 3)).toBe(1);
+    });
+
+    it('normalizes out-of-range option fields', () => {
+        const opts = buildCreateOptions({
+            positions: 99,
+            numColors: 1,
+            scoringMode: 'easy',
+            maxGuesses: 0,
+            autoScoreSeconds: 999,
+            aiThinkDelaySeconds: -1
+        });
+        expect(opts.positions).toBeLessThanOrEqual(7);
+        expect(opts.numColors).toBeGreaterThanOrEqual(2);
+        expect(opts.scoringMode).toBe('easy');
+        expect(opts.maxGuesses).toBeGreaterThanOrEqual(1);
     });
 });

@@ -34,8 +34,9 @@ vi.mock('multiplayer-framework/client', () => ({
 }));
 
 vi.mock('svelte', () => ({
-    onMount: (fn: () => void) => fn(),
-    onDestroy: (_fn: () => void) => {}
+    onMount: (fn: () => void | (() => void)) => {
+        fn();
+    }
 }));
 
 import { useWaitingRoomSync } from './useWaitingRoomSync';

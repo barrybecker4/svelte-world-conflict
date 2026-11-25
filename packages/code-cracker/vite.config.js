@@ -78,6 +78,9 @@ export default defineConfig({
         __APP_VERSION__: JSON.stringify(pkg.version)
     },
     resolve: {
+        // shared-ui is source-aliased; without dedupe, its imports can resolve a
+        // nested svelte copy and SSR onDestroy crashes (ssr_context is null).
+        dedupe: ['svelte'],
         alias: {
             'multiplayer-framework/shared': resolve(__dirname, '../multiplayer-framework/dist/shared/index.js'),
             'multiplayer-framework/client': resolve(__dirname, '../multiplayer-framework/dist/client/index.js'),

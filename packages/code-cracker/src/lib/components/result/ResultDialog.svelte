@@ -3,7 +3,7 @@
     import { audioSystem } from '#lib/client/audio/index.js';
     import { resultPresentation } from '#lib/client/resultPresentation.js';
     import type { ColorIndex } from '#lib/game/types.js';
-    import PegRow from './PegRow.svelte';
+    import PegRow from '../guess-board/PegRow.svelte';
 
     interface Props {
         localWon: boolean;
@@ -30,12 +30,14 @@
     const presentation = $derived(resultPresentation({ isMaster, localWon, winnerName }));
 
     let cardEl = $state<HTMLDivElement | null>(null);
-    let fanfarePlayed = false;
+    let playedForKey: string | null = null;
 
     $effect(() => {
         const sound = presentation.fanfare;
-        if (!sound || fanfarePlayed || typeof window === 'undefined') return;
-        fanfarePlayed = true;
+        const key = `${presentation.outcome}:${winnerName}:${localWon}`;
+        if (!sound || typeof window === 'undefined') return;
+        if (playedForKey === key) return;
+        playedForKey = key;
         void audioSystem.playSound(sound).catch(() => {});
     });
 
