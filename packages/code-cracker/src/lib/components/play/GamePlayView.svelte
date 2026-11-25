@@ -199,6 +199,12 @@
         overflow: hidden;
         background: rgb(15 23 42 / 0.35);
     }
+    /* Below 1024px the side-panel toggle is position: fixed at the top-left; keep content clear of it. */
+    @media (max-width: 1024px) {
+        .game-interface :global(.cc-game-main) {
+            padding-top: calc(1rem + 44px + 0.5rem + env(safe-area-inset-top, 0px));
+        }
+    }
     .main-column {
         flex: 1;
         display: flex;
