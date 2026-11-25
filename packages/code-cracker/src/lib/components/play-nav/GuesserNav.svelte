@@ -13,6 +13,7 @@
         playerCount: number;
         maxPlayers: number;
         isConnected?: boolean;
+        isConnecting?: boolean;
         showSecretStatus?: boolean;
         secretLocked?: boolean;
         secret?: ColorIndex[];
@@ -30,6 +31,7 @@
         playerCount,
         maxPlayers,
         isConnected = false,
+        isConnecting = false,
         showSecretStatus = false,
         secretLocked = false,
         secret = [],
@@ -128,7 +130,7 @@
     </div>
 
     <div class="connection-status" data-testid="connection-status">
-        <ConnectionStatus {isConnected} finished={game.status === 'COMPLETED'} size="sm" />
+        <ConnectionStatus {isConnected} connecting={isConnecting} finished={game.status === 'COMPLETED'} size="sm" />
     </div>
 </nav>
 

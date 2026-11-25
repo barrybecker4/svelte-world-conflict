@@ -23,6 +23,7 @@
         guessDraft = $bindable<(ColorIndex | null)[]>([]),
         lockNotice,
         wsConnected,
+        wsConnecting = false,
         busy,
         now,
         celebrateCrack,
@@ -50,6 +51,7 @@
         guessDraft: (ColorIndex | null)[];
         lockNotice: string | null;
         wsConnected: boolean;
+        wsConnecting?: boolean;
         busy: boolean;
         now: number;
         celebrateCrack: boolean;
@@ -81,6 +83,7 @@
                 playerCount={game.players.filter(p => p.name).length}
                 maxPlayers={game.players.length}
                 isConnected={wsConnected}
+                isConnecting={wsConnecting}
                 showSecretStatus={!isMaster}
                 secretLocked={game.codeCracker.secretLocked}
                 secret={game.codeCracker.secret}
