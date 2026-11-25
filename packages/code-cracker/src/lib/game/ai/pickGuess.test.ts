@@ -40,4 +40,22 @@ describe('pickAiGuess', () => {
         expect(guess).not.toEqual([0, 1, 2]);
         expect(scoreCounts(guess, [0, 1, 2])).toEqual({ black: 2, white: 0 });
     });
+
+    it('easy sometimes ignores feedback and plays any unused code', () => {
+        const board: GuesserBoard = {
+            ...createEmptyBoard(1),
+            guesses: [
+                {
+                    pegs: [0, 0, 0],
+                    counts: { black: 3, white: 0 },
+                    pegMarks: ['black', 'black', 'black'],
+                    scoredAt: 1
+                }
+            ]
+        };
+        // First rng draw (0.99) triggers the slip; second (0) picks the first unused code.
+        const draws = [0.99, 0];
+        const guess = pickAiGuess(board, 3, 3, 'traditional', 'easy', () => draws.shift() ?? 0);
+        expect(guess).toEqual([0, 0, 1]);
+    });
 });

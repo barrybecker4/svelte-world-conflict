@@ -83,6 +83,9 @@ function pickHard(remaining: ColorIndex[][], rng = Math.random): ColorIndex[] {
     return best;
 }
 
+/** Chance an Easy AI ignores feedback and plays any unused code, so it misses obvious deductions. */
+export const EASY_SLIP_CHANCE = 0.35;
+
 export function pickAiGuess(
     board: GuesserBoard,
     positions: number,
@@ -95,6 +98,7 @@ export function pickAiGuess(
     const unused = unusedCodes(all, board);
 
     if (difficulty === 'easy') {
+        if (rng() >= 1 - EASY_SLIP_CHANCE && unused.length > 0) return pickRandom(unused, rng);
         const pool = filterConsistentLast(unused, board, mode);
         const use = pool.length > 0 ? pool : unused;
         return pickRandom(use, rng);
