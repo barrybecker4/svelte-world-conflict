@@ -15,7 +15,7 @@
     import { clearAiTimers, scheduleAiGuesses } from '#lib/client/aiActor.js';
     import { planGameUpdate } from '#lib/play/applyGameUpdate.js';
     import {
-        canResign,
+        resignButtonState,
         emptyPegDraft,
         hasOverdueScoreDeadline,
         rematchCreatorSnapshot,
@@ -65,7 +65,7 @@
     );
     const winnerName = $derived(game ? winnerDisplayName(game) : 'A guesser');
     const me = $derived(game?.players.find(p => p.slotIndex === mySlotIndex) ?? null);
-    const resignAllowed = $derived(canResign({ phase, game, mySlotIndex, me }));
+    const resign = $derived(resignButtonState({ phase, game, mySlotIndex, me }));
     const isMaster = $derived(me?.role === 'master');
     const wsConnecting = $derived(!wsConnected && !wsEverConnected && !wsConnectGraceOver);
     const myBoard = $derived(
@@ -332,7 +332,7 @@
         outcomeShow={outcome.show}
         outcomeLocalWon={outcome.localWon}
         {error}
-        canResign={resignAllowed}
+        {resign}
         bind:showInstructions
         bind:showResignConfirm
         onLock={handleLock}

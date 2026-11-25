@@ -7,6 +7,7 @@ import {
     hasOverdueScoreDeadline,
     phaseFromStatus,
     rematchCreatorSnapshot,
+    resignButtonState,
     winnerDisplayName
 } from './playHelpers.js';
 
@@ -154,5 +155,40 @@ describe('rematchCreatorSnapshot', () => {
             playerSlotIndex: 1,
             playerName: 'Ada'
         });
+    });
+});
+
+describe('resignButtonState', () => {
+    it('is enabled with an explanatory title while the player can resign', () => {
+        const g = game();
+        expect(resignButtonState({ phase: 'playing', game: g, mySlotIndex: 1, me: g.players[1] })).toEqual({
+            show: true,
+            title: 'Resign: forfeit and leave this match',
+            reason: null
+        });
+        expect(resignButtonState({ phase: 'playing', game: g, mySlotIndex: 0, me: g.players[0] }).title).toMatch(
+            /no winner/
+        );
+    });
+
+    it('stays visible but explains itself after the match ends', () => {
+        const g = game({ status: 'COMPLETED' });
+        const state = resignButtonState({ phase: 'completed', game: g, mySlotIndex: 1, me: g.players[1] });
+        expect(state.show).toBe(true);
+        expect(state.reason).toMatch(/match is over/);
+    });
+
+    it('explains when a guesser is already out', () => {
+        const g = game();
+        g.codeCracker.boards[0] = board({ slotIndex: 1, status: 'eliminated' });
+        expect(resignButtonState({ phase: 'playing', game: g, mySlotIndex: 1, me: g.players[1] }).reason).toMatch(
+            /already out/
+        );
+    });
+
+    it('is hidden for spectators and AI seats', () => {
+        const g = game();
+        expect(resignButtonState({ phase: 'playing', game: g, mySlotIndex: null, me: null }).show).toBe(false);
+        expect(resignButtonState({ phase: 'playing', game: g, mySlotIndex: 2, me: g.players[2] }).show).toBe(false);
     });
 });

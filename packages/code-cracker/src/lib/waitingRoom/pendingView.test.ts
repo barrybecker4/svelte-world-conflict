@@ -12,7 +12,8 @@ import {
     creatorRecordWithHostFlag,
     releaseNamedSeat,
     toWaitingRoomPending,
-    type CodeCrackerWaitingGame
+    type CodeCrackerWaitingGame,
+    waitingRoomSettingsText
 } from './pendingView';
 
 function makePending(players: Player[], hostSlotIndex = 0): GameRecord {
@@ -189,5 +190,24 @@ describe('toWaitingRoomPending masterReservedFor', () => {
             ]
         };
         expect(toWaitingRoomPending(game).masterReservedFor).toBe('Mia');
+    });
+});
+
+describe('waitingRoomSettingsText', () => {
+    it('includes the auto-score timer and AI think delay', () => {
+        expect(
+            waitingRoomSettingsText({
+                positions: 4,
+                numColors: 4,
+                scoringMode: 'traditional',
+                maxGuesses: 12,
+                autoScoreSeconds: 10,
+                aiThinkDelaySeconds: 2
+            })
+        ).toBe('4 pegs · 4 colors · traditional scoring · 12 guesses · auto-score after 10s · AI think delay 2s');
+    });
+
+    it('falls back when settings are missing', () => {
+        expect(waitingRoomSettingsText(null)).toBe('Default rules');
     });
 });

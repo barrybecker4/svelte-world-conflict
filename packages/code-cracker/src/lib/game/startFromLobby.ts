@@ -1,4 +1,4 @@
-import type { AiDifficulty, GameRecord } from './types';
+import type { AiDifficulty, GameRecord, Player } from './types';
 import { createInitialCodeCracker, guesserSlots, lockRandomSecret } from './logic';
 
 export function canHostStart(game: GameRecord): boolean {
@@ -17,13 +17,25 @@ export function canStartAnyway(game: GameRecord): boolean {
     return Boolean(host?.name.trim());
 }
 
-export function aiDisplayName(difficulty: AiDifficulty): string {
+export function aiDisplayName(difficulty: AiDifficulty, ordinal?: number): string {
     const label = difficulty === 'easy' ? 'Easy' : difficulty === 'hard' ? 'Hard' : 'Medium';
-    return `AI (${label})`;
+    return ordinal === undefined ? `AI (${label})` : `AI ${ordinal} (${label})`;
+}
+
+/** Number AI seats ("AI 1 (Easy)", "AI 2 (Easy)") in slot order when there is more than one. */
+export function withNumberedAiNames(players: Player[]): Player[] {
+    const aiCount = players.filter(p => p.isAI).length;
+    let ordinal = 0;
+    return players.map(p => {
+        if (!p.isAI) return p;
+        ordinal += 1;
+        const name = aiDisplayName(p.aiDifficulty ?? 'medium', aiCount > 1 ? ordinal : undefined);
+        return name === p.name ? p : { ...p, name };
+    });
 }
 
 export function fillEmptySeatsWithMediumAi(game: GameRecord): void {
-    game.players = game.players.map(p => {
+    game.players = withNumberedAiNames(game.players.map(p => {
         if (p.name.trim()) return p;
         return {
             ...p,
@@ -31,7 +43,7 @@ export function fillEmptySeatsWithMediumAi(game: GameRecord): void {
             isAI: true,
             aiDifficulty: 'medium' as const
         };
-    });
+    }));
 }
 
 export function tryActivateWhenFull(game: GameRecord, now: number): boolean {

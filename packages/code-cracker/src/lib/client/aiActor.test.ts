@@ -69,4 +69,18 @@ describe('scheduleAiGuesses', () => {
         vi.advanceTimersByTime(3_000);
         expect(guess).not.toHaveBeenCalled();
     });
+
+    it('submits after exactly the configured think delay (#430)', () => {
+        vi.useFakeTimers();
+        guess.mockResolvedValue(undefined);
+        const timers = new Map<number, ReturnType<typeof setTimeout>>();
+        const game = activeGame();
+        game.codeCracker.options.aiThinkDelaySeconds = 10;
+
+        scheduleAiGuesses(game, game.gameId, game.hostSlotIndex, timers);
+        vi.advanceTimersByTime(9_999);
+        expect(guess).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(guess).toHaveBeenCalledTimes(1);
+    });
 });
