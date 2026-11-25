@@ -69,9 +69,10 @@
                 class="remaining"
                 class:low={left <= 2}
                 title={`${used} of ${maxGuesses} guesses used`}
+                aria-label={`${used} of ${maxGuesses} guesses used`}
                 data-testid="guesses-left"
             >
-                {#if compact}{used}/{maxGuesses}{:else}{left} of {maxGuesses} guesses left{/if}
+                {#if compact}{used}/{maxGuesses} used{:else}{left} of {maxGuesses} guesses left{/if}
             </span>
         {/if}
     </div>

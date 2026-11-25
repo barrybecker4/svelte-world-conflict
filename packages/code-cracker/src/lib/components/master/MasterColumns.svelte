@@ -1,9 +1,13 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import type { GameRecord } from '#lib/game/types.js';
     import { winnerSeatIndex } from '#lib/client/winnerPresentation.js';
     import { secondsLeft } from '#lib/client/countdown.js';
     import { canFitEqualColumns, COLUMN_GAP_REM, remToPx } from '../guess-board/columnLayout.js';
     import GuessStack from '../guess-board/GuessStack.svelte';
+    import { autoScoreCountdownText, detectAutoScored, type PendingDeadlines } from './autoScoreNotice.js';
+
+    const AUTO_SCORED_NOTICE_MS = 3000;
 
     interface Props {
         game: GameRecord;
@@ -53,8 +57,21 @@
         return () => ro.disconnect();
     });
 
+    let seenDeadlines: PendingDeadlines = new Map();
+    let autoScoredUntil = $state<Record<number, number>>({});
+
+    $effect(() => {
+        const at = Date.now();
+        const { autoScored, next } = detectAutoScored(seenDeadlines, boards, at);
+        seenDeadlines = next;
+        if (autoScored.length === 0) return;
+        const until = { ...untrack(() => autoScoredUntil) };
+        for (const slot of autoScored) until[slot] = at + AUTO_SCORED_NOTICE_MS;
+        autoScoredUntil = until;
+    });
+
     function countdown(deadline: number): string {
-        return `${secondsLeft(deadline, now)}s`;
+        return autoScoreCountdownText(secondsLeft(deadline, now));
     }
 </script>
 
@@ -83,7 +100,16 @@
                     <span class="winner-chip">Winner</span>
                 {/if}
                 {#if board.status === 'waiting_score' && board.pending}
-                    <span class="timer">{countdown(board.pending.scoreDeadlineAt)}</span>
+                    <span
+                        class="timer"
+                        title="This guess is scored automatically when the timer runs out. Click Score to score it now."
+                        data-testid={`auto-score-timer-${board.slotIndex}`}
+                        >{countdown(board.pending.scoreDeadlineAt)}</span
+                    >
+                {:else if (autoScoredUntil[board.slotIndex] ?? 0) > now}
+                    <span class="auto-scored" role="status" data-testid={`auto-scored-${board.slotIndex}`}
+                        >Auto-scored</span
+                    >
                 {/if}
             </button>
             <GuessStack
@@ -93,7 +119,7 @@
                 maxGuesses={game.codeCracker.options.maxGuesses}
                 showAutoScore={board.status === 'waiting_score'}
                 autoScoreTitle={board.pending
-                    ? `Score this guess now (auto-scores in ${countdown(board.pending.scoreDeadlineAt)})`
+                    ? `Score this guess now (${countdown(board.pending.scoreDeadlineAt)})`
                     : ''}
                 onAutoScore={() => onAutoScore(board.slotIndex)}
                 compact={squish && !focused}
@@ -153,6 +179,7 @@
     }
     .head {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         gap: 0.35rem;
         width: 100%;
@@ -164,6 +191,11 @@
         color: inherit;
         font-weight: 700;
         cursor: pointer;
+    }
+    .auto-scored {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #4ade80;
     }
     .timer {
         font-size: 0.75rem;
