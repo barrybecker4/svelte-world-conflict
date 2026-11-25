@@ -31,7 +31,7 @@
         outcomeShow,
         outcomeLocalWon,
         error,
-        canResign,
+        resign,
         showInstructions = $bindable(false),
         showResignConfirm = $bindable(false),
         onLock,
@@ -59,7 +59,7 @@
         outcomeShow: boolean;
         outcomeLocalWon: boolean;
         error: string | null;
-        canResign: boolean;
+        resign: { show: boolean; title: string; reason: string | null };
         showInstructions: boolean;
         showResignConfirm: boolean;
         onLock: (pegs: ColorIndex[]) => void;
@@ -95,12 +95,11 @@
                     sidePanelOpen = false;
                     showInstructions = true;
                 }}
-                onResign={canResign
-                    ? () => {
-                          sidePanelOpen = false;
-                          showResignConfirm = true;
-                      }
-                    : undefined}
+                {resign}
+                onResign={() => {
+                    sidePanelOpen = false;
+                    showResignConfirm = true;
+                }}
             />
         {/snippet}
         {#snippet main()}

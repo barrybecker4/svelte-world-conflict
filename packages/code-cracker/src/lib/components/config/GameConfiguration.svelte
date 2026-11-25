@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button } from 'shared-ui';
+    import { Button, EditablePlayerName } from 'shared-ui';
     import type { CreateGameSeat } from '#lib/client/GameApiClient.js';
     import type { AiDifficulty, GameOptions, ScoringMode } from '#lib/game/types.js';
     import {
@@ -26,6 +26,8 @@
         buildCreateOptions,
         buildCreateSeats,
         clampMasterSlot,
+        clampSeatCount,
+        typedSeatCount,
         initialLocalSeats,
         resizeLocalSeats,
         type LocalSeat,
@@ -34,15 +36,17 @@
 
     interface Props {
         playerName: string;
+        onPlayerNameChange: (name: string) => void;
         busy?: boolean;
         error?: string | null;
         onBack: () => void;
         onCreate: (seats: CreateGameSeat[], masterSlotIndex: number, options: GameOptions) => void | Promise<void>;
     }
 
-    let { playerName, busy = false, error = null, onBack, onCreate }: Props = $props();
+    let { playerName, onPlayerNameChange, busy = false, error = null, onBack, onCreate }: Props = $props();
 
     let seatCount = $state(DEFAULT_MAX_PLAYERS);
+    let seatCountInput = $state<HTMLInputElement | null>(null);
     let masterSlotIndex = $state(0);
     let seats = $state<LocalSeat[]>(initialLocalSeats(DEFAULT_MAX_PLAYERS));
     let positions = $state(DEFAULT_POSITIONS);
@@ -58,6 +62,14 @@
         seatCount = n;
     }
 
+    /** Clamp and apply whatever is in the field, so Create never uses a stale count. */
+    function commitSeatCount() {
+        if (!seatCountInput) return;
+        const n = clampSeatCount(seatCountInput.value);
+        resizeSeats(n);
+        seatCountInput.value = String(n);
+    }
+
     function setKind(i: number, kind: SeatKind) {
         if (i === 0 && kind !== 'human') return; // creator stays human for create flow
         seats = seats.map((s, idx) => (idx === i ? { ...s, kind } : s));
@@ -69,6 +81,7 @@
 
     function handleSubmit() {
         if (!playerName.trim()) return;
+        commitSeatCount();
         onCreate(
             buildCreateSeats(seats, playerName),
             masterSlotIndex,
@@ -101,10 +114,12 @@
             min={MIN_PLAYERS}
             max={MAX_PLAYERS}
             value={seatCount}
-            onchange={e => {
-                const n = Number((e.currentTarget as HTMLInputElement).value);
-                if (Number.isFinite(n)) resizeSeats(Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, n)));
+            bind:this={seatCountInput}
+            oninput={e => {
+                const n = typedSeatCount((e.currentTarget as HTMLInputElement).value);
+                if (n !== null) resizeSeats(n);
             }}
+            onchange={commitSeatCount}
             data-testid="seat-count"
         />
         <span class="seat-summary" data-testid="seat-summary"
@@ -126,7 +141,10 @@
                 </label>
                 <div class="seat-title">Seat {i + 1}{i === 0 ? ' (you)' : ''}</div>
                 {#if i === 0}
-                    <div class="you">{playerName.trim() || 'You'}</div>
+                    <div class="you" data-testid="creator-name">
+                        <EditablePlayerName {playerName} onNameChange={onPlayerNameChange} placeholder="Your name" />
+                    </div>
+                    <span class="name-hint">Click your name to change it</span>
                 {:else}
                     <select
                         value={seat.kind}
@@ -261,6 +279,10 @@
         display: flex;
         gap: 0.75rem;
         justify-content: flex-end;
+    }
+    .name-hint {
+        font-size: 0.7rem;
+        color: #94a3b8;
     }
     .master-pick {
         flex-direction: row;
