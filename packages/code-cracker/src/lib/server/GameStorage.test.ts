@@ -46,6 +46,7 @@ function sampleGame(status: GameRecord['status'] = 'ACTIVE'): GameRecord {
                 positions: 4,
                 numColors: 6,
                 scoringMode: 'traditional',
+                consistencyCheck: false,
                 maxGuesses: 8,
                 autoScoreSeconds: 10,
                 aiThinkDelaySeconds: 2

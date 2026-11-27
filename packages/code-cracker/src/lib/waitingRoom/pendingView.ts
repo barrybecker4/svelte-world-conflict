@@ -81,15 +81,17 @@ export function codeCrackerRematchWaitingText(game: CodeCrackerWaitingGame): str
 /** Rules and timing shown in the waiting room so players can confirm settings before start. */
 export function waitingRoomSettingsText(options: GameOptions | null | undefined): string {
     if (!options) return 'Default rules';
-    const scoring = options.scoringMode === 'easy' ? 'easy scoring' : 'traditional scoring';
-    return [
+    const scoring = options.scoringMode === 'easy' ? 'enhanced scoring' : 'traditional scoring';
+    const parts = [
         `${options.positions} pegs`,
         `${options.numColors} colors`,
         scoring,
         `${options.maxGuesses} guesses`,
         `auto-score after ${options.autoScoreSeconds}s`,
         `AI think delay ${options.aiThinkDelaySeconds}s`
-    ].join(' · ');
+    ];
+    if (options.consistencyCheck) parts.push('consistency check');
+    return parts.join(' · ');
 }
 
 export function codeCrackerSlotLabel(

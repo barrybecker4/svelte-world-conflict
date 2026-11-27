@@ -1,5 +1,7 @@
 <script lang="ts">
     import type { ColorIndex, GameRecord, GuesserBoard } from '#lib/game/types.js';
+    import type { ConsistencyRowResult } from '#lib/game/consistencyCheck.js';
+    import { checkConsistency, consistencyConflictCount } from '#lib/game/consistencyCheck.js';
     import GuessStack from '#lib/components/guess-board/GuessStack.svelte';
     import GuessComposer from '#lib/components/guess-board/GuessComposer.svelte';
     import { secondsLeft } from '#lib/client/countdown.js';
@@ -27,6 +29,44 @@
         onPegsChange: (pegs: (ColorIndex | null)[]) => void;
         onSubmit: (pegs: ColorIndex[]) => void;
     } = $props();
+
+    const consistencyCheck = $derived(game.codeCracker.options.consistencyCheck === true);
+
+    let consistencyRows = $state<ConsistencyRowResult[] | null>(null);
+    let trackedGuessCount = $state<number | null>(null);
+
+    const consistencyStatus = $derived.by(() => {
+        if (!consistencyRows || consistencyRows.length === 0) return null;
+        const n = consistencyConflictCount(consistencyRows);
+        if (n > 0) {
+            return `${n} clue${n === 1 ? '' : 's'} conflict — this can't be the Secret`;
+        }
+        return 'Consistent with all clues — could be the Secret';
+    });
+
+    $effect(() => {
+        const len = myBoard?.guesses.length ?? 0;
+        if (trackedGuessCount !== null && trackedGuessCount !== len) {
+            consistencyRows = null;
+        }
+        trackedGuessCount = len;
+    });
+
+    function handlePegsChange(pegs: (ColorIndex | null)[]) {
+        consistencyRows = null;
+        onPegsChange(pegs);
+    }
+
+    async function handleSubmit(pegs: ColorIndex[]) {
+        consistencyRows = null;
+        await onSubmit(pegs);
+    }
+
+    function handleValidate() {
+        if (!myBoard) return;
+        if (!guessDraft.every((p): p is ColorIndex => p !== null)) return;
+        consistencyRows = checkConsistency(guessDraft, myBoard.guesses);
+    }
 </script>
 
 <div class="guesser-main">
@@ -42,8 +82,12 @@
                 waitingSeconds={myBoard.pending
                     ? secondsLeft(myBoard.pending.scoreDeadlineAt, now)
                     : null}
-                {onPegsChange}
-                {onSubmit}
+                {consistencyCheck}
+                scoredGuessCount={myBoard.guesses.length}
+                {consistencyStatus}
+                onPegsChange={handlePegsChange}
+                onSubmit={handleSubmit}
+                onValidate={handleValidate}
             />
         {:else if !game.codeCracker.secretLocked}
             <p class="hint">Waiting for Master to lock the secret…</p>
@@ -61,6 +105,7 @@
             scoringMode={game.codeCracker.options.scoringMode}
             positions={game.codeCracker.options.positions}
             maxGuesses={game.codeCracker.options.maxGuesses}
+            consistencyRows={consistencyCheck ? consistencyRows : null}
             {celebrateCrack}
         />
     {:else}

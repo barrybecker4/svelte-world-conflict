@@ -211,11 +211,28 @@ describe('waitingRoomSettingsText', () => {
                 positions: 4,
                 numColors: 4,
                 scoringMode: 'traditional',
+                consistencyCheck: false,
                 maxGuesses: 12,
                 autoScoreSeconds: 10,
                 aiThinkDelaySeconds: 2
             })
         ).toBe('4 pegs · 4 colors · traditional scoring · 12 guesses · auto-score after 10s · AI think delay 2s');
+    });
+
+    it('labels easy mode as enhanced scoring and mentions consistency check when on', () => {
+        expect(
+            waitingRoomSettingsText({
+                positions: 4,
+                numColors: 6,
+                scoringMode: 'easy',
+                consistencyCheck: true,
+                maxGuesses: 10,
+                autoScoreSeconds: 8,
+                aiThinkDelaySeconds: 1
+            })
+        ).toBe(
+            '4 pegs · 6 colors · enhanced scoring · 10 guesses · auto-score after 8s · AI think delay 1s · consistency check'
+        );
     });
 
     it('falls back when settings are missing', () => {

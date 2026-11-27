@@ -30,8 +30,11 @@ The ordered set of available colors for this match (first N of up to 7 swatches)
 **Traditional scoring**:
 Feedback as black/white **counts** only (right color+position vs right color wrong position).
 
-**Easy scoring**:
-Per-peg black/white borders derived from the **Secret** (more information than traditional).
+**Easy scoring** / **Enhanced scoring**:
+Per-peg black/white borders derived from the **Secret** (more information than traditional). UI label is **Enhanced scoring**; stored as `scoringMode: 'easy'`.
+
+**Consistency check**:
+Optional room assist for **Guessers**: before Submit, **Validate** treats the draft as if it were the **Secret** and shows which prior black/white scores would still match. Soft advisory only (Submit never blocked). Does not use easy peg-mark diffs.
 
 **Auto-score**:
 Applying the true score from the stored **Secret** (Master click or review timer).

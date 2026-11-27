@@ -12,7 +12,8 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Guessing',
         content: [
             'Click each position and pick a color from the menu. Fill every position, then <strong>Submit</strong> (Guessers) or <strong>Lock secret</strong> (Master). The Master (or auto-score timer) scores each guess row.',
-            '<strong>Traditional</strong> scoring shows black/white counts. <strong>Easy scoring</strong> borders each peg.'
+            '<strong>Traditional</strong> scoring shows black/white counts. <strong>Enhanced scoring</strong> borders each peg.',
+            'If the host enables <strong>Consistency check</strong>, use <strong>Validate</strong> to see whether your draft could be the Secret given prior scores — then adjust before Submit.'
         ]
     },
     {

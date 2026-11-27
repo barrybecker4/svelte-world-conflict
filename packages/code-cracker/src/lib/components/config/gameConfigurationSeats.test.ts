@@ -105,6 +105,7 @@ describe('clampMasterSlot / buildCreateOptions', () => {
             positions: 99,
             numColors: 1,
             scoringMode: 'easy',
+            consistencyCheck: true,
             maxGuesses: 0,
             autoScoreSeconds: 999,
             aiThinkDelaySeconds: -1
@@ -112,6 +113,7 @@ describe('clampMasterSlot / buildCreateOptions', () => {
         expect(opts.positions).toBeLessThanOrEqual(7);
         expect(opts.numColors).toBeGreaterThanOrEqual(2);
         expect(opts.scoringMode).toBe('easy');
+        expect(opts.consistencyCheck).toBe(true);
         expect(opts.maxGuesses).toBeGreaterThanOrEqual(1);
     });
 });

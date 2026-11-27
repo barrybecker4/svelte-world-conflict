@@ -20,6 +20,8 @@ export interface GameOptions {
     positions: number;
     numColors: number;
     scoringMode: ScoringMode;
+    /** When true, Guessers can Validate a draft against prior black/white scores. */
+    consistencyCheck: boolean;
     maxGuesses: number;
     autoScoreSeconds: number;
     aiThinkDelaySeconds: number;

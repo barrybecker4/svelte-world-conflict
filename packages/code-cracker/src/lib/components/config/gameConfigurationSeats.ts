@@ -65,6 +65,7 @@ export function buildCreateOptions(raw: {
     positions: number;
     numColors: number;
     scoringMode: ScoringMode;
+    consistencyCheck: boolean;
     maxGuesses: number;
     autoScoreSeconds: number;
     aiThinkDelaySeconds: number;

@@ -23,6 +23,7 @@ export function defaultOptions(): GameOptions {
         positions: DEFAULT_POSITIONS,
         numColors: DEFAULT_COLORS,
         scoringMode: 'traditional',
+        consistencyCheck: false,
         maxGuesses: DEFAULT_MAX_GUESSES,
         autoScoreSeconds: DEFAULT_AUTO_SCORE_SECONDS,
         aiThinkDelaySeconds: DEFAULT_AI_THINK_DELAY_SECONDS
@@ -40,6 +41,7 @@ export function normalizeOptions(raw: Partial<GameOptions> | null | undefined): 
         positions: clampInt(raw.positions ?? base.positions, MIN_POSITIONS, MAX_POSITIONS),
         numColors: clampInt(raw.numColors ?? base.numColors, MIN_COLORS, MAX_COLORS),
         scoringMode,
+        consistencyCheck: raw.consistencyCheck === true,
         maxGuesses: clampInt(raw.maxGuesses ?? base.maxGuesses, MIN_MAX_GUESSES, MAX_MAX_GUESSES),
         autoScoreSeconds: clampInt(
             raw.autoScoreSeconds ?? base.autoScoreSeconds,

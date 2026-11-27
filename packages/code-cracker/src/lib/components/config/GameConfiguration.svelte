@@ -54,9 +54,16 @@
     let positions = $state(DEFAULT_POSITIONS);
     let numColors = $state(DEFAULT_COLORS);
     let scoringMode = $state<ScoringMode>('traditional');
+    let consistencyCheck = $state(false);
     let maxGuesses = $state(DEFAULT_MAX_GUESSES);
     let autoScoreSeconds = $state(DEFAULT_AUTO_SCORE_SECONDS);
     let aiThinkDelaySeconds = $state(DEFAULT_AI_THINK_DELAY_SECONDS);
+
+    const enhancedScoring = $derived(scoringMode === 'easy');
+
+    function setEnhancedScoring(checked: boolean) {
+        scoringMode = checked ? 'easy' : 'traditional';
+    }
 
     function resizeSeats(n: number) {
         seats = resizeLocalSeats(seats, n);
@@ -91,6 +98,7 @@
                 positions,
                 numColors,
                 scoringMode,
+                consistencyCheck,
                 maxGuesses,
                 autoScoreSeconds,
                 aiThinkDelaySeconds
@@ -187,12 +195,24 @@
             max={MAX_MAX_GUESSES}
             bind:value={maxGuesses}
         />
-        <label>
-            Scoring
-            <select bind:value={scoringMode} data-testid="scoring-mode">
-                <option value="traditional">Traditional</option>
-                <option value="easy">Easy scoring</option>
-            </select>
+        <label
+            class="check-opt"
+            title="Borders each peg black or white when possible — more information than black/white counts alone"
+        >
+            <input
+                type="checkbox"
+                checked={enhancedScoring}
+                onchange={e => setEnhancedScoring((e.currentTarget as HTMLInputElement).checked)}
+                data-testid="enhanced-scoring"
+            />
+            Enhanced scoring
+        </label>
+        <label
+            class="check-opt"
+            title="Guessers can check whether a draft could be the Secret before submitting"
+        >
+            <input type="checkbox" bind:checked={consistencyCheck} data-testid="consistency-check" />
+            Consistency check
         </label>
         <ClampedNumberField
             label="Auto-score timer (s)"
@@ -298,5 +318,16 @@
         align-items: center;
         gap: 0.35rem;
         font-size: 0.75rem;
+    }
+    .check-opt {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.45rem;
+        padding-top: 1.4rem;
+    }
+    .check-opt input {
+        width: 1rem;
+        height: 1rem;
+        accent-color: var(--game-accent-500, #38bdf8);
     }
 </style>
