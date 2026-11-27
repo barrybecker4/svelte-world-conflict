@@ -47,14 +47,16 @@
             </span>
         {/if}
     </p>
-    <Button
-        variant="primary"
-        disabled={!complete || disabled || busy || waiting}
-        onclick={submit}
-        data-testid="submit-guess"
-    >
-        Submit
-    </Button>
+    <div class="submit-row">
+        <Button
+            variant="primary"
+            disabled={!complete || disabled || busy || waiting}
+            onclick={submit}
+            data-testid="submit-guess"
+        >
+            Submit
+        </Button>
+    </div>
 </div>
 
 <style>
@@ -65,6 +67,9 @@
         padding: 0.75rem;
         flex-shrink: 0;
         border-bottom: 1px solid rgb(148 163 184 / 0.25);
+    }
+    .submit-row {
+        align-self: flex-start;
     }
     .waiting {
         margin: 0;
