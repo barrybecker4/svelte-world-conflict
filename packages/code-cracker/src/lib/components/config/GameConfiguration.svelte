@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, EditablePlayerName } from 'shared-ui';
+    import { Button } from 'shared-ui';
     import type { CreateGameSeat } from '#lib/client/GameApiClient.js';
     import type { AiDifficulty, GameOptions, ScoringMode } from '#lib/game/types.js';
     import {
@@ -20,21 +20,30 @@
         MIN_COLORS,
         MIN_MAX_GUESSES,
         MIN_PLAYERS,
-        MIN_POSITIONS
+        MIN_POSITIONS,
+        PALETTE
     } from '#lib/game/constants.js';
     import {
+        boardSectionSummary,
         buildCreateOptions,
         buildCreateSeats,
         clampMasterSlot,
-        clampSeatCount,
-        typedSeatCount,
+        countOpenSeats,
+        fillOpenSeatsWithAi,
+        hasAiSeat,
         initialLocalSeats,
+        playersExpandedSummary,
+        playersSectionSummary,
         resizeLocalSeats,
+        rulesSectionSummary,
         type LocalSeat,
         type SeatKind
     } from './gameConfigurationSeats.js';
-    import { seatRoleLabel } from '#lib/game/playerSlots.js';
-    import ClampedNumberField from './ClampedNumberField.svelte';
+    import ConfigSection from './ConfigSection.svelte';
+    import NumberStepper from './NumberStepper.svelte';
+    import RangeSlider from './RangeSlider.svelte';
+    import SeatCard from './SeatCard.svelte';
+    import ToggleSwitch from './ToggleSwitch.svelte';
 
     interface Props {
         playerName: string;
@@ -48,7 +57,6 @@
     let { playerName, onPlayerNameChange, busy = false, error = null, onBack, onCreate }: Props = $props();
 
     let seatCount = $state(DEFAULT_MAX_PLAYERS);
-    let seatCountInput = $state<HTMLInputElement | null>(null);
     let masterSlotIndex = $state(0);
     let seats = $state<LocalSeat[]>(initialLocalSeats(DEFAULT_MAX_PLAYERS));
     let positions = $state(DEFAULT_POSITIONS);
@@ -59,7 +67,25 @@
     let autoScoreSeconds = $state(DEFAULT_AUTO_SCORE_SECONDS);
     let aiThinkDelaySeconds = $state(DEFAULT_AI_THINK_DELAY_SECONDS);
 
+    let playersOpen = $state(true);
+    let boardOpen = $state(false);
+    let rulesOpen = $state(false);
+
     const enhancedScoring = $derived(scoringMode === 'easy');
+    const openSeatCount = $derived(countOpenSeats(seats));
+    const showAiDelay = $derived(hasAiSeat(seats));
+    const playersSummary = $derived(playersSectionSummary(seatCount, seats));
+    const playersExpanded = $derived(playersExpandedSummary(seatCount, seats));
+    const boardSummary = $derived(boardSectionSummary(positions, numColors, maxGuesses));
+    const rulesSummary = $derived(
+        rulesSectionSummary({
+            enhancedScoring,
+            consistencyCheck,
+            autoScoreSeconds,
+            aiThinkDelaySeconds,
+            hasAi: showAiDelay
+        })
+    );
 
     function setEnhancedScoring(checked: boolean) {
         scoringMode = checked ? 'easy' : 'traditional';
@@ -71,16 +97,8 @@
         seatCount = n;
     }
 
-    /** Clamp and apply whatever is in the field, so Create never uses a stale count. */
-    function commitSeatCount() {
-        if (!seatCountInput) return;
-        const n = clampSeatCount(seatCountInput.value);
-        resizeSeats(n);
-        seatCountInput.value = String(n);
-    }
-
     function setKind(i: number, kind: SeatKind) {
-        if (i === 0 && kind !== 'human') return; // creator stays human for create flow
+        if (i === 0 && kind !== 'human') return;
         seats = seats.map((s, idx) => (idx === i ? { ...s, kind } : s));
     }
 
@@ -88,9 +106,12 @@
         seats = seats.map((s, idx) => (idx === i ? { ...s, difficulty } : s));
     }
 
+    function fillOpenWithAi() {
+        seats = fillOpenSeatsWithAi(seats);
+    }
+
     function handleSubmit() {
         if (!playerName.trim()) return;
-        commitSeatCount();
         onCreate(
             buildCreateSeats(seats, playerName),
             masterSlotIndex,
@@ -108,126 +129,131 @@
 </script>
 
 <div class="configure" data-testid="game-configuration">
-    <header>
+    <header class="header">
         <h1>New Code Cracker</h1>
-        <p>Configure Master, guessers, and rules.</p>
+        <p class="subtitle">Set up the players and the rules.</p>
     </header>
 
     {#if error}
         <p class="err">{error}</p>
     {/if}
 
-    <label>
-        Players, including the Master ({MIN_PLAYERS}–{MAX_PLAYERS})
-        <input
-            type="number"
-            min={MIN_PLAYERS}
-            max={MAX_PLAYERS}
-            value={seatCount}
-            bind:this={seatCountInput}
-            oninput={e => {
-                const n = typedSeatCount((e.currentTarget as HTMLInputElement).value);
-                if (n !== null) resizeSeats(n);
-            }}
-            onchange={commitSeatCount}
-            data-testid="seat-count"
-        />
-        <span class="seat-summary" data-testid="seat-summary"
-            >1 Master + {seatCount - 1} {seatCount - 1 === 1 ? 'Guesser' : 'Guessers'}</span
-        >
-    </label>
-
-    <p class="seats-help" id="master-help">
-        Choose which seat is the <strong>Master</strong> (sets the secret code). Every other seat is a Guesser.
-    </p>
-    <div class="seats" role="radiogroup" aria-describedby="master-help" aria-label="Seats">
-        {#each seats as seat, i (i)}
-            {@const label = seatRoleLabel(i, masterSlotIndex)}
-            <div class="seat" class:master={masterSlotIndex === i} data-testid={`seat-card-${i}`}>
-                <div class="seat-title">{label}{i === 0 ? ' (you)' : ''}</div>
-                <label class="master-pick" title="The Master sets the secret code; all other seats guess it">
-                    <input
-                        type="radio"
-                        name="master"
-                        checked={masterSlotIndex === i}
-                        onchange={() => (masterSlotIndex = i)}
-                        data-testid={`master-radio-${i}`}
-                    />
-                    {masterSlotIndex === i ? 'Master' : 'Make Master'}
-                </label>
-                {#if i === 0}
-                    <div class="you" data-testid="creator-name">
-                        <EditablePlayerName {playerName} onNameChange={onPlayerNameChange} placeholder="Your name" />
-                    </div>
-                    <span class="name-hint">Click your name to change it</span>
-                {:else}
-                    <select
-                        value={seat.kind}
-                        aria-label={`${label}: who plays this seat`}
-                        onchange={e => setKind(i, (e.currentTarget as HTMLSelectElement).value as SeatKind)}
-                        data-testid={`seat-kind-${i}`}
+    <div class="sections">
+        <ConfigSection id="players" title="Players" bind:open={playersOpen} summary={playersSummary}>
+            <div class="players-toolbar">
+                <NumberStepper
+                    label="Players"
+                    min={MIN_PLAYERS}
+                    max={MAX_PLAYERS}
+                    bind:value={seatCount}
+                    onValueChange={resizeSeats}
+                    testid="seat-count"
+                />
+                <p class="expanded-summary">{playersExpanded}</p>
+                <div class="fill-wrap">
+                    <Button
+                        variant="ghost"
+                        disabled={busy || openSeatCount === 0}
+                        onclick={fillOpenWithAi}
+                        data-testid="fill-open-ai"
                     >
-                        <option value="open">Open (a person joins)</option>
-                        <option value="ai">AI</option>
-                    </select>
-                    {#if seat.kind === 'ai'}
-                        <select
-                            value={seat.difficulty}
-                            aria-label={`${label}: AI difficulty`}
-                            onchange={e => setDiff(i, (e.currentTarget as HTMLSelectElement).value as AiDifficulty)}
-                        >
-                            <option value="easy">Easy</option>
-                            <option value="medium">Medium</option>
-                            <option value="hard">Hard</option>
-                        </select>
-                    {/if}
+                        Fill open seats with AI
+                    </Button>
+                </div>
+            </div>
+
+            <div class="seats">
+                {#each seats as seat, i (i)}
+                    <SeatCard
+                        index={i}
+                        {seat}
+                        {masterSlotIndex}
+                        isCreator={i === 0}
+                        {playerName}
+                        {onPlayerNameChange}
+                        onSetKind={setKind}
+                        onSetDiff={setDiff}
+                        onMakeMaster={idx => (masterSlotIndex = idx)}
+                    />
+                {/each}
+            </div>
+        </ConfigSection>
+
+        <ConfigSection id="board" title="Board" bind:open={boardOpen} summary={boardSummary}>
+            <div class="board-grid">
+                <NumberStepper
+                    label="Positions"
+                    min={MIN_POSITIONS}
+                    max={MAX_POSITIONS}
+                    bind:value={positions}
+                />
+                <NumberStepper
+                    label="Colors"
+                    min={MIN_COLORS}
+                    max={MAX_COLORS}
+                    bind:value={numColors}
+                />
+            </div>
+            <RangeSlider
+                label="Max guesses"
+                min={MIN_MAX_GUESSES}
+                max={MAX_MAX_GUESSES}
+                bind:value={maxGuesses}
+            />
+
+            <div class="preview" aria-hidden="true">
+                <div class="preview-row">
+                    <span class="preview-label">Code</span>
+                    <div class="dots">
+                        {#each Array(positions) as _, i (i)}
+                            <span class="dot empty"></span>
+                        {/each}
+                    </div>
+                </div>
+                <div class="preview-row">
+                    <span class="preview-label">Colors</span>
+                    <div class="dots">
+                        {#each Array(numColors) as _, i (i)}
+                            <span class="dot filled" style={`background:${PALETTE[i]}`}></span>
+                        {/each}
+                    </div>
+                </div>
+            </div>
+        </ConfigSection>
+
+        <ConfigSection id="rules" title="Rules" bind:open={rulesOpen} summary={rulesSummary}>
+            <div class="rules-stack">
+                <ToggleSwitch
+                    label="Enhanced scoring"
+                    checked={enhancedScoring}
+                    onCheckedChange={setEnhancedScoring}
+                    testid="enhanced-scoring"
+                />
+                <ToggleSwitch
+                    label="Consistency check"
+                    bind:checked={consistencyCheck}
+                    testid="consistency-check"
+                />
+                <RangeSlider
+                    label="Auto-score timer"
+                    min={MIN_AUTO_SCORE_SECONDS}
+                    max={MAX_AUTO_SCORE_SECONDS}
+                    bind:value={autoScoreSeconds}
+                    formatValue={n => `${n} s`}
+                    testid="auto-score-seconds"
+                />
+                {#if showAiDelay}
+                    <RangeSlider
+                        label="AI think delay"
+                        min={MIN_AI_THINK_DELAY_SECONDS}
+                        max={MAX_AI_THINK_DELAY_SECONDS}
+                        bind:value={aiThinkDelaySeconds}
+                        formatValue={n => `${n} s`}
+                        testid="ai-think-delay"
+                    />
                 {/if}
             </div>
-        {/each}
-    </div>
-
-    <div class="opts">
-        <ClampedNumberField label="Positions" min={MIN_POSITIONS} max={MAX_POSITIONS} bind:value={positions} />
-        <ClampedNumberField label="Colors" min={MIN_COLORS} max={MAX_COLORS} bind:value={numColors} />
-        <ClampedNumberField
-            label="Max guesses"
-            min={MIN_MAX_GUESSES}
-            max={MAX_MAX_GUESSES}
-            bind:value={maxGuesses}
-        />
-        <label
-            class="check-opt"
-            title="Borders each peg black or white when possible — more information than black/white counts alone"
-        >
-            <input
-                type="checkbox"
-                checked={enhancedScoring}
-                onchange={e => setEnhancedScoring((e.currentTarget as HTMLInputElement).checked)}
-                data-testid="enhanced-scoring"
-            />
-            Enhanced scoring
-        </label>
-        <label
-            class="check-opt"
-            title="Guessers can check whether a draft could be the Secret before submitting"
-        >
-            <input type="checkbox" bind:checked={consistencyCheck} data-testid="consistency-check" />
-            Consistency check
-        </label>
-        <ClampedNumberField
-            label="Auto-score timer (s)"
-            min={MIN_AUTO_SCORE_SECONDS}
-            max={MAX_AUTO_SCORE_SECONDS}
-            bind:value={autoScoreSeconds}
-            testid="auto-score-seconds"
-        />
-        <ClampedNumberField
-            label="AI think delay (s)"
-            min={MIN_AI_THINK_DELAY_SECONDS}
-            max={MAX_AI_THINK_DELAY_SECONDS}
-            bind:value={aiThinkDelaySeconds}
-            testid="ai-think-delay"
-        />
+        </ConfigSection>
     </div>
 
     <div class="actions">
@@ -245,89 +271,136 @@
 
 <style>
     .configure {
-        max-width: 52rem;
+        --cc-cfg-page: #0b1020;
+        --cc-cfg-card: #121a2c;
+        --cc-cfg-border: #232d48;
+        --cc-cfg-accent: #2a5bd7;
+        --cc-cfg-master: #5ea0ff;
+        --cc-cfg-focus: #93c5fd;
+
+        max-width: 1000px;
         margin: 0 auto;
-        padding: 1.5rem;
+        padding: 1.25rem 1rem 2rem;
         display: flex;
         flex-direction: column;
         gap: 1rem;
+        color: #e2e8f0;
     }
+
+    .header h1 {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #f1f5f9;
+    }
+
+    .subtitle {
+        margin: 0.35rem 0 0;
+        color: #94a3b8;
+        font-size: 0.95rem;
+    }
+
     .err {
+        margin: 0;
         color: #f87171;
     }
-    .seats-help {
+
+    .sections {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .players-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0.75rem 1rem;
+        margin-bottom: 0.85rem;
+    }
+
+    .expanded-summary {
         margin: 0;
+        flex: 1 1 12rem;
         font-size: 0.85rem;
         color: #94a3b8;
+        align-self: center;
     }
+
+    .fill-wrap {
+        margin-left: auto;
+    }
+
     .seats {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-        gap: 0.75rem;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+        gap: 10px;
     }
-    .seat {
-        border: 1px solid rgb(148 163 184 / 0.3);
-        border-radius: 0.5rem;
-        padding: 0.65rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.35rem;
-        background: rgb(15 23 42 / 0.5);
-    }
-    .seat.master {
-        border-color: var(--game-accent-500, #38bdf8);
-    }
-    .opts {
+
+    .board-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-        gap: 0.75rem;
+        grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+        gap: 0.75rem 1.25rem;
+        margin-bottom: 0.85rem;
     }
-    label {
+
+    .preview {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--cc-cfg-border);
         display: flex;
         flex-direction: column;
-        gap: 0.25rem;
-        font-size: 0.85rem;
-        color: #cbd5e1;
+        gap: 0.65rem;
     }
-    .seat-summary {
-        font-size: 0.75rem;
+
+    .preview-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .preview-label {
+        width: 3.5rem;
+        font-size: 0.8rem;
         color: #94a3b8;
     }
-    input,
-    select {
-        background: rgb(15 23 42);
-        border: 1px solid rgb(148 163 184 / 0.35);
-        border-radius: 0.35rem;
-        padding: 0.35rem 0.5rem;
-        color: inherit;
+
+    .dots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
     }
+
+    .dot {
+        width: 1.1rem;
+        height: 1.1rem;
+        border-radius: 50%;
+    }
+
+    .dot.empty {
+        border: 1.5px dashed #64748b;
+        background: transparent;
+    }
+
+    .dot.filled {
+        border: 1px solid rgb(255 255 255 / 0.15);
+    }
+
+    .rules-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
     .actions {
         display: flex;
         gap: 0.75rem;
         justify-content: flex-end;
+        padding-top: 0.25rem;
     }
-    .seat-title {
-        font-weight: 600;
-    }
-    .name-hint {
-        font-size: 0.7rem;
-        color: #94a3b8;
-    }
-    .master-pick {
-        flex-direction: row;
-        align-items: center;
-        gap: 0.35rem;
-        font-size: 0.75rem;
-    }
-    .check-opt {
-        flex-direction: row;
-        align-items: center;
-        gap: 0.45rem;
-        padding-top: 1.4rem;
-    }
-    .check-opt input {
-        width: 1rem;
-        height: 1rem;
-        accent-color: var(--game-accent-500, #38bdf8);
+
+    .configure :global(.btn-base:focus-visible) {
+        outline: 2px solid var(--cc-cfg-focus);
+        outline-offset: 2px;
     }
 </style>

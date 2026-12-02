@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
+    boardSectionSummary,
     buildCreateOptions,
     buildCreateSeats,
     clampMasterSlot,
     clampSeatCount,
+    countAiSeats,
+    countOpenSeats,
+    fillOpenSeatsWithAi,
+    hasAiSeat,
     typedSeatCount,
     initialLocalSeats,
+    playersExpandedSummary,
+    playersSectionSummary,
     resizeLocalSeats,
+    rulesSectionSummary,
     type LocalSeat
 } from './gameConfigurationSeats.js';
 
@@ -138,5 +146,94 @@ describe('clampSeatCount', () => {
         expect(clampSeatCount('40')).toBe(12);
         expect(clampSeatCount('')).toBe(2);
         expect(clampSeatCount('6')).toBe(6);
+    });
+});
+
+describe('fillOpenSeatsWithAi / hasAiSeat', () => {
+    it('fills every open seat with AI medium and keeps seat 0 human', () => {
+        const seats: LocalSeat[] = [
+            { kind: 'human', difficulty: 'easy' },
+            { kind: 'open', difficulty: 'hard' },
+            { kind: 'ai', difficulty: 'easy' },
+            { kind: 'open', difficulty: 'easy' }
+        ];
+        expect(fillOpenSeatsWithAi(seats)).toEqual([
+            { kind: 'human', difficulty: 'easy' },
+            { kind: 'ai', difficulty: 'medium' },
+            { kind: 'ai', difficulty: 'easy' },
+            { kind: 'ai', difficulty: 'medium' }
+        ]);
+    });
+
+    it('reports open and AI counts and whether any AI seat exists', () => {
+        const seats: LocalSeat[] = [
+            { kind: 'human', difficulty: 'medium' },
+            { kind: 'open', difficulty: 'medium' },
+            { kind: 'open', difficulty: 'medium' },
+            { kind: 'ai', difficulty: 'hard' }
+        ];
+        expect(countOpenSeats(seats)).toBe(2);
+        expect(countAiSeats(seats)).toBe(1);
+        expect(hasAiSeat(seats)).toBe(true);
+        expect(hasAiSeat(initialLocalSeats(2))).toBe(false);
+    });
+});
+
+describe('section summaries', () => {
+    it('builds the collapsed Players summary', () => {
+        const seats: LocalSeat[] = [
+            { kind: 'human', difficulty: 'medium' },
+            { kind: 'open', difficulty: 'medium' },
+            { kind: 'open', difficulty: 'medium' },
+            { kind: 'ai', difficulty: 'medium' },
+            { kind: 'ai', difficulty: 'hard' },
+            { kind: 'open', difficulty: 'medium' },
+            { kind: 'open', difficulty: 'medium' }
+        ];
+        expect(playersSectionSummary(7, seats)).toBe('7 players · 4 open · 2 AI');
+    });
+
+    it('builds the expanded Players muted line', () => {
+        const seats = initialLocalSeats(7);
+        expect(playersExpandedSummary(7, seats)).toBe('1 Master + 6 Guessers · 6 open · 0 AI');
+        expect(playersExpandedSummary(2, initialLocalSeats(2))).toBe(
+            '1 Master + 1 Guesser · 1 open · 0 AI'
+        );
+    });
+
+    it('builds the Board summary', () => {
+        expect(boardSectionSummary(4, 4, 12)).toBe('4 positions · 4 colors · 12 guesses');
+    });
+
+    it('builds the Rules summary with toggles, timer, and conditional AI delay', () => {
+        expect(
+            rulesSectionSummary({
+                enhancedScoring: true,
+                consistencyCheck: true,
+                autoScoreSeconds: 10,
+                aiThinkDelaySeconds: 2,
+                hasAi: true
+            })
+        ).toBe('Enhanced scoring · Consistency check · Timer 10 s · AI delay 2 s');
+
+        expect(
+            rulesSectionSummary({
+                enhancedScoring: false,
+                consistencyCheck: false,
+                autoScoreSeconds: 10,
+                aiThinkDelaySeconds: 2,
+                hasAi: false
+            })
+        ).toBe('Timer 10 s');
+
+        expect(
+            rulesSectionSummary({
+                enhancedScoring: true,
+                consistencyCheck: false,
+                autoScoreSeconds: 15,
+                aiThinkDelaySeconds: 0,
+                hasAi: true
+            })
+        ).toBe('Enhanced scoring · Timer 15 s · AI delay 0 s');
     });
 });

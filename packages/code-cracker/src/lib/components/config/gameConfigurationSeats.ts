@@ -72,3 +72,53 @@ export function buildCreateOptions(raw: {
 }): GameOptions {
     return normalizeOptions(raw);
 }
+
+export function countOpenSeats(seats: LocalSeat[]): number {
+    return seats.filter(s => s.kind === 'open').length;
+}
+
+export function countAiSeats(seats: LocalSeat[]): number {
+    return seats.filter(s => s.kind === 'ai').length;
+}
+
+export function hasAiSeat(seats: LocalSeat[]): boolean {
+    return countAiSeats(seats) > 0;
+}
+
+/** Open seats become AI Medium; seat 0 stays human. */
+export function fillOpenSeatsWithAi(seats: LocalSeat[]): LocalSeat[] {
+    return seats.map((s, i) => {
+        if (i === 0) return { ...s, kind: 'human' };
+        if (s.kind === 'open') return { kind: 'ai', difficulty: 'medium' };
+        return { ...s };
+    });
+}
+
+export function playersSectionSummary(seatCount: number, seats: LocalSeat[]): string {
+    return `${seatCount} players · ${countOpenSeats(seats)} open · ${countAiSeats(seats)} AI`;
+}
+
+export function playersExpandedSummary(seatCount: number, seats: LocalSeat[]): string {
+    const guessers = seatCount - 1;
+    const guesserLabel = guessers === 1 ? 'Guesser' : 'Guessers';
+    return `1 Master + ${guessers} ${guesserLabel} · ${countOpenSeats(seats)} open · ${countAiSeats(seats)} AI`;
+}
+
+export function boardSectionSummary(positions: number, numColors: number, maxGuesses: number): string {
+    return `${positions} positions · ${numColors} colors · ${maxGuesses} guesses`;
+}
+
+export function rulesSectionSummary(opts: {
+    enhancedScoring: boolean;
+    consistencyCheck: boolean;
+    autoScoreSeconds: number;
+    aiThinkDelaySeconds: number;
+    hasAi: boolean;
+}): string {
+    const parts: string[] = [];
+    if (opts.enhancedScoring) parts.push('Enhanced scoring');
+    if (opts.consistencyCheck) parts.push('Consistency check');
+    parts.push(`Timer ${opts.autoScoreSeconds} s`);
+    if (opts.hasAi) parts.push(`AI delay ${opts.aiThinkDelaySeconds} s`);
+    return parts.join(' · ');
+}
