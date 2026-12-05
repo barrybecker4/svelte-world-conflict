@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import {
     absoluteReturnUrl,
+    accountPlatformRedirectOpts,
     buildAccountPlatformLoginUrl,
     getAccountPlatformBaseUrl
 } from 'multiplayer-framework/server';
@@ -14,11 +15,16 @@ export const load: PageServerLoad = async ({ request, platform, url }) => {
         const env = await getMergedServerEnv(platform);
         const accountBase = getAccountPlatformBaseUrl(env, url.origin);
         const next = absoluteReturnUrl(url.origin, '/configure');
+        const external = accountPlatformRedirectOpts(accountBase);
         if (result.status === 401) {
-            throw redirect(303, buildAccountPlatformLoginUrl(accountBase, next));
+            throw redirect(303, buildAccountPlatformLoginUrl(accountBase, next), external);
         }
         if (result.status === 503) {
-            throw redirect(303, buildAccountPlatformLoginUrl(accountBase, next, { reason: 'auth-setup' }));
+            throw redirect(
+                303,
+                buildAccountPlatformLoginUrl(accountBase, next, { reason: 'auth-setup' }),
+                external
+            );
         }
         throw redirect(303, '/account');
     }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     absoluteReturnUrl,
+    accountPlatformRedirectOpts,
     buildAccountPlatformLoginUrl,
     getAccountPlatformBaseUrl
 } from './accountPlatformUrl';
@@ -33,6 +34,14 @@ describe('buildAccountPlatformLoginUrl', () => {
         expect(url).toContain('https://account.barrybecker4.org/login?');
         expect(url).toContain('next=https%3A%2F%2Fdepths-and-dragons.barrybecker4.org%2Fconfigure');
         expect(url).toContain('reason=auth-setup');
+    });
+});
+
+describe('accountPlatformRedirectOpts', () => {
+    it('returns SvelteKit 3 external allowlist for the account origin', () => {
+        expect(accountPlatformRedirectOpts('https://account.barrybecker4.org/')).toEqual({
+            external: ['https://account.barrybecker4.org']
+        });
     });
 });
 

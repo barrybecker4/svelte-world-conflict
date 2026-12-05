@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import {
     absoluteReturnUrl,
+    accountPlatformRedirectOpts,
     buildAccountPlatformLoginUrl,
     getAccountPlatformBaseUrl
 } from 'multiplayer-framework/server';
@@ -14,5 +15,9 @@ export const load: PageServerLoad = async ({ url, platform }) => {
     const nextParam = url.searchParams.get('next');
     const next = absoluteReturnUrl(url.origin, nextParam, '/');
     const reason = url.searchParams.get('reason');
-    throw redirect(302, buildAccountPlatformLoginUrl(accountBase, next, { reason }));
+    throw redirect(
+        302,
+        buildAccountPlatformLoginUrl(accountBase, next, { reason }),
+        accountPlatformRedirectOpts(accountBase)
+    );
 };

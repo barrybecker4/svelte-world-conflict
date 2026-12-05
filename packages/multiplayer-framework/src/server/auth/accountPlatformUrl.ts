@@ -51,6 +51,14 @@ export function buildAccountPlatformLoginUrl(
     return url.toString();
 }
 
+/**
+ * SvelteKit 3+ forbids external redirects unless opted in.
+ * Pass the result as the third argument to `redirect(status, location, opts)`.
+ */
+export function accountPlatformRedirectOpts(accountPlatformOrigin: string): { external: string[] } {
+    return { external: [accountPlatformOrigin.replace(/\/$/, '')] };
+}
+
 /** Resolve a relative next path against the game origin into an absolute URL. */
 export function absoluteReturnUrl(gameOrigin: string, nextPathOrUrl: string | null | undefined, fallbackPath = '/'): string {
     const origin = gameOrigin.replace(/\/$/, '');

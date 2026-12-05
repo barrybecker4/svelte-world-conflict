@@ -67,6 +67,7 @@ export { resolveAuthRedirect, isAbsoluteAuthRedirect } from './auth/safeAuthRedi
 export {
     getAccountPlatformBaseUrl,
     buildAccountPlatformLoginUrl,
+    accountPlatformRedirectOpts,
     absoluteReturnUrl
 } from './auth/accountPlatformUrl';
 export {
