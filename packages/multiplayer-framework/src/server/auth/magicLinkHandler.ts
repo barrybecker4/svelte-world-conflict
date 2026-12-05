@@ -29,6 +29,31 @@ function formatExpiryLabel(ttlSeconds: number): string {
 }
 
 /**
+ * HTML body for magic-link verify success.
+ * Set the session cookie on this same-origin 200 response, then navigate to `location`.
+ * Prefer this over `302` + Set-Cookie when leaving for another subdomain — browsers
+ * (and email link scanners) often drop cookies on cross-site redirect responses.
+ */
+export function buildMagicLinkCompletionHtml(location: string): string {
+    const safeAttr = escapeHtml(location);
+    const safeJs = JSON.stringify(location);
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta http-equiv="refresh" content="0;url=${safeAttr}"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Signing you in…</title>
+</head>
+<body>
+<p>Signing you in…</p>
+<p><a href="${safeAttr}">Continue</a></p>
+<script>location.replace(${safeJs});</script>
+</body>
+</html>`;
+}
+
+/**
  * Resolve the public app origin for magic-link URLs and post-verify redirects.
  * - Localhost requests always use the request origin (wrangler pages vs vite ports).
  * - Production requests use AUTH_APP_BASE_URL when set to a non-localhost URL.

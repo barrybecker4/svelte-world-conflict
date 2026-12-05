@@ -7,26 +7,29 @@ Workspace package: `mastery-quest` (`packages/mastery-quest`). Pure domain logic
 ## Development
 
 ```bash
-# From repo root — run all three for full play:
+# From repo root — run all four for full play (hosting needs account SSO):
 
-# 1) Shared game state (port 8787) — strongly consistent blobs for ACTIVE games
+# 1) Account platform (port 5191) — REQUIRED for host sign-in / Configure
+npm run dev:wrangler -w account-platform
+
+# 2) Shared game state (port 8787) — strongly consistent blobs for ACTIVE games
 npm run dev:websocket
 
-# 2) Session worker (LLM + per-student WebSocket, port 8790)
+# 3) Session worker (LLM + per-student WebSocket, port 8790)
 npm run dev:mastery-quest-session
 
-# 3) Pages app (auth + lobby + game UI), Wrangler on 5178 proxies to Vite on 5179
+# 4) Pages app (auth + lobby + game UI), Wrangler on 5178 proxies to Vite on 5179
 npm run dev:wrangler -w mastery-quest
 # Open http://localhost:5178 (not 5179 — auth/KV bindings are on the Wrangler port)
 ```
 
-Default ports: framework worker `8787`, session worker `8790`, **Mastery Quest app `http://localhost:5178`**. The Pages app saves game state to `MQ_KV` and the session worker reads it; if the shared worker is unreachable you may see `loadGame_shared_unreachable` once, then `loadGame_ok` with `source: kv`.
+Default ports: account `5191`, framework worker `8787`, session worker `8790`, **Mastery Quest app `http://localhost:5178`**. The Pages app saves game state to `MQ_KV` and the session worker reads it; if the shared worker is unreachable you may see `loadGame_shared_unreachable` once, then `loadGame_ok` with `source: kv`.
 
 **Hosting vs joining:** Only the **host** must sign in with a **verified email** (magic link). Students join with a display name only — no account needed. Phase 1 (`REQUIRE_PAID_SUBSCRIPTION=false`) treats a verified email as enough to host.
 
-**Local sign-in:** Host auth is owned by the account platform (`npm run dev:wrangler -w account-platform` → `http://localhost:5191`). Depths/MQ `/login` redirects there with `next` back to this game. Without `RESEND_API_KEY`, the account app shows a one-time **Complete sign-in** link on the page. `/configure` and `POST /api/game/new` still reject unauthenticated requests server-side. Use the same `SESSION_SIGNING_SECRET` in root `.dev.vars` for both apps (and shared local `AUTH_KV` when testing SSO).
+**Local sign-in:** Configure / host flows redirect to the account app at `http://localhost:5191`. If that process is not running you get `ERR_CONNECTION_REFUSED` on `:5191`. Without `RESEND_API_KEY`, the account app shows a one-time **Complete sign-in** link on the page. `/configure` and `POST /api/game/new` still reject unauthenticated requests server-side. Use the same `SESSION_SIGNING_SECRET` in root `.dev.vars` for both apps; local `AUTH_KV` is shared via `--persist-to ../../.wrangler/local-sso`.
 
-Wrangler reads `.dev.vars` from **this package directory** (next to `wrangler.toml`), not only the repo root. Create a symlink `packages/mastery-quest/.dev.vars` → `../../.dev.vars`, which must contain:
+Wrangler reads `.dev.vars` from **this package directory** (next to `wrangler.toml`), not only the repo root. Create a symlink `packages/mastery-quest/.dev.vars` → `../../.dev.vars` (and the same for `account-platform`), which must contain:
 
 ```bash
 SESSION_SIGNING_SECRET=your-random-secret-at-least-32-chars

@@ -9,7 +9,7 @@
     },
     "scripts": {
         "dev": "vite dev --port 5178",
-        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5179\" \"wrangler pages dev --local --port 5178 --persist-to .wrangler/mq-state --kv MQ_KV --kv AUTH_KV --proxy 5179\"",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5179\" \"wrangler pages dev --local --port 5178 --persist-to ../../.wrangler/local-sso --kv MQ_KV --kv AUTH_KV --proxy 5179\"",
         "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev dist",
         "prepare": "svelte-kit sync || echo ''",

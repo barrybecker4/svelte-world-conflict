@@ -1,5 +1,10 @@
 import type { RequestHandler } from './$types';
-import { handleVerifyMagicLink, normalizeVerifyRedirectLocation } from 'multiplayer-framework/server';
+import {
+    buildMagicLinkCompletionHtml,
+    escapeHtml,
+    handleVerifyMagicLink,
+    normalizeVerifyRedirectLocation
+} from 'multiplayer-framework/server';
 import { getAccountAuthConfig, getMergedServerEnv } from '#lib/server/auth/authConfig.js';
 
 export const GET: RequestHandler = async ({ request, platform, url }) => {
@@ -14,18 +19,33 @@ export const GET: RequestHandler = async ({ request, platform, url }) => {
             url.origin,
             config.appBaseUrl
         );
-        const headers = new Headers({ Location: location });
+        const headers = new Headers({
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store'
+        });
         if (result.headers['Set-Cookie']) {
             headers.set('Set-Cookie', result.headers['Set-Cookie']);
         }
-        return new Response(null, { status: 302, headers });
+        // 200 + Set-Cookie on account origin, then client navigates to game (SSO cookie Domain).
+        return new Response(buildMagicLinkCompletionHtml(location), { status: 200, headers });
     }
 
-    return new Response(JSON.stringify(result.body), {
-        status: result.status,
-        headers: {
-            'Content-Type': 'application/json',
-            ...(result.headers ?? {})
-        }
+    const errorMessage =
+        typeof result.body === 'object' &&
+        result.body &&
+        'error' in result.body &&
+        typeof (result.body as { error?: unknown }).error === 'string'
+            ? (result.body as { error: string }).error
+            : 'Sign-in link failed';
+    const loginHref = `/login?next=${encodeURIComponent(url.searchParams.get('next') ?? '/profile')}`;
+    const errorHtml = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><title>Sign-in failed</title></head>
+<body>
+<p>${escapeHtml(errorMessage)}</p>
+<p><a href="${escapeHtml(loginHref)}">Request a new sign-in link</a></p>
+</body></html>`;
+    return new Response(errorHtml, {
+        status: result.status >= 400 ? result.status : 400,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
     });
 };

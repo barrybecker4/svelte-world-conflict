@@ -9,26 +9,29 @@ The game uses the Anthropi API which costs real money. Check remaining balance a
 ## Development
 
 ```bash
-# From repo root — run all three for full play (chat/actions need shared state + session):
+# From repo root — run all four for full play (hosting needs account SSO + shared state + session):
 
-# 1) Shared game state (port 8787) — strongly consistent blobs for ACTIVE games
+# 1) Account platform (port 5191) — REQUIRED for host sign-in / Configure new game
+npm run dev:wrangler -w account-platform
+
+# 2) Shared game state (port 8787) — strongly consistent blobs for ACTIVE games
 npm run dev:websocket
 
-# 2) Session worker (LLM + per-game WebSocket, port 8788)
+# 3) Session worker (LLM + per-game WebSocket, port 8788)
 npm run dev:depths-session
 
-# 3) Pages app (auth + lobby), Wrangler on 5177 proxies to Vite on 5176
+# 4) Pages app (auth + lobby), Wrangler on 5177 proxies to Vite on 5176
 npm run dev:wrangler -w depths-and-dragons
 # Open http://localhost:5177 only (not 5176 — auth/KV bindings are on the Wrangler port)
 ```
 
-Default ports: framework worker `8787`, session worker `8788`, **Depths app `http://localhost:5177`**. If `dev:websocket` is not running, the Pages app still saves ACTIVE games to `DND_KV` and the session worker reads that copy (you may see `loadGame_shared_miss` once, then `loadGame_ok` with `source: kv`). Magic-link emails use the same host you signed in from on localhost.
+Default ports: account `5191`, framework worker `8787`, session worker `8788`, **Depths app `http://localhost:5177`**. If `dev:websocket` is not running, the Pages app still saves ACTIVE games to `DND_KV` and the session worker reads that copy (you may see `loadGame_shared_miss` once, then `loadGame_ok` with `source: kv`).
 
 **Hosting vs joining:** Only the **host** must sign in with a **verified email** (magic link). Guests join with a display name only — no account. Phase 1 (`REQUIRE_PAID_SUBSCRIPTION=false`) treats a verified email as enough to host; Stripe is optional until you enable paid hosting.
 
-**Local sign-in:** Host auth is owned by the account platform (`npm run dev:wrangler -w account-platform` → `http://localhost:5191`). `/login` redirects there with `next` back to this game. Without `RESEND_API_KEY`, the account app shows a one-time **Complete sign-in** link on the page. `/configure` and `POST /api/game/new` reject unauthenticated requests server-side. Use the same `SESSION_SIGNING_SECRET` in root `.dev.vars` for both apps.
+**Local sign-in:** Configure / host flows redirect to the account app at `http://localhost:5191`. If that process is not running you get `ERR_CONNECTION_REFUSED` on `:5191`. Without `RESEND_API_KEY`, the account app shows a one-time **Complete sign-in** link on the page (no email). `/configure` and `POST /api/game/new` reject unauthenticated requests server-side. Use the same `SESSION_SIGNING_SECRET` in root `.dev.vars` for both apps; local `AUTH_KV` is shared via `--persist-to ../../.wrangler/local-sso`.
 
-Wrangler reads `.dev.vars` from **this package directory** (next to `wrangler.toml`), not only the repo root. This repo uses a symlink `packages/depths-and-dragons/.dev.vars` → `../../.dev.vars`.
+Wrangler reads `.dev.vars` from **this package directory** (next to `wrangler.toml`), not only the repo root. This repo uses a symlink `packages/depths-and-dragons/.dev.vars` → `../../.dev.vars` (and the same for `account-platform`).
 
 That file must include:
 

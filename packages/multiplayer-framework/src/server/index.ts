@@ -37,6 +37,7 @@ export { jsonResponse } from './jsonResponse';
 export { requirePlatform } from './platform';
 export { handleFeedback, type FeedbackPlatform } from './feedback/feedbackHandler';
 export { normalizeVerifyRedirectLocation } from './auth/normalizeVerifyRedirect';
+export { escapeHtml } from './htmlUtils';
 export * from './routes';
 
 export * from '../shared/auth/types';
@@ -60,7 +61,12 @@ export {
     createSignedSession
 } from './auth/sessionHandler';
 export { type AuthPlatform } from './auth/authPlatform';
-export { handleRequestMagicLink, handleVerifyMagicLink, resolveAppBaseUrl } from './auth/magicLinkHandler';
+export {
+    handleRequestMagicLink,
+    handleVerifyMagicLink,
+    resolveAppBaseUrl,
+    buildMagicLinkCompletionHtml
+} from './auth/magicLinkHandler';
 export { parseAuthConfigFromEnv, isAuthDevBypass } from './auth/authEnv';
 export { handleUpdateDisplayName, handleUpdateNewsletterOptIn } from './auth/profileHandler';
 export { resolveAuthRedirect, isAbsoluteAuthRedirect } from './auth/safeAuthRedirect';

@@ -6,14 +6,19 @@ Glossary: [CONTEXT.md](./CONTEXT.md). Decision: [ADR 0016](../../docs/adr/0016-p
 
 ## Local development
 
+**Required alongside Depths & Dragons / Mastery Quest (and other SSO games)** when testing host sign-in or Configure locally. Those apps redirect to this server; if it is not running, the browser shows `ERR_CONNECTION_REFUSED` on port `5191`.
+
 ```bash
 # From repo root — requires SESSION_SIGNING_SECRET in .dev.vars
 npm install
 npm run build -w multiplayer-framework
+# Symlink once: ln -sf ../../.dev.vars packages/account-platform/.dev.vars
 npm run dev:wrangler -w account-platform
 ```
 
 Open `http://localhost:5191` (wrangler proxy). Vite alone is on `5190` without KV.
+
+Local `AUTH_KV` persists under repo-root `.wrangler/local-sso` (same path as Depths / Mastery Quest wrangler scripts) so a session created here is visible to those games.
 
 ## Production env (Pages)
 

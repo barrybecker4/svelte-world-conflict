@@ -34,13 +34,13 @@ npm run dev -w web-hockey                            # Web Hockey puck arena (Vi
 npm run dev -w splash                                # MLS-MPM fluid arena (Vite 5189 + room worker 8796)
 npm run dev -w mastery-quest                         # Mastery Quest AI teaching game (port 5178)
 npm run dev -w capablanca-shogi                      # Capablanca Shogi Chess (port 5179)
-npm run dev:wrangler -w account-platform             # Optional Platform Accounts (port 5191)
+npm run dev:wrangler -w account-platform             # Platform Accounts SSO (port 5191; required for Depths/MQ host Configure)
 
 # Alternative development with Cloudflare bindings
 npm run dev:wrangler -w world-conflict              # Run with KV bindings
 npm run dev:wrangler -w fermi-showdown              # Fermi Showdown with KV (port 5176)
-npm run dev:wrangler -w depths-and-dragons          # Depths & Dragons (5e SRD) with KV (port 5177)
-npm run dev:wrangler -w mastery-quest                # Mastery Quest with KV (port 5178)
+npm run dev:wrangler -w depths-and-dragons          # Depths & Dragons (5e SRD) with KV (port 5177); also start account-platform
+npm run dev:wrangler -w mastery-quest                # Mastery Quest with KV (port 5178); also start account-platform
 npm run dev:mastery-quest-session                    # Mastery Quest session worker (LLM + WebSocket, port 8790)
 
 # Shared UI component catalog (Storybook, port 6006)
@@ -179,7 +179,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **dnd-game-core/**: Pure rules, maps, and validated diff schemas for Depths & Dragons
 - **e2e-shared/**: Shared Playwright config, fixtures, and helpers
 - **usage-stats/**: Internal usage statistics app
-- **account-platform/**: Optional Platform Accounts at `account.barrybecker4.org` (magic-link, display name, newsletter)
+- **account-platform/**: Platform Accounts at `account.barrybecker4.org` (magic-link, display name, newsletter). Locally: `npm run dev:wrangler -w account-platform` on port **5191** — required when testing Depths / Mastery Quest host Configure (SSO redirects here)
 
 ### Framework Components
 - **client/**: WebSocket client with reconnection handling
