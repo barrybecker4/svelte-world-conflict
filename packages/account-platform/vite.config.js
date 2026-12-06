@@ -11,7 +11,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const platformProxy = {
     configPath: 'wrangler.toml',
-    persist: { path: '.wrangler/account-platform-state' }
+    persist: { path: resolve(__dirname, '../../.wrangler/local-sso') }
 };
 
 // adapter-cloudflare 8 no longer implements `emulate()`, so Vite dev never
@@ -74,11 +74,20 @@ export default defineConfig({
             'shared-ui': resolve(__dirname, '../shared-ui/src/index.ts')
         }
     },
+    // Vite's SSR prebundle of @sveltejs/kit copies the Redirect class. `redirect()`
+    // then fails `instanceof Redirect` and sign-in renders as 500.
+    ssr: {
+        optimizeDeps: {
+            exclude: ['@sveltejs/kit']
+        }
+    },
     test: {
         include: ['src/**/*.{test,spec}.{js,ts}'],
         environment: 'node'
     },
     server: {
-        port: 5190
+        port: 5190,
+        // Wrangler pages dev fetches the proxy on IPv6 localhost only.
+        host: 'localhost'
     }
 });

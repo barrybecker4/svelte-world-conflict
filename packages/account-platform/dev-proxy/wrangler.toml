@@ -1,0 +1,15 @@
+# Local proxy config for `npm run dev:wrangler`.
+#
+# `wrangler pages dev` reads the nearest wrangler.toml and, when that file sets
+# pages_build_output_dir, serves that directory and ignores --proxy. With no
+# dist build, every route including /login is a blank 404, so host sign-in
+# looks like a click that does nothing. This copy omits pages_build_output_dir
+# so --proxy reaches Vite. Production config stays in ../wrangler.toml.
+name = "account-platform"
+compatibility_date = "2024-05-15"
+compatibility_flags = ["nodejs_compat_v2"]
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
