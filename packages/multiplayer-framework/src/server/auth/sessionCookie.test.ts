@@ -19,13 +19,31 @@ describe('buildSessionCookie', () => {
         expect(cookie).not.toContain('Domain=');
     });
 
-    it('includes Domain when cookieDomain is set', () => {
+    it('sets Secure on an https production request even when appBaseUrl is still localhost', () => {
         const cookie = buildSessionCookie(
             'sid',
             'sig',
-            { ...baseConfig, cookieDomain: '.barrybecker4.org' },
-            3600
+            { ...baseConfig, appBaseUrl: 'http://localhost:5178' },
+            3600,
+            new Request('https://mastery-quest.barrybecker4.org/auth/verify')
         );
+        expect(cookie).toContain('Secure');
+        expect(cookie).not.toContain('Domain=');
+    });
+
+    it('omits Secure for http localhost even when appBaseUrl is https', () => {
+        const cookie = buildSessionCookie(
+            'sid',
+            'sig',
+            baseConfig,
+            3600,
+            new Request('http://localhost:5178/auth/verify')
+        );
+        expect(cookie).not.toContain('Secure');
+    });
+
+    it('includes Domain when cookieDomain is set', () => {
+        const cookie = buildSessionCookie('sid', 'sig', { ...baseConfig, cookieDomain: '.barrybecker4.org' }, 3600);
         expect(cookie).toContain('Domain=.barrybecker4.org');
     });
 

@@ -8,48 +8,83 @@ import { AuthStorage } from './AuthStorage';
 import { isEntitlementActive } from './entitlement';
 import { signValue, verifySignature } from './crypto';
 
-export function parseCookieHeader(cookieHeader: string | null, name: string): string | null {
-    if (!cookieHeader) return null;
+/** Every value for `name`. Browsers send host-only and Domain cookies with the same name together. */
+export function parseAllCookieValues(cookieHeader: string | null, name: string): string[] {
+    if (!cookieHeader) return [];
+    const values: string[] = [];
     for (const part of cookieHeader.split(';')) {
         const [k, ...rest] = part.trim().split('=');
-        if (k === name) {
-            return decodeURIComponent(rest.join('='));
+        if (k !== name) continue;
+        try {
+            values.push(decodeURIComponent(rest.join('=')));
+        } catch {
+            // Skip a malformed cookie and keep looking.
         }
     }
-    return null;
+    return values;
+}
+
+export function parseCookieHeader(cookieHeader: string | null, name: string): string | null {
+    return parseAllCookieValues(cookieHeader, name)[0] ?? null;
+}
+
+/**
+ * Production https responses must set Secure even when AUTH_APP_BASE_URL was left at the
+ * localhost default. Http localhost stays non-Secure so local wrangler can store the cookie.
+ */
+export function sessionCookieIsSecure(config: AuthConfig, request?: Request): boolean {
+    if (request) {
+        try {
+            const url = new URL(request.url);
+            const host = url.hostname;
+            const local = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost');
+            if (url.protocol === 'http:' && local) return false;
+            if (url.protocol === 'https:') return true;
+        } catch {
+            // Fall through to appBaseUrl.
+        }
+    }
+    return config.appBaseUrl.startsWith('https');
 }
 
 function cookieDomainAttr(config: AuthConfig): string {
-    return config.cookieDomain && config.cookieDomain.trim()
-        ? `; Domain=${config.cookieDomain.trim()}`
-        : '';
+    return config.cookieDomain && config.cookieDomain.trim() ? `; Domain=${config.cookieDomain.trim()}` : '';
 }
 
 export function buildSessionCookie(
     sessionId: string,
     signature: string,
     config: AuthConfig,
-    maxAgeSeconds: number
+    maxAgeSeconds: number,
+    request?: Request
 ): string {
     const value = `${sessionId}.${signature}`;
-    const secure = config.appBaseUrl.startsWith('https') ? '; Secure' : '';
+    const secure = sessionCookieIsSecure(config, request) ? '; Secure' : '';
     return `${config.cookieName}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}${cookieDomainAttr(config)}`;
 }
 
-export function buildClearSessionCookie(config: AuthConfig): string {
-    const secure = config.appBaseUrl.startsWith('https') ? '; Secure' : '';
-    return `${config.cookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}${cookieDomainAttr(config)}`;
+export function buildClearSessionCookie(config: AuthConfig, options?: { secure?: boolean }): string {
+    const secure = options?.secure ?? config.appBaseUrl.startsWith('https');
+    const secureAttr = secure ? '; Secure' : '';
+    return `${config.cookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureAttr}${cookieDomainAttr(config)}`;
 }
 
-/** Clear primary + legacy cookies (with and without Domain) so host-only leftovers are removed. */
+/**
+ * Clear primary + legacy cookies, host-only and Domain, Secure and not.
+ * A non-Secure Set-Cookie cannot evict a Secure cookie (and the reverse), so both are required.
+ * Host-only leftovers on one game otherwise shadow the shared Domain SSO cookie.
+ */
 export function buildClearSessionCookies(config: AuthConfig): string[] {
     const names = [config.cookieName, ...(config.legacyCookieNames ?? [])];
     const unique = [...new Set(names.filter(Boolean))];
     const cookies: string[] = [];
     for (const cookieName of unique) {
-        cookies.push(buildClearSessionCookie({ ...config, cookieName, cookieDomain: undefined }));
-        if (config.cookieDomain?.trim()) {
-            cookies.push(buildClearSessionCookie({ ...config, cookieName }));
+        const domains: Array<string | undefined> = [undefined];
+        if (config.cookieDomain?.trim()) domains.push(config.cookieDomain);
+        for (const cookieDomain of domains) {
+            const scoped = { ...config, cookieName, cookieDomain };
+            cookies.push(buildClearSessionCookie(scoped, { secure: false }));
+            cookies.push(buildClearSessionCookie(scoped, { secure: true }));
         }
     }
     return cookies;
@@ -103,10 +138,11 @@ export async function parseSessionFromRequest(
 ): Promise<{ sessionId: string; userId: string } | null> {
     const cookieHeader = request.headers.get('Cookie');
     for (const name of sessionCookieNames(config)) {
-        const raw = parseCookieHeader(cookieHeader, name);
-        if (!raw) continue;
-        const parsed = await parseOneSessionCookie(raw, kv, signingSecret);
-        if (parsed) return parsed;
+        for (const raw of parseAllCookieValues(cookieHeader, name)) {
+            if (!raw) continue;
+            const parsed = await parseOneSessionCookie(raw, kv, signingSecret);
+            if (parsed) return parsed;
+        }
     }
     return null;
 }
@@ -115,12 +151,13 @@ export async function createSignedSession(
     kv: AuthKV,
     userId: string,
     config: AuthConfig,
-    signingSecret: string
+    signingSecret: string,
+    request?: Request
 ): Promise<{ sessionId: string; cookie: string }> {
     const storage = new AuthStorage(kv);
     const { sessionId } = await storage.createSession(userId, config.sessionTtlSeconds);
     const signature = await signValue(sessionId, signingSecret);
-    const cookie = buildSessionCookie(sessionId, signature, config, config.sessionTtlSeconds);
+    const cookie = buildSessionCookie(sessionId, signature, config, config.sessionTtlSeconds, request);
     return { sessionId, cookie };
 }
 

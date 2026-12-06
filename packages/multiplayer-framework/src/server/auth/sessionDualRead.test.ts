@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthConfig } from '../../shared/auth/types';
-import {
-    buildClearSessionCookies,
-    buildSessionCookie,
-    parseSessionFromRequest
-} from './sessionHandler';
+import { buildClearSessionCookies, buildSessionCookie, parseSessionFromRequest } from './sessionHandler';
 import { signValue } from './crypto';
 
 const baseConfig: AuthConfig = {
@@ -23,8 +19,18 @@ describe('buildClearSessionCookies', () => {
             ...baseConfig,
             cookieDomain: '.barrybecker4.org'
         });
-        expect(cookies.some(c => c.startsWith('bb4_auth_session=') && c.includes('Domain='))).toBe(true);
-        expect(cookies.some(c => c.startsWith('bb4_auth_session=') && !c.includes('Domain='))).toBe(true);
+        expect(
+            cookies.some(c => c.startsWith('bb4_auth_session=') && c.includes('Domain=') && c.includes('Secure'))
+        ).toBe(true);
+        expect(
+            cookies.some(c => c.startsWith('bb4_auth_session=') && c.includes('Domain=') && !c.includes('Secure'))
+        ).toBe(true);
+        expect(
+            cookies.some(c => c.startsWith('bb4_auth_session=') && !c.includes('Domain=') && c.includes('Secure'))
+        ).toBe(true);
+        expect(
+            cookies.some(c => c.startsWith('bb4_auth_session=') && !c.includes('Domain=') && !c.includes('Secure'))
+        ).toBe(true);
         expect(cookies.some(c => c.startsWith('dnd_auth_session='))).toBe(true);
     });
 });
@@ -82,6 +88,37 @@ describe('parseSessionFromRequest dual-read', () => {
         });
         const parsed = await parseSessionFromRequest(request, kv, baseConfig, secret);
         expect(parsed?.userId).toBe('user-primary');
+    });
+
+    it('uses a later valid cookie when an earlier same-name cookie does not verify', async () => {
+        // Host-only bb4_auth_session (old Mastery Quest login) is sent together with
+        // the Domain=.barrybecker4.org SSO cookie. Depths never issued that host-only
+        // name, so only Mastery Quest looped: /configure rejected the first cookie and
+        // account login, which only saw the domain cookie, redirected back.
+        const secret = 'test-signing-secret-at-least-32-chars!!';
+        const staleId = 'sess-stale-host-only';
+        const ssoId = 'sess-sso-domain';
+        const ssoSig = await signValue(ssoId, secret);
+        const kv = {
+            get: vi.fn(async (key: string) => {
+                if (key === `auth:session:${ssoId}`) {
+                    return JSON.stringify({ userId: 'user-sso', expiresAt: Date.now() + 60_000 });
+                }
+                return null;
+            }),
+            put: vi.fn(),
+            delete: vi.fn()
+        };
+        const request = new Request('https://mastery-quest.barrybecker4.org/configure', {
+            headers: {
+                Cookie: [
+                    `bb4_auth_session=${encodeURIComponent(`${staleId}.not-a-valid-signature`)}`,
+                    `bb4_auth_session=${encodeURIComponent(`${ssoId}.${ssoSig}`)}`
+                ].join('; ')
+            }
+        });
+        const parsed = await parseSessionFromRequest(request, kv, baseConfig, secret);
+        expect(parsed).toEqual({ sessionId: ssoId, userId: 'user-sso' });
     });
 });
 

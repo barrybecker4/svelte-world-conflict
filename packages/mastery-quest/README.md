@@ -124,7 +124,7 @@ npm run deploy:mastery-quest-session
 | `AUTH_KV`                            | Pages + session worker | Shared accounts (magic-link auth); same namespace id as other games that share login |
 | `SESSION_SIGNING_SECRET`             | Pages                  | Signs session cookies (required for host auth)                                       |
 | `RESEND_API_KEY` / `AUTH_FROM_EMAIL` | Pages                  | Magic-link email (Resend); without it, link appears on-page                          |
-| `AUTH_APP_BASE_URL`                  | Pages                  | Optional canonical origin for verify links (custom domain)                           |
+| `AUTH_APP_BASE_URL`                  | Pages                  | Production origin `https://mastery-quest.barrybecker4.org` so session cookies are Secure |
 | `REQUIRE_PAID_SUBSCRIPTION`          | Pages                  | `true` when billing is required; `false` = verified email can host (Phase 1 default) |
 | `SESSION_WORKER_URL`                 | Pages                  | URL of the session worker (`http://127.0.0.1:8790` locally)                          |
 | `SHARED_STATE_WORKER_URL`            | Session worker         | Framework worker for `/state`                                                        |
