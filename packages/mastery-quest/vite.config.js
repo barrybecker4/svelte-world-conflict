@@ -11,7 +11,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const platformProxy = {
     configPath: 'wrangler.toml',
-    persist: { path: '.wrangler/mq-state' }
+    // Same directory as `dev:wrangler` and account-platform, so a session created
+    // at localhost:5191 is visible when the browser returns to the Vite port.
+    persist: { path: resolve(__dirname, '../../.wrangler/local-sso') }
 };
 
 // adapter-cloudflare 8 no longer implements `emulate()`, so Vite dev never
@@ -80,6 +82,13 @@ export default defineConfig({
             { find: /^@mastery-quest\/game-core$/, replacement: resolve(__dirname, '../mastery-quest-core/src/index.ts') },
             { find: /^@mastery-quest\/game-core\/(.*)$/, replacement: resolve(__dirname, '../mastery-quest-core/src') + '/$1' }
         ]
+    },
+    // Vite's SSR prebundle of @sveltejs/kit copies the Redirect class. `redirect()`
+    // then fails `instanceof Redirect` inside Kit and /configure renders as 500.
+    ssr: {
+        optimizeDeps: {
+            exclude: ['@sveltejs/kit']
+        }
     },
     test: {
         include: ['src/**/*.{test,spec}.{js,ts}', 'worker/**/*.{test,spec}.{js,ts}'],
