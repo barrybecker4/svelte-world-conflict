@@ -11,9 +11,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const platformProxy = {
     configPath: 'wrangler.toml',
-    // Same directory as `dev:wrangler` and account-platform, so a session created
-    // at localhost:5191 is visible when the browser returns to the Vite port.
-    persist: { path: resolve(__dirname, '../../.wrangler/local-sso') }
+    // `wrangler pages dev --persist-to <dir>` stores KV under `<dir>/v3`.
+    // getPlatformProxy uses this path as the root, so it must already end in v3.
+    // Otherwise account-platform (Wrangler) and this Vite port keep separate
+    // sessions and /login 302s forever.
+    persist: { path: resolve(__dirname, '../../.wrangler/local-sso/v3') }
 };
 
 // adapter-cloudflare 8 no longer implements `emulate()`, so Vite dev never
