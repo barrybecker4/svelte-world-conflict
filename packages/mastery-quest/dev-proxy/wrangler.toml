@@ -1,0 +1,21 @@
+# Local proxy config for `npm run dev:wrangler`.
+# pages_build_output_dir in ../wrangler.toml makes `wrangler pages dev` ignore
+# --proxy and serve dist. This copy omits that field so port 5178 reaches Vite.
+# Sessions still persist under repo `.wrangler/local-sso/v3`, same as account-platform.
+name = "mastery-quest"
+compatibility_date = "2024-05-15"
+compatibility_flags = ["nodejs_compat_v2"]
+
+[vars]
+SESSION_WORKER_URL = "http://127.0.0.1:8790"
+MULTIPLAYER_WORKER_URL = "http://127.0.0.1:8787"
+
+[[kv_namespaces]]
+binding = "MQ_KV"
+id = "local-dev-mq-kv"
+preview_id = "local-dev-mq-kv"
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"

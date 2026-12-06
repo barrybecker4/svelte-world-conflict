@@ -27,7 +27,7 @@ Default ports: account `5191`, framework worker `8787`, session worker `8790`, *
 
 **Hosting vs joining:** Only the **host** must sign in with a **verified email** (magic link). Students join with a display name only — no account needed. Phase 1 (`REQUIRE_PAID_SUBSCRIPTION=false`) treats a verified email as enough to host.
 
-**Local sign-in:** Configure / host flows redirect to the account app at `http://localhost:5191`. If that process is not running you get `ERR_CONNECTION_REFUSED` on `:5191`. Without `RESEND_API_KEY`, the account app shows a one-time **Complete sign-in** link on the page. `/configure` and `POST /api/game/new` still reject unauthenticated requests server-side. Use the same `SESSION_SIGNING_SECRET` in root `.dev.vars` for both apps; local `AUTH_KV` is shared via `--persist-to ../../.wrangler/local-sso`.
+**Local sign-in:** Configure / host flows redirect to the account app at `http://localhost:5191`. If that process is not running you get `ERR_CONNECTION_REFUSED` on `:5191`. Without `RESEND_API_KEY`, the account app shows a one-time **Complete sign-in** link on the page. `/configure` and `POST /api/game/new` still reject unauthenticated requests server-side. Use the same `SESSION_SIGNING_SECRET` in root `.dev.vars` for both apps. Local `AUTH_KV` is the simulated store at `.wrangler/local-sso/v3` (`wrangler pages dev --persist-to` adds `v3`; Vite reads that same directory). Restart both apps after changing it, then sign in again.
 
 Wrangler reads `.dev.vars` from **this package directory** (next to `wrangler.toml`), not only the repo root. Create a symlink `packages/mastery-quest/.dev.vars` → `../../.dev.vars` (and the same for `account-platform`), which must contain:
 

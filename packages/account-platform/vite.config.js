@@ -11,7 +11,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const platformProxy = {
     configPath: 'wrangler.toml',
-    persist: { path: resolve(__dirname, '../../.wrangler/local-sso') }
+    // Match `wrangler pages dev --persist-to ../../.wrangler/local-sso`, which
+    // stores KV under that directory's `v3` folder. getPlatformProxy does not
+    // append v3 itself.
+    persist: { path: resolve(__dirname, '../../.wrangler/local-sso/v3') }
 };
 
 // adapter-cloudflare 8 no longer implements `emulate()`, so Vite dev never
