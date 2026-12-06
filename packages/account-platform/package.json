@@ -9,7 +9,7 @@
     },
     "scripts": {
         "dev": "vite dev --port 5190",
-        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5190\" \"wrangler pages dev --local --port 5191 --persist-to ../../.wrangler/local-sso --kv AUTH_KV --proxy 5190\"",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5190 --host localhost\" \"cd dev-proxy && wrangler pages dev --port 5191 --persist-to ../../../.wrangler/local-sso --kv AUTH_KV --proxy 5190 --show-interactive-dev-session=false\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev dist",

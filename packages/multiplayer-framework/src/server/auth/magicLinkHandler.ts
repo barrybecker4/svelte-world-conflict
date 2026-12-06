@@ -217,7 +217,7 @@ export async function handleVerifyMagicLink(
         await storage.setEntitlementActive(userId);
     }
 
-    const { cookie } = await createSignedSession(kv, userId, config, secret);
+    const { cookie } = await createSignedSession(kv, userId, config, secret, request);
     const redirectTo = resolveAuthRedirect(url.searchParams.get('next'), redirectPath);
     const baseUrl = resolveAppBaseUrl(request, config);
     const location = isAbsoluteAuthRedirect(redirectTo) ? redirectTo : `${baseUrl}${redirectTo}`;

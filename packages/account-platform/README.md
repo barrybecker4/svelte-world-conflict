@@ -8,6 +8,8 @@ Glossary: [CONTEXT.md](./CONTEXT.md). Decision: [ADR 0016](../../docs/adr/0016-p
 
 **Required alongside Depths & Dragons / Mastery Quest (and other SSO games)** when testing host sign-in or Configure locally. Those apps redirect to this server; if it is not running, the browser shows `ERR_CONNECTION_REFUSED` on port `5191`.
 
+`dev:wrangler` starts Wrangler from `dev-proxy/` so it proxies Vite on port 5190. The project `wrangler.toml` sets `pages_build_output_dir`, and `pages dev` then ignores `--proxy` and serves `dist`. Without a build, `/login` is a blank 404. The interactive Wrangler session is off so the process still starts in terminals that do not support raw mode.
+
 ```bash
 # From repo root — requires SESSION_SIGNING_SECRET in .dev.vars
 npm install
