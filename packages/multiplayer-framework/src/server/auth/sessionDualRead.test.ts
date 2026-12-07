@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthConfig } from '../../shared/auth/types';
-import { buildClearSessionCookies, buildSessionCookie, parseSessionFromRequest } from './sessionHandler';
+import {
+    buildClearSessionCookies,
+    buildSessionCookie,
+    parseSessionFromRequest,
+    sharedSessionCookies
+} from './sessionHandler';
 import { signValue } from './crypto';
 
 const baseConfig: AuthConfig = {
@@ -119,6 +124,48 @@ describe('parseSessionFromRequest dual-read', () => {
         });
         const parsed = await parseSessionFromRequest(request, kv, baseConfig, secret);
         expect(parsed).toEqual({ sessionId: ssoId, userId: 'user-sso' });
+    });
+});
+
+describe('sharedSessionCookies', () => {
+    it('reissues the session on the parent domain and clears the host-only cookie', async () => {
+        const secret = 'test-signing-secret-at-least-32-chars!!';
+        const sessionId = 'sess-host-only';
+        const signature = await signValue(sessionId, secret);
+        const kv = {
+            get: vi.fn(async (key: string) => {
+                if (key === `auth:session:${sessionId}`) {
+                    return JSON.stringify({ userId: 'user-1', expiresAt: Date.now() + 60_000 });
+                }
+                return null;
+            }),
+            put: vi.fn(),
+            delete: vi.fn()
+        };
+        const request = new Request('https://account.barrybecker4.org/login', {
+            headers: {
+                Cookie: `bb4_auth_session=${encodeURIComponent(`${sessionId}.${signature}`)}`
+            }
+        });
+        const cookies = await sharedSessionCookies(
+            request,
+            kv,
+            { ...baseConfig, cookieDomain: '.barrybecker4.org' },
+            secret
+        );
+        expect(cookies.some(c => c.includes('Domain=.barrybecker4.org') && c.includes('Secure'))).toBe(true);
+        expect(cookies.some(c => c.includes('Max-Age=0') && !c.includes('Domain='))).toBe(true);
+    });
+
+    it('does nothing when no parent domain is configured', async () => {
+        const request = new Request('http://localhost:5191/login');
+        const cookies = await sharedSessionCookies(
+            request,
+            { get: vi.fn(), put: vi.fn(), delete: vi.fn() },
+            baseConfig,
+            'secret'
+        );
+        expect(cookies).toEqual([]);
     });
 });
 
