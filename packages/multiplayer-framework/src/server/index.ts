@@ -4,10 +4,7 @@
 
 export type { StorageAdapter, StorageInfo } from './storage/StorageAdapter';
 export { KVStorageAdapter, type KVNamespace, type KVStorageInfo } from './storage/KVStorageAdapter';
-export {
-    createKvStorageFromBinding,
-    type PlatformWithEnv
-} from './storage/createKvStorageFromBinding';
+export { createKvStorageFromBinding, type PlatformWithEnv } from './storage/createKvStorageFromBinding';
 export {
     applyLocalTickRoomCheckpoint,
     applyLocalTickRoomCompletion,
@@ -41,7 +38,13 @@ export { escapeHtml } from './htmlUtils';
 export * from './routes';
 
 export * from '../shared/auth/types';
-export { AuthStorage, type AuthKV, normalizeUserRecord, emptyPlatformActivity, normalizePlatformActivity } from './auth/AuthStorage';
+export {
+    AuthStorage,
+    type AuthKV,
+    normalizeUserRecord,
+    emptyPlatformActivity,
+    normalizePlatformActivity
+} from './auth/AuthStorage';
 export {
     getEntitlementForUser,
     isEntitlementActive,
@@ -54,11 +57,13 @@ export {
     parseSessionFromRequest,
     authContextToMeBody,
     requireAuthUser,
+    sessionCookieIsSecure,
     buildSessionCookie,
     buildClearSessionCookie,
     buildClearSessionCookies,
     appendSetCookieHeaders,
-    createSignedSession
+    createSignedSession,
+    sharedSessionCookies
 } from './auth/sessionHandler';
 export { type AuthPlatform } from './auth/authPlatform';
 export {
@@ -83,7 +88,11 @@ export {
     type PlatformSsoLayoutUser
 } from './auth/thinPlatformSso';
 export { recordPlatformPlay, recordPlatformPlayForUsers } from './auth/platformActivity';
-export { derivePlatformMilestones, type PlatformMilestone, type PlatformMilestoneId } from '../shared/auth/platformMilestones';
+export {
+    derivePlatformMilestones,
+    type PlatformMilestone,
+    type PlatformMilestoneId
+} from '../shared/auth/platformMilestones';
 export {
     createResendAudienceClient,
     syncNewsletterOptInBestEffort,

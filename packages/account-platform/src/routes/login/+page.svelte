@@ -2,6 +2,8 @@
     import { page } from '$app/state';
     import { LoginForm } from 'shared-ui';
 
+    let { data } = $props();
+
     const nextPath = $derived(page.url.searchParams.get('next') ?? '/profile');
 </script>
 
@@ -10,6 +12,12 @@
 </svelte:head>
 
 <main class="login-page">
+    {#if data.sessionNotShared}
+        <p class="login-note">
+            The game did not accept the account session, so this page stopped redirecting. Request a new sign-in link.
+            If you land here again, account and the game are not sharing the same session secret or AUTH_KV.
+        </p>
+    {/if}
     <LoginForm
         title="Sign in with email"
         subtitle="We will email a one-time link. No password. Guests can still play every game without signing in."
@@ -29,6 +37,12 @@
     .back-link {
         text-align: center;
         margin-top: 1.5rem;
+        font-size: 0.9rem;
+    }
+    .login-note {
+        max-width: 24rem;
+        margin: 0 auto 1rem;
+        color: var(--text-error, #f87171);
         font-size: 0.9rem;
     }
 </style>

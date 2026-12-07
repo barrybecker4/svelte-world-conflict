@@ -147,6 +147,30 @@ export async function parseSessionFromRequest(
     return null;
 }
 
+/**
+ * Reissue the current session on `cookieDomain` and drop the host-only copy.
+ * A host-only cookie on account.barrybecker4.org is not sent to a game subdomain,
+ * so /login accepts the session and the game sends the browser back.
+ */
+export async function sharedSessionCookies(
+    request: Request,
+    kv: AuthKV,
+    config: AuthConfig,
+    signingSecret: string
+): Promise<string[]> {
+    if (!config.cookieDomain?.trim() || !signingSecret) return [];
+    const session = await parseSessionFromRequest(request, kv, config, signingSecret);
+    if (!session) return [];
+    const signature = await signValue(session.sessionId, signingSecret);
+    const shared = buildSessionCookie(session.sessionId, signature, config, config.sessionTtlSeconds, request);
+    const hostOnly = { ...config, cookieDomain: undefined };
+    return [
+        shared,
+        buildClearSessionCookie(hostOnly, { secure: true }),
+        buildClearSessionCookie(hostOnly, { secure: false })
+    ];
+}
+
 export async function createSignedSession(
     kv: AuthKV,
     userId: string,
