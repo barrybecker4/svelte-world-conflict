@@ -10,7 +10,7 @@ import type {
     PlatformPlayEvent,
     User
 } from '../../shared';
-import { normalizeEmail } from './crypto';
+import { normalizeEmail, randomToken, sha256Hex } from './crypto';
 
 export interface AuthKV {
     get(key: string): Promise<string | null>;
@@ -32,6 +32,10 @@ function sessionKey(sessionId: string): string {
 
 function magicKey(tokenHash: string): string {
     return `auth:magic:${tokenHash}`;
+}
+
+function handoffKey(tokenHash: string): string {
+    return `auth:handoff:${tokenHash}`;
 }
 
 function entitlementKey(userId: string): string {
@@ -141,11 +145,7 @@ export class AuthStorage {
         return updated;
     }
 
-    async updateNewsletterOptIn(
-        userId: string,
-        optIn: boolean,
-        source?: string | null
-    ): Promise<User | null> {
+    async updateNewsletterOptIn(userId: string, optIn: boolean, source?: string | null): Promise<User | null> {
         const user = await this.getUser(userId);
         if (!user) return null;
         const updated: User = {
@@ -167,11 +167,7 @@ export class AuthStorage {
         }
     }
 
-    async incrementActivity(
-        userId: string,
-        gameId: string,
-        event: PlatformPlayEvent
-    ): Promise<PlatformActivity> {
+    async incrementActivity(userId: string, gameId: string, event: PlatformPlayEvent): Promise<PlatformActivity> {
         const now = Date.now();
         const activity = await this.getActivity(userId);
         const gameKey = gameId.trim() || 'unknown';
@@ -198,10 +194,7 @@ export class AuthStorage {
         return JSON.parse(raw) as AuthSessionRecord;
     }
 
-    async createSession(
-        userId: string,
-        ttlSeconds: number
-    ): Promise<{ sessionId: string; record: AuthSessionRecord }> {
+    async createSession(userId: string, ttlSeconds: number): Promise<{ sessionId: string; record: AuthSessionRecord }> {
         const sessionId = crypto.randomUUID();
         const expiresAt = Date.now() + ttlSeconds * 1000;
         const record: AuthSessionRecord = { userId, expiresAt };
@@ -216,6 +209,32 @@ export class AuthStorage {
     async saveMagicLink(tokenHash: string, userId: string, ttlSeconds: number): Promise<void> {
         const record: MagicLinkRecord = { userId };
         await this.kv.put(magicKey(tokenHash), JSON.stringify(record), { expirationTtl: ttlSeconds });
+    }
+
+    /** One-time code so a game can open a session without the account cookie. */
+    async createHandoff(userId: string, origin: string, ttlSeconds = 120): Promise<string> {
+        const token = randomToken(32);
+        const record = {
+            userId,
+            origin,
+            expiresAt: Date.now() + ttlSeconds * 1000
+        };
+        await this.kv.put(handoffKey(await sha256Hex(token)), JSON.stringify(record), {
+            expirationTtl: ttlSeconds
+        });
+        return token;
+    }
+
+    async consumeHandoff(token: string, origin: string): Promise<User | null> {
+        const key = handoffKey(await sha256Hex(token));
+        const raw = await this.kv.get(key);
+        if (!raw) return null;
+        const record = JSON.parse(raw) as { userId: string; origin: string; expiresAt: number };
+        if (record.origin !== origin || record.expiresAt < Date.now()) return null;
+        await this.kv.delete(key);
+        const user = await this.getUser(record.userId);
+        if (!user?.emailVerifiedAt) return null;
+        return user;
     }
 
     async consumeMagicLink(tokenHash: string): Promise<string | null> {

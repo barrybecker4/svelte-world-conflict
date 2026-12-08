@@ -65,6 +65,7 @@ export {
     createSignedSession,
     sharedSessionCookies
 } from './auth/sessionHandler';
+export { acceptGameAuthHandoff, appendAuthCode, AUTH_HANDOFF_PARAM } from './auth/authHandoff';
 export { type AuthPlatform } from './auth/authPlatform';
 export {
     handleRequestMagicLink,

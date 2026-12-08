@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AuthConfig, User } from 'multiplayer-framework/shared';
+import type { AuthKV } from 'multiplayer-framework/server';
 import { signedInLoginResponse } from './signedInLogin';
 
 const user: User = {
@@ -56,5 +57,33 @@ describe('signedInLoginResponse', () => {
             signingSecret: undefined
         });
         expect(response).toBeNull();
+    });
+
+    it('adds a one-time code when the next URL is the game', async () => {
+        const store = new Map<string, string>();
+        const kv: AuthKV = {
+            get: async key => store.get(key) ?? null,
+            put: async (key, value) => {
+                store.set(key, value);
+            },
+            delete: async key => {
+                store.delete(key);
+            }
+        };
+        const response = await signedInLoginResponse({
+            method: 'GET',
+            path: '/login',
+            cookieHeader: null,
+            next,
+            user,
+            isDataRequest: false,
+            request: new Request(`https://account.barrybecker4.org/login?next=${encodeURIComponent(next)}`),
+            kv,
+            config,
+            signingSecret: 'account-secret'
+        });
+        const location = response?.headers.get('location') ?? '';
+        expect(new URL(location).origin + new URL(location).pathname).toBe(next);
+        expect(new URL(location).searchParams.get('auth_code')).toBeTruthy();
     });
 });

@@ -1,9 +1,10 @@
 import {
     absoluteReturnUrl,
+    acceptGameAuthHandoff,
     buildAccountPlatformLoginUrl,
     getAccountPlatformBaseUrl
 } from 'multiplayer-framework/server';
-import { getMergedServerEnv } from './authConfig.js';
+import { getAuthKv, getMergedServerEnv, getMqAuthConfig } from './authConfig.js';
 import { requireVerifiedHost } from './hostAuth.js';
 
 type SignInEvent = {
@@ -34,6 +35,31 @@ export async function signInRedirectResponse(event: SignInEvent): Promise<Respon
     }
 
     if (path !== '/configure') return null;
+
+    if (!event.isDataRequest && event.url.searchParams.get('auth_code')?.trim()) {
+        const env = await getMergedServerEnv(event.platform);
+        const kv = getAuthKv(event.platform);
+        const signingSecret = env.SESSION_SIGNING_SECRET;
+        if (kv && typeof signingSecret === 'string' && signingSecret) {
+            const accepted = await acceptGameAuthHandoff({
+                request: event.request,
+                accountBaseUrl: getAccountPlatformBaseUrl(env, event.url.origin),
+                kv,
+                config: getMqAuthConfig(env),
+                signingSecret
+            });
+            if (accepted) {
+                return new Response(null, {
+                    status: 303,
+                    headers: {
+                        location: accepted.location,
+                        'cache-control': 'private, no-store',
+                        'set-cookie': accepted.cookie
+                    }
+                });
+            }
+        }
+    }
 
     const result = await requireVerifiedHost(event.request, event.platform);
     if (result.ok) return null;

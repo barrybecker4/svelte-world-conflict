@@ -11,6 +11,7 @@ import { AuthStorage } from './AuthStorage';
 import { randomToken, sha256Hex, isValidEmail, normalizeEmail } from './crypto';
 import { createSignedSession } from './sessionHandler';
 import { type AuthPlatform, getAuthKv, isLocalDevHostname, isLocalDevRequest } from './authPlatform';
+import { appendAuthCode } from './authHandoff';
 import { isAbsoluteAuthRedirect, resolveAuthRedirect } from './safeAuthRedirect';
 
 export type { AuthPlatform };
@@ -120,11 +121,7 @@ export async function handleRequestMagicLink(
             (typeof env.FEEDBACK_FROM_EMAIL === 'string' && env.FEEDBACK_FROM_EMAIL.trim()) ||
             undefined;
         // Resend prefers "Display Name <addr@domain>" when the domain is verified.
-        const fromEmail = fromRaw
-            ? fromRaw.includes('<')
-                ? fromRaw
-                : `${config.appName} <${fromRaw}>`
-            : undefined;
+        const fromEmail = fromRaw ? (fromRaw.includes('<') ? fromRaw : `${config.appName} <${fromRaw}>`) : undefined;
         const emailService = createEmailService({
             ...env,
             ...(fromEmail ? { AUTH_FROM_EMAIL: fromEmail, FEEDBACK_FROM_EMAIL: fromEmail } : {})
@@ -220,7 +217,15 @@ export async function handleVerifyMagicLink(
     const { cookie } = await createSignedSession(kv, userId, config, secret, request);
     const redirectTo = resolveAuthRedirect(url.searchParams.get('next'), redirectPath);
     const baseUrl = resolveAppBaseUrl(request, config);
-    const location = isAbsoluteAuthRedirect(redirectTo) ? redirectTo : `${baseUrl}${redirectTo}`;
+    let location = isAbsoluteAuthRedirect(redirectTo) ? redirectTo : `${baseUrl}${redirectTo}`;
+    try {
+        const targetOrigin = new URL(location).origin;
+        if (targetOrigin !== new URL(request.url).origin) {
+            location = appendAuthCode(location, await storage.createHandoff(user.id, targetOrigin));
+        }
+    } catch {
+        // Keep the original location when it is not an absolute URL.
+    }
 
     return {
         status: 302,
