@@ -34,3 +34,4 @@ export {
     FALCON_BOUND
 } from './schemes/falcon';
 export * from './attackers';
+export * from './coop';

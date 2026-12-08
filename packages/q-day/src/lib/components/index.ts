@@ -15,5 +15,6 @@ export { default as CollisionMeter } from './CollisionMeter.svelte';
 export { default as ScenarioCards } from './ScenarioCards.svelte';
 export { default as ToyBadge } from './lab/ToyBadge.svelte';
 export { default as LevelShell } from './campaign/LevelShell.svelte';
+export { default as CoopBoard } from './coop/CoopBoard.svelte';
 export { SCHEME_CATALOG } from './catalog/schemeCatalog';
 export { DEMO_SEEDS } from './catalog/demoSeeds';

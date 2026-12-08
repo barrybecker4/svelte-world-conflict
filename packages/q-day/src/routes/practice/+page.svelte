@@ -1,0 +1,184 @@
+<script lang="ts">
+    import { onMount } from 'svelte';
+    import { page } from '$app/state';
+    import { Button } from 'shared-ui';
+    import CoopBoard from '#lib/components/coop/CoopBoard.svelte';
+    import { createCoopState, reduce, playFullAiGame, type CoopAction, type CoopState } from '#lib/core/coop/index.js';
+
+    let seedInput = $state('42');
+    let coop = $state<CoopState | null>(null);
+    let busy = $state(false);
+
+    function startPractice(seedOverride?: number) {
+        const seed = seedOverride ?? Number.parseInt(seedInput, 10);
+        const safeSeed = Number.isFinite(seed) ? seed : 42;
+        seedInput = String(safeSeed);
+        coop = createCoopState({
+            seed: safeSeed,
+            maxEpochs: 8,
+            seats: [
+                { slotIndex: 0, name: 'You', isAI: false },
+                { slotIndex: 1, name: 'AI-1', isAI: true },
+                { slotIndex: 2, name: 'AI-2', isAI: true },
+                { slotIndex: 3, name: 'AI-3', isAI: true }
+            ]
+        });
+    }
+
+    onMount(() => {
+        const q = page.url.searchParams.get('seed');
+        if (q !== null) {
+            const parsed = Number.parseInt(q, 10);
+            startPractice(Number.isFinite(parsed) ? parsed : 42);
+        }
+    });
+
+    function apply(action: CoopAction) {
+        if (!coop) return;
+        busy = true;
+        try {
+            let next = reduce(coop, action);
+            if (action.type === 'markReady') {
+                next = reduce(next, { type: 'runAiTurn' });
+                const humansReady = next.seats.filter(seat => !seat.isAI).every(seat => seat.ready);
+                if (humansReady) {
+                    next = reduce(next, { type: 'advanceEpoch' });
+                }
+            }
+            coop = next;
+        } finally {
+            busy = false;
+        }
+    }
+
+    function rematch() {
+        startPractice();
+    }
+
+    function runAiOnlyDemo() {
+        const seed = Number.parseInt(seedInput, 10);
+        const safeSeed = Number.isFinite(seed) ? seed : 42;
+        coop = playFullAiGame(
+            createCoopState({
+                seed: safeSeed,
+                seats: [0, 1, 2, 3].map(slotIndex => ({
+                    slotIndex,
+                    name: `AI-${slotIndex}`,
+                    isAI: true
+                }))
+            })
+        );
+    }
+</script>
+
+<div class="practice-page" data-testid="practice-page">
+    <header class="top">
+        <h1>Practice</h1>
+        <p>Offline Migrate Before Q-Day — same reducer as multiplayer. No network.</p>
+        <div class="seed-row">
+            <label for="practice-seed">Seed</label>
+            <input
+                id="practice-seed"
+                data-testid="practice-seed"
+                bind:value={seedInput}
+                onkeydown={event => {
+                    if (event.key === 'Enter') startPractice();
+                }}
+            />
+            <button type="button" class="start-btn" data-testid="practice-start" onclick={startPractice}>
+                Start
+            </button>
+            <Button variant="secondary" onclick={runAiOnlyDemo} data-testid="practice-ai-demo">AI demo</Button>
+            <a class="back" href="/" data-testid="practice-home">Home</a>
+        </div>
+    </header>
+
+    {#if coop}
+        <CoopBoard
+            {coop}
+            mySlotIndex={coop.seats.find(seat => !seat.isAI)?.slotIndex ?? 0}
+            onAction={apply}
+            onRematch={rematch}
+            {busy}
+            planningSeconds={0}
+        />
+    {:else}
+        <p class="hint">Pick a seed and start. Same seed → identical AI demo traces.</p>
+    {/if}
+</div>
+
+<style>
+    .practice-page {
+        min-height: 100vh;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.25rem;
+    }
+    .top {
+        width: min(64rem, 100%);
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    h1 {
+        margin: 0;
+        color: var(--game-accent-200);
+    }
+    p {
+        margin: 0;
+        color: #94a3b8;
+    }
+    .seed-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+    }
+    label {
+        font-size: 0.85rem;
+        color: #cbd5e1;
+    }
+    input {
+        min-height: 44px;
+        width: 6rem;
+        padding: 0.35rem 0.5rem;
+        border-radius: 0.35rem;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #e2e8f0;
+    }
+    input:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
+    }
+    .back {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 0.75rem;
+        color: var(--game-accent-300);
+        font-weight: 700;
+        text-decoration: none;
+    }
+    .hint {
+        color: #64748b;
+    }
+    .start-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0.4rem 0.9rem;
+        border-radius: 0.35rem;
+        border: 1px solid var(--game-accent-500);
+        background: var(--game-accent-600, #0d9488);
+        color: #042f2e;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    .start-btn:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
+    }
+</style>

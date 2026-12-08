@@ -13,7 +13,8 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
-    import PlayPlaceholder from '#lib/components/PlayPlaceholder.svelte';
+    import CoopBoard from '#lib/components/coop/CoopBoard.svelte';
+    import type { CoopAction } from '#lib/core/coop/types.js';
     import type { GameRecord, QDayState } from '#lib/game/types.js';
 
     const storage = createClientStorage({ prefix: 'qd_' });
@@ -24,6 +25,7 @@
     let mySlotIndex = $state<number | null>(null);
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
+    let busy = $state(false);
 
     const gameId = $derived(page.params.gameId as string);
 
@@ -33,12 +35,36 @@
         return 'none';
     }
 
+    function applyGameRecord(data: GameRecord) {
+        game = data;
+        qDayState = data.qDayState;
+        if (data.status === 'PENDING') {
+            phase = 'waiting';
+            return;
+        }
+        if (data.status === 'ACTIVE') {
+            phase = 'playing';
+            return;
+        }
+        if (data.status === 'COMPLETED') {
+            phase = 'completed';
+        }
+    }
+
     function handleWsGameUpdate(state: QDayState & { status?: string }) {
         if (!state || typeof state !== 'object' || !('epoch' in state)) return;
         qDayState = state as QDayState;
-        if (state.status === 'COMPLETED' && game) {
-            game = { ...game, status: 'COMPLETED', qDayState: state as QDayState };
+        if (game) {
+            game = {
+                ...game,
+                qDayState: state as QDayState,
+                status: (state.status as GameRecord['status']) ?? game.status
+            };
+        }
+        if (state.status === 'COMPLETED') {
             phase = 'completed';
+        } else if (state.status === 'ACTIVE') {
+            phase = 'playing';
         }
     }
 
@@ -88,32 +114,9 @@
         try {
             const creator = storage.loadGameCreator(gameId);
             const api = new GameApiClient(gameId);
-            const data = await api.getGameState();
-
-            if (data.status === 'PENDING') {
-                game = data;
-                mySlotIndex = creator?.playerSlotIndex ?? null;
-                phase = 'waiting';
-                return;
-            }
-            if (data.status === 'ACTIVE') {
-                game = data;
-                qDayState = data.qDayState;
-                mySlotIndex = creator?.playerSlotIndex ?? null;
-                phase = 'playing';
-                return;
-            }
-            if (data.status === 'COMPLETED') {
-                game = data;
-                qDayState = data.qDayState;
-                mySlotIndex = creator?.playerSlotIndex ?? null;
-                phase = 'completed';
-                return;
-            }
-            if (!silent) {
-                error = `Unexpected status: ${data.status}`;
-                phase = 'error';
-            }
+            const data = await api.getGameState(creator?.playerSlotIndex ?? null);
+            mySlotIndex = creator?.playerSlotIndex ?? null;
+            applyGameRecord(data);
         } catch (e) {
             if (!silent) {
                 error = e instanceof Error ? e.message : 'Failed to load game';
@@ -122,9 +125,59 @@
         }
     }
 
+    async function startAnyway() {
+        if (mySlotIndex === null) return;
+        busy = true;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.start(mySlotIndex, { startAnyway: true });
+            applyGameRecord(result.game);
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Failed to start';
+        } finally {
+            busy = false;
+        }
+    }
+
+    async function onAction(action: CoopAction) {
+        if (mySlotIndex === null) return;
+        busy = true;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.action(action, mySlotIndex);
+            applyGameRecord(result.game);
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Action failed';
+        } finally {
+            busy = false;
+        }
+    }
+
+    async function onRematch() {
+        if (mySlotIndex === null) return;
+        busy = true;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(mySlotIndex);
+            storage.saveGameCreator(result.rematchGameId, {
+                playerId: String(mySlotIndex),
+                playerSlotIndex: mySlotIndex,
+                playerName: game?.players.find(player => player.slotIndex === mySlotIndex)?.name ?? 'Player'
+            });
+            await goto(`/game/${result.rematchGameId}`);
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Rematch failed';
+        } finally {
+            busy = false;
+        }
+    }
+
     onMount(() => {
         loadGame();
     });
+
+    const isHost = $derived(mySlotIndex !== null && mySlotIndex === (game?.hostSlotIndex ?? 0));
+    const hasOpen = $derived(Boolean(game?.players.some(player => !player.name)));
 </script>
 
 {#if phase === 'loading'}
@@ -151,11 +204,19 @@
                 <PlayerSlotCard slotIndex={player.slotIndex} slotInfo={getSlotInfo(player.slotIndex)} />
             {/each}
         </div>
+        {#if isHost && hasOpen}
+            <Button variant="primary" onclick={startAnyway} disabled={busy} data-testid="start-anyway-btn">
+                Start with AI teammates
+            </Button>
+        {/if}
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if (phase === 'playing' || phase === 'completed') && game && qDayState}
     <div class="game-page">
-        <PlayPlaceholder state={qDayState} />
+        {#if error}
+            <p class="error">{error}</p>
+        {/if}
+        <CoopBoard coop={qDayState} {mySlotIndex} {onAction} {onRematch} {busy} planningSeconds={0} />
         <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
     </div>
 {:else}

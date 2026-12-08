@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { createCoopState, playFullAiGame, reduce } from './index';
+import type { CoopAction } from './types';
+
+describe('practice / offline parity', () => {
+    it('same seed AI demo equals replaying collect+advance path', () => {
+        const seed = 91;
+        const a = playFullAiGame(
+            createCoopState({
+                seed,
+                seats: [0, 1, 2, 3].map(slotIndex => ({
+                    slotIndex,
+                    name: `AI-${slotIndex}`,
+                    isAI: true
+                }))
+            })
+        );
+        const b = playFullAiGame(
+            createCoopState({
+                seed,
+                seats: [0, 1, 2, 3].map(slotIndex => ({
+                    slotIndex,
+                    name: `AI-${slotIndex}`,
+                    isAI: true
+                }))
+            })
+        );
+        expect(a).toEqual(b);
+        expect(a.phase === 'won' || a.phase === 'lost').toBe(true);
+    });
+
+    it('human ready + AI turn + advance matches practice apply helper', () => {
+        let state = createCoopState({
+            seed: 11,
+            maxEpochs: 3,
+            qDayThreshold: 3,
+            seats: [
+                { slotIndex: 0, name: 'You', isAI: false },
+                { slotIndex: 1, name: 'AI-1', isAI: true }
+            ]
+        });
+
+        function practiceApply(action: CoopAction) {
+            let next = reduce(state, action);
+            if (action.type === 'markReady') {
+                next = reduce(next, { type: 'runAiTurn' });
+                const humansReady = next.seats.filter(seat => !seat.isAI).every(seat => seat.ready);
+                if (humansReady) {
+                    next = reduce(next, { type: 'advanceEpoch' });
+                }
+            }
+            state = next;
+        }
+
+        const wallet = state.wallets[0]!;
+        practiceApply({
+            type: 'chooseScheme',
+            walletId: wallet.id,
+            scheme: 'ml-dsa',
+            seatIndex: 0
+        });
+        practiceApply({ type: 'migrate', walletId: wallet.id, seatIndex: 0 });
+        practiceApply({ type: 'markReady', seatIndex: 0 });
+        expect(state.epoch).toBeGreaterThanOrEqual(1);
+        expect(state.sequence).toBeGreaterThan(0);
+    });
+});

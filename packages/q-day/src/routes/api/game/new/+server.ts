@@ -10,7 +10,13 @@ import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/serve
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
-        const body = (await request.json()) as { playerName?: string; maxPlayers?: number };
+        const body = (await request.json()) as {
+            playerName?: string;
+            maxPlayers?: number;
+            seed?: number;
+            maxEpochs?: number;
+            qDayThreshold?: number;
+        };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) {
             return json({ error: 'Player name is required' }, { status: 400 });
@@ -22,6 +28,18 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             typeof requestedMax === 'number' && requestedMax >= 2 && requestedMax <= MAX_PLAYERS
                 ? requestedMax
                 : DEFAULT_MAX_PLAYERS;
+        const seed =
+            typeof body.seed === 'number' && Number.isFinite(body.seed)
+                ? Math.abs(Math.floor(body.seed)) % 1_000_000
+                : Date.now() % 1_000_000;
+        const maxEpochs =
+            typeof body.maxEpochs === 'number' && body.maxEpochs >= 1 && body.maxEpochs <= 8
+                ? Math.floor(body.maxEpochs)
+                : undefined;
+        const qDayThreshold =
+            typeof body.qDayThreshold === 'number' && body.qDayThreshold >= 1 && body.qDayThreshold <= 8
+                ? Math.floor(body.qDayThreshold)
+                : maxEpochs;
         const gameId = generateGameId();
         const creator: Player = {
             slotIndex: 0,
@@ -43,8 +61,9 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         const game: GameRecord = {
             gameId,
             status: 'PENDING',
+            hostSlotIndex: 0,
             players,
-            qDayState: createInitialState(gameId),
+            qDayState: createInitialState(gameId, seed, undefined, { maxEpochs, qDayThreshold }),
             createdAt: now,
             lastMoveAt: now,
             lastUpdateAt: now,

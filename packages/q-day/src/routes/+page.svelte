@@ -84,6 +84,7 @@
 {:else if lobby.view === 'home'}
     <div class="top-links">
         <a class="lab-link" href="/campaign" data-testid="home-campaign-link">Campaign</a>
+        <a class="lab-link lab-link-secondary" href="/practice" data-testid="home-practice-link">Practice</a>
         <a class="lab-link lab-link-secondary" href="/lab" data-testid="home-lab-link">Lab</a>
     </div>
     <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />

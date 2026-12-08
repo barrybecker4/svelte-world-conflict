@@ -1,14 +1,9 @@
-export type GamePhase = 'planning' | 'resolving' | 'won' | 'lost';
+import type { CoopState } from '../core/coop/types';
 
-/** Stub co-op state for Phase 0 lobby plumbing. Real reducer lands in Phase 4. */
-export interface QDayState {
-    gameId: string;
-    seed: number;
-    sequence: number;
-    epoch: number;
-    quantumLevel: number;
-    phase: GamePhase;
-}
+export type { CoopState, CoopAction, CoopRole, CoopPhase } from '../core/coop/types';
+
+/** Co-op migration state (pure core). */
+export type QDayState = CoopState;
 
 export interface Player {
     slotIndex: number;
@@ -16,6 +11,7 @@ export interface Player {
     color: string;
     isAI: boolean;
     userId?: string | null;
+    role?: string;
 }
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
@@ -29,6 +25,8 @@ export interface GameRecord {
     lastMoveAt: number;
     lastUpdateAt: number;
     currentPlayerSlot: number;
+    hostSlotIndex?: number;
+    rematchArrivedSlots?: number[];
 }
 
 export interface OpenGameInfo {
