@@ -1,2 +1,29 @@
-/** Pure DOM-free game logic lives under `#lib/core`. Phase 1 fills this in. */
-export const PACKAGE_NAME = 'q-day';
+export { PACKAGE_NAME } from './packageName';
+export { toyHash } from './hash/toyHash';
+export { SeededRandom } from './random/seededRandom';
+export {
+    DEFAULT_TOY_DIAL,
+    type SchemeId,
+    type ToyDial,
+    type ToySizes,
+    type SignaturePart,
+    type ToySignatureScheme
+} from './types';
+export { REAL_SIZES, SHRINCS_FALLBACK_BYTES, type RealSizeEntry } from './sizes/realSizes';
+export * from './wots';
+export * from './merkle';
+export { schnorrScheme } from './schemes/schnorr';
+export { slhDsaScheme } from './schemes/slhDsa';
+export { shrincsScheme, restoreFromBackup } from './schemes/shrincs';
+export { mlDsaScheme, averageSecretEstimate } from './schemes/mlDsa';
+export {
+    falconScheme,
+    inLattice,
+    signWithBasis,
+    FALCON_GOOD_BASIS,
+    FALCON_PUBLIC_BASIS,
+    FALCON_Q,
+    FALCON_H,
+    FALCON_BOUND
+} from './schemes/falcon';
+export * from './attackers';
