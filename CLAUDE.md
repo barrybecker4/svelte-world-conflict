@@ -24,6 +24,7 @@ npm run dev:wrangler -w into-the-singularity        # Singularity stack only (no
 npm run dev -w fermi-showdown
 npm run dev -w sudoku-race                           # Multiplayer sudoku (port 5183)
 npm run dev:wrangler -w code-cracker                  # Code Cracker (port 5193)
+npm run dev:wrangler -w q-day                         # Q-Day toy PQ signatures (port 5194)
 npm run dev:wrangler -w matchwise                     # Pattern-matching card race (port 5184)
 npm run dev:wrangler -w babble                        # Scrabble-inspired word placement (port 5185)
 npm run dev -w depths-and-dragons
@@ -69,6 +70,7 @@ npm run deploy -w mastery-quest                       # Mastery Quest Pages app
 npm run deploy:mastery-quest-session                  # Mastery Quest session worker
 npm run deploy -w sudoku-race
 npm run deploy -w code-cracker
+npm run deploy -w q-day
 npm run deploy -w matchwise
 npm run deploy -w barricade
 npm run deploy -w babble
@@ -85,6 +87,8 @@ For **fermi-showdown** production, create a Cloudflare KV namespace and set its 
 For **sudoku-race** production, create `SUDOKU_RACE_KV` and set its id in [packages/sudoku-race/wrangler.toml](packages/sudoku-race/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 For **barricade** production, create `BARRICADE_KV` and set its id in [packages/barricade/wrangler.toml](packages/barricade/wrangler.toml) under `[env.production]` (the repo uses a placeholder id until you replace it). Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md). There is no separate room worker; the shared WebSocket worker is already configured.
+
+For **q-day** production, create `Q_DAY_KV` and set its id in [packages/q-day/wrangler.toml](packages/q-day/wrangler.toml) under `[env.production]` (the repo uses a placeholder id until you replace it). Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md). There is no separate room worker; the shared WebSocket worker is already configured.
 
 For **matchwise** production, create `MATCHWISE_KV` and set its id in [packages/matchwise/wrangler.toml](packages/matchwise/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
@@ -175,6 +179,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **quantum-tic-tac-toe/**: Quantum marks and collapse (smoke E2E)
 - **barricade/**: Two-player pawn race (walls and homes, port 5192)
 - **code-cracker/**: Code Cracker — Master + Guessers race (port 5193)
+- **q-day/**: Q-Day — toy post-quantum signature teaching game (port 5194); pure logic in `src/lib/core/`; no session worker
 - **tic-tac-toe/**: Minimal grid template game
 - **dnd-game-core/**: Pure rules, maps, and validated diff schemas for Depths & Dragons
 - **e2e-shared/**: Shared Playwright config, fixtures, and helpers

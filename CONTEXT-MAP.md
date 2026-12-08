@@ -20,6 +20,7 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 - [Quantum Tic-Tac-Toe](./packages/quantum-tic-tac-toe/CONTEXT.md) — quantum marks and collapse
 - [Barricade](./packages/barricade/CONTEXT.md) — two-pawn race with walls and homes
 - [Code Cracker](./packages/code-cracker/CONTEXT.md) — Master + Guessers race
+- [Q-Day](./packages/q-day/CONTEXT.md) — toy post-quantum signature teaching game (solo campaign + co-op migration)
 - [Into the Singularity](./packages/into-the-singularity/CONTEXT.md) — grand-strategy economic simulation
 - [Tank Battle](./packages/tank-battle/CONTEXT.md) — real-time neon tank arena combat
 - [Snake](./packages/snake/CONTEXT.md) — multiplayer continuous-heading Snake (1–6)
@@ -55,3 +56,4 @@ These ADRs record *why* the platform is shaped this way; they are not duplicated
 | 0013 | [tick-room-host](docs/adr/0013-tick-room-host.md) | Shared alarm-driven Tick Room Host for arena games |
 | 0015 | [pending-lobby-on-shared-game-state-do](docs/adr/0015-pending-lobby-on-shared-game-state-do.md) | PENDING lobby authority on SharedGameStateDO (cross-region) |
 | 0016 | [platform-player-accounts](docs/adr/0016-platform-player-accounts.md) | Optional Platform Accounts, SSO cookie, Resend newsletter |
+| 0019 | [q-day-pure-core-and-toy-crypto](docs/adr/0019-q-day-pure-core-and-toy-crypto.md) | Q-Day in-package pure core, toy crypto, no session worker |

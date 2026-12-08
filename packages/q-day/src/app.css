@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+@import '../../shared-ui/src/styles/tokens.css';
+@import '../../shared-ui/src/styles/base.css';
+
+:root {
+    --game-accent-50: #f0fdfa;
+    --game-accent-100: #ccfbf1;
+    --game-accent-200: #99f6e4;
+    --game-accent-300: #5eead4;
+    --game-accent-400: #2dd4bf;
+    --game-accent-500: #14b8a6;
+    --game-accent-600: #0d9488;
+    --game-accent-700: #0f766e;
+    --game-accent-800: #115e59;
+    --game-accent-900: #134e4a;
+}

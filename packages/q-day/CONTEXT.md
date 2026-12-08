@@ -1,0 +1,29 @@
+# Q-Day
+
+Interactive toy-scale game that teaches beginners how four post-quantum **signature** schemes work and what trade-offs they make: SLH-DSA (SPHINCS+), SHRINCS, ML-DSA (Dilithium), and Falcon (FN-DSA). Today's Schnorr/ECDSA is the baseline everyone is trying to replace.
+
+Signatures, not encryption: the attacker's goal is a **forgery** (spending coins they do not own), not reading a message.
+
+## Glossary
+
+- **Vault**: a thing locked by a public key; opens only with a valid **Signature**.
+- **Signature**: proof the owner approved a **Message**. Not encryption.
+- **Forgery**: a valid-looking signature produced without the secret key.
+- **Signer**: the player or AI that owns a vault. **Adversary**: whoever tries to forge.
+- **Toy dial**: a difficulty setting (`hashBits`, lattice dimension, tree height) that changes how hard the toy is to break.
+- **Ticket**: one one-time key (hash-based schemes). Using a ticket twice is a **Reuse**.
+- **Fallback**: the stateless path in SHRINCS, used when the state is lost.
+- **Q-Day**: the epoch when a quantum computer can break today's signatures.
+- **Epoch**: one round of co-op play. **Migration**: moving a wallet to a post-quantum scheme.
+- **Scheme card**: the one-page summary of a scheme (picture, sizes, strengths, risks).
+
+## Player copy
+
+Avoid in player-facing text: "encrypt" (use "sign"), "hack" (use "forge").
+
+Every screen that shows cryptography must label it **TOY**. Never present toy crypto as secure. No real keys or secrets may ever be handled.
+
+## Modes
+
+1. **Solo Campaign** — client-only levels; progress in `localStorage` (anonymous; no account required).
+2. **Co-op "Migrate Before Q-Day"** — team protects a shared portfolio before a quantum clock runs out; multiplayer via the shared WebSocket worker (no dedicated session/room worker).

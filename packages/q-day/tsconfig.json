@@ -1,0 +1,26 @@
+{
+    "extends": "$app/tsconfig",
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": true,
+        "esModuleInterop": true,
+        "forceConsistentCasingInFileNames": true,
+        "resolveJsonModule": true,
+        "skipLibCheck": true,
+        "sourceMap": true,
+        "moduleResolution": "bundler",
+        "allowImportingTsExtensions": true,
+        "noEmit": true,
+        "types": ["$app/types", "@cloudflare/workers-types", "svelte"],
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUncheckedIndexedAccess": false,
+        "strictNullChecks": true,
+        "strictFunctionTypes": true,
+        "noImplicitAny": false,
+        "strictPropertyInitialization": false,
+        "noImplicitThis": false
+    },
+    "include": ["src", "test", "*"],
+    "exclude": ["src/service-worker"]
+}
