@@ -82,6 +82,7 @@
         <NameGateScreen gameTitle="Q-Day" bind:playerName={lobby.playerName} onsubmit={lobby.handleNameSubmit} />
     </div>
 {:else if lobby.view === 'home'}
+    <a class="lab-link" href="/lab" data-testid="home-lab-link">Lab</a>
     <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
     <Home
         gameTitle="Q-Day"
@@ -97,6 +98,7 @@
     <div class="lobby-page">
         <div class="lobby-header">
             <h1>Q-Day Lobby</h1>
+            <a class="lab-link-inline" href="/lab" data-testid="lobby-lab-link">Lab</a>
             <Button variant="primary" onclick={handleCreateGame}>Create Game</Button>
             <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
         </div>
@@ -119,6 +121,39 @@
 {/if}
 
 <style>
+    .lab-link {
+        position: fixed;
+        top: 1rem;
+        left: 1rem;
+        z-index: 20;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0.4rem 0.75rem;
+        border-radius: 0.35rem;
+        border: 1px solid var(--game-accent-500);
+        background: color-mix(in srgb, #0f172a 85%, transparent);
+        color: var(--game-accent-200);
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: manipulation;
+    }
+    .lab-link:focus-visible,
+    .lab-link-inline:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
+    }
+    .lab-link-inline {
+        color: var(--game-accent-300);
+        font-weight: 700;
+        text-decoration: none;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 0.5rem;
+    }
     .lobby-page {
         min-height: 100vh;
         padding: 1rem;

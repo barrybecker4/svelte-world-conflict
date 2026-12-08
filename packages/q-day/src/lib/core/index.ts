@@ -14,8 +14,15 @@ export * from './wots';
 export * from './merkle';
 export { schnorrScheme } from './schemes/schnorr';
 export { slhDsaScheme } from './schemes/slhDsa';
-export { shrincsScheme, restoreFromBackup } from './schemes/shrincs';
-export { mlDsaScheme, averageSecretEstimate } from './schemes/mlDsa';
+export { shrincsScheme, restoreFromBackup, type ShrincsSecret, type WalletPolicy } from './schemes/shrincs';
+export {
+    mlDsaScheme,
+    averageSecretEstimate,
+    ML_DSA_GAMMA,
+    ML_DSA_BETA,
+    type Vec2 as MlDsaVec2,
+    type MlDsaSignature
+} from './schemes/mlDsa';
 export {
     falconScheme,
     inLattice,
