@@ -22,6 +22,7 @@ on:
                     - matchwise
                     - depths-and-dragons
                     - tank-battle
+                    - q-day
 
 concurrency:
     group: e2e-smoke-${{ github.ref }}
@@ -35,7 +36,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                game: ${{ inputs.game == 'all' && fromJSON('["world-conflict", "galactic-conflict", "galactopoly", "into-the-singularity", "fermi-showdown", "quantum-tic-tac-toe", "boggle", "babble", "sudoku-race", "matchwise", "depths-and-dragons", "tank-battle"]') || fromJSON(format('["{0}"]', inputs.game)) }}
+                game: ${{ inputs.game == 'all' && fromJSON('["world-conflict", "galactic-conflict", "galactopoly", "into-the-singularity", "fermi-showdown", "quantum-tic-tac-toe", "boggle", "babble", "sudoku-race", "matchwise", "depths-and-dragons", "tank-battle", "q-day"]') || fromJSON(format('["{0}"]', inputs.game)) }}
         steps:
             - uses: actions/checkout@v7
 

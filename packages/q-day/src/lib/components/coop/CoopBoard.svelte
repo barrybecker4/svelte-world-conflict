@@ -5,10 +5,15 @@
     import type { CoopAction, CoopState } from '#lib/core/coop/types.js';
     import { COOP_SCHEMES } from '#lib/core/coop/types.js';
     import type { SchemeId } from '#lib/core/types.js';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import WalletCard from './WalletCard.svelte';
     import RolePanel from './RolePanel.svelte';
     import EventLog from './EventLog.svelte';
     import EndRecap from './EndRecap.svelte';
+
+    function playUi(sound: (typeof SOUNDS)[keyof typeof SOUNDS]) {
+        void audioSystem.playSound(sound).catch(() => {});
+    }
 
     interface Props {
         coop: CoopState;
@@ -73,6 +78,7 @@
 
     async function migrateSelected() {
         if (mySlotIndex === null || !selectedWalletId || busy || isEnded) return;
+        playUi(SOUNDS.MIGRATE);
         await onAction({
             type: 'migrate',
             walletId: selectedWalletId,
@@ -87,6 +93,7 @@
 
     async function markReady() {
         if (mySlotIndex === null || busy || isEnded || mySeat?.ready) return;
+        playUi(SOUNDS.READY);
         await onAction({ type: 'markReady', seatIndex: mySlotIndex });
     }
 

@@ -61,8 +61,7 @@
                 lattice: { ...DEFAULT_TOY_DIAL.lattice, rejectionEnabled: false }
             };
             const keys = mlDsaScheme.generateKeys(new SeededRandom(DEMO_SEEDS.zCloud), dial);
-            const samples: Array<{ challenge: number; response: MlDsaSignature['response'] }> =
-                [];
+            const samples: Array<{ challenge: number; response: MlDsaSignature['response'] }> = [];
             const random = new SeededRandom(100);
             for (let index = 0; index < 40; index++) {
                 const signed = mlDsaScheme.sign(keys.secret, `a${index}`, random);

@@ -11,7 +11,7 @@ npm run dev:wrangler -w q-day
 
 Vite **5194**, wrangler pages **6194**, shared WebSocket worker **8787**.
 
-Solo campaign (client-only): `/campaign` and `/campaign/[level]` with `localStorage` progress. Component catalog: `/lab`.
+Solo campaign (client-only): `/campaign` and `/campaign/[level]` with `localStorage` progress. Component catalog: `/lab`. Offline co-op practice: `/practice`. Honesty checklist: [HONESTY.md](./HONESTY.md).
 
 ## Build / deploy
 
@@ -27,5 +27,6 @@ Create a Cloudflare KV namespace for `Q_DAY_KV` and paste its id into `wrangler.
 ```bash
 npm test -w q-day
 npm run test:e2e:smoke -w q-day
-npm run test:e2e -w q-day -- tests/e2e/campaign-smoke.spec.ts
+npm run test:e2e:waiting-room -w q-day
+npm run test:e2e -w q-day -- tests/e2e/campaign-smoke.spec.ts tests/e2e/coop-smoke.spec.ts
 ```

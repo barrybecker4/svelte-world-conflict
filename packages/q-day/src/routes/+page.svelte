@@ -8,7 +8,8 @@
         Button,
         useLobbyHomePage,
         NameGateScreen,
-        PlatformAuthChip
+        PlatformAuthChip,
+        AudioButton
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
@@ -16,6 +17,8 @@
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
     import { VERSION } from '#lib/version.js';
+    import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
     let { data } = $props();
 
@@ -86,24 +89,39 @@
         <a class="lab-link" href="/campaign" data-testid="home-campaign-link">Campaign</a>
         <a class="lab-link lab-link-secondary" href="/practice" data-testid="home-practice-link">Practice</a>
         <a class="lab-link lab-link-secondary" href="/lab" data-testid="home-lab-link">Lab</a>
+        <div class="audio-slot">
+            <AudioButton {audioSystem} testSound={SOUNDS.READY} />
+        </div>
     </div>
     <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
-    <Home
-        gameTitle="Q-Day"
-        tagline="Learn post-quantum signatures before the quantum clock runs out"
-        titleGradient={['#5eead4', '#14b8a6']}
-        openGamesCount={lobby.games.length}
-        onPlayLobby={lobby.goToLobby}
-        onConfigureNewGame={handleCreateGame}
-        onHowToPlay={() => (showInstructionsModal = true)}
-        onJoin={handleJoinByGameId}
-    />
+    <div class="home-wrap">
+        <div class="toy-row" data-testid="home-toy-banner">
+            <ToyBadge />
+            <p>Teaching toy — signatures, not encryption. Breakable on purpose. No real keys or secrets.</p>
+        </div>
+        <Home
+            gameTitle="Q-Day"
+            tagline="Learn post-quantum signatures before the quantum clock runs out"
+            titleGradient={['#5eead4', '#14b8a6']}
+            openGamesCount={lobby.games.length}
+            onPlayLobby={lobby.goToLobby}
+            onConfigureNewGame={handleCreateGame}
+            onHowToPlay={() => (showInstructionsModal = true)}
+            onJoin={handleJoinByGameId}
+        />
+        <p class="modes-blurb" data-testid="home-modes-blurb">
+            <strong>Campaign</strong> · <strong>Practice</strong> · <strong>Lobby co-op</strong> — same TOY crypto, three
+            ways to play.
+        </p>
+    </div>
 {:else}
     <div class="lobby-page">
         <div class="lobby-header">
             <h1>Q-Day Lobby</h1>
             <a class="lab-link-inline" href="/campaign" data-testid="lobby-campaign-link">Campaign</a>
+            <a class="lab-link-inline" href="/practice" data-testid="lobby-practice-link">Practice</a>
             <a class="lab-link-inline" href="/lab" data-testid="lobby-lab-link">Lab</a>
+            <AudioButton {audioSystem} testSound={SOUNDS.READY} />
             <Button variant="primary" onclick={handleCreateGame}>Create Game</Button>
             <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
         </div>
@@ -121,6 +139,7 @@
             onNameChange={lobby.handleNameChange}
             onRetry={() => lobby.gamesManager?.loadOpenGames()}
             onbackHome={lobby.goHome}
+            onhowToPlay={() => (showInstructionsModal = true)}
         />
     </div>
 {/if}
@@ -133,6 +152,12 @@
         z-index: 20;
         display: flex;
         gap: 0.4rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .audio-slot {
+        display: inline-flex;
+        align-items: center;
     }
     .lab-link {
         min-height: 44px;
@@ -166,6 +191,35 @@
         display: inline-flex;
         align-items: center;
         padding: 0 0.5rem;
+    }
+    .home-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        padding-top: 0.5rem;
+    }
+    .toy-row {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        max-width: 36rem;
+        padding: 0.55rem 0.85rem;
+        border-radius: 0.5rem;
+        border: 1px solid color-mix(in srgb, var(--game-accent-500) 45%, transparent);
+        background: color-mix(in srgb, var(--game-accent-900) 40%, transparent);
+    }
+    .toy-row p {
+        margin: 0;
+        font-size: 0.85rem;
+        color: #cbd5e1;
+        line-height: 1.4;
+    }
+    .modes-blurb {
+        margin: 0;
+        font-size: 0.9rem;
+        color: #94a3b8;
+        text-align: center;
     }
     .lobby-page {
         min-height: 100vh;

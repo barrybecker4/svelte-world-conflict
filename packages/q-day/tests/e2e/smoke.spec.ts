@@ -9,13 +9,18 @@ test.describe('Smoke @smoke', () => {
     test('home screen loads', async ({ page }) => {
         await page.goto('/');
         await skipInstructions(page);
+        const nameGate = page.getByTestId('name-gate-screen');
+        if (await nameGate.isVisible({ timeout: 5000 }).catch(() => false)) {
+            await expect(nameGate).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
+            await page.getByTestId('player-name-input').fill(TEST_PLAYERS.PLAYER1);
+            await page.getByTestId('player-name-submit').click();
+        }
         await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: 30000 });
+        await expect(page.getByTestId('home-toy-banner')).toBeVisible();
+        await expect(page.getByTestId('home-modes-blurb')).toBeVisible();
     });
 
     test('host creates game and waits in waiting room', async ({ page }) => {
-        await page.goto('/');
-        await skipInstructions(page);
-
         const { gameId } = await createQDayGame(page, TEST_PLAYERS.PLAYER1);
         await navigateToGame(page, gameId);
         await expect(page.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });

@@ -1,6 +1,5 @@
 /**
- * Sound definitions for Tic-tac-toe
- * Win and defeat synthesized sounds
+ * Sound definitions for Q-Day (synthesized; no sample files).
  */
 
 import type { SoundConfig } from 'multiplayer-framework/shared';
@@ -8,12 +7,15 @@ import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 
 export const SOUNDS = {
     GAME_WON: 'victory',
-    GAME_LOST: 'defeat'
+    GAME_LOST: 'defeat',
+    MIGRATE: 'migrate',
+    READY: 'ready'
 } as const;
 
 export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
 
 const VICTORY_VOLUME = VOLUME_LEVELS.VICTORY;
+const UI_VOLUME = VOLUME_LEVELS.UI;
 
 export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
     [SOUNDS.GAME_WON]: {
@@ -38,5 +40,20 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         ],
         volume: VICTORY_VOLUME,
         length: 0.6
+    },
+    [SOUNDS.MIGRATE]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 440, d: 1 },
+            { t: 0.06, p: 660, d: 2 }
+        ],
+        volume: UI_VOLUME,
+        length: 0.18
+    },
+    [SOUNDS.READY]: {
+        type: 'note',
+        frequencies: [{ t: 0, p: 784, d: 1.5 }],
+        volume: UI_VOLUME,
+        length: 0.12
     }
 };

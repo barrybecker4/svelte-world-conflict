@@ -1,8 +1,10 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { page } from '$app/state';
-    import { Button } from 'shared-ui';
+    import { Button, AudioButton } from 'shared-ui';
     import CoopBoard from '#lib/components/coop/CoopBoard.svelte';
+    import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import { createCoopState, reduce, playFullAiGame, type CoopAction, type CoopState } from '#lib/core/coop/index.js';
 
     let seedInput = $state('42');
@@ -73,8 +75,12 @@
 
 <div class="practice-page" data-testid="practice-page">
     <header class="top">
-        <h1>Practice</h1>
-        <p>Offline Migrate Before Q-Day — same reducer as multiplayer. No network.</p>
+        <div class="title-row">
+            <h1>Practice</h1>
+            <ToyBadge />
+            <AudioButton {audioSystem} testSound={SOUNDS.READY} />
+        </div>
+        <p>Offline Migrate Before Q-Day — same TOY reducer as multiplayer. No network. No real keys.</p>
         <div class="seed-row">
             <label for="practice-seed">Seed</label>
             <input
@@ -122,6 +128,12 @@
         flex-direction: column;
         gap: 0.5rem;
     }
+    .title-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
     h1 {
         margin: 0;
         color: var(--game-accent-200);
@@ -161,6 +173,11 @@
         color: var(--game-accent-300);
         font-weight: 700;
         text-decoration: none;
+    }
+    .back:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
+        border-radius: 0.25rem;
     }
     .hint {
         color: #64748b;

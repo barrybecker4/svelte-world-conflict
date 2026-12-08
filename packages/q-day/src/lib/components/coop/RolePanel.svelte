@@ -14,10 +14,18 @@
     <h3>Roles</h3>
     <ul>
         {#each seats as seat (seat.slotIndex)}
-            <li class:mine={seat.slotIndex === mySlotIndex} data-testid={`seat-${seat.slotIndex}`}>
-                <span class="name">{seat.name}{seat.isAI ? ' (AI)' : ''}</span>
+            <li
+                class:mine={seat.slotIndex === mySlotIndex}
+                data-testid={`seat-${seat.slotIndex}`}
+                aria-current={seat.slotIndex === mySlotIndex ? 'true' : undefined}
+            >
+                <span class="name">
+                    {seat.name}{seat.isAI ? ' (AI)' : ''}{seat.slotIndex === mySlotIndex ? ' (you)' : ''}
+                </span>
                 <span class="role">{roleLabel[seat.role] ?? seat.role}</span>
-                <span class="ready" class:on={seat.ready}>{seat.ready ? 'Ready' : 'Planning'}</span>
+                <span class="ready" class:on={seat.ready} aria-label={seat.ready ? 'Ready' : 'Still planning'}>
+                    {seat.ready ? 'Ready' : 'Planning'}
+                </span>
             </li>
         {/each}
     </ul>

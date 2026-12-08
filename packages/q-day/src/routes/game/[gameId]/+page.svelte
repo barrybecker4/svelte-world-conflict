@@ -8,12 +8,14 @@
         GameInfoHeader,
         PlayerSlotCard,
         WaitingRoomStatusMessage,
-        useWaitingRoomSync
+        useWaitingRoomSync,
+        AudioButton
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import CoopBoard from '#lib/components/coop/CoopBoard.svelte';
+    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import type { CoopAction } from '#lib/core/coop/types.js';
     import type { GameRecord, QDayState } from '#lib/game/types.js';
 
@@ -193,7 +195,10 @@
     {@const filledCount = game.players.filter(player => player.name).length}
     {@const maxPlayers = game.players.length}
     <div class="game-page" data-testid="waiting-room">
-        <GameInfoHeader {gameId} playerCount={filledCount} {maxPlayers} isConnected={wsConnected} />
+        <div class="chrome">
+            <GameInfoHeader {gameId} playerCount={filledCount} {maxPlayers} isConnected={wsConnected} />
+            <AudioButton {audioSystem} testSound={SOUNDS.READY} />
+        </div>
         <WaitingRoomStatusMessage
             openSlotsCount={maxPlayers - filledCount}
             {gameId}
@@ -213,6 +218,9 @@
     </div>
 {:else if (phase === 'playing' || phase === 'completed') && game && qDayState}
     <div class="game-page">
+        <div class="chrome">
+            <AudioButton {audioSystem} testSound={SOUNDS.READY} />
+        </div>
         {#if error}
             <p class="error">{error}</p>
         {/if}
@@ -243,5 +251,13 @@
         gap: 1rem;
         flex-wrap: wrap;
         justify-content: center;
+    }
+    .chrome {
+        width: min(64rem, 100%);
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
     }
 </style>

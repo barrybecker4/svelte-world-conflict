@@ -180,5 +180,13 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         statsPrefix: 'mq_stats:',
         color: '#f43f5e',
         mergeStartedNames: true
+    },
+    {
+        id: 'q-day',
+        label: 'Q-Day',
+        kvBinding: 'Q_DAY_KV',
+        statsPrefix: 'qd_stats:',
+        color: '#14b8a6',
+        mergeStartedNames: true
     }
 ];
