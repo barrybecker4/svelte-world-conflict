@@ -1,4 +1,6 @@
 import {
+    appendAuthCode,
+    AuthStorage,
     resolveAuthRedirect,
     sessionCookieIsSecure,
     sharedSessionCookies,
@@ -46,7 +48,18 @@ export async function signedInLoginResponse(input: {
     if (!input.user?.emailVerifiedAt) return null;
     if (hasSsoBounce(input.cookieHeader)) return null;
 
-    const target = resolveAuthRedirect(input.next, '/profile');
+    let target = resolveAuthRedirect(input.next, '/profile');
+    if (input.kv && input.user) {
+        try {
+            const targetOrigin = new URL(target).origin;
+            if (targetOrigin !== new URL(input.request.url).origin) {
+                const code = await new AuthStorage(input.kv).createHandoff(input.user.id, targetOrigin);
+                target = appendAuthCode(target, code);
+            }
+        } catch {
+            // A relative next stays on this host and does not need a handoff code.
+        }
+    }
     const headers = new Headers({
         location: target,
         'cache-control': 'private, no-store'
