@@ -1,8 +1,14 @@
 <script lang="ts">
+    import type { QuizQuestion } from '#lib/campaign/quizzes.js';
     import ExplainTip from './lab/ExplainTip.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
-    const question = {
+    interface Props {
+        question?: QuizQuestion;
+        onanswered?: (correct: boolean) => void;
+    }
+
+    const defaultQuestion: QuizQuestion = {
         prompt: 'What does an attacker try to create against a signature scheme?',
         choices: [
             { id: 'a', label: 'A decryption of the message', correct: false },
@@ -12,9 +18,12 @@
         explanation: 'Signatures prove approval. Attackers forge; they do not “decrypt” the message.'
     };
 
+    let { question = defaultQuestion, onanswered }: Props = $props();
+
     let picked = $state<string | null>(null);
     const answered = $derived(picked !== null);
-    const correct = $derived(picked === 'b');
+    const correctChoice = $derived(question.choices.find(choice => choice.correct)?.id);
+    const correct = $derived(picked === correctChoice);
     const status = $derived(
         !answered
             ? 'Choose one answer.'
@@ -22,6 +31,12 @@
               ? `Correct — ${question.explanation}`
               : `Not quite — ${question.explanation}`
     );
+
+    function pick(id: string) {
+        if (picked !== null) return;
+        picked = id;
+        onanswered?.(id === correctChoice);
+    }
 </script>
 
 <div class="quiz" data-testid="quiz-moment">
@@ -45,7 +60,7 @@
                 class:wrong={answered && picked === choice.id && !choice.correct}
                 data-testid={`quiz-choice-${choice.id}`}
                 disabled={answered}
-                onclick={() => (picked = choice.id)}
+                onclick={() => pick(choice.id)}
             >
                 {choice.label}
             </button>

@@ -1,0 +1,89 @@
+import type { LevelId } from './levels';
+
+export interface QuizChoice {
+    id: string;
+    label: string;
+    correct: boolean;
+}
+
+export interface QuizQuestion {
+    prompt: string;
+    choices: QuizChoice[];
+    explanation: string;
+}
+
+export const LEVEL_QUIZZES: Record<LevelId, QuizQuestion> = {
+    0: {
+        prompt: 'What can a toy Shor attack recover from a Schnorr public point?',
+        choices: [
+            { id: 'a', label: 'The secret scalar', correct: true },
+            { id: 'b', label: 'The message plaintext', correct: false },
+            { id: 'c', label: 'A faster hash function', correct: false }
+        ],
+        explanation: 'Signatures are not encryption. Shor targets the discrete-log secret.'
+    },
+    1: {
+        prompt: 'After one WOTS signature, which direction can an attacker climb the ladder?',
+        choices: [
+            { id: 'a', label: 'Only up (toward the public end)', correct: true },
+            { id: 'b', label: 'Only down (toward the secret)', correct: false },
+            { id: 'c', label: 'Either direction freely', correct: false }
+        ],
+        explanation: 'Hash steps are one-way. Revealed rungs let an attacker climb up, not recover the secret bottom.'
+    },
+    2: {
+        prompt: 'What does a Merkle authentication path prove?',
+        choices: [
+            { id: 'a', label: 'That a leaf belongs under the public root', correct: true },
+            { id: 'b', label: 'That the message is encrypted', correct: false },
+            { id: 'c', label: 'That Shor cannot run', correct: false }
+        ],
+        explanation: 'Sibling hashes along the path recompute the root without revealing other leaves’ secrets.'
+    },
+    3: {
+        prompt: 'Why can toy SLH-DSA collide when you sign many messages?',
+        choices: [
+            { id: 'a', label: 'Leaf index comes from a tiny hash of the message', correct: true },
+            { id: 'b', label: 'It stores a ticket counter that wraps', correct: false },
+            { id: 'c', label: 'Public keys grow with each signature', correct: false }
+        ],
+        explanation:
+            'Stateless schemes pick leaves from the message. Toy capacity is tiny, so collisions appear quickly.'
+    },
+    4: {
+        prompt: 'Which restore policy avoids ticket reuse after backup?',
+        choices: [
+            { id: 'a', label: 'Careful — distrust state and use fallback', correct: true },
+            { id: 'b', label: 'Naive — reset the ticket counter to zero', correct: false },
+            { id: 'c', label: 'Neither — reuse is unavoidable', correct: false }
+        ],
+        explanation: 'Naive restore makes used tickets look fresh. Careful restore refuses stateful tickets.'
+    },
+    5: {
+        prompt: 'When does averaging recover the ML-DSA toy secret?',
+        choices: [
+            { id: 'a', label: 'When rejection sampling is off', correct: true },
+            { id: 'b', label: 'Only when hashBits are even', correct: false },
+            { id: 'c', label: 'Never — lattices cannot leak', correct: false }
+        ],
+        explanation: 'Rejection aborts leaky responses so the accepted cloud no longer points at the secret.'
+    },
+    6: {
+        prompt: 'Why does Falcon prefer a good secret basis for signing?',
+        choices: [
+            { id: 'a', label: 'It finds short signature vectors inside the bound', correct: true },
+            { id: 'b', label: 'It encrypts the message with the basis', correct: false },
+            { id: 'c', label: 'It disables Grover entirely', correct: false }
+        ],
+        explanation: 'Short vectors verify under the bound. A weak public basis produces long, failing signatures.'
+    },
+    7: {
+        prompt: 'Is there one post-quantum signature that wins every wallet scenario?',
+        choices: [
+            { id: 'a', label: 'No — size, state, and security story trade off', correct: true },
+            { id: 'b', label: 'Yes — always pick the smallest signature', correct: false },
+            { id: 'c', label: 'Yes — always pick the hash-only scheme', correct: false }
+        ],
+        explanation: 'Compare sizes and operational risks. Different wallets need different fits.'
+    }
+};

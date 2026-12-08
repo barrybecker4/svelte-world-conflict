@@ -82,7 +82,10 @@
         <NameGateScreen gameTitle="Q-Day" bind:playerName={lobby.playerName} onsubmit={lobby.handleNameSubmit} />
     </div>
 {:else if lobby.view === 'home'}
-    <a class="lab-link" href="/lab" data-testid="home-lab-link">Lab</a>
+    <div class="top-links">
+        <a class="lab-link" href="/campaign" data-testid="home-campaign-link">Campaign</a>
+        <a class="lab-link lab-link-secondary" href="/lab" data-testid="home-lab-link">Lab</a>
+    </div>
     <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
     <Home
         gameTitle="Q-Day"
@@ -98,6 +101,7 @@
     <div class="lobby-page">
         <div class="lobby-header">
             <h1>Q-Day Lobby</h1>
+            <a class="lab-link-inline" href="/campaign" data-testid="lobby-campaign-link">Campaign</a>
             <a class="lab-link-inline" href="/lab" data-testid="lobby-lab-link">Lab</a>
             <Button variant="primary" onclick={handleCreateGame}>Create Game</Button>
             <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
@@ -121,11 +125,15 @@
 {/if}
 
 <style>
-    .lab-link {
+    .top-links {
         position: fixed;
         top: 1rem;
         left: 1rem;
         z-index: 20;
+        display: flex;
+        gap: 0.4rem;
+    }
+    .lab-link {
         min-height: 44px;
         min-width: 44px;
         padding: 0.4rem 0.75rem;
@@ -139,6 +147,10 @@
         align-items: center;
         justify-content: center;
         touch-action: manipulation;
+    }
+    .lab-link-secondary {
+        border-color: #475569;
+        color: #cbd5e1;
     }
     .lab-link:focus-visible,
     .lab-link-inline:focus-visible {

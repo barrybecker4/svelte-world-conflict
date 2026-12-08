@@ -12,7 +12,7 @@ export {
 export { REAL_SIZES, SHRINCS_FALLBACK_BYTES, type RealSizeEntry } from './sizes/realSizes';
 export * from './wots';
 export * from './merkle';
-export { schnorrScheme } from './schemes/schnorr';
+export { schnorrScheme, schnorrPublicFromSecret } from './schemes/schnorr';
 export { slhDsaScheme } from './schemes/slhDsa';
 export { shrincsScheme, restoreFromBackup, type ShrincsSecret, type WalletPolicy } from './schemes/shrincs';
 export {

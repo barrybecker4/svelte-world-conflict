@@ -1,16 +1,16 @@
 <script lang="ts">
+    import { campaignProgress } from '#lib/campaign/campaignProgress.svelte.js';
+    import { LEVELS } from '#lib/campaign/levels.js';
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
-    /** Lab stub only — fake stars; campaign persistence is Phase 3. */
-    const levels = [
-        { id: 1, name: 'Hash ladders', stars: 3 },
-        { id: 2, name: 'Merkle paths', stars: 2 },
-        { id: 3, name: 'Ticket book', stars: 1 },
-        { id: 4, name: 'Lattice cloud', stars: 0 },
-        { id: 5, name: 'Size trade-offs', stars: 0 }
-    ];
+    interface Props {
+        /** When true, clicking a level navigates via links (campaign hub). */
+        interactive?: boolean;
+    }
+
+    let { interactive = true }: Props = $props();
 
     const legend = [
         { label: 'Earned star', color: '#fbbf24', pattern: 'dot' as const },
@@ -18,10 +18,26 @@
         { label: 'Locked level', color: '#334155' }
     ];
 
-    let selected = $state(1);
-    const status = $derived(
-        `Lab preview of level ${selected}: "${levels.find(level => level.id === selected)?.name}" (not saved).`
+    const rows = $derived(
+        LEVELS.map(level => {
+            void campaignProgress.revision;
+            return {
+                id: level.id,
+                name: level.title,
+                stars: campaignProgress.getStars(level.id),
+                unlocked: campaignProgress.isUnlocked(level.id),
+                completed: campaignProgress.isCompleted(level.id)
+            };
+        })
     );
+
+    let selected = $state(0);
+    const status = $derived.by(() => {
+        const row = rows.find(item => item.id === selected);
+        if (!row) return '';
+        if (!row.unlocked) return `Level ${row.id} is locked — finish the previous level first.`;
+        return `Level ${row.id}: "${row.name}" — ${row.stars}/3 stars.`;
+    });
 </script>
 
 <div class="map" data-testid="progress-map">
@@ -29,30 +45,50 @@
         <ToyBadge />
         <h3>Progress map</h3>
         <ExplainTip
-            text="Campaign progress will save later. This lab map uses fake stars only."
+            text="Stars save in this browser only (localStorage). Level 0 is always open; finish a level to unlock the next."
             testid="progress-map-tip"
         />
     </header>
 
     <ol class="levels">
-        {#each levels as level}
+        {#each rows as level}
             <li>
-                <button
-                    type="button"
-                    class="level"
-                    class:locked={level.stars === 0 && level.id > 3}
-                    data-testid={`progress-level-${level.id}`}
-                    aria-current={selected === level.id ? 'step' : undefined}
-                    onclick={() => (selected = level.id)}
-                >
-                    <span class="num">{level.id}</span>
-                    <span class="name">{level.name}</span>
-                    <span class="stars" aria-label={`${level.stars} of 3 stars`}>
-                        {#each [1, 2, 3] as star}
-                            <span class="star" class:filled={star <= level.stars}>★</span>
-                        {/each}
-                    </span>
-                </button>
+                {#if interactive && level.unlocked}
+                    <a
+                        class="level"
+                        class:locked={!level.unlocked}
+                        href={`/campaign/${level.id}`}
+                        data-testid={`progress-level-${level.id}`}
+                        aria-current={selected === level.id ? 'step' : undefined}
+                        onclick={() => (selected = level.id)}
+                    >
+                        <span class="num">{level.id}</span>
+                        <span class="name">{level.name}</span>
+                        <span class="stars" aria-label={`${level.stars} of 3 stars`}>
+                            {#each [1, 2, 3] as star}
+                                <span class="star" class:filled={star <= level.stars}>★</span>
+                            {/each}
+                        </span>
+                    </a>
+                {:else}
+                    <button
+                        type="button"
+                        class="level"
+                        class:locked={!level.unlocked}
+                        data-testid={`progress-level-${level.id}`}
+                        aria-current={selected === level.id ? 'step' : undefined}
+                        disabled={!level.unlocked && interactive}
+                        onclick={() => (selected = level.id)}
+                    >
+                        <span class="num">{level.id}</span>
+                        <span class="name">{level.name}</span>
+                        <span class="stars" aria-label={`${level.stars} of 3 stars`}>
+                            {#each [1, 2, 3] as star}
+                                <span class="star" class:filled={star <= level.stars}>★</span>
+                            {/each}
+                        </span>
+                    </button>
+                {/if}
             </li>
         {/each}
     </ol>
@@ -99,6 +135,8 @@
         cursor: pointer;
         touch-action: manipulation;
         text-align: left;
+        text-decoration: none;
+        box-sizing: border-box;
     }
     .level:focus-visible {
         outline: 2px solid var(--game-accent-400);
@@ -110,6 +148,7 @@
     }
     .level.locked {
         opacity: 0.55;
+        cursor: not-allowed;
     }
     .num {
         font-weight: 800;

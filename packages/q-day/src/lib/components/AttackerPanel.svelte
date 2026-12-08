@@ -7,27 +7,38 @@
         createReuseAttacker,
         createLatticeReductionAttacker,
         createBruteForceAttacker,
+        createAveragingAttacker,
         generateWotsKeys,
+        mlDsaScheme,
         schnorrScheme,
         signWots,
-        type Attacker
+        type Attacker,
+        type MlDsaSignature
     } from '#lib/core/index.js';
     import { DEMO_SEEDS } from './catalog/demoSeeds';
     import ExplainTip from './lab/ExplainTip.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
-    type BotId = 'shor' | 'grover' | 'reuse' | 'lattice' | 'brute';
+    type BotId = 'shor' | 'grover' | 'reuse' | 'lattice' | 'brute' | 'averaging';
+
+    interface Props {
+        initialBot?: BotId;
+        oncomplete?: () => void;
+    }
+
+    let { initialBot = 'shor', oncomplete }: Props = $props();
 
     const bots: Array<{ id: BotId; label: string; blurb: string }> = [
         { id: 'shor', label: 'Shor', blurb: 'Recovers Schnorr secrets in the tiny group.' },
         { id: 'grover', label: 'Grover', blurb: 'Square-root search over hashBits.' },
         { id: 'reuse', label: 'Reuse', blurb: 'Forges from overlapping WOTS reveals.' },
         { id: 'lattice', label: 'Lattice', blurb: 'Instant in 2D; cost grows with dimension.' },
-        { id: 'brute', label: 'Brute force', blurb: 'Tries every toy hash value.' }
+        { id: 'brute', label: 'Brute force', blurb: 'Tries every toy hash value.' },
+        { id: 'averaging', label: 'Averaging', blurb: 'Averages ML-DSA responses when rejection is off.' }
     ];
 
-    let selected = $state<BotId>('shor');
-    let attacker = $state<Attacker>(buildAttacker('shor'));
+    let selected = $state<BotId>(initialBot);
+    let attacker = $state<Attacker>(buildAttacker(initialBot));
     let detail = $state('Pick a bot and press Step.');
     let forged = $state(false);
     let done = $state(false);
@@ -44,6 +55,22 @@
             return createReuseAttacker([signWots(wots.secret, 'a'), signWots(wots.secret, 'b')]);
         }
         if (id === 'lattice') return createLatticeReductionAttacker(2);
+        if (id === 'averaging') {
+            const dial = {
+                ...DEFAULT_TOY_DIAL,
+                lattice: { ...DEFAULT_TOY_DIAL.lattice, rejectionEnabled: false }
+            };
+            const keys = mlDsaScheme.generateKeys(new SeededRandom(DEMO_SEEDS.zCloud), dial);
+            const samples: Array<{ challenge: number; response: MlDsaSignature['response'] }> =
+                [];
+            const random = new SeededRandom(100);
+            for (let index = 0; index < 40; index++) {
+                const signed = mlDsaScheme.sign(keys.secret, `a${index}`, random);
+                const signature = signed.signature as MlDsaSignature;
+                samples.push({ challenge: signature.challenge, response: signature.response });
+            }
+            return createAveragingAttacker(samples, keys.secret.secretVector);
+        }
         return createBruteForceAttacker({
             hashBits: 4,
             target: 7,
@@ -66,6 +93,7 @@
         forged = result.forged;
         done = result.done;
         progress = result.progress;
+        if (result.done) oncomplete?.();
     }
 
     const cost = $derived(attacker.estimatedCost(DEFAULT_TOY_DIAL));
