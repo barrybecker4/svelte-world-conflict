@@ -1,17 +1,24 @@
 <script lang="ts">
+    import ExplainTip from '#lib/components/lab/ExplainTip.svelte';
     import type { EpochEvent } from '#lib/core/coop/types.js';
 
     interface Props {
         log: EpochEvent[];
+        headingTip?: string;
     }
 
-    let { log }: Props = $props();
+    let { log, headingTip }: Props = $props();
 
     const recent = $derived([...log].slice(-12).reverse());
 </script>
 
 <aside class="log" data-testid="event-log" aria-live="polite">
-    <h3>Event log</h3>
+    <h3>
+        Event log
+        {#if headingTip}
+            <ExplainTip text={headingTip} testid="tip-event-log" />
+        {/if}
+    </h3>
     {#if recent.length === 0}
         <p class="empty">No events yet.</p>
     {:else}
@@ -39,6 +46,9 @@
         margin: 0 0 0.5rem;
         font-size: 0.95rem;
         color: var(--game-accent-300);
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
     }
     ul {
         list-style: none;

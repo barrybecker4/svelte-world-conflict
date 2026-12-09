@@ -22,6 +22,11 @@ test.describe('Campaign smoke', () => {
     test('levels 0–2 are completable and unlock sequentially', async ({ page }) => {
         await page.goto('/campaign');
         await expect(page.getByTestId('campaign-hub')).toBeVisible({ timeout: 30000 });
+        await expect(page.getByTestId('campaign-mode-chrome')).toBeVisible();
+        await page.getByTestId('how-to-play-btn').click();
+        await expect(page.getByTestId('instructions-modal')).toBeVisible();
+        await expect(page.getByText('What the campaign is')).toBeVisible();
+        await page.getByTestId('instructions-close-btn').click();
         await expect(page.getByTestId('progress-level-0')).toBeVisible();
 
         await completeLevelThroughQuiz(page, 0, async () => {

@@ -20,6 +20,8 @@
     import TicketBook from '../TicketBook.svelte';
     import ZCloudPlot from '../ZCloudPlot.svelte';
     import ToyBadge from '../lab/ToyBadge.svelte';
+    import ModeChrome from '../ModeChrome.svelte';
+    import { CAMPAIGN_TUTORIAL_CARDS } from '#lib/tutorialContent.js';
     import LevelIntro from './LevelIntro.svelte';
     import ReviewTheoryButton from './ReviewTheoryButton.svelte';
     import TradeOffCard from './TradeOffCard.svelte';
@@ -83,6 +85,7 @@
             <p class="eyebrow">Level {levelId}</p>
             <h1>{level.title}</h1>
         </div>
+        <ModeChrome gameTitle="Q-Day Campaign" tutorialCards={CAMPAIGN_TUTORIAL_CARDS} testid="level-mode-chrome" />
         <ReviewTheoryButton schemeId={level.schemeId} />
     </header>
 

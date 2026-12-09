@@ -1,6 +1,8 @@
 <script lang="ts">
     import { Panel } from 'shared-ui';
     import { ProgressMap, ToyBadge } from '#lib/components/index.js';
+    import ModeChrome from '#lib/components/ModeChrome.svelte';
+    import { CAMPAIGN_TUTORIAL_CARDS } from '#lib/tutorialContent.js';
 </script>
 
 <div class="page" data-testid="campaign-hub">
@@ -8,6 +10,11 @@
         <div class="title-row">
             <ToyBadge />
             <h1>Solo campaign</h1>
+            <ModeChrome
+                gameTitle="Q-Day Campaign"
+                tutorialCards={CAMPAIGN_TUTORIAL_CARDS}
+                testid="campaign-mode-chrome"
+            />
         </div>
         <p class="lede">
             Eight toy levels from Schnorr’s quantum problem to choosing a post-quantum fit. Progress stays in this

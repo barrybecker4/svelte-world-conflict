@@ -85,6 +85,9 @@ test.describe('Co-op smoke @smoke', () => {
 
             await expect(host.getByTestId('game-interface')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
             await expect(joiner.getByTestId('game-interface')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+            await expect(host.getByTestId('coop-game-info-panel')).toBeVisible();
+            await expect(host.getByTestId('coop-meters')).toBeVisible();
+            await expect(host.getByTestId('how-to-play-btn')).toBeVisible();
 
             // Advance epochs until end recap (maxEpochs=2 → a few ready cycles).
             for (let i = 0; i < 4; i++) {
@@ -111,7 +114,12 @@ test.describe('Co-op smoke @smoke', () => {
         await page.goto('/practice?seed=42', { waitUntil: 'networkidle' });
         await expect(page.getByTestId('practice-page')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
         await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+        await expect(page.getByTestId('coop-game-info-panel')).toBeVisible();
+        await expect(page.getByTestId('coop-meters')).toBeVisible();
         await expect(page.getByTestId('wallet-list')).toBeVisible();
         await expect(page.getByTestId('ready-btn')).toBeVisible();
+        await page.getByTestId('how-to-play-btn').click();
+        await expect(page.getByTestId('instructions-modal')).toBeVisible();
+        await expect(page.getByText('Your mission')).toBeVisible();
     });
 });

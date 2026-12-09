@@ -15,7 +15,7 @@
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { OpenGamesManager, type OpenGameDisplay } from '#lib/OpenGamesManager.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
-    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { HOME_OVERVIEW_CARDS } from '#lib/tutorialContent.js';
     import { VERSION } from '#lib/version.js';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
@@ -70,7 +70,7 @@
 
 {#if showInstructionsModal}
     <GameInstructionsModal
-        tutorialCards={TUTORIAL_CARDS}
+        tutorialCards={HOME_OVERVIEW_CARDS}
         gameTitle="Q-Day"
         subtitle="Toy post-quantum signatures"
         userName={lobby.playerName || undefined}

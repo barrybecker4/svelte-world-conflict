@@ -9,13 +9,19 @@
         PlayerSlotCard,
         WaitingRoomStatusMessage,
         useWaitingRoomSync,
-        AudioButton
+        AudioButton,
+        CollapsibleSidePanel,
+        ConfirmationModal,
+        GameInstructionsModal
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import CoopBoard from '#lib/components/coop/CoopBoard.svelte';
+    import CoopGameInfoPanel from '#lib/components/coop/CoopGameInfoPanel.svelte';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { MIGRATE_TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
     import type { CoopAction } from '#lib/core/coop/types.js';
     import type { GameRecord, QDayState } from '#lib/game/types.js';
 
@@ -28,6 +34,10 @@
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let busy = $state(false);
+    let sidePanelOpen = $state(true);
+    let showInstructions = $state(false);
+    let showQuitConfirm = $state(false);
+    let timerLeft = $state(0);
 
     const gameId = $derived(page.params.gameId as string);
 
@@ -174,12 +184,25 @@
         }
     }
 
+    function leaveGame() {
+        showQuitConfirm = false;
+        void goto('/');
+    }
+
     onMount(() => {
         loadGame();
     });
 
     const isHost = $derived(mySlotIndex !== null && mySlotIndex === (game?.hostSlotIndex ?? 0));
     const hasOpen = $derived(Boolean(game?.players.some(player => !player.name)));
+    const isGameOver = $derived(
+        phase === 'completed' || (qDayState != null && (qDayState.phase === 'won' || qDayState.phase === 'lost'))
+    );
+    const localPlayerName = $derived(
+        mySlotIndex !== null
+            ? (game?.players.find(player => player.slotIndex === mySlotIndex)?.name ?? undefined)
+            : undefined
+    );
 </script>
 
 {#if phase === 'loading'}
@@ -217,20 +240,78 @@
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if (phase === 'playing' || phase === 'completed') && game && qDayState}
-    <div class="game-page">
-        <div class="chrome">
-            <AudioButton {audioSystem} testSound={SOUNDS.READY} />
-        </div>
+    {@const active = qDayState}
+    <div class="game-page game-page--play">
         {#if error}
             <p class="error">{error}</p>
         {/if}
-        <CoopBoard coop={qDayState} {mySlotIndex} {onAction} {onRematch} {busy} planningSeconds={0} />
-        <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
+        <div class="play-shell">
+            <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="qday-migrate-main">
+                {#snippet panel()}
+                    <CoopGameInfoPanel
+                        coop={active}
+                        {gameId}
+                        {timerLeft}
+                        {isGameOver}
+                        isConnected={wsConnected}
+                        showConnection={true}
+                        playerName={localPlayerName}
+                        onShowInstructions={() => {
+                            sidePanelOpen = false;
+                            showInstructions = true;
+                        }}
+                        onResign={isGameOver
+                            ? undefined
+                            : () => {
+                                  sidePanelOpen = false;
+                                  showQuitConfirm = true;
+                              }}
+                    />
+                {/snippet}
+                {#snippet main()}
+                    <CoopBoard
+                        coop={active}
+                        {mySlotIndex}
+                        {onAction}
+                        {onRematch}
+                        {busy}
+                        planningSeconds={0}
+                        bind:timerLeft
+                    />
+                {/snippet}
+            </CollapsibleSidePanel>
+        </div>
+        {#if isGameOver}
+            <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
+        {/if}
     </div>
 {:else}
     <div class="game-page">
         <LoadingState loading={true} loadingText="Loading..." />
     </div>
+{/if}
+
+{#if showInstructions}
+    <GameInstructionsModal
+        tutorialCards={MIGRATE_TUTORIAL_CARDS}
+        gameTitle="Migrate Before Q-Day"
+        subtitle="Toy co-op signatures"
+        userName={localPlayerName}
+        version={VERSION}
+        oncomplete={() => (showInstructions = false)}
+        onclose={() => (showInstructions = false)}
+    />
+{/if}
+
+{#if showQuitConfirm}
+    <ConfirmationModal
+        isOpen={showQuitConfirm}
+        title="Leave game?"
+        message="Return to the home screen? Teammates may keep playing."
+        confirmText="Leave"
+        onconfirm={leaveGame}
+        oncancel={() => (showQuitConfirm = false)}
+    />
 {/if}
 
 <style>
@@ -241,6 +322,13 @@
         flex-direction: column;
         align-items: center;
         gap: 1.5rem;
+    }
+    .game-page--play {
+        align-items: stretch;
+    }
+    .play-shell {
+        width: min(72rem, 100%);
+        margin: 0 auto;
     }
     .error {
         color: #f87171;

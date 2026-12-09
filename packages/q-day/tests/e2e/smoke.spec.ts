@@ -20,6 +20,15 @@ test.describe('Smoke @smoke', () => {
         await expect(page.getByTestId('home-modes-blurb')).toBeVisible();
     });
 
+    test('lab how-to-play opens mode tutorial', async ({ page }) => {
+        await page.goto('/lab');
+        await expect(page.getByTestId('lab-page')).toBeVisible({ timeout: 30000 });
+        await expect(page.getByTestId('lab-mode-chrome')).toBeVisible();
+        await page.getByTestId('how-to-play-btn').click();
+        await expect(page.getByTestId('instructions-modal')).toBeVisible();
+        await expect(page.getByText('What the Lab is')).toBeVisible();
+    });
+
     test('host creates game and waits in waiting room', async ({ page }) => {
         const { gameId } = await createQDayGame(page, TEST_PLAYERS.PLAYER1);
         await navigateToGame(page, gameId);

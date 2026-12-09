@@ -6,6 +6,13 @@
     import { COOP_SCHEMES } from '#lib/core/coop/types.js';
     import type { SchemeId } from '#lib/core/types.js';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import {
+        ACTION_TIPS,
+        EVENT_LOG_TIP,
+        FIT_PART_TIPS,
+        SCHEME_HEALTH_TIP,
+        SCHEME_TIPS
+    } from '#lib/coop/coopTooltipCopy.js';
     import WalletCard from './WalletCard.svelte';
     import RolePanel from './RolePanel.svelte';
     import EventLog from './EventLog.svelte';
@@ -23,23 +30,27 @@
         onRematch?: () => void | Promise<void>;
         planningSeconds?: number;
         busy?: boolean;
+        /** Bindable countdown for the left info panel. */
+        timerLeft?: number;
     }
 
-    let { coop, mySlotIndex, onAction, onRematch, planningSeconds = 0, busy = false }: Props = $props();
+    let {
+        coop,
+        mySlotIndex,
+        onAction,
+        onRematch,
+        planningSeconds = 0,
+        busy = false,
+        timerLeft = $bindable(0)
+    }: Props = $props();
 
     let selectedWalletId = $state<string | null>(null);
-    let timerLeft = $state(0);
     let timerId: ReturnType<typeof setInterval> | null = null;
 
     const mySeat = $derived(
         mySlotIndex === null ? null : (coop.seats.find(seat => seat.slotIndex === mySlotIndex) ?? null)
     );
     const isEnded = $derived(coop.phase === 'won' || coop.phase === 'lost');
-    const quantumPct = $derived(Math.min(100, Math.round((coop.quantumLevel / coop.qDayThreshold) * 100)));
-    const migratedValue = $derived(
-        coop.wallets.filter(wallet => wallet.migrated).reduce((sum, wallet) => sum + wallet.value, 0)
-    );
-    const totalValue = $derived(coop.wallets.reduce((sum, wallet) => sum + wallet.value, 0));
 
     $effect(() => {
         if (timerId) {
@@ -108,31 +119,12 @@
 <section class="coop-board" data-testid="game-interface" aria-label="Migrate Before Q-Day">
     <header class="header">
         <div class="title-row">
-            <h2>Migrate Before Q-Day</h2>
+            <h2>Board</h2>
             <ToyBadge />
             <ExplainTip
                 text="TOY co-op: migrate wallets to PQ schemes before quantum level hits the Q-Day threshold. Fit scores teach size/state tradeoffs — not real crypto advice."
+                testid="tip-board"
             />
-        </div>
-        <div class="meters" data-testid="coop-meters">
-            <div class="meter">
-                <span>Epoch {coop.epoch}/{coop.maxEpochs}</span>
-            </div>
-            <div class="meter quantum" aria-label="Quantum level {coop.quantumLevel} of {coop.qDayThreshold}">
-                <span>Quantum {coop.quantumLevel}/{coop.qDayThreshold}</span>
-                <div class="bar" role="presentation">
-                    <div class="fill" style="width: {quantumPct}%"></div>
-                </div>
-            </div>
-            <div class="meter">
-                <span>Block bytes {coop.blockBytesRemaining}</span>
-            </div>
-            <div class="meter">
-                <span>Migrated {migratedValue}/{totalValue}</span>
-            </div>
-            {#if planningSeconds > 0 && !isEnded}
-                <div class="meter" data-testid="planning-timer">Timer {timerLeft}s</div>
-            {/if}
         </div>
     </header>
 
@@ -141,7 +133,13 @@
     {:else}
         <div class="layout">
             <div class="wallets" data-testid="wallet-list">
-                <h3>Wallets</h3>
+                <h3>
+                    Wallets
+                    <ExplainTip
+                        text="Select a wallet, choose a scheme that fits its archetype, then Migrate. Value counts toward the Migrated meter."
+                        testid="tip-wallets"
+                    />
+                </h3>
                 {#each coop.wallets as wallet (wallet.id)}
                     <WalletCard
                         {wallet}
@@ -155,75 +153,117 @@
                 <RolePanel seats={coop.seats} {mySlotIndex} {roleLabel} />
 
                 <div class="scheme-picker" data-testid="scheme-picker">
-                    <h3>Choose scheme {selectedWalletId ? `for ${selectedWalletId}` : ''}</h3>
+                    <h3>
+                        Choose scheme {selectedWalletId ? `for ${selectedWalletId}` : ''}
+                        <ExplainTip
+                            text="Pick a post-quantum scheme for the selected wallet. Numbers are scheme health — raise them with Research."
+                            testid="tip-scheme-picker"
+                        />
+                    </h3>
                     <div class="scheme-row">
                         {#each COOP_SCHEMES as scheme (scheme)}
-                            <button
-                                type="button"
-                                class="scheme-btn"
-                                data-testid={`scheme-${scheme}`}
-                                disabled={busy || !selectedWalletId}
-                                onclick={() => chooseScheme(scheme)}
-                            >
-                                {scheme}
-                                <span class="health">{coop.schemeHealth[scheme]}</span>
-                            </button>
+                            <div class="scheme-wrap">
+                                <button
+                                    type="button"
+                                    class="scheme-btn"
+                                    data-testid={`scheme-${scheme}`}
+                                    disabled={busy || !selectedWalletId}
+                                    onclick={() => chooseScheme(scheme)}
+                                >
+                                    {scheme}
+                                    <span class="health">{coop.schemeHealth[scheme]}</span>
+                                </button>
+                                <ExplainTip
+                                    text={`${SCHEME_TIPS[scheme]} ${SCHEME_HEALTH_TIP}`}
+                                    testid={`tip-scheme-${scheme}`}
+                                />
+                            </div>
                         {/each}
                     </div>
                     <div class="action-row">
-                        <Button
-                            variant="primary"
-                            disabled={busy || !selectedWalletId}
-                            onclick={migrateSelected}
-                            data-testid="migrate-btn"
-                        >
-                            Migrate
-                        </Button>
-                        <Button
-                            variant="secondary"
-                            disabled={busy || coop.researchPool <= 0}
-                            onclick={() => research('ml-dsa')}
-                            data-testid="research-btn"
-                        >
-                            Research (+health) · pool {coop.researchPool}
-                        </Button>
-                        <Button
-                            variant="primary"
-                            disabled={busy || Boolean(mySeat?.ready)}
-                            onclick={markReady}
-                            data-testid="ready-btn"
-                        >
-                            {mySeat?.ready ? 'Ready ✓' : 'Ready for next epoch'}
-                        </Button>
+                        <div class="action-wrap">
+                            <Button
+                                variant="primary"
+                                disabled={busy || !selectedWalletId}
+                                onclick={migrateSelected}
+                                data-testid="migrate-btn"
+                            >
+                                Migrate
+                            </Button>
+                            <ExplainTip text={ACTION_TIPS.migrate} testid="tip-migrate" />
+                        </div>
+                        <div class="action-wrap">
+                            <Button
+                                variant="secondary"
+                                disabled={busy || coop.researchPool <= 0}
+                                onclick={() => research('ml-dsa')}
+                                data-testid="research-btn"
+                            >
+                                Research (+health) · pool {coop.researchPool}
+                            </Button>
+                            <ExplainTip text={ACTION_TIPS.research} testid="tip-research" />
+                        </div>
+                        <div class="action-wrap">
+                            <Button
+                                variant="primary"
+                                disabled={busy || Boolean(mySeat?.ready)}
+                                onclick={markReady}
+                                data-testid="ready-btn"
+                            >
+                                {mySeat?.ready ? 'Ready ✓' : 'Ready for next epoch'}
+                            </Button>
+                            <ExplainTip text={ACTION_TIPS.ready} testid="tip-ready" />
+                        </div>
                     </div>
                 </div>
 
                 {#if coop.lastFitBreakdown}
                     <aside class="fit" data-testid="fit-breakdown">
-                        <h3>Fit breakdown</h3>
+                        <h3>
+                            Fit breakdown
+                            <ExplainTip
+                                text="TOY score for how well the chosen scheme matches the wallet archetype. Higher is better for this teaching game."
+                                testid="tip-fit"
+                            />
+                        </h3>
                         <p>
                             {coop.lastFitBreakdown.schemeId} on {coop.lastFitBreakdown.walletId}:
                             <strong>{coop.lastFitBreakdown.total}</strong>/100
                         </p>
                         <ul>
-                            <li>Signature size {coop.lastFitBreakdown.parts.signatureSize}</li>
-                            <li>Key size {coop.lastFitBreakdown.parts.keySize}</li>
-                            <li>State risk {coop.lastFitBreakdown.parts.stateRisk}</li>
-                            <li>Impl risk {coop.lastFitBreakdown.parts.implementationRisk}</li>
-                            <li>Quantum safety {coop.lastFitBreakdown.parts.quantumSafety}</li>
+                            <li>
+                                Signature size {coop.lastFitBreakdown.parts.signatureSize}
+                                <ExplainTip text={FIT_PART_TIPS.signatureSize} testid="tip-fit-sig" />
+                            </li>
+                            <li>
+                                Key size {coop.lastFitBreakdown.parts.keySize}
+                                <ExplainTip text={FIT_PART_TIPS.keySize} testid="tip-fit-key" />
+                            </li>
+                            <li>
+                                State risk {coop.lastFitBreakdown.parts.stateRisk}
+                                <ExplainTip text={FIT_PART_TIPS.stateRisk} testid="tip-fit-state" />
+                            </li>
+                            <li>
+                                Impl risk {coop.lastFitBreakdown.parts.implementationRisk}
+                                <ExplainTip text={FIT_PART_TIPS.implementationRisk} testid="tip-fit-impl" />
+                            </li>
+                            <li>
+                                Quantum safety {coop.lastFitBreakdown.parts.quantumSafety}
+                                <ExplainTip text={FIT_PART_TIPS.quantumSafety} testid="tip-fit-quantum" />
+                            </li>
                         </ul>
                     </aside>
                 {/if}
             </div>
 
-            <EventLog log={coop.log} />
+            <EventLog log={coop.log} headingTip={EVENT_LOG_TIP} />
         </div>
     {/if}
 </section>
 
 <style>
     .coop-board {
-        width: min(64rem, 100%);
+        width: 100%;
         display: flex;
         flex-direction: column;
         gap: 1rem;
@@ -241,41 +281,17 @@
     }
     h2 {
         margin: 0;
-        font-size: 1.35rem;
+        font-size: 1.15rem;
         color: var(--game-accent-200);
     }
     h3 {
         margin: 0 0 0.5rem;
         font-size: 0.95rem;
         color: var(--game-accent-300);
-    }
-    .meters {
         display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        font-size: 0.85rem;
-        color: #cbd5e1;
-    }
-    .meter {
-        min-height: 44px;
-        display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
-        padding: 0.35rem 0.6rem;
-        border-radius: 0.4rem;
-        background: color-mix(in srgb, #0f172a 80%, transparent);
-        border: 1px solid #334155;
-    }
-    .quantum .bar {
-        width: 5rem;
-        height: 0.4rem;
-        border-radius: 999px;
-        background: #1e293b;
-        overflow: hidden;
-    }
-    .quantum .fill {
-        height: 100%;
-        background: linear-gradient(90deg, #14b8a6, #f59e0b, #ef4444);
+        gap: 0.35rem;
+        flex-wrap: wrap;
     }
     .layout {
         display: grid;
@@ -297,6 +313,12 @@
         display: flex;
         flex-wrap: wrap;
         gap: 0.4rem;
+    }
+    .scheme-wrap,
+    .action-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
     }
     .scheme-btn {
         min-height: 44px;
@@ -329,6 +351,7 @@
         flex-wrap: wrap;
         gap: 0.5rem;
         margin-top: 0.75rem;
+        align-items: center;
     }
     .fit {
         padding: 0.75rem;
@@ -341,6 +364,12 @@
         margin: 0.4rem 0 0;
         padding-left: 1.1rem;
         color: #94a3b8;
+    }
+    .fit li {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-wrap: wrap;
     }
     .fit p {
         margin: 0;

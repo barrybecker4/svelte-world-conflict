@@ -1,15 +1,23 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { page } from '$app/state';
-    import { Button, AudioButton } from 'shared-ui';
+    import { goto } from '$app/navigation';
+    import { Button, CollapsibleSidePanel, ConfirmationModal, GameInstructionsModal } from 'shared-ui';
     import CoopBoard from '#lib/components/coop/CoopBoard.svelte';
+    import CoopGameInfoPanel from '#lib/components/coop/CoopGameInfoPanel.svelte';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
-    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import ModeChrome from '#lib/components/ModeChrome.svelte';
+    import { MIGRATE_TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
     import { createCoopState, reduce, playFullAiGame, type CoopAction, type CoopState } from '#lib/core/coop/index.js';
 
     let seedInput = $state('42');
     let coop = $state<CoopState | null>(null);
     let busy = $state(false);
+    let sidePanelOpen = $state(true);
+    let showInstructions = $state(false);
+    let showQuitConfirm = $state(false);
+    let timerLeft = $state(0);
 
     function startPractice(seedOverride?: number) {
         const seed = seedOverride ?? Number.parseInt(seedInput, 10);
@@ -71,6 +79,14 @@
             })
         );
     }
+
+    function leavePractice() {
+        showQuitConfirm = false;
+        coop = null;
+        void goto('/');
+    }
+
+    const isGameOver = $derived(coop != null && (coop.phase === 'won' || coop.phase === 'lost'));
 </script>
 
 <div class="practice-page" data-testid="practice-page">
@@ -78,7 +94,13 @@
         <div class="title-row">
             <h1>Practice</h1>
             <ToyBadge />
-            <AudioButton {audioSystem} testSound={SOUNDS.READY} />
+            {#if !coop}
+                <ModeChrome
+                    gameTitle="Q-Day Practice"
+                    tutorialCards={MIGRATE_TUTORIAL_CARDS}
+                    testid="practice-mode-chrome"
+                />
+            {/if}
         </div>
         <p>Offline Migrate Before Q-Day — same TOY reducer as multiplayer. No network. No real keys.</p>
         <div class="seed-row">
@@ -100,18 +122,66 @@
     </header>
 
     {#if coop}
-        <CoopBoard
-            {coop}
-            mySlotIndex={coop.seats.find(seat => !seat.isAI)?.slotIndex ?? 0}
-            onAction={apply}
-            onRematch={rematch}
-            {busy}
-            planningSeconds={0}
-        />
+        {@const active = coop}
+        <div class="play-shell">
+            <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="qday-migrate-main">
+                {#snippet panel()}
+                    <CoopGameInfoPanel
+                        coop={active}
+                        practice={true}
+                        {timerLeft}
+                        {isGameOver}
+                        playerName="You"
+                        onShowInstructions={() => {
+                            sidePanelOpen = false;
+                            showInstructions = true;
+                        }}
+                        onResign={() => {
+                            sidePanelOpen = false;
+                            showQuitConfirm = true;
+                        }}
+                    />
+                {/snippet}
+                {#snippet main()}
+                    <CoopBoard
+                        coop={active}
+                        mySlotIndex={active.seats.find(seat => !seat.isAI)?.slotIndex ?? 0}
+                        onAction={apply}
+                        onRematch={rematch}
+                        {busy}
+                        planningSeconds={0}
+                        bind:timerLeft
+                    />
+                {/snippet}
+            </CollapsibleSidePanel>
+        </div>
     {:else}
         <p class="hint">Pick a seed and start. Same seed → identical AI demo traces.</p>
     {/if}
 </div>
+
+{#if showInstructions}
+    <GameInstructionsModal
+        tutorialCards={MIGRATE_TUTORIAL_CARDS}
+        gameTitle="Migrate Before Q-Day"
+        subtitle="Practice · toy signatures"
+        userName="You"
+        version={VERSION}
+        oncomplete={() => (showInstructions = false)}
+        onclose={() => (showInstructions = false)}
+    />
+{/if}
+
+{#if showQuitConfirm}
+    <ConfirmationModal
+        isOpen={showQuitConfirm}
+        title="Leave practice?"
+        message="Return to the home screen? This run will be abandoned."
+        confirmText="Leave"
+        onconfirm={leavePractice}
+        oncancel={() => (showQuitConfirm = false)}
+    />
+{/if}
 
 <style>
     .practice-page {
@@ -123,7 +193,7 @@
         gap: 1.25rem;
     }
     .top {
-        width: min(64rem, 100%);
+        width: min(72rem, 100%);
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
@@ -197,5 +267,8 @@
     .start-btn:focus-visible {
         outline: 2px solid var(--game-accent-400);
         outline-offset: 2px;
+    }
+    .play-shell {
+        width: min(72rem, 100%);
     }
 </style>

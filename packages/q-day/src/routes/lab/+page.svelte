@@ -15,6 +15,8 @@
         ZCloudPlot,
         SCHEME_CATALOG
     } from '#lib/components/index.js';
+    import ModeChrome from '#lib/components/ModeChrome.svelte';
+    import { LAB_TUTORIAL_CARDS } from '#lib/tutorialContent.js';
 
     const sections = [
         { id: 'hash-ladder', title: 'Hash ladder' },
@@ -36,6 +38,7 @@
         <div class="title-row">
             <ToyBadge />
             <h1>Q-Day lab</h1>
+            <ModeChrome gameTitle="Q-Day Lab" tutorialCards={LAB_TUTORIAL_CARDS} testid="lab-mode-chrome" />
         </div>
         <p class="lede">
             Live teaching visuals wired to the toy core. Everything here is labeled TOY — not secure cryptography.
