@@ -13,8 +13,8 @@ function clamp100(n: number): number {
     return Math.max(0, Math.min(100, n));
 }
 
-function tierFor(total: number, fit: number, speed: number, byteEff: number): RunScoreTier {
-    if (total >= 95 && fit >= 85 && speed >= 85 && byteEff >= 85) return 'textbook';
+export function tierFor(total: number, fit: number, speed: number, byteEff: number): RunScoreTier {
+    if (total >= 90 && fit >= 80 && speed >= 80 && byteEff >= 80) return 'textbook';
     if (total >= 80) return 'strong';
     if (total >= 65) return 'solid';
     if (total >= 50) return 'barely';

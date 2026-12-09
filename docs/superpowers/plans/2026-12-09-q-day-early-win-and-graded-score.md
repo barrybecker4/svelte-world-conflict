@@ -157,31 +157,10 @@ describe('computeRunScore', () => {
         expect(computeRunScore(bloated).byteEff).toBeLessThan(100);
     });
 
-    it('Textbook requires score >= 95 and each part >= 85', () => {
-        const almost: ReturnType<typeof computeRunScore> = {
-            total: 96,
-            fit: 100,
-            speed: 100,
-            byteEff: 80,
-            tier: 'strong',
-            label: 'Strong migration'
-        };
-        // Exercise tier helper via a constructed state that yields high composite but weak byteEff —
-        // assert computeRunScore never returns textbook if any part < 85:
-        const base = createCoopState({
-            seed: 1,
-            seats: [{ slotIndex: 0, name: 'You', isAI: false }],
-            maxEpochs: 8
-        });
-        const bloated = {
-            ...allMigratedOptimal(base),
-            totalBytesSpent: 50_000
-        };
-        const score = computeRunScore(bloated);
-        if (score.total >= 95 && (score.fit < 85 || score.speed < 85 || score.byteEff < 85)) {
-            expect(score.tier).not.toBe('textbook');
-        }
-        expect(almost.byteEff).toBeLessThan(85); // documents the gate rule for implementers
+    it('Textbook requires total >= 90 and each part >= 80', () => {
+        expect(tierFor(96, 100, 100, 79)).not.toBe('textbook');
+        expect(tierFor(90, 80, 80, 80)).toBe('textbook');
+        expect(tierFor(89, 100, 100, 100)).not.toBe('textbook');
     });
 });
 
@@ -239,8 +218,8 @@ function clamp100(n: number): number {
     return Math.max(0, Math.min(100, n));
 }
 
-function tierFor(total: number, fit: number, speed: number, byteEff: number): RunScoreTier {
-    if (total >= 95 && fit >= 85 && speed >= 85 && byteEff >= 85) return 'textbook';
+export function tierFor(total: number, fit: number, speed: number, byteEff: number): RunScoreTier {
+    if (total >= 90 && fit >= 80 && speed >= 80 && byteEff >= 80) return 'textbook';
     if (total >= 80) return 'strong';
     if (total >= 65) return 'solid';
     if (total >= 50) return 'barely';

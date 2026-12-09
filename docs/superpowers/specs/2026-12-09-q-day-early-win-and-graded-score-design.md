@@ -76,7 +76,7 @@ Weights: **fit 50%**, **speed 25%**, **byte efficiency 25%**.
 
 Composite: `score = round(0.5 * fit + 0.25 * speed + 0.25 * byteEff)`.
 
-**Perfect / Textbook gate:** score **≥ 95** and **each part ≥ 85**. Random PQ choices can still win; clearing Textbook should be uncommon.
+**Perfect / Textbook gate:** score **≥ 90** and **each part ≥ 80**. Random PQ choices can still win; clearing Textbook should be uncommon.
 
 ### Tiers (player-facing)
 
@@ -130,7 +130,7 @@ Practice [`practice/+page.svelte`](packages/q-day/src/routes/practice/+page.svel
 - Unit: clock end with &lt;50% → `lost`, `runScore === null`.
 - Unit: clock end with 50–99% → `won`, fit diluted by unmigrated zeros.
 - Unit: overspend schemes → byteEff &lt; 100; optimal path → 100.
-- Unit: Textbook gate fails if any part &lt; 85 even when total ≥ 95.
+- Unit: Textbook gate fails if any part &lt; 80 even when total ≥ 90.
 - Existing AI full-game termination tests still pass (may win earlier).
 - Smoke: recap shows score / migrated ratio; early-win path optional if easy to drive.
 

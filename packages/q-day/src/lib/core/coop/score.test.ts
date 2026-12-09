@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCoopState } from './createGame';
-import { computeRunScore, contextualRecapTips } from './score';
+import { computeRunScore, contextualRecapTips, tierFor } from './score';
 import { bestSchemeForArchetype, migrationCostBytes } from './fit';
 import { COOP_SCHEMES } from './types';
 import type { CoopState, Wallet } from './types';
@@ -77,31 +77,10 @@ describe('computeRunScore', () => {
         expect(computeRunScore(bloated).byteEff).toBeLessThan(100);
     });
 
-    it('Textbook requires score >= 95 and each part >= 85', () => {
-        const almost: ReturnType<typeof computeRunScore> = {
-            total: 96,
-            fit: 100,
-            speed: 100,
-            byteEff: 80,
-            tier: 'strong',
-            label: 'Strong migration'
-        };
-        // Exercise tier helper via a constructed state that yields high composite but weak byteEff —
-        // assert computeRunScore never returns textbook if any part < 85:
-        const base = createCoopState({
-            seed: 1,
-            seats: [{ slotIndex: 0, name: 'You', isAI: false }],
-            maxEpochs: 8
-        });
-        const bloated = {
-            ...allMigratedOptimal(base),
-            totalBytesSpent: 50_000
-        };
-        const score = computeRunScore(bloated);
-        if (score.total >= 95 && (score.fit < 85 || score.speed < 85 || score.byteEff < 85)) {
-            expect(score.tier).not.toBe('textbook');
-        }
-        expect(almost.byteEff).toBeLessThan(85); // documents the gate rule for implementers
+    it('Textbook requires total >= 90 and each part >= 80', () => {
+        expect(tierFor(96, 100, 100, 79)).not.toBe('textbook');
+        expect(tierFor(90, 80, 80, 80)).toBe('textbook');
+        expect(tierFor(89, 100, 100, 100)).not.toBe('textbook');
     });
 });
 
@@ -129,5 +108,29 @@ describe('contextualRecapTips', () => {
             label: 'Barely safe'
         });
         expect(tips.some(t => /fit|scheme|archetype/i.test(t))).toBe(true);
+    });
+
+    it('returns speed tip when speed < 70', () => {
+        const tips = contextualRecapTips({
+            total: 60,
+            fit: 90,
+            speed: 50,
+            byteEff: 90,
+            tier: 'barely',
+            label: 'Barely safe'
+        });
+        expect(tips.some(t => /speed|earlier|sooner/i.test(t))).toBe(true);
+    });
+
+    it('returns byteEff tip when byteEff < 70', () => {
+        const tips = contextualRecapTips({
+            total: 60,
+            fit: 90,
+            speed: 90,
+            byteEff: 50,
+            tier: 'barely',
+            label: 'Barely safe'
+        });
+        expect(tips.some(t => /byte|signature|budget/i.test(t))).toBe(true);
     });
 });
