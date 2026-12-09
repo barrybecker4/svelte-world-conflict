@@ -123,3 +123,6 @@ packages/dnd-game-core/data/srd/raw/srd.md
 packages/dnd-game-core/data/srd/chunks.full.json
 packages/depths-and-dragons/scripts/srd-vectorize.ndjson
 packages/depths-and-dragons/scripts/srd-vectorize.*.ndjson
+
+# Git worktrees (local agent isolation)
+.worktrees/
