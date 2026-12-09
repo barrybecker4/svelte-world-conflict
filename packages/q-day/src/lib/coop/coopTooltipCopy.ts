@@ -6,7 +6,8 @@ export const METER_TIPS = {
     quantum:
         'Toy quantum pressure toward Q-Day. Unmigrated schnorr wallets lose value as this climbs; hitting the threshold is catastrophic.',
     blockBytes: 'Migration budget remaining this epoch. Larger post-quantum signatures spend more bytes.',
-    migrated: 'Portfolio value already migrated to a post-quantum scheme versus total wallet value.',
+    migrated:
+        'Portfolio value already migrated to a post-quantum scheme versus total. Migrate every wallet to end the run early and raise your speed score.',
     timer: 'Planning countdown. When it hits zero you are marked Ready automatically.'
 } as const;
 
@@ -14,7 +15,7 @@ export const ACTION_TIPS = {
     migrate: 'Spend block bytes to move the selected wallet onto its chosen scheme. Check the fit breakdown afterward.',
     research:
         'Spend from the shared research pool to raise scheme health. Health is a TOY teaching meter, not real assurance.',
-    ready: 'Lock your plan for this epoch. When all humans are ready, teammates (and AI) resolve and time advances.'
+    ready: 'Lock your plan for this epoch. When all humans are ready, time advances — unless every wallet is already migrated (that ends the run immediately).'
 } as const;
 
 export const FIT_PART_TIPS = {

@@ -38,7 +38,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         icon: '🚀',
         content: [
             'You and your teammates protect a shared portfolio of wallets. Every wallet still on <strong>schnorr</strong> (today’s signatures) is vulnerable once quantum level reaches Q-Day.',
-            '<strong>Win</strong> by migrating enough value to post-quantum schemes before time or quantum pressure ends the run. <strong>Lose</strong> if unmigrated value decays too far or epochs run out with the portfolio exposed.',
+            '<strong>Win</strong> by migrating enough value to post-quantum schemes before time or quantum pressure ends the run. Migrating every wallet (100%) finishes the run early. A win shows a graded score (fit / speed / bytes). <strong>Lose</strong> if unmigrated value decays too far or epochs run out with the portfolio exposed.',
             'Everything is TOY — sizes and “health” teach tradeoffs, not real security advice.'
         ]
     },
@@ -88,7 +88,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             '<strong>Migrate</strong> — spend block bytes to move the selected wallet to its chosen scheme. Check the fit breakdown after you migrate.',
             '<strong>Research</strong> — spend from the research pool to improve scheme health (helps future migrations and teaches that PQ work is ongoing).',
-            '<strong>Ready</strong> — lock your plan. When all humans are ready, AI acts and the epoch advances (events, quantum pressure, byte refill).'
+            '<strong>Ready</strong> — lock your plan. When all humans are ready, AI acts and the epoch advances (events, quantum pressure, byte refill). Full migration ends the run without burning remaining epochs.'
         ]
     },
     {

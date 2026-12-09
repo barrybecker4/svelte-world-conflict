@@ -2,6 +2,7 @@
     import { onMount } from 'svelte';
     import { Button } from 'shared-ui';
     import type { CoopState } from '#lib/core/coop/types.js';
+    import { contextualRecapTips } from '#lib/core/coop/score.js';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
 
@@ -17,7 +18,10 @@
     );
     const totalValue = $derived(coop.wallets.reduce((sum, wallet) => sum + wallet.value, 0));
     const ratio = $derived(totalValue === 0 ? 0 : migratedValue / totalValue);
-    const outcome = $derived(coop.phase === 'won' ? 'Portfolio mostly safe' : 'Q-Day hit hard');
+    const outcome = $derived(
+        coop.phase === 'lost' ? 'Q-Day hit hard' : (coop.runScore?.label ?? 'Portfolio mostly safe')
+    );
+    const tips = $derived(coop.runScore ? contextualRecapTips(coop.runScore) : []);
 
     onMount(() => {
         const sound = coop.phase === 'won' ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
@@ -32,12 +36,28 @@
     </div>
     <p>
         Migrated value ratio: <strong data-testid="migrated-ratio">{(ratio * 100).toFixed(0)}%</strong>
-        ({migratedValue}/{totalValue}). Target was 50%+ before quantum {coop.qDayThreshold}.
+        ({migratedValue}/{totalValue}). Target was 50%+ before quantum {coop.qDayThreshold}; full migration ends the run
+        early.
     </p>
-    <p class="prompt">
-        What would you change next time — cold vault first, more research, or tighter block-byte budgeting? Fit scores
-        are teaching aids, not migration advice for real wallets.
-    </p>
+    {#if coop.runScore}
+        <p data-testid="run-score">
+            Score <strong>{coop.runScore.total}</strong>/100 — fit
+            <span data-testid="run-score-fit">{coop.runScore.fit}</span>, speed
+            <span data-testid="run-score-speed">{coop.runScore.speed}</span>, bytes
+            <span data-testid="run-score-bytes">{coop.runScore.byteEff}</span>
+        </p>
+    {/if}
+    {#if tips.length > 0}
+        <ul data-testid="recap-tips">
+            {#each tips as tip}
+                <li>{tip}</li>
+            {/each}
+        </ul>
+    {:else if coop.phase === 'won'}
+        <p class="prompt">
+            Strong run. Fit scores and the graded total are TOY teaching aids, not migration advice for real wallets.
+        </p>
+    {/if}
     <ul>
         {#each coop.wallets as wallet (wallet.id)}
             <li>

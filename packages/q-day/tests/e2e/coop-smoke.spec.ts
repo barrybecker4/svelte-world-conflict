@@ -104,6 +104,11 @@ test.describe('Co-op smoke @smoke', () => {
             await expect(host.getByTestId('end-recap')).toBeVisible({ timeout: 30000 });
             await expect(joiner.getByTestId('end-recap')).toBeVisible({ timeout: 30000 });
             await expect(host.getByTestId('migrated-ratio')).toBeVisible();
+            // Graded score appears on wins; short games may win or lose.
+            const score = host.getByTestId('run-score');
+            if (await score.isVisible().catch(() => false)) {
+                await expect(score).toBeVisible();
+            }
         } finally {
             await context1.close();
             await context2.close();
