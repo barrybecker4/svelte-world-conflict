@@ -1,6 +1,7 @@
 import { collectAiActions } from './ai';
 import { resolveEpoch } from './epoch';
 import { migrationCostBytes, scoreFit } from './fit';
+import { computeRunScore } from './score';
 import type { CoopAction, CoopState } from './types';
 
 function cloneState(state: CoopState): CoopState {
@@ -31,6 +32,22 @@ function applyChooseScheme(state: CoopState, action: Extract<CoopAction, { type:
     return state;
 }
 
+function allWalletsMigrated(state: CoopState): boolean {
+    return state.wallets.length > 0 && state.wallets.every(w => w.migrated);
+}
+
+function applyWinIfComplete(state: CoopState): CoopState {
+    if (state.phase === 'won' || !allWalletsMigrated(state)) return state;
+    state.phase = 'won';
+    state.runScore = computeRunScore(state);
+    state.log.push({
+        epoch: state.epoch,
+        kind: 'epoch-start',
+        detail: `Portfolio fully migrated at epoch ${state.epoch} — run complete (${state.runScore.label}).`
+    });
+    return state;
+}
+
 function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'migrate' }>) {
     const wallet = state.wallets.find(entry => entry.id === action.walletId);
     if (!wallet || wallet.migrated) return state;
@@ -39,6 +56,7 @@ function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'mig
     const cost = migrationCostBytes(scheme);
     if (cost > state.blockBytesRemaining) return state;
     state.blockBytesRemaining -= cost;
+    state.totalBytesSpent += cost;
     wallet.scheme = scheme;
     wallet.migrated = true;
     state.sequence += 1;
@@ -47,7 +65,7 @@ function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'mig
         kind: 'migrated',
         detail: `${wallet.label} migrated to ${scheme} (fit ${state.lastFitBreakdown?.total ?? '?'}/100).`
     });
-    return state;
+    return applyWinIfComplete(state);
 }
 
 function applyResearch(state: CoopState, action: Extract<CoopAction, { type: 'research' }>) {
@@ -83,12 +101,13 @@ export function reduce(state: CoopState, action: CoopAction): CoopState {
         for (const aiAction of aiActions) {
             next = reduce(next, aiAction);
         }
-        return next;
+        return applyWinIfComplete(next);
     }
     if (action.type === 'advanceEpoch') {
         if (!allHumansReady(next) && next.seats.some(seat => !seat.isAI)) return state;
         // Ensure AI finished planning before epoch rolls.
         next = reduce(next, { type: 'runAiTurn' });
+        if (next.phase === 'won' || next.phase === 'lost') return next;
         if (!next.seats.every(seat => seat.ready)) {
             for (const seat of next.seats) {
                 if (!seat.ready) seat.ready = true;

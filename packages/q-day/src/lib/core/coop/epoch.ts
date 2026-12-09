@@ -1,4 +1,5 @@
 import { SeededRandom } from '../random/seededRandom';
+import { computeRunScore } from './score';
 import type { CoopState, EpochEvent, EpochEventKind } from './types';
 
 const EVENT_KINDS: EpochEventKind[] = ['backup-restored', 'lattice-paper', 'hash-speedup', 'fee-spike'];
@@ -60,14 +61,22 @@ function finishIfNeeded(state: CoopState): void {
     const total = state.wallets.reduce((sum, wallet) => sum + wallet.value, 0);
     const migrated = state.wallets.filter(wallet => wallet.migrated).reduce((sum, wallet) => sum + wallet.value, 0);
     const ratio = total === 0 ? 0 : migrated / total;
-    state.phase = ratio >= 0.5 ? 'won' : 'lost';
+    if (ratio < 0.5) {
+        state.phase = 'lost';
+        state.runScore = null;
+        state.log.push({
+            epoch: state.epoch,
+            kind: 'epoch-start',
+            detail: `Q-Day arrived — only ${Math.round(ratio * 100)}% migrated. Loss.`
+        });
+        return;
+    }
+    state.phase = 'won';
+    state.runScore = computeRunScore(state);
     state.log.push({
         epoch: state.epoch,
         kind: 'epoch-start',
-        detail:
-            state.phase === 'won'
-                ? `Q-Day arrived — team saved ${Math.round(ratio * 100)}% of value. Win.`
-                : `Q-Day arrived — only ${Math.round(ratio * 100)}% migrated. Loss.`
+        detail: `Q-Day arrived — team saved ${Math.round(ratio * 100)}% of value. ${state.runScore.label}.`
     });
 }
 

@@ -61,7 +61,10 @@ describe('practice / offline parity', () => {
         });
         practiceApply({ type: 'migrate', walletId: wallet.id, seatIndex: 0 });
         practiceApply({ type: 'markReady', seatIndex: 0 });
-        expect(state.epoch).toBeGreaterThanOrEqual(1);
+        // ML-DSA on the first wallet leaves enough budget for AI to finish the rest at epoch 0.
+        expect(state.phase).toBe('won');
+        expect(state.epoch).toBe(0);
+        expect(state.runScore).not.toBeNull();
         expect(state.sequence).toBeGreaterThan(0);
     });
 });

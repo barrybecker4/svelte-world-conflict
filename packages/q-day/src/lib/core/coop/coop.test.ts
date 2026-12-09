@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFourAiGame } from './createGame';
+import { createCoopState, createFourAiGame } from './createGame';
 import { scoreFit, bestSchemeForArchetype } from './fit';
 import { playFullAiGame, reduce } from './reducer';
 import { COOP_SCHEMES } from './types';
@@ -42,5 +42,89 @@ describe('coop reducer', () => {
         state = reduce(state, { type: 'migrate', walletId: wallet.id, seatIndex: 0 });
         expect(state.wallets[0]!.migrated).toBe(true);
         expect(state.blockBytesRemaining).toBeLessThan(before);
+    });
+});
+
+describe('early win and graded score', () => {
+    it('wins immediately when all wallets migrated at epoch 0', () => {
+        let state = createCoopState({
+            seed: 3,
+            seats: [{ slotIndex: 0, name: 'You', isAI: false }],
+            maxEpochs: 8,
+            qDayThreshold: 8
+        });
+        // Best-scheme costs are about 16.5kB; one epoch only holds 12kB.
+        state.blockBytesRemaining = 20_000;
+        for (const wallet of state.wallets) {
+            const scheme = bestSchemeForArchetype(wallet.archetype, COOP_SCHEMES);
+            state = reduce(state, {
+                type: 'chooseScheme',
+                walletId: wallet.id,
+                scheme,
+                seatIndex: 0
+            });
+            state = reduce(state, { type: 'migrate', walletId: wallet.id, seatIndex: 0 });
+        }
+        expect(state.phase).toBe('won');
+        expect(state.epoch).toBe(0);
+        expect(state.runScore).not.toBeNull();
+        expect(state.runScore!.speed).toBe(100);
+        expect(state.totalBytesSpent).toBeGreaterThan(0);
+    });
+
+    it('loses at clock end with under 50% migrated value and null score', () => {
+        let state = createCoopState({
+            seed: 3,
+            seats: [{ slotIndex: 0, name: 'You', isAI: false }],
+            maxEpochs: 2,
+            qDayThreshold: 2
+        });
+        // Migrate nothing; advance until terminal
+        for (let i = 0; i < 4 && state.phase === 'planning'; i++) {
+            state = reduce(state, { type: 'markReady', seatIndex: 0 });
+            state = reduce(state, { type: 'advanceEpoch' });
+        }
+        expect(state.phase).toBe('lost');
+        expect(state.runScore).toBeNull();
+    });
+
+    it('scores a clock-end win when at least half the value is migrated', () => {
+        let state = createCoopState({
+            seed: 3,
+            seats: [{ slotIndex: 0, name: 'You', isAI: false }],
+            maxEpochs: 2,
+            qDayThreshold: 2
+        });
+        for (const wallet of state.wallets) wallet.value = 10;
+        state.wallets[0]!.value = 50;
+        const wallet = state.wallets[0]!;
+        state = reduce(state, {
+            type: 'chooseScheme',
+            walletId: wallet.id,
+            scheme: 'falcon',
+            seatIndex: 0
+        });
+        state = reduce(state, { type: 'migrate', walletId: wallet.id, seatIndex: 0 });
+        for (let i = 0; i < 4 && state.phase === 'planning'; i++) {
+            state = reduce(state, { type: 'markReady', seatIndex: 0 });
+            state = reduce(state, { type: 'advanceEpoch' });
+        }
+        expect(state.phase).toBe('won');
+        expect(state.wallets.some(entry => !entry.migrated)).toBe(true);
+        expect(state.runScore).not.toBeNull();
+        expect(state.runScore!.label.length).toBeGreaterThan(0);
+        expect(state.totalBytesSpent).toBeGreaterThan(0);
+    });
+
+    it('keeps an early win when the finishing migrations happen inside advanceEpoch', () => {
+        let state = createFourAiGame(7);
+        state = reduce(state, { type: 'runAiTurn' });
+        state = reduce(state, { type: 'advanceEpoch' });
+        const epochWhenRemainingFit = state.epoch;
+        state = reduce(state, { type: 'advanceEpoch' });
+        expect(state.phase).toBe('won');
+        expect(state.epoch).toBe(epochWhenRemainingFit);
+        expect(state.runScore).not.toBeNull();
+        expect(state.totalBytesSpent).toBeGreaterThan(0);
     });
 });
