@@ -18,6 +18,8 @@
     import { HOME_OVERVIEW_CARDS } from '#lib/tutorialContent.js';
     import { VERSION } from '#lib/version.js';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
+    import PlayModeConfig from '#lib/components/config/PlayModeConfig.svelte';
+    import type { PlayMode } from '#lib/components/config/playModes.js';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
     let { data } = $props();
@@ -34,12 +36,38 @@
     });
 
     let showInstructionsModal = $state(false);
+    let configuring = $state(false);
+    let createBusy = $state(false);
+    let createError = $state<string | null>(null);
 
-    async function handleCreateGame() {
+    const modeRoutes: Record<Exclude<PlayMode, 'coop'>, string> = {
+        campaign: '/campaign',
+        practice: '/practice',
+        lab: '/lab'
+    };
+
+    function openConfigure() {
+        createError = null;
+        configuring = true;
+    }
+
+    function closeConfigure() {
+        configuring = false;
+        createError = null;
+        createBusy = false;
+    }
+
+    function handleSelectMode(mode: Exclude<PlayMode, 'coop'>) {
+        void goto(modeRoutes[mode]);
+    }
+
+    async function handleCreateCoop(maxPlayers: number) {
         if (!lobby.playerName.trim()) return;
+        createBusy = true;
+        createError = null;
         lobby.error = null;
         try {
-            const result = await GameApiClient.createGame(lobby.playerName);
+            const result = await GameApiClient.createGame(lobby.playerName, maxPlayers);
             storage.saveGameCreator(result.gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,
@@ -47,7 +75,9 @@
             });
             await goto(`/game/${result.gameId}`);
         } catch (e) {
-            lobby.error = e instanceof Error ? e.message : 'Failed to create game';
+            createError = e instanceof Error ? e.message : 'Failed to create game';
+        } finally {
+            createBusy = false;
         }
     }
 
@@ -84,14 +114,22 @@
     <div class="name-screen">
         <NameGateScreen gameTitle="Q-Day" bind:playerName={lobby.playerName} onsubmit={lobby.handleNameSubmit} />
     </div>
-{:else if lobby.view === 'home'}
-    <div class="top-links">
-        <a class="lab-link" href="/campaign" data-testid="home-campaign-link">Campaign</a>
-        <a class="lab-link lab-link-secondary" href="/practice" data-testid="home-practice-link">Practice</a>
-        <a class="lab-link lab-link-secondary" href="/lab" data-testid="home-lab-link">Lab</a>
-        <div class="audio-slot">
+{:else if configuring}
+    <div class="config-page">
+        <div class="config-audio">
             <AudioButton {audioSystem} testSound={SOUNDS.READY} />
         </div>
+        <PlayModeConfig
+            busy={createBusy}
+            error={createError}
+            onBack={closeConfigure}
+            onSelectMode={handleSelectMode}
+            onCreateCoop={handleCreateCoop}
+        />
+    </div>
+{:else if lobby.view === 'home'}
+    <div class="home-audio">
+        <AudioButton {audioSystem} testSound={SOUNDS.READY} />
     </div>
     <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
     <div class="home-wrap">
@@ -105,24 +143,20 @@
             titleGradient={['#5eead4', '#14b8a6']}
             openGamesCount={lobby.games.length}
             onPlayLobby={lobby.goToLobby}
-            onConfigureNewGame={handleCreateGame}
+            onConfigureNewGame={openConfigure}
             onHowToPlay={() => (showInstructionsModal = true)}
             onJoin={handleJoinByGameId}
         />
         <p class="modes-blurb" data-testid="home-modes-blurb">
-            <strong>Campaign</strong> · <strong>Practice</strong> · <strong>Lobby co-op</strong> — same TOY crypto, three
-            ways to play.
+            Use <strong>Configure new game</strong> to pick Campaign, Practice, Lab, or Lobby co-op.
         </p>
     </div>
 {:else}
     <div class="lobby-page">
         <div class="lobby-header">
             <h1>Q-Day Lobby</h1>
-            <a class="lab-link-inline" href="/campaign" data-testid="lobby-campaign-link">Campaign</a>
-            <a class="lab-link-inline" href="/practice" data-testid="lobby-practice-link">Practice</a>
-            <a class="lab-link-inline" href="/lab" data-testid="lobby-lab-link">Lab</a>
             <AudioButton {audioSystem} testSound={SOUNDS.READY} />
-            <Button variant="primary" onclick={handleCreateGame}>Create Game</Button>
+            <Button variant="primary" onclick={openConfigure}>Create Game</Button>
             <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
         </div>
         <Lobby
@@ -145,52 +179,16 @@
 {/if}
 
 <style>
-    .top-links {
+    .home-audio,
+    .config-audio {
         position: fixed;
         top: 1rem;
-        left: 1rem;
+        right: 1rem;
         z-index: 20;
-        display: flex;
-        gap: 0.4rem;
-        align-items: center;
-        flex-wrap: wrap;
     }
-    .audio-slot {
-        display: inline-flex;
-        align-items: center;
-    }
-    .lab-link {
-        min-height: 44px;
-        min-width: 44px;
-        padding: 0.4rem 0.75rem;
-        border-radius: 0.35rem;
-        border: 1px solid var(--game-accent-500);
-        background: color-mix(in srgb, #0f172a 85%, transparent);
-        color: var(--game-accent-200);
-        font-weight: 700;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        touch-action: manipulation;
-    }
-    .lab-link-secondary {
-        border-color: #475569;
-        color: #cbd5e1;
-    }
-    .lab-link:focus-visible,
-    .lab-link-inline:focus-visible {
-        outline: 2px solid var(--game-accent-400);
-        outline-offset: 2px;
-    }
-    .lab-link-inline {
-        color: var(--game-accent-300);
-        font-weight: 700;
-        text-decoration: none;
-        min-height: 44px;
-        display: inline-flex;
-        align-items: center;
-        padding: 0 0.5rem;
+    .config-page {
+        min-height: 100vh;
+        padding-top: 0.5rem;
     }
     .home-wrap {
         display: flex;

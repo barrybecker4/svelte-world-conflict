@@ -65,7 +65,9 @@
         {/each}
     </ul>
     {#if onRematch}
-        <Button variant="primary" onclick={onRematch} data-testid="rematch-btn">Rematch</Button>
+        <div class="actions">
+            <Button variant="primary" onclick={onRematch} data-testid="rematch-btn">Rematch</Button>
+        </div>
     {/if}
 </section>
 
@@ -79,6 +81,12 @@
         flex-direction: column;
         gap: 0.75rem;
         max-width: 36rem;
+    }
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.75rem;
     }
     .title-row {
         display: flex;

@@ -18,6 +18,12 @@ test.describe('Smoke @smoke', () => {
         await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: 30000 });
         await expect(page.getByTestId('home-toy-banner')).toBeVisible();
         await expect(page.getByTestId('home-modes-blurb')).toBeVisible();
+        await page.getByTestId('configure-new-game-btn').click();
+        await expect(page.getByTestId('play-mode-config')).toBeVisible();
+        await expect(page.getByTestId('mode-campaign')).toBeVisible();
+        await expect(page.getByTestId('mode-practice')).toBeVisible();
+        await expect(page.getByTestId('mode-lab')).toBeVisible();
+        await expect(page.getByTestId('mode-coop')).toBeVisible();
     });
 
     test('lab how-to-play opens mode tutorial', async ({ page }) => {

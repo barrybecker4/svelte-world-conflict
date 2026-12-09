@@ -18,12 +18,11 @@ export const HOME_OVERVIEW_CARDS: TutorialCard[] = [
         ]
     },
     {
-        title: 'Three ways to play',
+        title: 'Choose a mode',
         icon: '✋',
         content: [
-            '<strong>Solo Campaign</strong> — eight short levels that introduce each scheme and attacker. Progress stays in this browser.',
-            '<strong>Lab</strong> — free-play visuals and dials for every toy scheme. Explore without a clock.',
-            '<strong>Practice</strong> or <strong>Lobby co-op</strong> — Migrate Before Q-Day: protect a shared wallet portfolio before the quantum clock hits Q-Day (offline with AI, or with teammates).'
+            'From Home, open <strong>Configure new game</strong> to pick a mode.',
+            '<strong>Campaign</strong> — eight short solo levels. <strong>Lab</strong> — free-play dials. <strong>Practice</strong> or <strong>Lobby co-op</strong> — Migrate Before Q-Day offline with AI, or with teammates in a waiting room.'
         ]
     }
 ];

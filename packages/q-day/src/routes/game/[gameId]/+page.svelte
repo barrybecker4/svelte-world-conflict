@@ -282,7 +282,9 @@
             </CollapsibleSidePanel>
         </div>
         {#if isGameOver}
-            <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
+            <div class="post-game-actions">
+                <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
+            </div>
         {/if}
     </div>
 {:else}
@@ -325,6 +327,10 @@
     }
     .game-page--play {
         align-items: stretch;
+    }
+    .post-game-actions {
+        display: flex;
+        justify-content: center;
     }
     .play-shell {
         width: min(72rem, 100%);
