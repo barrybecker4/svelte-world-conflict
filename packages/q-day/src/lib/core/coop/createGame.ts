@@ -75,7 +75,9 @@ export function createCoopState(options: CreateCoopOptions): CoopState {
         ],
         phase: 'planning',
         lastFitBreakdown: null,
-        researchPool: 2
+        researchPool: 2,
+        totalBytesSpent: 0,
+        runScore: null
     };
 }
 

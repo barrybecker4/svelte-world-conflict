@@ -48,6 +48,17 @@ export interface FitBreakdown {
     };
 }
 
+export type RunScoreTier = 'textbook' | 'strong' | 'solid' | 'barely' | 'scraped';
+
+export interface RunScore {
+    total: number;
+    fit: number;
+    speed: number;
+    byteEff: number;
+    tier: RunScoreTier;
+    label: string;
+}
+
 export interface CoopState {
     seed: number;
     sequence: number;
@@ -64,6 +75,8 @@ export interface CoopState {
     phase: CoopPhase;
     lastFitBreakdown: FitBreakdown | null;
     researchPool: number;
+    totalBytesSpent: number;
+    runScore: RunScore | null;
 }
 
 export type CoopAction =
