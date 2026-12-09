@@ -83,7 +83,7 @@ Composite: `score = round(0.5 * fit + 0.25 * speed + 0.25 * byteEff)`.
 | Condition | Label |
 |-----------|--------|
 | Textbook gate | Textbook migration |
-| score 80–94 | Strong migration |
+| score ≥ 80 and not Textbook | Strong migration |
 | score 65–79 | Solid enough |
 | score 50–64 | Barely safe |
 | win with score &lt; 50 | Scraped through |

@@ -47,16 +47,15 @@
             <span data-testid="run-score-bytes">{coop.runScore.byteEff}</span>
         </p>
     {/if}
+    <p class="prompt" data-testid="recap-toy-disclaimer">
+        Fit scores and the graded total are TOY teaching aids, not migration advice for real wallets.
+    </p>
     {#if tips.length > 0}
         <ul data-testid="recap-tips">
             {#each tips as tip}
                 <li>{tip}</li>
             {/each}
         </ul>
-    {:else if coop.phase === 'won'}
-        <p class="prompt">
-            Strong run. Fit scores and the graded total are TOY teaching aids, not migration advice for real wallets.
-        </p>
     {/if}
     <ul>
         {#each coop.wallets as wallet (wallet.id)}
