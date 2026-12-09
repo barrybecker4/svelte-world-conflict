@@ -13,6 +13,8 @@ export interface SchemeCardCopy {
     title: string;
     /** Short alias line under the title (novice orientation). */
     aka: string;
+    /** Header tip: acronym expansion + toy warning. */
+    tip: string;
     /** One plain-English paragraph for the scheme card. */
     summary: string;
     /** Caption under the diagram. */
@@ -26,11 +28,14 @@ export interface SchemeCardCopy {
     scheme: ToySignatureScheme<unknown, unknown, unknown>;
 }
 
+const TOY_TIP_TAIL = 'Teaching summary only. Toy parameters are tiny on purpose and are not secure.';
+
 export const SCHEME_CATALOG: SchemeCardCopy[] = [
     {
         schemeId: 'schnorr',
         title: 'Schnorr (today)',
         aka: 'What most wallets use now (ECDSA/Schnorr family)',
+        tip: `Schnorr is named for Claus Schnorr (not an acronym). ECDSA = Elliptic Curve Digital Signature Algorithm. ${TOY_TIP_TAIL}`,
         summary:
             'You keep a secret number s and publish a public point g^s. Signing proves you know s without giving it away. Tiny and fast — but a quantum computer running Shor can recover s from the public point.',
         pictureCaption: 'Secret s → public point g^s. Verifiers check signatures with the public point only.',
@@ -51,6 +56,7 @@ export const SCHEME_CATALOG: SchemeCardCopy[] = [
         schemeId: 'slh-dsa',
         title: 'SLH-DSA',
         aka: 'SPHINCS+ family — signatures from hash functions only',
+        tip: `SLH-DSA = Stateless Hash-Based Digital Signature Algorithm (SPHINCS+ family). ${TOY_TIP_TAIL}`,
         summary:
             'Think of a hash ladder: you start from a secret and hash upward one rung at a time. Signing a message reveals some rungs (never the secret at the bottom). A Merkle tree of many ladders gives you lots of one-time keys under one public root — that is the SLH-DSA idea. No lattices, no discrete logs: only hashes. The cost is large signatures and slower signing.',
         pictureCaption:
@@ -80,6 +86,7 @@ export const SCHEME_CATALOG: SchemeCardCopy[] = [
         schemeId: 'shrincs',
         title: 'SHRINCS',
         aka: 'Stateful hash signatures with a safety fallback',
+        tip: `SHRINCS = Shrunken SPHINCS — stateful hash signatures with a large stateless fallback. ${TOY_TIP_TAIL}`,
         summary:
             'Like a ticket book of one-time hash keys: each signature uses the next ticket. That keeps signatures smaller than full SLH-DSA — if you track state carefully. If state is lost or restored badly, a large stateless fallback path still works (at SLH-DSA-like cost).',
         pictureCaption: 'Ticket book for everyday signs; large fallback path if tickets cannot be trusted.',
@@ -100,6 +107,7 @@ export const SCHEME_CATALOG: SchemeCardCopy[] = [
         schemeId: 'ml-dsa',
         title: 'ML-DSA',
         aka: 'Dilithium family — lattice signatures (FIPS 204)',
+        tip: `ML-DSA = Module-Lattice-Based Digital Signature Algorithm (Dilithium family). ${TOY_TIP_TAIL}`,
         summary:
             'Signing hides a secret lattice vector behind noisy responses. Rejection sampling throws away responses that would leak the secret. Solid all-rounder for hot wallets: no ticket state, moderate sizes, standardized.',
         pictureCaption: 'Secret vector + noise → response. Rejection drops leaky samples before they go out.',
@@ -120,6 +128,7 @@ export const SCHEME_CATALOG: SchemeCardCopy[] = [
         schemeId: 'falcon',
         title: 'Falcon',
         aka: 'FN-DSA family — compact lattice signatures',
+        tip: `FN-DSA = FFT-Over-NTRU-Lattice-Based Digital Signature Algorithm (Falcon family). ${TOY_TIP_TAIL}`,
         summary:
             'Uses a good lattice basis to produce unusually short signatures for a lattice scheme. Smaller and often faster to verify than ML-DSA — but harder to implement correctly. A weak (public) basis makes forgeries easy in the toy.',
         pictureCaption: 'Short vectors from a good secret basis; a weak public basis is forgeable.',

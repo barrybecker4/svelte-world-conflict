@@ -23,10 +23,7 @@
             <h3>{entry.title}</h3>
             <p class="aka">{entry.aka}</p>
         </div>
-        <ExplainTip
-            text="Teaching summary only. Toy parameters are tiny on purpose and are not secure."
-            testid={`scheme-card-tip-${entry.schemeId}`}
-        />
+        <ExplainTip text={entry.tip} testid={`scheme-card-tip-${entry.schemeId}`} />
     </header>
 
     <p class="summary" data-testid={`scheme-card-summary-${entry.schemeId}`}>{entry.summary}</p>

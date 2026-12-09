@@ -54,7 +54,7 @@
         <ToyBadge />
         <h3>Hash ladder (WOTS)</h3>
         <ExplainTip
-            text="Each chain is a one-way hash ladder. Signing reveals a rung; an attacker can only climb up, never down."
+            text="WOTS (Winternitz One-Time Signature): each chain is a one-way hash ladder. Signing reveals a rung; an attacker can only climb up, never down."
             testid="hash-ladder-tip"
         />
     </header>
