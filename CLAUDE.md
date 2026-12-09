@@ -88,7 +88,7 @@ For **sudoku-race** production, create `SUDOKU_RACE_KV` and set its id in [packa
 
 For **barricade** production, create `BARRICADE_KV` and set its id in [packages/barricade/wrangler.toml](packages/barricade/wrangler.toml) under `[env.production]` (the repo uses a placeholder id until you replace it). Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md). There is no separate room worker; the shared WebSocket worker is already configured.
 
-For **q-day** production, create `Q_DAY_KV` and set its id in [packages/q-day/wrangler.toml](packages/q-day/wrangler.toml) under `[env.production]` (the repo uses a placeholder id until you replace it). Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md). There is no separate room worker; the shared WebSocket worker is already configured.
+For **q-day** production, `Q_DAY_KV` is set in [packages/q-day/wrangler.toml](packages/q-day/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md) Step 1b3. There is no separate room worker; the shared WebSocket worker is already configured.
 
 For **matchwise** production, create `MATCHWISE_KV` and set its id in [packages/matchwise/wrangler.toml](packages/matchwise/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 

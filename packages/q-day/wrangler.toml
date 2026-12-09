@@ -18,11 +18,10 @@ id = "local-dev-auth-kv"
 preview_id = "local-dev-auth-kv"
 
 # No separate preview namespace — reuse production for Pages PR/preview deploys.
-# Production KV id is a placeholder until the namespace is created.
 
 [env.preview]
 kv_namespaces = [
-    { binding = "Q_DAY_KV", id = "00000000000000000000000000000000" },
+    { binding = "Q_DAY_KV", id = "d6b422bcaa924368abff51364aaa1a1c" },
     { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 
@@ -35,7 +34,7 @@ AUTH_APP_BASE_URL = "https://q-day.barrybecker4.org"
 
 [env.production]
 kv_namespaces = [
-    { binding = "Q_DAY_KV", id = "00000000000000000000000000000000" },
+    { binding = "Q_DAY_KV", id = "d6b422bcaa924368abff51364aaa1a1c" },
     { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 

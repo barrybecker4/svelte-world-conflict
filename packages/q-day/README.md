@@ -20,7 +20,7 @@ npm run build -w q-day
 npm run deploy -w q-day
 ```
 
-Create a Cloudflare KV namespace for `Q_DAY_KV` and paste its id into `wrangler.toml` under `[env.production]` / `[env.preview]` before production deploy.
+Production `Q_DAY_KV` is already set in `wrangler.toml`. Connect a Git-backed Cloudflare Pages project named `q-day` — see [DEPLOYMENT.md](../../DEPLOYMENT.md) (Step 1b3).
 
 ## Tests
 

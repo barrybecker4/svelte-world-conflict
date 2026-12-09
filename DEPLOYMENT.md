@@ -26,6 +26,9 @@ The deployment consists of:
    - Capablanca Shogi: `https://capablanca-shogi.barrybecker4.org/`
    - Fermi Showdown: `https://fermi-showdown.barrybecker4.org/`
    - Depths & Dragons: `https://depths-and-dragons.barrybecker4.org/`
+   - Barricade: `https://barricade.barrybecker4.org/`
+   - Code Cracker: `https://code-cracker.barrybecker4.org/`
+   - Q-Day: `https://q-day.barrybecker4.org/`
    - Usage Stats: `https://usage-stats.barrybecker4.org/` (read-only dashboard — not a game)
    - Account platform: `https://account.barrybecker4.org/` (optional Platform Accounts — not a game)
 
@@ -410,7 +413,7 @@ For every **game** Pages project:
 - Root directory: `packages/q-day`
 - Build command: `cd ../.. && npm install && cd packages/q-day && npm run build:ci`
 - Build output directory: `dist`
-- Production KV binding `Q_DAY_KV` is a placeholder in `packages/q-day/wrangler.toml` under `[env.production]` until you create the namespace and paste the id
+- Production KV binding `Q_DAY_KV` id `d6b422bcaa924368abff51364aaa1a1c` in `packages/q-day/wrangler.toml` under `[env.production]` / `[env.preview]`
 - No room worker. The shared WebSocket worker URL is already set in `packages/q-day/src/lib/websocket-config.ts`
 
 **tic-tac-toe**
@@ -519,6 +522,16 @@ Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes
 There is no Barricade room worker. Players use the shared worker already deployed as `multiplayer-games-websocket`.
 
 After the first Git-based deploy, configure [build watch paths](#for-barricade-project) and the [KV binding](#for-barricade) below. Paste the real `BARRICADE_KV` namespace id into `wrangler.toml` before that deploy, or production saves will miss the namespace.
+
+### Step 1b3: Create Q-Day Pages Project
+
+Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with the [q-day settings](#cloudflare-build-settings-copy-paste).
+
+Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes rebuild automatically. The package [`packages/q-day/package.json`](packages/q-day/package.json) `prebuild` builds `multiplayer-framework`; `shared-ui` is linked via the workspace lockfile at the repo root.
+
+There is no Q-Day room worker. Players use the shared worker already deployed as `multiplayer-games-websocket`.
+
+After the first Git-based deploy, configure [build watch paths](#for-q-day-project) and the [KV / SSO bindings](#for-q-day) below. `Q_DAY_KV` id `d6b422bcaa924368abff51364aaa1a1c` is already in `packages/q-day/wrangler.toml` and `packages/usage-stats/wrangler.toml`.
 
 ### Step 1c: Create Usage Stats Pages Project
 
@@ -865,7 +878,7 @@ Then put that production id into `packages/barricade/wrangler.toml` under `[env.
 
 Bindings and non-secret vars are declared in [`packages/q-day/wrangler.toml`](packages/q-day/wrangler.toml) (Pages project name: `q-day`).
 
-- **KV**: `Q_DAY_KV` (game; placeholder id `00000000000000000000000000000000` until you replace it) + `AUTH_KV` (shared `f78b2e9e…`, same as account-platform / Quantum Tic-Tac-Toe)
+- **KV**: `Q_DAY_KV` (game; id `d6b422bcaa924368abff51364aaa1a1c`) + `AUTH_KV` (shared `f78b2e9e…`, same as account-platform / Quantum Tic-Tac-Toe)
 - **Vars (preview/production)**: `AUTH_COOKIE_DOMAIN=.barrybecker4.org`, `AUTH_COOKIE_NAME=bb4_auth_session`, `ACCOUNT_PLATFORM_URL`, `AUTH_APP_BASE_URL=https://q-day.barrybecker4.org`
 - **Secret (required for SSO)**: `SESSION_SIGNING_SECRET` — same value as account-platform. Without it, the game treats players as guests.
   ```bash
@@ -874,13 +887,7 @@ Bindings and non-secret vars are declared in [`packages/q-day/wrangler.toml`](pa
   Cloudflare Pages only attaches secrets to **new deployments** — redeploy (or wait for the next Git deploy) after putting the secret.
 - **WebSocket URL**: already set in [`packages/q-day/src/lib/websocket-config.ts`](packages/q-day/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
 
-Create the game namespace (do not create a second `AUTH_KV`):
-
-```bash
-npx wrangler kv namespace create "Q_DAY_KV"
-```
-
-Then put that production id into `packages/q-day/wrangler.toml` under `[env.production]` and `[env.preview]` for `Q_DAY_KV` (same id in both; there is no separate preview namespace).
+`Q_DAY_KV` already exists (`d6b422bcaa924368abff51364aaa1a1c`). Do not create a second `AUTH_KV`. Same id is wired in `packages/usage-stats/wrangler.toml` for the dashboard.
 
 #### For Quantum Tic-Tac-Toe:
 

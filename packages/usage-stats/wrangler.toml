@@ -124,7 +124,7 @@ kv_namespaces = [
     { binding = "WEB_HOCKEY_KV", id = "59df2f82beae42aabbe81991238f16b8" },
     { binding = "SPLASH_KV", id = "bf1d807c4e784f80ba74bc88a90c8244" },
     { binding = "MQ_KV", id = "9f2702ff3ce84c2b8b666582bc7f3bae" },
-    { binding = "Q_DAY_KV", id = "00000000000000000000000000000000" }
+    { binding = "Q_DAY_KV", id = "d6b422bcaa924368abff51364aaa1a1c" }
 ]
 
 [env.production]
@@ -148,5 +148,5 @@ kv_namespaces = [
     { binding = "WEB_HOCKEY_KV", id = "ba7b13c82c2e4dd09719cf00cf44b1f8" },
     { binding = "SPLASH_KV", id = "d148bcdda7324825b9f5a3cba7851186" },
     { binding = "MQ_KV", id = "d4e755dfdc8441f4afbbf91b1674b886" },
-    { binding = "Q_DAY_KV", id = "00000000000000000000000000000000" }
+    { binding = "Q_DAY_KV", id = "d6b422bcaa924368abff51364aaa1a1c" }
 ]
