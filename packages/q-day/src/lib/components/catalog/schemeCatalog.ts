@@ -11,9 +11,18 @@ import {
 export interface SchemeCardCopy {
     schemeId: SchemeId;
     title: string;
-    pictureLabel: string;
+    /** Short alias line under the title (novice orientation). */
+    aka: string;
+    /** One plain-English paragraph for the scheme card. */
+    summary: string;
+    /** Caption under the diagram. */
+    pictureCaption: string;
+    /** Three short “how signing works” steps for novices. */
+    howItWorks: [string, string, string];
     strengths: [string, string, string];
     risks: [string, string, string];
+    /** Player-facing “what we simplified” (prefer over raw core notes). */
+    simplified: [string, string];
     scheme: ToySignatureScheme<unknown, unknown, unknown>;
 }
 
@@ -21,41 +30,110 @@ export const SCHEME_CATALOG: SchemeCardCopy[] = [
     {
         schemeId: 'schnorr',
         title: 'Schnorr (today)',
-        pictureLabel: 'Tiny discrete-log vault',
-        strengths: ['Tiny signatures and keys', 'Fast to verify', 'Everyone already uses it'],
-        risks: ['Quantum (Shor) breaks it', 'Secret is one number', 'No migration path alone'],
+        aka: 'What most wallets use now (ECDSA/Schnorr family)',
+        summary:
+            'You keep a secret number s and publish a public point g^s. Signing proves you know s without giving it away. Tiny and fast — but a quantum computer running Shor can recover s from the public point.',
+        pictureCaption: 'Secret s → public point g^s. Verifiers check signatures with the public point only.',
+        howItWorks: [
+            'Pick a secret number s; publish g raised to s as your public key.',
+            'Sign a message using s (plus a fresh random nonce in the real protocol).',
+            'Anyone checks the math with the public point — they never need s.'
+        ],
+        strengths: ['Tiny signatures and keys', 'Fast to verify', 'Already deployed everywhere'],
+        risks: ['Toy Shor recovers the secret', 'One leaked s forges forever', 'No post-quantum story alone'],
+        simplified: [
+            'Toy uses a tiny prime field so Shor finishes in one demo step.',
+            'Real Schnorr/ECDSA use ~256-bit groups — still quantum-broken in principle.'
+        ],
         scheme: schnorrScheme as ToySignatureScheme<unknown, unknown, unknown>
     },
     {
         schemeId: 'slh-dsa',
         title: 'SLH-DSA',
-        pictureLabel: 'Hash tree of one-time keys',
-        strengths: ['Only needs a hash', 'Conservative security story', 'Stateless'],
-        risks: ['Huge signatures', 'Slow to sign', 'Toy capacity can collide'],
+        aka: 'SPHINCS+ family — signatures from hash functions only',
+        summary:
+            'Think of a hash ladder: you start from a secret and hash upward one rung at a time. Signing a message reveals some rungs (never the secret at the bottom). A Merkle tree of many ladders gives you lots of one-time keys under one public root — that is the SLH-DSA idea. No lattices, no discrete logs: only hashes. The cost is large signatures and slower signing.',
+        pictureCaption:
+            'Each leaf is a one-time hash ladder. The Merkle tree folds them into one public root you can verify against.',
+        howItWorks: [
+            'Turn the message into digits; for each digit, reveal the matching rung on a hash ladder (WOTS).',
+            'Attach a Merkle authentication path that proves which leaf (ladder) you used.',
+            'The verifier re-hashes up the path; if it reaches your public root, the signature checks.'
+        ],
+        strengths: [
+            'Needs only a hash function — a conservative security story',
+            'Stateless: nothing to remember between signatures',
+            'No Shor-style discrete-log break like today’s Schnorr'
+        ],
+        risks: [
+            'Signatures are huge compared with Schnorr',
+            'Signing is relatively slow',
+            'Each ladder is one-time — reuse lets an attacker forge'
+        ],
+        simplified: [
+            'Toy: a small Merkle tree of WOTS hash ladders (FORS omitted for teaching).',
+            'Real SLH-DSA uses a huge hypertree (~2^64 leaves) so picking the same leaf twice practically never happens.'
+        ],
         scheme: slhDsaScheme as ToySignatureScheme<unknown, unknown, unknown>
     },
     {
         schemeId: 'shrincs',
         title: 'SHRINCS',
-        pictureLabel: 'Ticket book + fallback',
-        strengths: ['Smaller stateful signatures', 'Fallback if state is lost', 'Hash-based'],
-        risks: ['Must track ticket state', 'Naive restore enables reuse', 'Fallback is large'],
+        aka: 'Stateful hash signatures with a safety fallback',
+        summary:
+            'Like a ticket book of one-time hash keys: each signature uses the next ticket. That keeps signatures smaller than full SLH-DSA — if you track state carefully. If state is lost or restored badly, a large stateless fallback path still works (at SLH-DSA-like cost).',
+        pictureCaption: 'Ticket book for everyday signs; large fallback path if tickets cannot be trusted.',
+        howItWorks: [
+            'Keep a counter of which ticket (one-time key) comes next.',
+            'Sign with that ticket and advance the counter — never reuse a used ticket.',
+            'If state looks untrusted, switch to the large stateless fallback instead of risking reuse.'
+        ],
+        strengths: ['Smaller than SLH-DSA when state is healthy', 'Hash-based security story', 'Fallback if state is lost'],
+        risks: ['Must track ticket state correctly', 'Naive restore can enable reuse forgeries', 'Fallback signatures are large'],
+        simplified: [
+            'Toy ticket book + explicit naive vs careful restore paths.',
+            'Real stateful hash schemes need careful backup discipline; misuse is a classic foot-gun.'
+        ],
         scheme: shrincsScheme as ToySignatureScheme<unknown, unknown, unknown>
     },
     {
         schemeId: 'ml-dsa',
         title: 'ML-DSA',
-        pictureLabel: 'Lattice with rejection',
-        strengths: ['NIST standard (FIPS 204)', 'No state to lose', 'Rejection hides the secret'],
-        risks: ['Larger than Schnorr', 'Rejection off leaks via averaging', 'Toy is 2D on purpose'],
+        aka: 'Dilithium family — lattice signatures (FIPS 204)',
+        summary:
+            'Signing hides a secret lattice vector behind noisy responses. Rejection sampling throws away responses that would leak the secret. Solid all-rounder for hot wallets: no ticket state, moderate sizes, standardized.',
+        pictureCaption: 'Secret vector + noise → response. Rejection drops leaky samples before they go out.',
+        howItWorks: [
+            'Sample a response that looks random but depends on your secret lattice vector.',
+            'If the response would leak the secret, reject and try again (rejection sampling).',
+            'Verifier checks a lattice equation using your public key — without learning the secret.'
+        ],
+        strengths: ['NIST standard (FIPS 204)', 'No state to lose between signatures', 'Rejection hides the secret'],
+        risks: ['Larger than Schnorr', 'Turning rejection off leaks via averaging (shown in the toy)', 'Toy lives in 2D on purpose'],
+        simplified: [
+            'Toy lattice is 2D so averaging and rejection are visible on a plot.',
+            'Real ML-DSA uses high dimension and careful sampling — not this classroom sketch.'
+        ],
         scheme: mlDsaScheme as ToySignatureScheme<unknown, unknown, unknown>
     },
     {
         schemeId: 'falcon',
         title: 'Falcon',
-        pictureLabel: 'Short lattice vectors',
-        strengths: ['Compact signatures', 'Fast verify', 'Good basis keeps norms small'],
-        risks: ['Complex to implement', 'Public basis is weak', 'Dimension dial hides real cost'],
+        aka: 'FN-DSA family — compact lattice signatures',
+        summary:
+            'Uses a good lattice basis to produce unusually short signatures for a lattice scheme. Smaller and often faster to verify than ML-DSA — but harder to implement correctly. A weak (public) basis makes forgeries easy in the toy.',
+        pictureCaption: 'Short vectors from a good secret basis; a weak public basis is forgeable.',
+        howItWorks: [
+            'Keep a secret “good” basis that can find short lattice vectors.',
+            'Sign by producing a short vector tied to the message.',
+            'Verifier checks shortness and the lattice relation with the public key.'
+        ],
+        strengths: ['Compact signatures', 'Fast verify story', 'Good basis keeps norms small'],
+        risks: ['Complex to implement safely', 'Public/weak basis fails in the toy', 'Dimension dial hides real hardness'],
+        simplified: [
+            'Toy exposes basis quality so you can see short vs forgeable vectors.',
+            'Real Falcon needs careful floating-point / sampling engineering.'
+        ],
         scheme: falconScheme as ToySignatureScheme<unknown, unknown, unknown>
     }
 ];

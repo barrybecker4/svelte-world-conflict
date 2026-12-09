@@ -28,13 +28,43 @@
 
     let { initialBot = 'shor', oncomplete }: Props = $props();
 
-    const bots: Array<{ id: BotId; label: string; blurb: string }> = [
-        { id: 'shor', label: 'Shor', blurb: 'Recovers Schnorr secrets in the tiny group.' },
-        { id: 'grover', label: 'Grover', blurb: 'Square-root search over hashBits.' },
-        { id: 'reuse', label: 'Reuse', blurb: 'Forges from overlapping WOTS reveals.' },
-        { id: 'lattice', label: 'Lattice', blurb: 'Instant in 2D; cost grows with dimension.' },
-        { id: 'brute', label: 'Brute force', blurb: 'Tries every toy hash value.' },
-        { id: 'averaging', label: 'Averaging', blurb: 'Averages ML-DSA responses when rejection is off.' }
+    const bots: Array<{ id: BotId; label: string; blurb: string; tip: string }> = [
+        {
+            id: 'shor',
+            label: 'Shor',
+            blurb: 'Recovers Schnorr secrets in the tiny group.',
+            tip: 'Toy Shor: recovers the Schnorr secret s from the public point g^s by searching the tiny group. With s, the attacker can forge. Real Shor needs a large quantum computer — this demo is deliberately breakable.'
+        },
+        {
+            id: 'grover',
+            label: 'Grover',
+            blurb: 'Square-root search over hashBits.',
+            tip: 'Toy Grover: quantum search that needs roughly √N tries instead of N. Press Step repeatedly — the progress bar fills as tries accumulate. Hash-based schemes fight this with longer hashes.'
+        },
+        {
+            id: 'reuse',
+            label: 'Reuse',
+            blurb: 'Forges from overlapping WOTS reveals.',
+            tip: 'Reuse attack: if a one-time hash ladder (WOTS) is signed twice, revealed rungs overlap and the attacker can forge other messages. Never reuse a one-time key.'
+        },
+        {
+            id: 'lattice',
+            label: 'Lattice',
+            blurb: 'Instant in 2D; cost grows with dimension.',
+            tip: 'Toy lattice reduction: easy in 2D (recovers a short basis), but estimated cost explodes as dimension grows. Real ML-DSA/Falcon use high dimension so this stays hard.'
+        },
+        {
+            id: 'brute',
+            label: 'Brute force',
+            blurb: 'Tries every toy hash value.',
+            tip: 'Classical brute force: try every candidate until one matches. Cost is about 2^hashBits. Progress advances one try per Step — good for seeing why tiny toy hashes are unsafe.'
+        },
+        {
+            id: 'averaging',
+            label: 'Averaging',
+            blurb: 'Averages ML-DSA responses when rejection is off.',
+            tip: 'Averaging attack on toy ML-DSA: if rejection sampling is off, responses leak the secret vector and averaging many signatures recovers it. Real Dilithium rejects leaky responses.'
+        }
     ];
 
     let selected = $state<BotId>(initialBot);
@@ -96,6 +126,7 @@
     }
 
     const cost = $derived(attacker.estimatedCost(DEFAULT_TOY_DIAL));
+    const progressPct = $derived(Math.round(progress * 100));
     const outcome = $derived(forged ? 'forged!' : done ? 'blocked' : 'running');
 </script>
 
@@ -104,39 +135,68 @@
         <ToyBadge />
         <h3>Attacker panel</h3>
         <ExplainTip
-            text="Each bot calls step() on a deterministic toy attacker. Forged means it produced a usable forgery in the toy."
+            text="Pick a toy attacker, then press Step to advance it. Forged means it produced a usable forgery under toy parameters — not real crypto advice."
             testid="attacker-panel-tip"
         />
     </header>
 
     <div class="bots" role="tablist" aria-label="Attacker bots">
         {#each bots as bot}
-            <button
-                type="button"
-                role="tab"
-                aria-selected={selected === bot.id}
-                class:active={selected === bot.id}
-                data-testid={`attacker-bot-${bot.id}`}
-                onclick={() => selectBot(bot.id)}
-            >
-                <span class="avatar" aria-hidden="true">{bot.label.slice(0, 1)}</span>
-                {bot.label}
-            </button>
+            <span class="bot-with-tip">
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={selected === bot.id}
+                    class:active={selected === bot.id}
+                    data-testid={`attacker-bot-${bot.id}`}
+                    onclick={() => selectBot(bot.id)}
+                >
+                    <span class="avatar" aria-hidden="true">{bot.label.slice(0, 1)}</span>
+                    {bot.label}
+                </button>
+                <ExplainTip text={bot.tip} testid={`attacker-bot-${bot.id}-tip`} />
+            </span>
         {/each}
     </div>
 
-    <div class="meter" aria-label="Attack progress">
+    <div class="meter">
         <div class="meter-label">
             Cost estimate: {cost}
-            <ExplainTip text="estimatedCost(dial) for default toy dials." testid="attacker-cost-tip" />
+            <ExplainTip
+                text="How many toy work units this attacker expects to need at default dials (hash bits, lattice dimension, …). Lower means cheaper for the attacker in this teaching model — not a real dollar or qubit quote."
+                testid="attacker-cost-tip"
+            />
         </div>
-        <div class="bar">
-            <div class="fill" style="width: {Math.round(progress * 100)}%"></div>
+        <div class="meter-label">
+            Attack progress: {progressPct}%
+            <ExplainTip
+                text="How far this bot has gotten through its attack. Starts at 0% until you press Step. Multi-step bots (Grover, brute force) fill gradually; one-shot bots (Shor, reuse, lattice, averaging) jump to 100% on a single Step."
+                testid="attacker-progress-tip"
+            />
+        </div>
+        <div
+            class="bar"
+            role="progressbar"
+            aria-label="Attack progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPct}
+            data-testid="attacker-progress-bar"
+        >
+            <div class="fill" style="width: {progressPct}%"></div>
         </div>
     </div>
 
     <div class="actions">
-        <button type="button" data-testid="attacker-step" onclick={stepOnce} disabled={done && forged}> Step </button>
+        <span class="action-with-tip">
+            <button type="button" data-testid="attacker-step" onclick={stepOnce} disabled={done && forged}>
+                Step
+            </button>
+            <ExplainTip
+                text="Advance the selected attacker by one toy step. Watch the progress bar and status line — when it forges, the secret (or a forgery) is in play."
+                testid="attacker-step-tip"
+            />
+        </span>
         <span class="outcome-row">
             <span class="outcome" class:forged class:blocked={done && !forged} data-testid="attacker-outcome">
                 {outcome}
@@ -144,7 +204,9 @@
             <ExplainTip
                 text={forged
                     ? 'The bot found a forgery under toy parameters.'
-                    : 'The attempt finished without a forgery (or is still running).'}
+                    : done
+                      ? 'The attempt finished without a forgery under these toy settings.'
+                      : 'Still running — press Step to continue the attack.'}
                 testid="attacker-outcome-tip"
             />
         </span>
@@ -172,6 +234,13 @@
         display: flex;
         flex-wrap: wrap;
         gap: 0.4rem;
+        align-items: center;
+    }
+    .bot-with-tip,
+    .action-with-tip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.15rem;
     }
     .bots button {
         display: inline-flex;

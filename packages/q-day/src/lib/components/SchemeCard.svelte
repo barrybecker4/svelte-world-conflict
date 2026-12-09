@@ -2,6 +2,7 @@
     import { Accordion, AccordionItem } from 'shared-ui';
     import { SCHEME_CATALOG, type SchemeCardCopy } from './catalog/schemeCatalog';
     import ExplainTip from './lab/ExplainTip.svelte';
+    import SchemePicture from './lab/SchemePicture.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
@@ -18,25 +19,41 @@
 <article class="card" data-testid={`scheme-card-${entry.schemeId}`}>
     <header class="head">
         <ToyBadge />
-        <h3>{entry.title}</h3>
+        <div class="titles">
+            <h3>{entry.title}</h3>
+            <p class="aka">{entry.aka}</p>
+        </div>
         <ExplainTip
             text="Teaching summary only. Toy parameters are tiny on purpose and are not secure."
             testid={`scheme-card-tip-${entry.schemeId}`}
         />
     </header>
 
-    <div class="picture" aria-hidden="true" data-testid={`scheme-card-picture-${entry.schemeId}`}>
-        <svg viewBox="0 0 120 64" role="presentation">
-            <rect x="8" y="12" width="104" height="40" rx="8" fill="#134e4a" stroke="#5eead4" />
-            <text x="60" y="38" text-anchor="middle" fill="#ccfbf1" font-size="10" font-weight="700">
-                {entry.pictureLabel}
-            </text>
-        </svg>
-    </div>
+    <p class="summary" data-testid={`scheme-card-summary-${entry.schemeId}`}>{entry.summary}</p>
+
+    <SchemePicture schemeId={entry.schemeId} caption={entry.pictureCaption} />
+
+    <section class="how" aria-labelledby={`how-${entry.schemeId}`}>
+        <h4 id={`how-${entry.schemeId}`}>
+            How signing works
+            <ExplainTip
+                text="Three toy steps — enough intuition for the campaign. Real specs have more machinery."
+                testid={`scheme-card-how-tip-${entry.schemeId}`}
+            />
+        </h4>
+        <ol>
+            {#each entry.howItWorks as step, index}
+                <li data-testid={`scheme-card-how-${entry.schemeId}-${index}`}>{step}</li>
+            {/each}
+        </ol>
+    </section>
 
     <div class="columns">
         <section>
-            <h4>Strengths</h4>
+            <h4>
+                Strengths
+                <ExplainTip text="Why someone might choose this scheme in the game’s migration story." testid={`scheme-card-strengths-tip-${entry.schemeId}`} />
+            </h4>
             <ul>
                 {#each entry.strengths as line}
                     <li>{line}</li>
@@ -44,7 +61,10 @@
             </ul>
         </section>
         <section>
-            <h4>Risks</h4>
+            <h4>
+                Risks
+                <ExplainTip text="Trade-offs and failure modes the campaign wants you to notice." testid={`scheme-card-risks-tip-${entry.schemeId}`} />
+            </h4>
             <ul>
                 {#each entry.risks as line}
                     <li>{line}</li>
@@ -56,7 +76,7 @@
     <Accordion bind:value={openMath}>
         <AccordionItem id={`simplified-${entry.schemeId}`} title="What we simplified">
             <ul class="notes">
-                {#each entry.scheme.simplifiedNotes as note}
+                {#each entry.simplified as note}
                     <li>{note}</li>
                 {/each}
             </ul>
@@ -68,49 +88,72 @@
     .card {
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: 0.85rem;
         padding: 0.25rem;
+        max-width: 36rem;
     }
     .head {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 0.5rem;
+    }
+    .titles {
+        flex: 1;
+        min-width: 0;
     }
     .head h3 {
         margin: 0;
-        font-size: 1.05rem;
+        font-size: 1.15rem;
+        line-height: 1.25;
     }
-    .picture {
-        border-radius: 0.5rem;
-        overflow: hidden;
-        border: 1px solid #334155;
-        background: #0f172a;
+    .aka {
+        margin: 0.2rem 0 0;
+        font-size: 0.8rem;
+        line-height: 1.35;
+        color: #94a3b8;
     }
-    .picture svg {
-        width: 100%;
-        height: auto;
-        display: block;
+    .summary {
+        margin: 0;
+        font-size: 0.92rem;
+        line-height: 1.5;
+        color: #e2e8f0;
+    }
+    .how h4,
+    .columns h4 {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        margin: 0 0 0.4rem;
+        font-size: 0.85rem;
+        color: var(--game-accent-300);
+    }
+    .how ol {
+        margin: 0;
+        padding-left: 1.25rem;
+        color: #cbd5e1;
+        font-size: 0.85rem;
+        line-height: 1.45;
+    }
+    .how li + li {
+        margin-top: 0.35rem;
     }
     .columns {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 0.75rem;
     }
-    h4 {
-        margin: 0 0 0.35rem;
-        font-size: 0.85rem;
-        color: var(--game-accent-300);
-    }
     ul {
         margin: 0;
         padding-left: 1.1rem;
         color: #cbd5e1;
         font-size: 0.85rem;
+        line-height: 1.4;
     }
     .notes {
         margin: 0;
         color: #94a3b8;
         font-size: 0.85rem;
+        line-height: 1.45;
     }
     @media (max-width: 640px) {
         .columns {
