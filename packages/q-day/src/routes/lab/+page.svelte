@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Panel } from 'shared-ui';
+    import { CollapsibleSidePanel, Panel } from 'shared-ui';
     import {
         AttackerPanel,
         HashLadder,
@@ -53,6 +53,7 @@
     ];
 
     let activeCategory = $state<LabCategory>('all');
+    let sidePanelOpen = $state(false);
 
     // Shared live dials wired into both ToyDialPanel and AttackerPanel.
     let labDial = $state<ToyDial>({
@@ -110,241 +111,290 @@
 </script>
 
 <div class="lab" data-testid="lab-page">
-    <header class="hero">
-        <div class="title-row">
-            <ToyBadge />
-            <h1>Q-Day lab</h1>
-            <ModeChrome gameTitle="Q-Day Lab" tutorialCards={LAB_TUTORIAL_CARDS} testid="lab-mode-chrome" />
-        </div>
-        <p class="lede">
-            Free-play teaching sandbox wired to the toy core. Explore every scheme, twist parameters, run live
-            attackers, and compare real-world sizes — everything here is labeled TOY and is not secure cryptography.
-        </p>
-        <div class="hero-links">
-            <a class="home-link" href="/" data-testid="lab-home-link">← Home</a>
-            <a class="mode-link" href="/campaign">Solo Campaign →</a>
-            <a class="mode-link" href="/practice">Practice Co-op →</a>
-        </div>
-    </header>
+    <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="qday-lab-main">
+        {#snippet panel()}
+            <nav class="lab-nav" data-testid="lab-nav" aria-label="Lab">
+                <div class="title-row">
+                    <h1>Q-Day lab</h1>
+                    <ToyBadge />
+                </div>
+                <p class="mode-label">Free-play teaching sandbox · TOY</p>
+                <p class="nav-blurb">
+                    Explore every scheme, twist parameters, run live attackers, and compare real-world sizes. Everything
+                    here is labeled TOY and is not secure cryptography.
+                </p>
+                <div class="hero-links">
+                    <a class="home-link" href="/" data-testid="lab-home-link">← Home</a>
+                    <a class="mode-link" href="/campaign">Solo Campaign →</a>
+                    <a class="mode-link" href="/practice">Practice Co-op →</a>
+                </div>
 
-    <div class="sticky-bar">
-        <div class="categories" role="tablist" aria-label="Filter lab by topic">
-            {#each categories as cat (cat.id)}
-                <button
-                    type="button"
-                    role="tab"
-                    class="cat-btn"
-                    class:active={activeCategory === cat.id}
-                    aria-selected={activeCategory === cat.id}
-                    data-testid={`lab-cat-${cat.id}`}
-                    onclick={() => (activeCategory = cat.id)}
-                >
-                    {cat.label}
-                </button>
-            {/each}
-        </div>
-        <nav class="nav" aria-label="Lab sections">
-            {#each visibleSections as section (section.id)}
-                <a href={`#${section.id}`} data-testid={`lab-nav-${section.id}`}>{section.title}</a>
-            {/each}
-        </nav>
-    </div>
+                <div class="icon-buttons">
+                    <ModeChrome gameTitle="Q-Day Lab" tutorialCards={LAB_TUTORIAL_CARDS} testid="lab-mode-chrome" />
+                </div>
 
-    <main class="sections">
-        {#if show('baseline')}
-            <section id="schnorr-demo">
-                <Panel>
-                    <p class="caption">
-                        Today’s baseline (Schnorr): sign a message, run toy Shor to recover the secret scalar, and
-                        forge a payment.
-                    </p>
-                    <SchnorrDemo />
-                </Panel>
-            </section>
-        {/if}
+                <div class="categories" role="tablist" aria-label="Filter lab by topic">
+                    {#each categories as cat (cat.id)}
+                        <button
+                            type="button"
+                            role="tab"
+                            class="cat-btn"
+                            class:active={activeCategory === cat.id}
+                            aria-selected={activeCategory === cat.id}
+                            data-testid={`lab-cat-${cat.id}`}
+                            onclick={() => (activeCategory = cat.id)}
+                        >
+                            {cat.label}
+                        </button>
+                    {/each}
+                </div>
+                <div class="nav" aria-label="Lab sections">
+                    {#each visibleSections as section (section.id)}
+                        <a
+                            href={`#${section.id}`}
+                            data-testid={`lab-nav-${section.id}`}
+                            onclick={() => (sidePanelOpen = false)}
+                        >
+                            {section.title}
+                        </a>
+                    {/each}
+                </div>
+            </nav>
+        {/snippet}
+        {#snippet main()}
+            <main class="sections">
+                {#if show('baseline')}
+                    <section id="schnorr-demo">
+                        <Panel>
+                            <p class="caption">
+                                Today’s baseline (Schnorr): sign a message, run toy Shor to recover the secret scalar,
+                                and forge a payment.
+                            </p>
+                            <SchnorrDemo />
+                        </Panel>
+                    </section>
+                {/if}
 
-        {#if show('hash')}
-            <section id="hash-ladder">
-                <Panel>
-                    <p class="caption">One-time hash chains: reveal rungs by signing; attackers only climb up.</p>
-                    <HashLadder />
-                </Panel>
-            </section>
+                {#if show('hash')}
+                    <section id="hash-ladder">
+                        <Panel>
+                            <p class="caption">
+                                One-time hash chains: reveal rungs by signing; attackers only climb up.
+                            </p>
+                            <HashLadder />
+                        </Panel>
+                    </section>
 
-            <section id="merkle-tree">
-                <Panel>
-                    <p class="caption">Click a leaf to sign and trace its authentication path up to the public root.</p>
-                    <MerkleTreeView />
-                </Panel>
-            </section>
+                    <section id="merkle-tree">
+                        <Panel>
+                            <p class="caption">
+                                Click a leaf to sign and trace its authentication path up to the public root.
+                            </p>
+                            <MerkleTreeView />
+                        </Panel>
+                    </section>
 
-            <section id="hypertree">
-                <Panel>
-                    <p class="caption">
-                        Stateless SLH-DSA leaf selection: sign messages and watch birthday collisions appear in a tiny
-                        toy tree.
-                    </p>
-                    <HypertreeView />
-                </Panel>
-            </section>
+                    <section id="hypertree">
+                        <Panel>
+                            <p class="caption">
+                                Stateless SLH-DSA leaf selection: sign messages and watch birthday collisions appear in
+                                a tiny toy tree.
+                            </p>
+                            <HypertreeView />
+                        </Panel>
+                    </section>
 
-            <section id="ticket-book">
-                <Panel>
-                    <p class="caption">SHRINCS tickets: compare naive vs careful restore after state loss.</p>
-                    <TicketBook />
-                </Panel>
-            </section>
-        {/if}
+                    <section id="ticket-book">
+                        <Panel>
+                            <p class="caption">SHRINCS tickets: compare naive vs careful restore after state loss.</p>
+                            <TicketBook />
+                        </Panel>
+                    </section>
+                {/if}
 
-        {#if show('lattice')}
-            <section id="lattice-plot">
-                <Panel>
-                    <p class="caption">Falcon toy: good basis vs public basis and short signature vectors.</p>
-                    <LatticePlot />
-                </Panel>
-            </section>
+                {#if show('lattice')}
+                    <section id="lattice-plot">
+                        <Panel>
+                            <p class="caption">Falcon toy: good basis vs public basis and short signature vectors.</p>
+                            <LatticePlot />
+                        </Panel>
+                    </section>
 
-            <section id="z-cloud">
-                <Panel>
-                    <p class="caption">ML-DSA responses: toggle rejection and watch the averaging estimate.</p>
-                    <ZCloudPlot />
-                </Panel>
-            </section>
-        {/if}
+                    <section id="z-cloud">
+                        <Panel>
+                            <p class="caption">ML-DSA responses: toggle rejection and watch the averaging estimate.</p>
+                            <ZCloudPlot />
+                        </Panel>
+                    </section>
+                {/if}
 
-        {#if show('attack')}
-            <section id="toy-dials">
-                <Panel>
-                    <p class="caption">
-                        Twist toy parameters — changes flow live into Grover, Brute force, and Lattice attackers below.
-                    </p>
-                    <ToyDialPanel bind:dial={labDial} />
-                </Panel>
-            </section>
+                {#if show('attack')}
+                    <section id="toy-dials">
+                        <Panel>
+                            <p class="caption">
+                                Twist toy parameters — changes flow live into Grover, Brute force, and Lattice attackers
+                                below.
+                            </p>
+                            <ToyDialPanel bind:dial={labDial} />
+                        </Panel>
+                    </section>
 
-            <section id="attacker-panel">
-                <Panel>
-                    <p class="caption">
-                        Step deterministic attackers against your current toy dials (try raising Lattice dimension ≥ 3
-                        or Hash bits to 8).
-                    </p>
-                    <AttackerPanel dial={labDial} />
-                </Panel>
-            </section>
-        {/if}
+                    <section id="attacker-panel">
+                        <Panel>
+                            <p class="caption">
+                                Step deterministic attackers against your current toy dials (try raising Lattice
+                                dimension ≥ 3 or Hash bits to 8).
+                            </p>
+                            <AttackerPanel dial={labDial} />
+                        </Panel>
+                    </section>
+                {/if}
 
-        {#if show('compare')}
-            <section id="size-bars">
-                <Panel>
-                    <p class="caption">
-                        Compare signature and public-key sizes in real bytes (linear or log scale) or toy units.
-                    </p>
-                    <SizeBars />
-                </Panel>
-            </section>
+                {#if show('compare')}
+                    <section id="size-bars">
+                        <Panel>
+                            <p class="caption">
+                                Compare signature and public-key sizes in real bytes (linear or log scale) or toy units.
+                            </p>
+                            <SizeBars />
+                        </Panel>
+                    </section>
 
-            <section id="scheme-cards">
-                <Panel>
-                    <p class="caption">One-page summaries with strengths, risks, and what we simplified.</p>
-                    <div class="cards">
-                        {#each SCHEME_CATALOG as entry}
-                            <SchemeCard schemeId={entry.schemeId} />
-                        {/each}
-                    </div>
-                </Panel>
-            </section>
+                    <section id="scheme-cards">
+                        <Panel>
+                            <p class="caption">One-page summaries with strengths, risks, and what we simplified.</p>
+                            <div class="cards">
+                                {#each SCHEME_CATALOG as entry}
+                                    <SchemeCard schemeId={entry.schemeId} />
+                                {/each}
+                            </div>
+                        </Panel>
+                    </section>
 
-            <section id="scenarios">
-                <Panel>
-                    <p class="caption">
-                        Apply what you’ve seen: match real wallet workloads to the post-quantum scheme that fits best.
-                    </p>
-                    <ScenarioCards />
-                </Panel>
-            </section>
-        {/if}
+                    <section id="scenarios">
+                        <Panel>
+                            <p class="caption">
+                                Apply what you’ve seen: match real wallet workloads to the post-quantum scheme that fits
+                                best.
+                            </p>
+                            <ScenarioCards />
+                        </Panel>
+                    </section>
+                {/if}
 
-        {#if show('quiz')}
-            <section id="quiz-moment">
-                <Panel>
-                    <div class="quiz-deck-head">
-                        <p class="caption">
-                            Concept check ({quizIndex + 1}/{labQuizDeck.length} · {labQuizDeck[quizIndex]!.topic})
-                        </p>
-                        <div class="quiz-deck-controls">
-                            <span class="quiz-score" data-testid="lab-quiz-score">
-                                {solvedQuizzes.length}/{labQuizDeck.length} mastered
-                            </span>
-                            <button
-                                type="button"
-                                class="deck-btn"
-                                data-testid="lab-quiz-prev"
-                                disabled={quizIndex <= 0}
-                                onclick={() => (quizIndex -= 1)}
-                            >
-                                ← Prev
-                            </button>
-                            <button
-                                type="button"
-                                class="deck-btn"
-                                data-testid="lab-quiz-next"
-                                disabled={quizIndex >= labQuizDeck.length - 1}
-                                onclick={() => (quizIndex += 1)}
-                            >
-                                Next →
-                            </button>
-                            {#if solvedQuizzes.length > 0}
-                                <button type="button" class="deck-btn" onclick={resetQuizDeck}>Reset</button>
-                            {/if}
-                        </div>
-                    </div>
-                    {#key quizIndex}
-                        <QuizMoment question={labQuizDeck[quizIndex]!.question} onanswered={markQuizSolved} />
-                    {/key}
-                </Panel>
-            </section>
+                {#if show('quiz')}
+                    <section id="quiz-moment">
+                        <Panel>
+                            <div class="quiz-deck-head">
+                                <p class="caption">
+                                    Concept check ({quizIndex + 1}/{labQuizDeck.length} · {labQuizDeck[quizIndex]!
+                                        .topic})
+                                </p>
+                                <div class="quiz-deck-controls">
+                                    <span class="quiz-score" data-testid="lab-quiz-score">
+                                        {solvedQuizzes.length}/{labQuizDeck.length} mastered
+                                    </span>
+                                    <button
+                                        type="button"
+                                        class="deck-btn"
+                                        data-testid="lab-quiz-prev"
+                                        disabled={quizIndex <= 0}
+                                        onclick={() => (quizIndex -= 1)}
+                                    >
+                                        ← Prev
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="deck-btn"
+                                        data-testid="lab-quiz-next"
+                                        disabled={quizIndex >= labQuizDeck.length - 1}
+                                        onclick={() => (quizIndex += 1)}
+                                    >
+                                        Next →
+                                    </button>
+                                    {#if solvedQuizzes.length > 0}
+                                        <button type="button" class="deck-btn" onclick={resetQuizDeck}>Reset</button>
+                                    {/if}
+                                </div>
+                            </div>
+                            {#key quizIndex}
+                                <QuizMoment question={labQuizDeck[quizIndex]!.question} onanswered={markQuizSolved} />
+                            {/key}
+                        </Panel>
+                    </section>
 
-            <section id="progress-map">
-                <Panel>
-                    <p class="caption">
-                        Your live Campaign progress (saved in this browser) — jump straight into any unlocked level.
-                    </p>
-                    <ProgressMap />
-                </Panel>
-            </section>
-        {/if}
-    </main>
+                    <section id="progress-map">
+                        <Panel>
+                            <p class="caption">
+                                Your live Campaign progress (saved in this browser) — jump straight into any unlocked
+                                level.
+                            </p>
+                            <ProgressMap />
+                        </Panel>
+                    </section>
+                {/if}
+            </main>
+        {/snippet}
+    </CollapsibleSidePanel>
 </div>
 
 <style>
     .lab {
-        min-height: 100vh;
-        padding: 1rem 1rem 3rem;
-        max-width: 960px;
-        margin: 0 auto;
-    }
-    .hero {
+        height: 100dvh;
+        min-height: 100dvh;
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
-        margin-bottom: 1rem;
+        overflow: hidden;
+    }
+    .lab :global(.qday-lab-main) {
+        overflow: auto;
+        padding: 1rem 1.25rem 1.5rem;
+    }
+    @media (max-width: 1024px) {
+        .lab :global(.qday-lab-main) {
+            padding-top: calc(1rem + 44px + 0.5rem + env(safe-area-inset-top, 0px));
+        }
+    }
+    .lab-nav {
+        padding: 1rem;
+        color: #e5e7eb;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
     }
     .title-row {
         display: flex;
         align-items: center;
-        gap: 0.65rem;
+        gap: 0.5rem;
         flex-wrap: wrap;
     }
     h1 {
         margin: 0;
-        font-size: 1.75rem;
-        color: #ecfeff;
+        font-size: 1.35rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--game-accent-200, #5eead4), var(--game-accent-500, #14b8a6));
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
-    .lede {
+    .mode-label {
         margin: 0;
+        font-size: 0.8rem;
         color: #94a3b8;
-        max-width: 44rem;
+    }
+    .nav-blurb {
+        margin: 0;
+        font-size: 0.84rem;
+        color: #94a3b8;
         line-height: 1.45;
+    }
+    .icon-buttons {
+        display: flex;
+        gap: 0.5rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid #374151;
+        margin-top: 0.25rem;
+        flex-wrap: wrap;
     }
     .hero-links {
         display: flex;
@@ -375,19 +425,6 @@
         outline: 2px solid var(--game-accent-400);
         outline-offset: 2px;
         border-radius: 0.25rem;
-    }
-    .sticky-bar {
-        position: sticky;
-        top: 0;
-        z-index: 10;
-        display: flex;
-        flex-direction: column;
-        gap: 0.45rem;
-        padding: 0.65rem 0;
-        margin-bottom: 1rem;
-        background: color-mix(in srgb, #0f172a 94%, transparent);
-        backdrop-filter: blur(8px);
-        border-bottom: 1px solid #334155;
     }
     .categories {
         display: flex;
@@ -445,9 +482,10 @@
         display: flex;
         flex-direction: column;
         gap: 1.25rem;
+        max-width: 960px;
     }
     .sections section {
-        scroll-margin-top: 6.5rem;
+        scroll-margin-top: 1rem;
     }
     .caption {
         margin: 0 0 0.85rem;

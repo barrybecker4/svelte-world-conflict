@@ -431,7 +431,6 @@
         color: #e5e7eb;
         display: flex;
         flex-direction: column;
-        min-height: 100%;
         gap: 0.75rem;
     }
     .nav-blurb {
@@ -474,7 +473,7 @@
         gap: 0.5rem;
         padding-top: 0.75rem;
         border-top: 1px solid #374151;
-        margin-top: auto;
+        margin-top: 0.25rem;
         flex-wrap: wrap;
     }
     p {

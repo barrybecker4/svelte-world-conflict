@@ -301,7 +301,11 @@
                 </p>
                 <div class="mission-stats">
                     <span>
-                        <strong>{roomPreset.migrationsPerEpoch === null ? 'Uncapped' : `${roomPreset.migrationsPerEpoch}/epoch`}</strong>
+                        <strong
+                            >{roomPreset.migrationsPerEpoch === null
+                                ? 'Uncapped'
+                                : `${roomPreset.migrationsPerEpoch}/epoch`}</strong
+                        >
                         migrations
                     </span>
                     <span>
@@ -429,7 +433,7 @@
                 />
                 {#if isGameOver}
                     <div class="post-game-actions">
-                        <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
+                        <Button variant="secondary" onclick={() => goto('/')}>Back to Home</Button>
                     </div>
                 {/if}
             {/snippet}

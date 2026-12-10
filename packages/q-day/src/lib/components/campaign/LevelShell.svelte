@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Panel } from 'shared-ui';
+    import { CollapsibleSidePanel, Panel } from 'shared-ui';
     import {
         campaignProgress,
         getLevel,
@@ -54,6 +54,7 @@
         bonus: false
     });
     let earnedStars = $state(0);
+    let sidePanelOpen = $state(false);
 
     const currentPhaseIndex = $derived(PHASES.findIndex(item => item.id === phase));
 
@@ -90,144 +91,230 @@
 </script>
 
 <div class="shell" data-testid={`level-shell-${levelId}`}>
-    <header class="top">
-        <ToyBadge />
-        <div>
-            <p class="eyebrow">Level {levelId} of 7</p>
-            <h1>{level.title}</h1>
-        </div>
-        <div class="top-right">
-            <ModeChrome gameTitle="Q-Day Campaign" tutorialCards={CAMPAIGN_TUTORIAL_CARDS} testid="level-mode-chrome" />
-            <ReviewTheoryButton schemeId={level.schemeId} />
-        </div>
-    </header>
-
-    <ol class="stepper" data-testid="level-stepper" aria-label="Level steps">
-        {#each PHASES as step, index (step.id)}
-            <li
-                class:active={index === currentPhaseIndex}
-                class:completed={index < currentPhaseIndex}
-                aria-current={index === currentPhaseIndex ? 'step' : undefined}
-            >
-                <span class="step-num">{index < currentPhaseIndex ? '✓' : index + 1}</span>
-                <span>{step.label}</span>
-            </li>
-        {/each}
-    </ol>
-
-    {#if phase === 'intro'}
-        <Panel>
-            <LevelIntro title={level.title} body={level.intro} oncontinue={() => (phase = 'task')} />
-        </Panel>
-    {:else if phase === 'task'}
-        <Panel>
-            <p class="hint" data-testid="level-task-hint">{level.taskHint}</p>
-            {#if levelId === 0}
-                <SchnorrDemo ontaskcomplete={() => markTask()} onattackerseen={() => markAttacker()} />
-            {:else if levelId === 1}
-                <HashLadder ontaskcomplete={reused => markTask(reused)} />
-            {:else if levelId === 2}
-                <MerkleTreeView ontaskcomplete={bonus => markTask(Boolean(bonus))} />
-            {:else if levelId === 3}
-                <HypertreeView ontaskcomplete={() => markTask()} oncollision={() => markTask(true)} />
-            {:else if levelId === 4}
-                <TicketBook ontaskcomplete={bonus => markTask(Boolean(bonus))} />
-            {:else if levelId === 5}
-                <ZCloudPlot ontaskcomplete={bonus => markTask(Boolean(bonus))} />
-            {:else if levelId === 6}
-                <LatticePlot ontaskcomplete={bonus => markTask(Boolean(bonus))} />
-            {:else}
-                <SizeBars />
-                <ScenarioCards ontaskcomplete={count => markTask(count >= 3)} />
-            {/if}
-            <div class="actions">
-                <button
-                    type="button"
-                    data-testid="level-to-attacker"
-                    disabled={!flags.taskComplete}
-                    onclick={advanceFromTask}
-                >
-                    Continue to attacker →
-                </button>
-                {#if !flags.taskComplete}
-                    <span class="lock-hint" data-testid="level-task-lock-hint">
-                        Complete the hands-on step above to unlock.
-                    </span>
-                {/if}
-            </div>
-        </Panel>
-    {:else if phase === 'attacker'}
-        <Panel>
-            <AttackerPanel
-                initialBot={mapBot(level.attackers[0]!)}
-                oncomplete={() => {
-                    markAttacker();
-                }}
-            />
-            <div class="actions">
-                <button
-                    type="button"
-                    data-testid="level-skip-attacker"
-                    onclick={() => {
-                        markAttacker();
-                        phase = 'summary';
-                    }}
-                >
-                    {flags.attackerSeen ? 'Continue to trade-off →' : 'Skip attacker →'}
-                </button>
-            </div>
-        </Panel>
-    {:else if phase === 'summary'}
-        <Panel>
-            <TradeOffCard takeaway={level.takeaway} tradeOff={level.tradeOff} />
-            <div class="actions">
-                <button type="button" data-testid="level-to-quiz" onclick={() => (phase = 'quiz')}>
-                    Take the quiz →
-                </button>
-            </div>
-        </Panel>
-    {:else if phase === 'quiz'}
-        <Panel>
-            <QuizMoment question={quiz} onanswered={markQuiz} />
-        </Panel>
-    {:else}
-        <Panel>
-            <div class="complete-box">
-                <p class="done" data-testid="level-complete">
-                    Level {levelId} complete — {earnedStars} star{earnedStars === 1 ? '' : 's'}.
-                </p>
-                <div class="star-breakdown" aria-label="Star breakdown">
-                    <span class="star-pill" class:earned={flags.taskComplete}>✓ Hands-on exploration</span>
-                    <span class="star-pill" class:earned={flags.attackerSeen}>✓ Attacker demo</span>
-                    <span class="star-pill" class:earned={flags.quizCorrect || flags.bonus}>
-                        ✓ Quiz{flags.bonus ? ' + bonus discovery' : ''}
-                    </span>
+    <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="qday-campaign-level-main">
+        {#snippet panel()}
+            <nav class="level-nav" data-testid="campaign-level-nav" aria-label="Campaign level">
+                <div class="title-row">
+                    <h1>Solo campaign</h1>
+                    <ToyBadge />
                 </div>
-                <div class="actions">
-                    <a href="/campaign" data-testid="level-back-map">← Back to campaign map</a>
-                    {#if levelId < 7}
-                        <a href={`/campaign/${levelId + 1}`} class="primary-link" data-testid="level-next">
-                            Next level →
-                        </a>
+                <p class="eyebrow">Level {levelId} of 7</p>
+                <p class="level-title">{level.title}</p>
+                <div class="nav-links">
+                    <a href="/campaign" data-testid="level-nav-map">← Campaign map</a>
+                    <a href="/">← Home</a>
+                </div>
+                <div class="icon-buttons">
+                    <ModeChrome
+                        gameTitle="Q-Day Campaign"
+                        tutorialCards={CAMPAIGN_TUTORIAL_CARDS}
+                        testid="level-mode-chrome"
+                    />
+                </div>
+                <div class="theory">
+                    <ReviewTheoryButton schemeId={level.schemeId} />
+                </div>
+            </nav>
+        {/snippet}
+        {#snippet main()}
+            <header class="top">
+                <div>
+                    <p class="eyebrow">Level {levelId} of 7</p>
+                    <h1>{level.title}</h1>
+                </div>
+            </header>
+
+            <ol class="stepper" data-testid="level-stepper" aria-label="Level steps">
+                {#each PHASES as step, index (step.id)}
+                    <li
+                        class:active={index === currentPhaseIndex}
+                        class:completed={index < currentPhaseIndex}
+                        aria-current={index === currentPhaseIndex ? 'step' : undefined}
+                    >
+                        <span class="step-num">{index < currentPhaseIndex ? '✓' : index + 1}</span>
+                        <span>{step.label}</span>
+                    </li>
+                {/each}
+            </ol>
+
+            {#if phase === 'intro'}
+                <Panel>
+                    <LevelIntro title={level.title} body={level.intro} oncontinue={() => (phase = 'task')} />
+                </Panel>
+            {:else if phase === 'task'}
+                <Panel>
+                    <p class="hint" data-testid="level-task-hint">{level.taskHint}</p>
+                    {#if levelId === 0}
+                        <SchnorrDemo ontaskcomplete={() => markTask()} onattackerseen={() => markAttacker()} />
+                    {:else if levelId === 1}
+                        <HashLadder ontaskcomplete={reused => markTask(reused)} />
+                    {:else if levelId === 2}
+                        <MerkleTreeView ontaskcomplete={bonus => markTask(Boolean(bonus))} />
+                    {:else if levelId === 3}
+                        <HypertreeView ontaskcomplete={() => markTask()} oncollision={() => markTask(true)} />
+                    {:else if levelId === 4}
+                        <TicketBook ontaskcomplete={bonus => markTask(Boolean(bonus))} />
+                    {:else if levelId === 5}
+                        <ZCloudPlot ontaskcomplete={bonus => markTask(Boolean(bonus))} />
+                    {:else if levelId === 6}
+                        <LatticePlot ontaskcomplete={bonus => markTask(Boolean(bonus))} />
                     {:else}
-                        <a href="/practice" class="primary-link" data-testid="level-to-practice">
-                            Try Practice mode →
-                        </a>
+                        <SizeBars />
+                        <ScenarioCards ontaskcomplete={count => markTask(count >= 3)} />
                     {/if}
-                </div>
-            </div>
-        </Panel>
-    {/if}
+                    <div class="actions">
+                        <button
+                            type="button"
+                            data-testid="level-to-attacker"
+                            disabled={!flags.taskComplete}
+                            onclick={advanceFromTask}
+                        >
+                            Continue to attacker →
+                        </button>
+                        {#if !flags.taskComplete}
+                            <span class="lock-hint" data-testid="level-task-lock-hint">
+                                Complete the hands-on step above to unlock.
+                            </span>
+                        {/if}
+                    </div>
+                </Panel>
+            {:else if phase === 'attacker'}
+                <Panel>
+                    <AttackerPanel
+                        initialBot={mapBot(level.attackers[0]!)}
+                        oncomplete={() => {
+                            markAttacker();
+                        }}
+                    />
+                    <div class="actions">
+                        <button
+                            type="button"
+                            data-testid="level-skip-attacker"
+                            onclick={() => {
+                                markAttacker();
+                                phase = 'summary';
+                            }}
+                        >
+                            {flags.attackerSeen ? 'Continue to trade-off →' : 'Skip attacker →'}
+                        </button>
+                    </div>
+                </Panel>
+            {:else if phase === 'summary'}
+                <Panel>
+                    <TradeOffCard takeaway={level.takeaway} tradeOff={level.tradeOff} />
+                    <div class="actions">
+                        <button type="button" data-testid="level-to-quiz" onclick={() => (phase = 'quiz')}>
+                            Take the quiz →
+                        </button>
+                    </div>
+                </Panel>
+            {:else if phase === 'quiz'}
+                <Panel>
+                    <QuizMoment question={quiz} onanswered={markQuiz} />
+                </Panel>
+            {:else}
+                <Panel>
+                    <div class="complete-box">
+                        <p class="done" data-testid="level-complete">
+                            Level {levelId} complete — {earnedStars} star{earnedStars === 1 ? '' : 's'}.
+                        </p>
+                        <div class="star-breakdown" aria-label="Star breakdown">
+                            <span class="star-pill" class:earned={flags.taskComplete}>✓ Hands-on exploration</span>
+                            <span class="star-pill" class:earned={flags.attackerSeen}>✓ Attacker demo</span>
+                            <span class="star-pill" class:earned={flags.quizCorrect || flags.bonus}>
+                                ✓ Quiz{flags.bonus ? ' + bonus discovery' : ''}
+                            </span>
+                        </div>
+                        <div class="actions">
+                            <a href="/campaign" data-testid="level-back-map">← Back to campaign map</a>
+                            {#if levelId < 7}
+                                <a href={`/campaign/${levelId + 1}`} class="primary-link" data-testid="level-next">
+                                    Next level →
+                                </a>
+                            {:else}
+                                <a href="/practice" class="primary-link" data-testid="level-to-practice">
+                                    Try Practice mode →
+                                </a>
+                            {/if}
+                        </div>
+                    </div>
+                </Panel>
+            {/if}
+        {/snippet}
+    </CollapsibleSidePanel>
 </div>
 
 <style>
     .shell {
+        height: 100dvh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .shell :global(.qday-campaign-level-main) {
+        overflow: auto;
+        padding: 1rem 1.25rem 1.5rem;
         display: flex;
         flex-direction: column;
         gap: 1rem;
-        max-width: 900px;
-        margin: 0 auto;
-        padding: 1rem 1rem 2.5rem;
+    }
+    @media (max-width: 1024px) {
+        .shell :global(.qday-campaign-level-main) {
+            padding-top: calc(1rem + 44px + 0.5rem + env(safe-area-inset-top, 0px));
+        }
+    }
+    .level-nav {
+        padding: 1rem;
+        color: #e5e7eb;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .title-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+    .level-nav h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--game-accent-200, #5eead4), var(--game-accent-500, #14b8a6));
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .level-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+        color: #ecfeff;
+    }
+    .nav-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+    .nav-links a {
+        min-height: 40px;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--game-accent-300);
+        font-size: 0.9rem;
+    }
+    .theory {
+        display: flex;
+    }
+    .icon-buttons {
+        display: flex;
+        gap: 0.5rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid #374151;
+        margin-top: 0.25rem;
+        flex-wrap: wrap;
     }
     .top {
         display: flex;
@@ -235,12 +322,8 @@
         gap: 0.75rem;
         flex-wrap: wrap;
     }
-    .top-right {
-        margin-left: auto;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        flex-wrap: wrap;
+    .shell :global(.qday-campaign-level-main) > :global(*) {
+        max-width: 900px;
     }
     .eyebrow {
         margin: 0;
