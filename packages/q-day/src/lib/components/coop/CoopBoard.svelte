@@ -1,23 +1,17 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
-    import ExplainTip from '#lib/components/lab/ExplainTip.svelte';
-    import { effectiveMigrationCostBytes } from '#lib/core/coop/fit.js';
+    import { effectiveMigrationCostBytes, migrationCostBytes, scoreFit } from '#lib/core/coop/fit.js';
+    import { REAL_SIZES } from '#lib/core/sizes/realSizes.js';
     import type { CoopAction, CoopState } from '#lib/core/coop/types.js';
-    import { COOP_SCHEMES } from '#lib/core/coop/types.js';
     import type { SchemeId } from '#lib/core/types.js';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
-    import {
-        ACTION_TIPS,
-        EVENT_LOG_TIP,
-        FIT_PART_TIPS,
-        SCHEME_HEALTH_TIP,
-        SCHEME_TIPS
-    } from '#lib/coop/coopTooltipCopy.js';
+    import { ACTION_TIPS, EVENT_LOG_TIP, SCHEME_TIPS } from '#lib/coop/coopTooltipCopy.js';
     import WalletCard from './WalletCard.svelte';
     import RolePanel from './RolePanel.svelte';
     import EventLog from './EventLog.svelte';
     import EndRecap from './EndRecap.svelte';
+    import SchemeCheatSheet from './SchemeCheatSheet.svelte';
 
     function playUi(sound: (typeof SOUNDS)[keyof typeof SOUNDS]) {
         void audioSystem.playSound(sound).catch(() => {});
@@ -31,6 +25,10 @@
         onRematch?: () => void | Promise<void>;
         planningSeconds?: number;
         busy?: boolean;
+        /** Read-only view (used while watching animated AI demo playback). */
+        readOnly?: boolean;
+        /** Override initial Fit Hints visibility (defaults to true on Easy, false on Standard/Hard). */
+        defaultShowFitHints?: boolean;
         /** Bindable countdown for the left info panel. */
         timerLeft?: number;
     }
@@ -42,16 +40,41 @@
         onRematch,
         planningSeconds = 0,
         busy = false,
+        readOnly = false,
+        defaultShowFitHints,
         timerLeft = $bindable(0)
     }: Props = $props();
 
+    const PQ_SCHEMES: Array<{ id: SchemeId; label: string; trait: string }> = [
+        { id: 'slh-dsa', label: 'SLH-DSA', trait: 'Stateless hash' },
+        { id: 'shrincs', label: 'SHRINCS', trait: 'Stateful hash' },
+        { id: 'ml-dsa', label: 'ML-DSA', trait: 'Lattice std' },
+        { id: 'falcon', label: 'Falcon', trait: 'Compact lattice' }
+    ];
+
+    const SCHEME_LABELS: Record<string, string> = {
+        schnorr: 'Schnorr',
+        'slh-dsa': 'SLH-DSA',
+        shrincs: 'SHRINCS',
+        'ml-dsa': 'ML-DSA',
+        falcon: 'Falcon'
+    };
+
+    function schemeName(id: string): string {
+        return SCHEME_LABELS[id] ?? id;
+    }
+
     let selectedWalletId = $state<string | null>(null);
+    let showGuide = $state(false);
+    let fitHintsOverride = $state<boolean | null>(null);
     let timerId: ReturnType<typeof setInterval> | null = null;
 
+    const fitHintsVisible = $derived(fitHintsOverride ?? defaultShowFitHints ?? coop.difficulty === 'easy');
     const mySeat = $derived(
         mySlotIndex === null ? null : (coop.seats.find(seat => seat.slotIndex === mySlotIndex) ?? null)
     );
     const isEnded = $derived(coop.phase === 'won' || coop.phase === 'lost');
+    const controlsLocked = $derived(busy || readOnly || isEnded);
     const selectedWallet = $derived(coop.wallets.find(wallet => wallet.id === selectedWalletId) ?? null);
     const activeScheme = $derived(
         selectedWallet ? (selectedWallet.migrated ? selectedWallet.scheme : selectedWallet.chosenScheme) : null
@@ -64,7 +87,30 @@
         return effectiveMigrationCostBytes(scheme, coop.schemeHealth[scheme] ?? 100, coop.healthCostThreshold);
     }
 
+    function isCostInflated(scheme: SchemeId): boolean {
+        return schemeCost(scheme) > migrationCostBytes(scheme);
+    }
+
+    const activeSchemeCost = $derived(activeScheme && activeScheme !== 'schnorr' ? schemeCost(activeScheme) : null);
+
+    const activePreviewBreakdown = $derived.by(() => {
+        if (selectedWallet && activeScheme && activeScheme !== 'schnorr') {
+            return {
+                ...scoreFit(selectedWallet.archetype, activeScheme),
+                walletId: selectedWallet.id
+            };
+        }
+        return coop.lastFitBreakdown;
+    });
+
+    const activeSizeInfo = $derived.by(() => {
+        const scheme = activeScheme && activeScheme !== 'schnorr' ? activeScheme : null;
+        if (!scheme) return null;
+        return REAL_SIZES.find(entry => entry.schemeId === scheme) ?? null;
+    });
+
     const migrateBlockedReason = $derived.by<string | null>(() => {
+        if (readOnly) return null;
         if (!selectedWallet) return 'Select a wallet first.';
         if (selectedWallet.migrated) return `${selectedWallet.label} is already migrated.`;
         if (migrationsLeft !== null && migrationsLeft <= 0) return 'No migrations left this epoch.';
@@ -72,7 +118,7 @@
         if (!scheme || scheme === 'schnorr') return 'Pick a post-quantum scheme first.';
         const cost = schemeCost(scheme);
         if (cost > coop.blockBytesRemaining) {
-            return `${scheme} needs ${cost} block bytes (${coop.blockBytesRemaining} left this epoch).`;
+            return `${schemeName(scheme)} needs ${cost.toLocaleString()} B (${coop.blockBytesRemaining.toLocaleString()} B left this epoch).`;
         }
         return null;
     });
@@ -83,12 +129,11 @@
         }
         let lowest: SchemeId | null = null;
         let lowestHealth = 100;
-        for (const scheme of COOP_SCHEMES) {
-            if (scheme === 'schnorr') continue;
-            const health = coop.schemeHealth[scheme] ?? 100;
+        for (const item of PQ_SCHEMES) {
+            const health = coop.schemeHealth[item.id] ?? 100;
             if (health < lowestHealth) {
                 lowestHealth = health;
-                lowest = scheme;
+                lowest = item.id;
             }
         }
         return lowest;
@@ -99,7 +144,7 @@
             clearInterval(timerId);
             timerId = null;
         }
-        if (isEnded || planningSeconds <= 0 || coop.phase !== 'planning') {
+        if (isEnded || readOnly || planningSeconds <= 0 || coop.phase !== 'planning') {
             timerLeft = 0;
             return;
         }
@@ -116,11 +161,12 @@
     });
 
     function pickWallet(walletId: string) {
+        if (readOnly) return;
         selectedWalletId = walletId;
     }
 
     async function chooseScheme(scheme: SchemeId) {
-        if (mySlotIndex === null || !selectedWalletId || busy || isEnded) return;
+        if (mySlotIndex === null || !selectedWalletId || controlsLocked) return;
         await onAction({
             type: 'chooseScheme',
             walletId: selectedWalletId,
@@ -130,7 +176,7 @@
     }
 
     async function migrateSelected() {
-        if (mySlotIndex === null || !selectedWalletId || busy || isEnded || migrateBlockedReason !== null) return;
+        if (mySlotIndex === null || !selectedWalletId || controlsLocked || migrateBlockedReason !== null) return;
         playUi(SOUNDS.MIGRATE);
         await onAction({
             type: 'migrate',
@@ -140,14 +186,20 @@
     }
 
     async function research(scheme: SchemeId | null) {
-        if (mySlotIndex === null || !scheme || busy || isEnded) return;
+        if (mySlotIndex === null || !scheme || controlsLocked) return;
         await onAction({ type: 'research', scheme, seatIndex: mySlotIndex });
     }
 
     async function markReady() {
-        if (mySlotIndex === null || busy || isEnded || mySeat?.ready) return;
+        if (mySlotIndex === null || controlsLocked || mySeat?.ready) return;
         playUi(SOUNDS.READY);
         await onAction({ type: 'markReady', seatIndex: mySlotIndex });
+    }
+
+    function healthTone(health: number): 'good' | 'warn' | 'bad' {
+        if (health >= 90) return 'good';
+        if (health >= 70) return 'warn';
+        return 'bad';
     }
 
     const roleLabel: Record<string, string> = {
@@ -161,31 +213,75 @@
 <section class="coop-board" data-testid="game-interface" aria-label="Migrate Before Q-Day">
     <header class="header">
         <div class="title-row">
-            <h2>Board</h2>
-            <ToyBadge />
-            <ExplainTip
-                text="TOY co-op: migrate wallets to PQ schemes before quantum level hits the Q-Day threshold. Fit scores teach size/state tradeoffs — not real crypto advice."
-                testid="tip-board"
-            />
+            <div class="title-left">
+                <h2>Board</h2>
+                <ToyBadge />
+                {#if !isEnded && !readOnly}
+                    <span class="step-cue">
+                        {#if !selectedWallet}
+                            1. Select a wallet → 2. Pick a scheme → 3. Migrate
+                        {:else if selectedWallet.migrated}
+                            {selectedWallet.label} is safe — pick another unmigrated wallet or advance epoch
+                        {:else if !activeScheme || activeScheme === 'schnorr'}
+                            Choose a post-quantum scheme for <strong>{selectedWallet.label}</strong>
+                        {:else}
+                            Ready to migrate <strong>{selectedWallet.label}</strong> to
+                            <strong>{schemeName(activeScheme)}</strong>
+                        {/if}
+                    </span>
+                {/if}
+            </div>
+            {#if !isEnded}
+                <div class="board-toggles">
+                    <button
+                        type="button"
+                        class="toggle-btn"
+                        class:on={fitHintsVisible}
+                        data-testid="fit-hints-toggle"
+                        aria-pressed={fitHintsVisible}
+                        onclick={() => (fitHintsOverride = !fitHintsVisible)}
+                        title="Toggle numeric archetype fit hints before migrating (Off = Challenge mode)"
+                    >
+                        Fit hints: {fitHintsVisible ? 'On' : 'Off'}
+                    </button>
+                    <button
+                        type="button"
+                        class="toggle-btn"
+                        class:on={showGuide}
+                        data-testid="scheme-guide-toggle"
+                        aria-expanded={showGuide}
+                        onclick={() => (showGuide = !showGuide)}
+                    >
+                        {showGuide ? 'Hide scheme guide' : 'Scheme guide'}
+                    </button>
+                </div>
+            {/if}
         </div>
     </header>
+
+    {#if showGuide && !isEnded}
+        <SchemeCheatSheet
+            schemeHealth={coop.schemeHealth}
+            healthCostThreshold={coop.healthCostThreshold}
+            onClose={() => (showGuide = false)}
+        />
+    {/if}
 
     {#if isEnded}
         <EndRecap {coop} {onRematch} />
     {:else}
         <div class="layout">
             <div class="wallets" data-testid="wallet-list">
-                <h3>
-                    Wallets
-                    <ExplainTip
-                        text="Select a wallet, choose a scheme that fits its archetype, then Migrate. Value counts toward the Migrated meter."
-                        testid="tip-wallets"
-                    />
-                </h3>
+                <div class="col-head">
+                    <h3>Wallets</h3>
+                    <span class="col-sub">Q={coop.quantumLevel} now</span>
+                </div>
                 {#each coop.wallets as wallet (wallet.id)}
                     <WalletCard
                         {wallet}
                         selected={selectedWalletId === wallet.id}
+                        quantumLevel={coop.quantumLevel}
+                        disabled={readOnly}
                         onSelect={() => pickWallet(wallet.id)}
                     />
                 {/each}
@@ -195,120 +291,133 @@
                 <RolePanel seats={coop.seats} {mySlotIndex} {roleLabel} />
 
                 <div class="scheme-picker" data-testid="scheme-picker">
-                    <h3>
-                        Choose scheme {selectedWallet ? `for ${selectedWallet.label}` : ''}
-                        <ExplainTip
-                            text="Pick a post-quantum scheme for the selected wallet. Numbers show scheme health and block-byte cost."
-                            testid="tip-scheme-picker"
-                        />
-                    </h3>
-                    <div class="scheme-row">
-                        {#each COOP_SCHEMES as scheme (scheme)}
-                            <div class="scheme-wrap">
-                                <button
-                                    type="button"
-                                    class="scheme-btn"
-                                    class:active={activeScheme === scheme}
-                                    aria-pressed={activeScheme === scheme}
-                                    data-testid={`scheme-${scheme}`}
-                                    disabled={busy || !selectedWallet || selectedWallet.migrated}
-                                    onclick={() => chooseScheme(scheme)}
-                                >
-                                    <span>{scheme}</span>
-                                    <span class="health">
-                                        {coop.schemeHealth[scheme]} · {schemeCost(scheme)} B
+                    <div class="col-head">
+                        <h3>
+                            {selectedWallet ? `Choose scheme for ${selectedWallet.label}` : 'Post-quantum schemes'}
+                        </h3>
+                        <span class="col-sub">{coop.blockBytesRemaining.toLocaleString()} B available</span>
+                    </div>
+
+                    <div class="scheme-grid">
+                        {#each PQ_SCHEMES as scheme (scheme.id)}
+                            {@const cost = schemeCost(scheme.id)}
+                            {@const health = coop.schemeHealth[scheme.id] ?? 100}
+                            {@const unaffordable = cost > coop.blockBytesRemaining}
+                            <button
+                                type="button"
+                                class="scheme-btn"
+                                class:active={activeScheme === scheme.id}
+                                class:unaffordable
+                                aria-pressed={activeScheme === scheme.id}
+                                data-testid={`scheme-${scheme.id}`}
+                                title={SCHEME_TIPS[scheme.id]}
+                                disabled={controlsLocked || !selectedWallet || selectedWallet.migrated}
+                                onclick={() => chooseScheme(scheme.id)}
+                            >
+                                <div class="scheme-top">
+                                    <strong>{scheme.label}</strong>
+                                    <span class="cost" class:over={unaffordable}>
+                                        {cost.toLocaleString()} B{#if isCostInflated(scheme.id)}
+                                            ↑{/if}
                                     </span>
-                                </button>
-                                <ExplainTip
-                                    text={`${SCHEME_TIPS[scheme]} ${SCHEME_HEALTH_TIP}`}
-                                    testid={`tip-scheme-${scheme}`}
-                                />
-                            </div>
+                                </div>
+                                <div class="scheme-bottom">
+                                    <span class="trait">{scheme.trait}</span>
+                                    <span class={`hp hp-${healthTone(health)}`}>HP {health}</span>
+                                </div>
+                            </button>
                         {/each}
                     </div>
-                    <div class="action-row">
-                        <div class="action-wrap">
+
+                    {#if !readOnly}
+                        <div class="action-row">
                             <Button
                                 variant="primary"
-                                disabled={busy || migrateBlockedReason !== null}
+                                disabled={controlsLocked || migrateBlockedReason !== null}
                                 onclick={migrateSelected}
                                 data-testid="migrate-btn"
                             >
-                                Migrate
+                                {#if activeSchemeCost !== null && migrateBlockedReason === null}
+                                    Migrate ({activeSchemeCost.toLocaleString()} B)
+                                {:else}
+                                    Migrate
+                                {/if}
                             </Button>
-                            <ExplainTip text={ACTION_TIPS.migrate} testid="tip-migrate" />
-                        </div>
-                        <div class="action-wrap">
+
                             <Button
                                 variant="secondary"
-                                disabled={busy || coop.researchPool <= 0 || researchTarget === null}
+                                disabled={controlsLocked || coop.researchPool <= 0 || researchTarget === null}
                                 onclick={() => research(researchTarget)}
                                 data-testid="research-btn"
                             >
                                 {#if researchTarget}
-                                    Research {researchTarget} (+health) · pool {coop.researchPool}
+                                    Research {schemeName(researchTarget)} (+8 HP) · pool {coop.researchPool}
                                 {:else}
-                                    Research (all 100) · pool {coop.researchPool}
+                                    Research (all 100 HP) · pool {coop.researchPool}
                                 {/if}
                             </Button>
-                            <ExplainTip text={ACTION_TIPS.research} testid="tip-research" />
-                        </div>
-                        <div class="action-wrap">
+
                             <Button
                                 variant="primary"
-                                disabled={busy || Boolean(mySeat?.ready)}
+                                disabled={controlsLocked || Boolean(mySeat?.ready)}
                                 onclick={markReady}
                                 data-testid="ready-btn"
                             >
                                 {mySeat?.ready ? 'Ready ✓' : 'Ready for next epoch'}
                             </Button>
-                            <ExplainTip text={ACTION_TIPS.ready} testid="tip-ready" />
                         </div>
-                    </div>
-                    {#if selectedWallet && migrateBlockedReason}
-                        <p class="blocked-note" data-testid="migrate-blocked-reason" role="status">
-                            {migrateBlockedReason}
-                        </p>
+
+                        {#if selectedWallet && migrateBlockedReason}
+                            <p class="blocked-note" data-testid="migrate-blocked-reason" role="status">
+                                {migrateBlockedReason}
+                            </p>
+                        {/if}
                     {/if}
                 </div>
 
-                {#if coop.lastFitBreakdown}
+                {#if activePreviewBreakdown && fitHintsVisible}
+                    {@const targetLabel =
+                        coop.wallets.find(w => w.id === activePreviewBreakdown.walletId)?.label ??
+                        activePreviewBreakdown.walletId}
                     <aside class="fit" data-testid="fit-breakdown">
-                        <h3>
-                            Fit breakdown
-                            <ExplainTip
-                                text="TOY score for how well the chosen scheme matches the wallet archetype. Higher is better for this teaching game."
-                                testid="tip-fit"
-                            />
-                        </h3>
-                        <p>
-                            {coop.lastFitBreakdown.schemeId} on
-                            {coop.wallets.find(w => w.id === coop.lastFitBreakdown?.walletId)?.label ??
-                                coop.lastFitBreakdown.walletId}:
-                            <strong>{coop.lastFitBreakdown.total}</strong>/100
+                        <div class="fit-head">
+                            <h4>
+                                Fit hint · {schemeName(activePreviewBreakdown.schemeId)} on {targetLabel}
+                            </h4>
+                            <strong class="fit-total">{activePreviewBreakdown.total}/100</strong>
+                        </div>
+                        <div class="fit-bars">
+                            {#each [['Signature size', activePreviewBreakdown.parts.signatureSize], ['Key size', activePreviewBreakdown.parts.keySize], ['State safety', activePreviewBreakdown.parts.stateRisk], ['Impl simplicity', activePreviewBreakdown.parts.implementationRisk], ['Quantum safety', activePreviewBreakdown.parts.quantumSafety]] as [label, score]}
+                                <div class="fit-row">
+                                    <span class="fit-label">{label}</span>
+                                    <div class="fit-track" role="presentation">
+                                        <div class="fit-fill" style="width: {score}%"></div>
+                                    </div>
+                                    <span class="fit-num">{score}</span>
+                                </div>
+                            {/each}
+                        </div>
+                    </aside>
+                {:else if selectedWallet && activeScheme && activeScheme !== 'schnorr' && activeSizeInfo}
+                    <aside class="challenge-card" data-testid="challenge-preview">
+                        <div class="fit-head">
+                            <h4>{activeSizeInfo.label} on {selectedWallet.label}</h4>
+                            <button
+                                type="button"
+                                class="hint-link"
+                                onclick={() => (fitHintsOverride = true)}
+                                title={ACTION_TIPS.migrate}
+                            >
+                                Show numeric fit
+                            </button>
+                        </div>
+                        <p class="challenge-line">{SCHEME_TIPS[activeScheme]}</p>
+                        <p class="challenge-meta">
+                            Real ref: sig {activeSizeInfo.signatureBytesMax
+                                ? `${activeSizeInfo.signatureBytes}–${activeSizeInfo.signatureBytesMax}`
+                                : activeSizeInfo.signatureBytes} B · public key {activeSizeInfo.publicKeyBytes} B ·
+                            {activeScheme === 'shrincs' ? 'stateful + fallback' : 'stateless'}
                         </p>
-                        <ul>
-                            <li>
-                                Signature size {coop.lastFitBreakdown.parts.signatureSize}
-                                <ExplainTip text={FIT_PART_TIPS.signatureSize} testid="tip-fit-sig" />
-                            </li>
-                            <li>
-                                Key size {coop.lastFitBreakdown.parts.keySize}
-                                <ExplainTip text={FIT_PART_TIPS.keySize} testid="tip-fit-key" />
-                            </li>
-                            <li>
-                                State risk {coop.lastFitBreakdown.parts.stateRisk}
-                                <ExplainTip text={FIT_PART_TIPS.stateRisk} testid="tip-fit-state" />
-                            </li>
-                            <li>
-                                Impl risk {coop.lastFitBreakdown.parts.implementationRisk}
-                                <ExplainTip text={FIT_PART_TIPS.implementationRisk} testid="tip-fit-impl" />
-                            </li>
-                            <li>
-                                Quantum safety {coop.lastFitBreakdown.parts.quantumSafety}
-                                <ExplainTip text={FIT_PART_TIPS.quantumSafety} testid="tip-fit-quantum" />
-                            </li>
-                        </ul>
                     </aside>
                 {/if}
             </div>
@@ -323,17 +432,24 @@
         width: 100%;
         display: flex;
         flex-direction: column;
-        gap: 1rem;
+        gap: 0.9rem;
     }
     .header {
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: 0.5rem;
     }
     .title-row {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    .title-left {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
         flex-wrap: wrap;
     }
     h2 {
@@ -341,21 +457,66 @@
         font-size: 1.15rem;
         color: var(--game-accent-200);
     }
-    h3 {
-        margin: 0 0 0.5rem;
-        font-size: 0.95rem;
-        color: var(--game-accent-300);
+    .step-cue {
+        font-size: 0.82rem;
+        color: #94a3b8;
+    }
+    .step-cue strong {
+        color: #e2e8f0;
+    }
+    .board-toggles {
         display: flex;
         align-items: center;
-        gap: 0.35rem;
+        gap: 0.45rem;
         flex-wrap: wrap;
+    }
+    .toggle-btn {
+        min-height: 36px;
+        padding: 0.28rem 0.65rem;
+        border-radius: 0.4rem;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #cbd5e1;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    .toggle-btn.on {
+        border-color: var(--game-accent-500);
+        background: color-mix(in srgb, var(--game-accent-800) 55%, #0f172a);
+        color: #ecfeff;
+    }
+    .toggle-btn:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
+    }
+    .col-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.35rem;
+    }
+    h3 {
+        margin: 0;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #94a3b8;
+    }
+    .col-sub {
+        font-size: 0.75rem;
+        color: var(--game-accent-300);
+        font-variant-numeric: tabular-nums;
     }
     .layout {
         display: grid;
-        grid-template-columns: minmax(12rem, 1fr) minmax(16rem, 1.4fr) minmax(12rem, 0.9fr);
+        grid-template-columns: minmax(13.5rem, 1.05fr) minmax(18rem, 1.45fr) minmax(12rem, 0.9fr);
         gap: 1rem;
+        align-items: start;
     }
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
         .layout {
             grid-template-columns: 1fr;
         }
@@ -364,32 +525,47 @@
     .controls {
         display: flex;
         flex-direction: column;
-        gap: 0.6rem;
+        gap: 0.65rem;
     }
-    .scheme-row {
+    .scheme-picker {
+        padding: 0.85rem;
+        border-radius: 0.55rem;
+        border: 1px solid #334155;
+        background: color-mix(in srgb, #0f172a 85%, transparent);
         display: flex;
-        flex-wrap: wrap;
-        gap: 0.4rem;
+        flex-direction: column;
+        gap: 0.65rem;
     }
-    .scheme-wrap,
-    .action-wrap {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.25rem;
+    .scheme-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+    @media (max-width: 520px) {
+        .scheme-grid {
+            grid-template-columns: 1fr;
+        }
     }
     .scheme-btn {
-        min-height: 44px;
-        padding: 0.4rem 0.65rem;
-        border-radius: 0.4rem;
+        min-height: 54px;
+        padding: 0.5rem 0.7rem;
+        border-radius: 0.45rem;
         border: 1px solid #475569;
-        background: #0f172a;
+        background: #0b1220;
         color: #e2e8f0;
         cursor: pointer;
-        display: inline-flex;
+        display: flex;
         flex-direction: column;
-        align-items: flex-start;
-        gap: 0.15rem;
+        gap: 0.25rem;
+        text-align: left;
         touch-action: manipulation;
+        transition:
+            border-color 0.15s ease,
+            background-color 0.15s ease;
+    }
+    .scheme-btn:hover:not(:disabled) {
+        border-color: #64748b;
+        background: #131f37;
     }
     .scheme-btn:disabled {
         opacity: 0.45;
@@ -397,48 +573,142 @@
     }
     .scheme-btn.active {
         border-color: var(--game-accent-400);
-        background: color-mix(in srgb, var(--game-accent-800) 65%, #0f172a);
+        background: color-mix(in srgb, var(--game-accent-800) 60%, #0f172a);
         box-shadow: 0 0 0 1px var(--game-accent-500);
+    }
+    .scheme-btn.unaffordable:not(:disabled) {
+        border-color: color-mix(in srgb, #ef4444 45%, #334155);
     }
     .scheme-btn:focus-visible {
         outline: 2px solid var(--game-accent-400);
         outline-offset: 2px;
     }
-    .health {
-        font-size: 0.7rem;
+    .scheme-top,
+    .scheme-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.4rem;
+        width: 100%;
+    }
+    .scheme-top strong {
+        font-size: 0.9rem;
+        color: #f8fafc;
+    }
+    .cost {
+        font-size: 0.76rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--game-accent-200);
+    }
+    .cost.over {
+        color: #fca5a5;
+    }
+    .trait {
+        font-size: 0.72rem;
         color: #94a3b8;
     }
-    .blocked-note {
-        margin: 0.5rem 0 0;
-        font-size: 0.8rem;
-        color: #fbbf24;
+    .hp {
+        font-size: 0.7rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+    .hp-good {
+        color: #5eead4;
+    }
+    .hp-warn {
+        color: #fcd34d;
+    }
+    .hp-bad {
+        color: #fca5a5;
     }
     .action-row {
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
-        margin-top: 0.75rem;
         align-items: center;
     }
-    .fit {
-        padding: 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid color-mix(in srgb, var(--game-accent-500) 35%, transparent);
-        background: color-mix(in srgb, var(--game-accent-900) 30%, transparent);
-        font-size: 0.85rem;
+    .blocked-note {
+        margin: 0;
+        font-size: 0.8rem;
+        color: #fbbf24;
     }
-    .fit ul {
-        margin: 0.4rem 0 0;
-        padding-left: 1.1rem;
+    .fit,
+    .challenge-card {
+        padding: 0.75rem 0.85rem;
+        border-radius: 0.55rem;
+        border: 1px solid color-mix(in srgb, var(--game-accent-500) 35%, #334155);
+        background: color-mix(in srgb, var(--game-accent-900) 25%, #0f172a);
+        font-size: 0.84rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+    .fit-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .fit-head h4 {
+        margin: 0;
+        font-size: 0.86rem;
+        color: var(--game-accent-200);
+    }
+    .fit-total {
+        font-variant-numeric: tabular-nums;
+        color: #f8fafc;
+        font-size: 0.92rem;
+    }
+    .fit-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+    .fit-row {
+        display: grid;
+        grid-template-columns: 7.25rem 1fr 2rem;
+        gap: 0.5rem;
+        align-items: center;
+        font-size: 0.76rem;
+        color: #cbd5e1;
+    }
+    .fit-track {
+        height: 0.36rem;
+        border-radius: 999px;
+        background: #1e293b;
+        overflow: hidden;
+    }
+    .fit-fill {
+        height: 100%;
+        background: var(--game-accent-400);
+    }
+    .fit-num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
         color: #94a3b8;
     }
-    .fit li {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        flex-wrap: wrap;
-    }
-    .fit p {
+    .challenge-line {
         margin: 0;
+        color: #cbd5e1;
+        line-height: 1.4;
+    }
+    .challenge-meta {
+        margin: 0;
+        font-size: 0.75rem;
+        color: #94a3b8;
+    }
+    .hint-link {
+        background: transparent;
+        border: 1px solid #475569;
+        color: var(--game-accent-300);
+        border-radius: 0.35rem;
+        padding: 0.2rem 0.5rem;
+        font-size: 0.74rem;
+        cursor: pointer;
+    }
+    .hint-link:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
     }
 </style>

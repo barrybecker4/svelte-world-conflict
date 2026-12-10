@@ -1,7 +1,6 @@
 <script lang="ts">
     import { AudioButton, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
-    import ExplainTip from '#lib/components/lab/ExplainTip.svelte';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import { VERSION } from '#lib/version.js';
     import { METER_TIPS } from '#lib/coop/coopTooltipCopy.js';
@@ -46,6 +45,7 @@
         coop.wallets.reduce((sum, wallet) => sum + wallet.value + (wallet.valueLostToExposure ?? 0), 0)
     );
     const lostValue = $derived(coop.wallets.reduce((sum, wallet) => sum + (wallet.valueLostToExposure ?? 0), 0));
+    const migratedPct = $derived(startingTotal === 0 ? 0 : Math.round((migratedValue / startingTotal) * 100));
     const difficultyLabel = $derived(getDifficultyPreset(coop.difficulty).label);
     const migrationsLeft = $derived(
         coop.migrationsPerEpoch === null ? null : Math.max(0, coop.migrationsPerEpoch - coop.migrationsThisEpoch)
@@ -68,45 +68,59 @@
 
     <div class="meters" data-testid="coop-meters">
         <span class="section-label">Progress</span>
-        <div class="meter" data-testid="meter-difficulty">
-            <span>Difficulty {difficultyLabel}</span>
-            <ExplainTip text={METER_TIPS.difficulty} testid="tip-difficulty" />
+        <div class="meter" data-testid="meter-difficulty" title={METER_TIPS.difficulty}>
+            <span class="k">Difficulty</span>
+            <strong class="v">{difficultyLabel}</strong>
         </div>
-        <div class="meter" data-testid="meter-epoch">
-            <span>Epoch {coop.epoch}/{coop.maxEpochs}</span>
-            <ExplainTip text={METER_TIPS.epoch} testid="tip-epoch" />
+        <div class="meter" data-testid="meter-epoch" title={METER_TIPS.epoch}>
+            <span class="k">Epoch</span>
+            <strong class="v">{coop.epoch}/{coop.maxEpochs}</strong>
         </div>
         {#if migrationsLeft !== null}
-            <div class="meter" data-testid="meter-migrations">
-                <span>Migrations left {migrationsLeft}/{coop.migrationsPerEpoch}</span>
-                <ExplainTip text={METER_TIPS.migrations} testid="tip-migrations" />
+            <div
+                class="meter"
+                class:warn={migrationsLeft === 0}
+                data-testid="meter-migrations"
+                title={METER_TIPS.migrations}
+            >
+                <span class="k">Migrations left</span>
+                <strong class="v">{migrationsLeft}/{coop.migrationsPerEpoch}</strong>
             </div>
         {/if}
         <div
-            class="meter quantum"
+            class="meter meter-bar"
+            class:danger={quantumPct >= 70}
             data-testid="meter-quantum"
+            title={METER_TIPS.quantum}
             aria-label="Quantum level {coop.quantumLevel} of {coop.qDayThreshold}"
         >
-            <span>Quantum {coop.quantumLevel}/{coop.qDayThreshold}</span>
-            <div class="bar" role="presentation">
-                <div class="fill" style="width: {quantumPct}%"></div>
+            <div class="meter-head">
+                <span class="k">Quantum clock</span>
+                <strong class="v">{coop.quantumLevel}/{coop.qDayThreshold}</strong>
             </div>
-            <ExplainTip text={METER_TIPS.quantum} testid="tip-quantum" />
+            <div class="bar" role="presentation">
+                <div class="fill quantum-fill" style="width: {quantumPct}%"></div>
+            </div>
         </div>
-        <div class="meter" data-testid="meter-block-bytes">
-            <span>Block bytes {coop.blockBytesRemaining}</span>
-            <ExplainTip text={METER_TIPS.blockBytes} testid="tip-block-bytes" />
+        <div class="meter" data-testid="meter-block-bytes" title={METER_TIPS.blockBytes}>
+            <span class="k">Block bytes</span>
+            <strong class="v">{coop.blockBytesRemaining.toLocaleString()} B</strong>
         </div>
-        <div class="meter" data-testid="meter-migrated">
-            <span>
-                Migrated {migratedValue}/{startingTotal}{#if lostValue > 0}{' '}(−{lostValue} lost){/if}
-            </span>
-            <ExplainTip text={METER_TIPS.migrated} testid="tip-migrated" />
+        <div class="meter meter-bar" data-testid="meter-migrated" title={METER_TIPS.migrated}>
+            <div class="meter-head">
+                <span class="k">Value saved</span>
+                <strong class="v">
+                    {migratedValue}/{startingTotal}{#if lostValue > 0}{' '}<span class="lost">(−{lostValue})</span>{/if}
+                </strong>
+            </div>
+            <div class="bar" role="presentation">
+                <div class="fill saved-fill" style="width: {migratedPct}%"></div>
+            </div>
         </div>
         {#if planningSeconds > 0 && !isGameOver}
-            <div class="meter" data-testid="planning-timer">
-                <span>Timer {timerLeft}s</span>
-                <ExplainTip text={METER_TIPS.timer} testid="tip-timer" />
+            <div class="meter" data-testid="planning-timer" title={METER_TIPS.timer}>
+                <span class="k">Timer</span>
+                <strong class="v">{timerLeft}s</strong>
             </div>
         {/if}
     </div>
@@ -189,11 +203,11 @@
 
     .section-label {
         display: block;
-        font-size: 0.75rem;
+        font-size: 0.72rem;
         color: #9ca3af;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        margin-bottom: 0.35rem;
+        margin-bottom: 0.25rem;
     }
 
     .meters {
@@ -203,31 +217,73 @@
     }
 
     .meter {
-        min-height: 44px;
+        min-height: 40px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 0.4rem;
-        padding: 0.35rem 0.55rem;
-        border-radius: 0.4rem;
-        background: color-mix(in srgb, #0f172a 80%, transparent);
+        gap: 0.5rem;
+        padding: 0.4rem 0.65rem;
+        border-radius: 0.45rem;
+        background: color-mix(in srgb, #0f172a 85%, transparent);
         border: 1px solid #334155;
-        font-size: 0.85rem;
+        font-size: 0.82rem;
         color: #cbd5e1;
     }
 
-    .quantum .bar {
-        flex: 1;
-        max-width: 5rem;
-        height: 0.4rem;
+    .meter.warn {
+        border-color: color-mix(in srgb, #f59e0b 60%, #334155);
+    }
+
+    .meter.danger {
+        border-color: color-mix(in srgb, #ef4444 65%, #334155);
+    }
+
+    .meter-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.35rem;
+    }
+
+    .meter-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .k {
+        color: #94a3b8;
+    }
+
+    .v {
+        font-variant-numeric: tabular-nums;
+        color: #f8fafc;
+    }
+
+    .lost {
+        color: #f87171;
+        font-weight: 600;
+    }
+
+    .bar {
+        width: 100%;
+        height: 0.38rem;
         border-radius: 999px;
         background: #1e293b;
         overflow: hidden;
     }
 
-    .quantum .fill {
+    .fill {
         height: 100%;
+        transition: width 0.2s ease;
+    }
+
+    .quantum-fill {
         background: linear-gradient(90deg, #14b8a6, #f59e0b, #ef4444);
+    }
+
+    .saved-fill {
+        background: linear-gradient(90deg, #0d9488, #5eead4);
     }
 
     .icon-buttons {

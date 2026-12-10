@@ -1,8 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { createCoopState, playFullAiGame, reduce } from './index';
+import { createCoopState, playFullAiGame, recordFullAiGame, reduce } from './index';
 import type { CoopAction } from './types';
 
 describe('practice / offline parity', () => {
+    it('recordFullAiGame produces intermediate frames and ends identically to playFullAiGame', () => {
+        const initial = createCoopState({
+            seed: 42,
+            difficulty: 'standard',
+            seats: [0, 1, 2, 3].map(slotIndex => ({
+                slotIndex,
+                name: `AI-${slotIndex}`,
+                isAI: true
+            }))
+        });
+        const frames = recordFullAiGame(initial);
+        const direct = playFullAiGame(initial);
+        expect(frames.length).toBeGreaterThan(2);
+        expect(frames[0]).toEqual(initial);
+        expect(frames[frames.length - 1]).toEqual(direct);
+    });
+
     it('same seed AI demo equals replaying collect+advance path', () => {
         const seed = 91;
         const a = playFullAiGame(

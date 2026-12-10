@@ -15,4 +15,4 @@ export { computeRunScore, computeSpeedScore, contextualRecapTips } from './score
 export { buildRunReview } from './review';
 export { chooseSchemeByFit, collectAiActions } from './ai';
 export { resolveEpoch } from './epoch';
-export { reduce, playFullAiGame } from './reducer';
+export { reduce, playFullAiGame, recordFullAiGame } from './reducer';

@@ -1,69 +1,140 @@
 <script lang="ts">
-    import ExplainTip from '#lib/components/lab/ExplainTip.svelte';
     import { walletTip } from '#lib/coop/coopTooltipCopy.js';
-    import type { Wallet } from '#lib/core/coop/types.js';
+    import type { Archetype, Wallet } from '#lib/core/coop/types.js';
 
     interface Props {
         wallet: Wallet;
         selected: boolean;
+        quantumLevel?: number;
+        disabled?: boolean;
         onSelect: () => void;
     }
 
-    let { wallet, selected, onSelect }: Props = $props();
+    let { wallet, selected, quantumLevel = 0, disabled = false, onSelect }: Props = $props();
+
+    const ARCHETYPE_NEEDS: Record<Archetype, string> = {
+        'cold-vault': 'Offline long-term · favors conservative hashes',
+        'hardware-wallet': 'Device-held · compact stateful keys',
+        'exchange-hot': 'High throughput · stateless & fast',
+        lightning: 'Frequent payments · tiny signatures',
+        'multisig-treasury': 'Shared custody · balanced & stateless'
+    };
+
+    const SCHEME_LABELS: Record<string, string> = {
+        schnorr: 'Schnorr',
+        'slh-dsa': 'SLH-DSA',
+        shrincs: 'SHRINCS',
+        'ml-dsa': 'ML-DSA',
+        falcon: 'Falcon'
+    };
+
+    function formatScheme(id: string): string {
+        return SCHEME_LABELS[id] ?? id;
+    }
 
     const tip = $derived(walletTip(wallet.archetype, wallet.value, wallet.migrated));
+    const exposureUrgency = $derived.by<'safe' | 'draining' | 'imminent' | 'watch'>(() => {
+        if (wallet.migrated) return 'safe';
+        if (quantumLevel >= wallet.exposure) return 'draining';
+        if (quantumLevel >= wallet.exposure - 1) return 'imminent';
+        return 'watch';
+    });
+    const plannedScheme = $derived(
+        !wallet.migrated && wallet.chosenScheme && wallet.chosenScheme !== 'schnorr' ? wallet.chosenScheme : null
+    );
 </script>
 
-<div class="wallet-row">
-    <button
-        type="button"
-        class="wallet"
-        class:selected
-        class:migrated={wallet.migrated}
-        data-testid={`wallet-${wallet.id}`}
-        aria-pressed={selected}
-        onclick={onSelect}
-    >
-        <div class="top">
-            <strong>{wallet.label}</strong>
+<button
+    type="button"
+    class="wallet"
+    class:selected
+    class:migrated={wallet.migrated}
+    class:draining={exposureUrgency === 'draining'}
+    class:imminent={exposureUrgency === 'imminent'}
+    data-testid={`wallet-${wallet.id}`}
+    aria-pressed={selected}
+    title={tip}
+    {disabled}
+    onclick={onSelect}
+>
+    <div class="top">
+        <strong>{wallet.label}</strong>
+        <span class="value-group">
             <span class="value">{wallet.value}</span>
-        </div>
-        <div class="meta">
-            <span>{wallet.archetype}</span>
-            <span>{wallet.migrated ? wallet.scheme : (wallet.chosenScheme ?? wallet.scheme)}</span>
-            {#if wallet.migrated}
-                <span class="badge">Migrated</span>
+            {#if wallet.valueLostToExposure > 0}
+                <span class="lost" title="Value lost to quantum exposure">−{wallet.valueLostToExposure}</span>
             {/if}
-        </div>
-    </button>
-    <ExplainTip text={tip} testid={`tip-wallet-${wallet.id}`} />
-</div>
+        </span>
+    </div>
+
+    <p class="need">{ARCHETYPE_NEEDS[wallet.archetype]}</p>
+
+    <div class="meta">
+        {#if wallet.migrated}
+            <span class="pill pill-safe">✓ {formatScheme(wallet.scheme)}</span>
+        {:else if exposureUrgency === 'draining'}
+            <span class="pill pill-draining" data-testid={`wallet-exposure-${wallet.id}`}>
+                Draining! Q≥{wallet.exposure}
+            </span>
+        {:else if exposureUrgency === 'imminent'}
+            <span class="pill pill-imminent" data-testid={`wallet-exposure-${wallet.id}`}>
+                At risk next · Q≥{wallet.exposure}
+            </span>
+        {:else}
+            <span class="pill pill-watch" data-testid={`wallet-exposure-${wallet.id}`}>
+                Exposed at Q≥{wallet.exposure}
+            </span>
+        {/if}
+
+        {#if plannedScheme}
+            <span class="pill pill-planned">Staged: {formatScheme(plannedScheme)}</span>
+        {:else if !wallet.migrated}
+            <span class="pill pill-schnorr">On Schnorr</span>
+        {/if}
+    </div>
+</button>
 
 <style>
-    .wallet-row {
-        display: flex;
-        align-items: flex-start;
-        gap: 0.25rem;
-    }
     .wallet {
         text-align: left;
-        flex: 1;
+        width: 100%;
         min-height: 44px;
-        padding: 0.65rem 0.75rem;
-        border-radius: 0.5rem;
+        padding: 0.7rem 0.85rem;
+        border-radius: 0.55rem;
         border: 1px solid #334155;
         background: #0f172a;
         color: #e2e8f0;
         cursor: pointer;
         touch-action: manipulation;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        transition:
+            border-color 0.15s ease,
+            background-color 0.15s ease;
+    }
+    .wallet:hover:not(:disabled) {
+        border-color: #475569;
+        background: #131f37;
+    }
+    .wallet:disabled {
+        cursor: default;
     }
     .wallet.selected {
         border-color: var(--game-accent-400);
+        background: color-mix(in srgb, var(--game-accent-900) 40%, #0f172a);
         box-shadow: 0 0 0 1px var(--game-accent-500);
     }
     .wallet.migrated {
-        opacity: 0.85;
-        border-color: #0d9488;
+        opacity: 0.88;
+        border-color: color-mix(in srgb, #14b8a6 55%, #334155);
+    }
+    .wallet.draining:not(.selected) {
+        border-color: color-mix(in srgb, #ef4444 75%, #334155);
+        background: color-mix(in srgb, #7f1d1d 22%, #0f172a);
+    }
+    .wallet.imminent:not(.selected) {
+        border-color: color-mix(in srgb, #f59e0b 65%, #334155);
     }
     .wallet:focus-visible {
         outline: 2px solid var(--game-accent-400);
@@ -72,22 +143,77 @@
     .top {
         display: flex;
         justify-content: space-between;
+        align-items: baseline;
         gap: 0.5rem;
     }
-    .value {
+    .top strong {
+        font-size: 0.94rem;
+        color: #f8fafc;
+    }
+    .value-group {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.3rem;
         font-variant-numeric: tabular-nums;
+    }
+    .value {
+        font-weight: 700;
         color: var(--game-accent-200);
+    }
+    .lost {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #f87171;
+    }
+    .need {
+        margin: 0;
+        font-size: 0.76rem;
+        color: #94a3b8;
+        line-height: 1.3;
     }
     .meta {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.4rem;
-        margin-top: 0.35rem;
-        font-size: 0.75rem;
-        color: #94a3b8;
+        gap: 0.35rem;
+        margin-top: 0.1rem;
     }
-    .badge {
+    .pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.14rem 0.45rem;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+    .pill-safe {
+        background: color-mix(in srgb, #14b8a6 20%, #0f172a);
         color: #5eead4;
-        font-weight: 700;
+        border: 1px solid color-mix(in srgb, #14b8a6 50%, transparent);
+    }
+    .pill-draining {
+        background: color-mix(in srgb, #ef4444 25%, #0f172a);
+        color: #fecaca;
+        border: 1px solid color-mix(in srgb, #ef4444 70%, transparent);
+    }
+    .pill-imminent {
+        background: color-mix(in srgb, #f59e0b 20%, #0f172a);
+        color: #fde68a;
+        border: 1px solid color-mix(in srgb, #f59e0b 55%, transparent);
+    }
+    .pill-watch {
+        background: #1e293b;
+        color: #94a3b8;
+        border: 1px solid #334155;
+    }
+    .pill-planned {
+        background: color-mix(in srgb, #38bdf8 18%, #0f172a);
+        color: #bae6fd;
+        border: 1px solid color-mix(in srgb, #38bdf8 45%, transparent);
+    }
+    .pill-schnorr {
+        background: transparent;
+        color: #64748b;
+        border: 1px solid #334155;
     }
 </style>

@@ -146,6 +146,25 @@ export function reduce(state: CoopState, action: CoopAction): CoopState {
     return state;
 }
 
+/** Record every AI turn and epoch resolution of a full AI game (for animated Practice demo). */
+export function recordFullAiGame(initial: CoopState): CoopState[] {
+    const frames: CoopState[] = [initial];
+    let state = initial;
+    let guard = 0;
+    while (state.phase !== 'won' && state.phase !== 'lost' && guard < 40) {
+        const afterAi = reduce(state, { type: 'runAiTurn' });
+        if (afterAi.sequence !== state.sequence || afterAi.phase !== state.phase) {
+            frames.push(afterAi);
+        }
+        state = afterAi;
+        if (state.phase === 'won' || state.phase === 'lost') break;
+        state = reduce(state, { type: 'advanceEpoch' });
+        frames.push(state);
+        guard += 1;
+    }
+    return frames;
+}
+
 /** Play until terminal using only AI + advanceEpoch (for sims). */
 export function playFullAiGame(initial: CoopState): CoopState {
     let state = initial;
