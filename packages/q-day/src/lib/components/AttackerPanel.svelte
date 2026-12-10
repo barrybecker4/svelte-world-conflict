@@ -1,34 +1,28 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import {
+        ATTACK_SCHEME_LABELS,
         DEFAULT_TOY_DIAL,
-        SeededRandom,
-        createShorAttacker,
-        createGroverAttacker,
-        createReuseAttacker,
-        createLatticeReductionAttacker,
-        createBruteForceAttacker,
-        createAveragingAttacker,
-        generateWotsKeys,
-        mlDsaScheme,
-        schnorrScheme,
-        signWots,
-        type Attacker,
-        type MlDsaSignature,
+        buildSchemeAttack,
+        idleAttackVisual,
+        type AttackBotId,
+        type SchemeAttackTrace,
+        type SchemeId,
         type ToyDial
     } from '#lib/core/index.js';
-    import { DEMO_SEEDS } from './catalog/demoSeeds';
+    import AttackTraceView from './AttackTraceView.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
-    type BotId = 'shor' | 'grover' | 'reuse' | 'lattice' | 'brute' | 'averaging';
+    type BotId = AttackBotId;
 
     interface Props {
         initialBot?: BotId;
         dial?: ToyDial;
+        schemeId?: SchemeId;
         oncomplete?: () => void;
     }
 
-    let { initialBot = 'shor', dial, oncomplete }: Props = $props();
+    let { initialBot = 'shor', dial, schemeId = 'schnorr', oncomplete }: Props = $props();
 
     const activeDial = $derived<ToyDial>(dial ?? DEFAULT_TOY_DIAL);
     const hasCustomDial = $derived(dial !== undefined);
@@ -72,115 +66,158 @@
         }
     ];
 
-    function buildAttacker(id: BotId, currentDial: ToyDial): Attacker {
-        if (id === 'shor') {
-            const keys = schnorrScheme.generateKeys(new SeededRandom(DEMO_SEEDS.attackerShor));
-            return createShorAttacker(keys.publicKey.point);
-        }
-        if (id === 'grover') return createGroverAttacker(currentDial.hashBits);
-        if (id === 'reuse') {
-            const wots = generateWotsKeys(new SeededRandom(DEMO_SEEDS.attackerReuse), 4);
-            return createReuseAttacker([signWots(wots.secret, 'a'), signWots(wots.secret, 'b')]);
-        }
-        if (id === 'lattice') return createLatticeReductionAttacker(currentDial.lattice.dimension);
-        if (id === 'averaging') {
-            const noRejectDial = {
-                ...DEFAULT_TOY_DIAL,
-                lattice: { ...DEFAULT_TOY_DIAL.lattice, rejectionEnabled: false }
-            };
-            const keys = mlDsaScheme.generateKeys(new SeededRandom(DEMO_SEEDS.zCloud), noRejectDial);
-            const samples: Array<{ challenge: number; response: MlDsaSignature['response'] }> = [];
-            const random = new SeededRandom(100);
-            for (let index = 0; index < 40; index++) {
-                const signed = mlDsaScheme.sign(keys.secret, `a${index}`, random);
-                const signature = signed.signature as MlDsaSignature;
-                samples.push({ challenge: signature.challenge, response: signature.response });
-            }
-            return createAveragingAttacker(samples, keys.secret.secretVector);
-        }
-        const bits = currentDial.hashBits;
-        const space = 1 << bits;
-        const target = bits === 4 ? 7 : Math.max(1, Math.min(space - 1, Math.floor(space * 0.65)));
-        return createBruteForceAttacker({
-            hashBits: bits,
-            target,
-            predicate: candidate => candidate === target
-        });
-    }
+    const schemeChoices: SchemeId[] = ['schnorr', 'slh-dsa', 'shrincs', 'ml-dsa', 'falcon'];
 
     const startBot = untrack(() => initialBot);
-    const startDial = untrack(() => activeDial);
+    const startScheme = untrack(() => schemeId);
     let selected = $state<BotId>(startBot);
-    let attacker = $state<Attacker>(buildAttacker(startBot, startDial));
-    let detail = $state(bots.find(bot => bot.id === startBot)?.blurb ?? 'Pick a bot and press Step.');
-    let forged = $state(false);
-    let done = $state(false);
-    let progress = $state(0);
+    let targetScheme = $state<SchemeId>(startScheme);
+    let rejectionEnabled = $state(false);
+    let frameIndex = $state(-1);
+    let playing = $state(false);
+    let finished = $state(false);
+    let playToken = 0;
 
-    let lastDialKey = `${startDial.hashBits}:${startDial.lattice.dimension}`;
+    const trace = $derived<SchemeAttackTrace>(
+        buildSchemeAttack({
+            bot: selected,
+            schemeId: targetScheme,
+            dial: activeDial,
+            rejectionEnabled
+        })
+    );
+
+    const currentFrame = $derived(frameIndex >= 0 ? trace.frames[frameIndex] : undefined);
+    const visual = $derived(currentFrame?.visual ?? idleAttackVisual(targetScheme));
+    const detail = $derived(
+        currentFrame?.detail ?? bots.find(bot => bot.id === selected)?.blurb ?? 'Pick a bot and press Step.'
+    );
+    const progress = $derived(currentFrame?.progress ?? 0);
+    const done = $derived(finished);
+    const forged = $derived(finished && trace.forged);
+    const cost = $derived(trace.cost);
+    const progressPct = $derived(Math.round(progress * 100));
+    const outcome = $derived(forged ? 'forged!' : done ? 'blocked' : progress > 0 || playing ? 'running' : 'ready');
+    const activeBotMeta = $derived(bots.find(bot => bot.id === selected)!);
+    const logLines = $derived(
+        frameIndex < 0 ? [] : trace.frames.slice(Math.max(0, frameIndex - 4), frameIndex + 1).map(frame => frame.detail)
+    );
+
+    let lastDialKey = `${untrack(() => activeDial.hashBits)}:${untrack(() => activeDial.lattice.dimension)}`;
+    let lastSchemeProp = startScheme;
+
+    $effect(() => {
+        const nextScheme = schemeId;
+        if (nextScheme === lastSchemeProp) return;
+        lastSchemeProp = nextScheme;
+        targetScheme = nextScheme;
+        resetPlayback();
+    });
 
     $effect(() => {
         const key = `${activeDial.hashBits}:${activeDial.lattice.dimension}`;
         if (key === lastDialKey) return;
         lastDialKey = key;
-        if (selected === 'grover' || selected === 'brute' || selected === 'lattice') {
-            attacker = buildAttacker(selected, activeDial);
-            detail = bots.find(bot => bot.id === selected)?.blurb ?? '';
-            forged = false;
-            done = false;
-            progress = 0;
-        }
+        resetPlayback();
     });
+
+    function resetPlayback() {
+        playToken += 1;
+        playing = false;
+        finished = false;
+        frameIndex = -1;
+    }
 
     function selectBot(id: BotId) {
         selected = id;
-        attacker = buildAttacker(id, activeDial);
-        detail = bots.find(bot => bot.id === id)?.blurb ?? '';
-        forged = false;
-        done = false;
-        progress = 0;
+        resetPlayback();
+    }
+
+    function selectScheme(next: SchemeId) {
+        targetScheme = next;
+        resetPlayback();
+    }
+
+    function toggleRejection() {
+        rejectionEnabled = !rejectionEnabled;
+        resetPlayback();
+    }
+
+    function prefersReducedMotion(): boolean {
+        return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function finishIfDone() {
+        if (frameIndex >= trace.frames.length - 1) {
+            finished = true;
+            playing = false;
+            oncomplete?.();
+        }
     }
 
     function stepOnce() {
-        const result = attacker.step();
-        detail = result.detail;
-        forged = result.forged;
-        done = result.done;
-        progress = result.progress;
-        if (result.done) oncomplete?.();
+        if (playing || finished) return;
+        frameIndex = Math.min(trace.frames.length - 1, frameIndex + 1);
+        finishIfDone();
     }
 
-    function runToFinish() {
-        let guard = 0;
-        let result = attacker.step();
-        while (!result.done && guard < 300) {
-            result = attacker.step();
-            guard += 1;
+    async function runToFinish() {
+        if (playing || finished) return;
+        const token = ++playToken;
+        playing = true;
+        const delayMs = prefersReducedMotion() ? 0 : 70;
+        while (frameIndex < trace.frames.length - 1) {
+            if (token !== playToken) return;
+            frameIndex += 1;
+            if (delayMs > 0) {
+                await new Promise(resolve => setTimeout(resolve, delayMs));
+            }
         }
-        detail = result.detail;
-        forged = result.forged;
-        done = result.done;
-        progress = result.progress;
-        if (result.done) oncomplete?.();
+        if (token !== playToken) return;
+        finishIfDone();
     }
-
-    const activeBotMeta = $derived(bots.find(bot => bot.id === selected)!);
-    const cost = $derived(attacker.estimatedCost(activeDial));
-    const progressPct = $derived(Math.round(progress * 100));
-    const outcome = $derived(forged ? 'forged!' : done ? 'blocked' : progress > 0 ? 'running' : 'ready');
 </script>
 
 <div class="panel" data-testid="attacker-panel">
     <header class="head">
         <ToyBadge />
         <h3>Attacker panel</h3>
-        <span class="sub">Pick a toy attacker and step or run it to see if it forges.</span>
+        <span class="sub">Pick a toy attacker and watch it try to forge the target scheme.</span>
         {#if hasCustomDial}
             <span class="dial-chip" data-testid="attacker-dial-chip">
                 Live dials: hashBits={activeDial.hashBits} · dim={activeDial.lattice.dimension}
             </span>
         {/if}
     </header>
+
+    <div class="target-row">
+        <label class="scheme-pick">
+            Target scheme
+            <select
+                data-testid="attacker-scheme"
+                value={targetScheme}
+                onchange={event => selectScheme(event.currentTarget.value as SchemeId)}
+            >
+                {#each schemeChoices as choice}
+                    <option value={choice}>{ATTACK_SCHEME_LABELS[choice]}</option>
+                {/each}
+            </select>
+        </label>
+        <span class="target-chip" data-testid="attacker-target-scheme">
+            Attacking {ATTACK_SCHEME_LABELS[targetScheme]}
+        </span>
+        {#if targetScheme === 'ml-dsa'}
+            <label class="reject-toggle">
+                <input
+                    type="checkbox"
+                    data-testid="attacker-rejection"
+                    checked={rejectionEnabled}
+                    onchange={toggleRejection}
+                />
+                Rejection sampling
+            </label>
+        {/if}
+    </div>
 
     <div class="bots" role="tablist" aria-label="Attacker bots">
         {#each bots as bot}
@@ -200,6 +237,16 @@
     </div>
 
     <p class="bot-tip">{activeBotMeta.tip}</p>
+
+    <AttackTraceView {visual} running={playing || (frameIndex >= 0 && !finished)} />
+
+    {#if logLines.length > 0}
+        <ol class="calc-log" data-testid="attacker-calc-log">
+            {#each logLines as line, index}
+                <li class:latest={index === logLines.length - 1}>{line}</li>
+            {/each}
+        </ol>
+    {/if}
 
     <div class="meter">
         <div class="meter-row">
@@ -222,11 +269,17 @@
     </div>
 
     <div class="actions">
-        <button type="button" data-testid="attacker-step" onclick={stepOnce} disabled={done}>Step</button>
-        <button type="button" class="secondary" data-testid="attacker-run-all" onclick={runToFinish} disabled={done}>
+        <button type="button" data-testid="attacker-step" onclick={stepOnce} disabled={done || playing}>Step</button>
+        <button
+            type="button"
+            class="secondary"
+            data-testid="attacker-run-all"
+            onclick={() => void runToFinish()}
+            disabled={done || playing}
+        >
             Run to finish
         </button>
-        {#if progress > 0 || done}
+        {#if progress > 0 || done || playing}
             <button type="button" class="ghost" data-testid="attacker-reset" onclick={() => selectBot(selected)}>
                 Reset
             </button>
@@ -259,7 +312,8 @@
         font-size: 0.8rem;
         color: #94a3b8;
     }
-    .dial-chip {
+    .dial-chip,
+    .target-chip {
         margin-left: auto;
         font-size: 0.72rem;
         font-weight: 700;
@@ -269,6 +323,35 @@
         background: color-mix(in srgb, var(--game-accent-900) 40%, #0f172a);
         color: var(--game-accent-200);
         font-variant-numeric: tabular-nums;
+    }
+    .target-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.65rem;
+    }
+    .scheme-pick,
+    .reject-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 44px;
+        color: #e2e8f0;
+        font-size: 0.84rem;
+        font-weight: 600;
+    }
+    .scheme-pick select {
+        min-height: 40px;
+        border-radius: 0.35rem;
+        border: 1px solid #475569;
+        background: #1e293b;
+        color: #e2e8f0;
+        padding: 0.25rem 0.5rem;
+    }
+    .scheme-pick select:focus-visible,
+    .reject-toggle input:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
     }
     .bots {
         display: flex;
@@ -318,6 +401,19 @@
         font-size: 0.82rem;
         color: #cbd5e1;
         line-height: 1.4;
+    }
+    .calc-log {
+        margin: 0;
+        padding: 0.45rem 0.7rem 0.45rem 1.4rem;
+        border-radius: 0.4rem;
+        background: #0f172a;
+        border: 1px solid #1e293b;
+        color: #64748b;
+        font-size: 0.76rem;
+        font-variant-numeric: tabular-nums;
+    }
+    .calc-log li.latest {
+        color: #e2e8f0;
     }
     .meter-row {
         display: flex;

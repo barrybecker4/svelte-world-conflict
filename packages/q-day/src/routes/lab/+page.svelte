@@ -242,10 +242,11 @@
                     <section id="attacker-panel">
                         <Panel>
                             <p class="caption">
-                                Step deterministic attackers against your current toy dials (try raising Lattice
-                                dimension ≥ 3 or Hash bits to 8).
+                                Step deterministic attackers against a chosen scheme and your current toy dials.
+                                Outcomes change with the target scheme; raise Lattice dimension ≥ 3 or Hash bits to 8 to
+                                see cost change.
                             </p>
-                            <AttackerPanel dial={labDial} />
+                            <AttackerPanel dial={labDial} schemeId="schnorr" />
                         </Panel>
                     </section>
                 {/if}

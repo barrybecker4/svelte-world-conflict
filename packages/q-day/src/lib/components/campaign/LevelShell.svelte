@@ -182,6 +182,7 @@
                 <Panel>
                     <AttackerPanel
                         initialBot={mapBot(level.attackers[0]!)}
+                        schemeId={level.schemeId}
                         oncomplete={() => {
                             markAttacker();
                         }}
