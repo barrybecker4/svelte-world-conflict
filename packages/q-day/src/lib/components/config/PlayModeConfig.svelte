@@ -33,7 +33,7 @@
         {
             id: 'practice',
             title: 'Practice',
-            blurb: 'Offline Migrate Before Q-Day with AI teammates — pick seed and difficulty there.',
+            blurb: 'Solo offline Migrate Before Q-Day — pick seed and difficulty there; Watch AI demo for an all-AI playback.',
             testid: 'mode-practice'
         },
         {

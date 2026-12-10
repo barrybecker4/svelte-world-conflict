@@ -1,6 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { createCoopState, playFullAiGame, recordFullAiGame, reduce } from './index';
-import type { CoopAction } from './types';
+import { bestSchemeForArchetype } from './fit';
+import { COOP_SCHEMES, type CoopAction, type CoopState } from './types';
+
+function soloPracticeSeats() {
+    return [{ slotIndex: 0, name: 'You', isAI: false }];
+}
+
+function practiceApply(state: CoopState, action: CoopAction): CoopState {
+    let next = reduce(state, action);
+    if (action.type === 'markReady') {
+        next = reduce(next, { type: 'runAiTurn' });
+        const humansReady = next.seats.filter(seat => !seat.isAI).every(seat => seat.ready);
+        if (humansReady) {
+            next = reduce(next, { type: 'advanceEpoch' });
+        }
+    }
+    return next;
+}
+
+function migratedValueRatio(state: CoopState): number {
+    const startingTotal = state.wallets.reduce(
+        (sum, wallet) => sum + wallet.value + (wallet.valueLostToExposure ?? 0),
+        0
+    );
+    const migratedValue = state.wallets
+        .filter(wallet => wallet.migrated)
+        .reduce((sum, wallet) => sum + wallet.value, 0);
+    return startingTotal === 0 ? 0 : migratedValue / startingTotal;
+}
 
 describe('practice / offline parity', () => {
     it('recordFullAiGame produces intermediate frames and ends identically to playFullAiGame', () => {
@@ -69,42 +97,97 @@ describe('practice / offline parity', () => {
         expect(a.phase === 'won' || a.phase === 'lost').toBe(true);
     });
 
-    it('human ready + AI turn + advance matches practice apply helper', () => {
+    it('solo practice ready advances the epoch without AI finishing the board', () => {
         let state = createCoopState({
             seed: 11,
-            maxEpochs: 3,
-            qDayThreshold: 3,
-            seats: [
-                { slotIndex: 0, name: 'You', isAI: false },
-                { slotIndex: 1, name: 'AI-1', isAI: true }
-            ]
+            difficulty: 'standard',
+            seats: soloPracticeSeats()
         });
-
-        function practiceApply(action: CoopAction) {
-            let next = reduce(state, action);
-            if (action.type === 'markReady') {
-                next = reduce(next, { type: 'runAiTurn' });
-                const humansReady = next.seats.filter(seat => !seat.isAI).every(seat => seat.ready);
-                if (humansReady) {
-                    next = reduce(next, { type: 'advanceEpoch' });
-                }
-            }
-            state = next;
-        }
+        expect(state.seats).toHaveLength(1);
+        expect(state.seats[0]!.isAI).toBe(false);
 
         const wallet = state.wallets[0]!;
-        practiceApply({
+        state = practiceApply(state, {
             type: 'chooseScheme',
             walletId: wallet.id,
             scheme: 'ml-dsa',
             seatIndex: 0
         });
-        practiceApply({ type: 'migrate', walletId: wallet.id, seatIndex: 0 });
-        practiceApply({ type: 'markReady', seatIndex: 0 });
-        // ML-DSA on the first wallet leaves enough budget for AI to finish the rest at epoch 0.
-        expect(state.phase).toBe('won');
-        expect(state.epoch).toBe(0);
-        expect(state.runScore).not.toBeNull();
+        state = practiceApply(state, { type: 'migrate', walletId: wallet.id, seatIndex: 0 });
+        state = practiceApply(state, { type: 'markReady', seatIndex: 0 });
+
+        expect(state.phase).toBe('planning');
+        expect(state.epoch).toBe(1);
+        expect(state.wallets.filter(entry => entry.migrated)).toHaveLength(1);
         expect(state.sequence).toBeGreaterThan(0);
+    });
+
+    it('solo practice migrate-one then ready-spam does not end at 100% migrated value', () => {
+        let state = createCoopState({
+            seed: 42,
+            difficulty: 'standard',
+            seats: soloPracticeSeats()
+        });
+        const wallet = state.wallets[0]!;
+        const scheme = bestSchemeForArchetype(wallet.archetype, COOP_SCHEMES);
+        state = practiceApply(state, {
+            type: 'chooseScheme',
+            walletId: wallet.id,
+            scheme,
+            seatIndex: 0
+        });
+        state = practiceApply(state, { type: 'migrate', walletId: wallet.id, seatIndex: 0 });
+
+        let guard = 0;
+        while (state.phase === 'planning' && guard < 20) {
+            state = practiceApply(state, { type: 'markReady', seatIndex: 0 });
+            guard += 1;
+        }
+
+        expect(state.phase === 'won' || state.phase === 'lost').toBe(true);
+        expect(state.wallets.every(entry => entry.migrated)).toBe(false);
+        expect(migratedValueRatio(state)).toBeLessThan(1);
+        if (state.phase === 'won') {
+            expect(state.runScore?.label).not.toBe('Textbook migration');
+        } else {
+            expect(state.runScore).toBeNull();
+        }
+    });
+
+    it('solo practice can still win by migrating every wallet under the epoch cap', () => {
+        let state = createCoopState({
+            seed: 42,
+            difficulty: 'standard',
+            seats: soloPracticeSeats()
+        });
+
+        let guard = 0;
+        while (state.phase === 'planning' && guard < 20) {
+            for (const wallet of state.wallets) {
+                if (wallet.migrated) continue;
+                if (state.migrationsPerEpoch !== null && state.migrationsThisEpoch >= state.migrationsPerEpoch) {
+                    break;
+                }
+                const scheme = bestSchemeForArchetype(wallet.archetype, COOP_SCHEMES);
+                state = practiceApply(state, {
+                    type: 'chooseScheme',
+                    walletId: wallet.id,
+                    scheme,
+                    seatIndex: 0
+                });
+                state = practiceApply(state, { type: 'migrate', walletId: wallet.id, seatIndex: 0 });
+                if (state.phase !== 'planning') break;
+            }
+            if (state.phase === 'planning') {
+                state = practiceApply(state, { type: 'markReady', seatIndex: 0 });
+            }
+            guard += 1;
+        }
+
+        expect(state.phase).toBe('won');
+        expect(state.wallets.every(entry => entry.migrated)).toBe(true);
+        expect(migratedValueRatio(state)).toBe(1);
+        expect(state.runScore).not.toBeNull();
+        expect(state.runScore!.total).toBeGreaterThan(0);
     });
 });

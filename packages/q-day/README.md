@@ -11,7 +11,7 @@ npm run dev:wrangler -w q-day
 
 Vite **5194**, wrangler pages **6194**, shared WebSocket worker **8787**.
 
-Solo campaign (client-only): `/campaign` and `/campaign/[level]` with `localStorage` progress. Component catalog: `/lab`. Offline co-op practice: `/practice`. Honesty checklist: [HONESTY.md](./HONESTY.md).
+Solo campaign (client-only): `/campaign` and `/campaign/[level]` with `localStorage` progress. Component catalog: `/lab`. Offline solo practice: `/practice`. Honesty checklist: [HONESTY.md](./HONESTY.md).
 
 ## Build / deploy
 

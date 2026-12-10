@@ -169,12 +169,7 @@
         coop = createCoopState({
             seed: safeSeed,
             difficulty,
-            seats: [
-                { slotIndex: 0, name: 'You', isAI: false },
-                { slotIndex: 1, name: 'AI-1', isAI: true },
-                { slotIndex: 2, name: 'AI-2', isAI: true },
-                { slotIndex: 3, name: 'AI-3', isAI: true }
-            ]
+            seats: [{ slotIndex: 0, name: 'You', isAI: false }]
         });
     }
 
@@ -414,9 +409,10 @@
                         <ToyBadge />
                     </div>
                     <p class="lead">
-                        Your team holds 5 wallets still using today’s Schnorr signatures (64 B / 32 B). Shor’s algorithm
-                        breaks them once a public key is exposed — migrate to post-quantum schemes before the quantum
-                        clock reaches Q-Day.
+                        You hold 5 wallets still using today’s Schnorr signatures (64 B / 32 B). Shor’s algorithm
+                        breaks them once a public key is exposed — migrate to post-quantum schemes
+                        before the quantum
+                        clock reaches Q-Day — Practice is solo, so every migration is yours.
                     </p>
                     <ul class="rules">
                         <li>

@@ -32,7 +32,7 @@ Every screen that shows cryptography must label it **TOY**. Never present toy cr
 
 1. **Solo Campaign** — client-only levels; progress in `localStorage` (anonymous; no account required).
 2. **Lab** — free-play visuals and dials for every toy scheme (`/lab`).
-3. **Practice** — offline Migrate Before Q-Day with AI teammates; same pure reducer as multiplayer (`/practice`).
+3. **Practice** — offline Migrate Before Q-Day played solo; same pure reducer as multiplayer (`/practice`). Watch AI demo is a separate all-AI playback.
 4. **Co-op "Migrate Before Q-Day"** — team protects a shared portfolio before a quantum clock runs out; multiplayer via the shared WebSocket worker (no dedicated session/room worker).
 
 Honesty checklist for release copy: [HONESTY.md](./HONESTY.md).

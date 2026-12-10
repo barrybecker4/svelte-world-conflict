@@ -22,7 +22,7 @@ export const HOME_OVERVIEW_CARDS: TutorialCard[] = [
         icon: '✋',
         content: [
             'From Home, open <strong>Configure new game</strong> to pick a mode.',
-            '<strong>Campaign</strong> — eight short solo levels. <strong>Lab</strong> — free-play dials. <strong>Practice</strong> or <strong>Lobby co-op</strong> — Migrate Before Q-Day offline with AI, or with teammates in a waiting room.'
+            '<strong>Campaign</strong> — eight short solo levels. <strong>Lab</strong> — free-play dials. <strong>Practice</strong> — solo offline Migrate Before Q-Day. <strong>Lobby co-op</strong> — the same mode with teammates (or AI) in a waiting room.'
         ]
     }
 ];
