@@ -38,6 +38,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'You and your teammates protect a shared portfolio of wallets. Every wallet still on <strong>schnorr</strong> (today’s signatures) is vulnerable once quantum level reaches Q-Day.',
             '<strong>Win</strong> by migrating enough value to post-quantum schemes before time or quantum pressure ends the run. Migrating every wallet (100%) finishes the run early. A win shows a graded score (fit / speed / bytes). <strong>Lose</strong> if unmigrated value decays too far or epochs run out with the portfolio exposed.',
+            'Pick <strong>Easy / Standard / Hard</strong> on the Practice board or when creating Lobby co-op. Standard and Hard limit how many wallets you can migrate each epoch — a random first-epoch dump will not clear the board.',
             'Everything is TOY — sizes and “health” teach tradeoffs, not real security advice.'
         ]
     },
@@ -45,7 +46,9 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Progress meters',
         icon: '📊',
         content: [
+            '<strong>Difficulty</strong> — Easy has no migration cap; Standard allows two migrations per epoch; Hard allows one. Leftover block bytes can carry over on Standard/Hard.',
             '<strong>Epoch</strong> — one planning round. When everyone is Ready, the epoch advances and events resolve.',
+            '<strong>Migrations left</strong> — remaining wallet moves this epoch (Standard/Hard).',
             '<strong>Quantum</strong> — how close the toy adversary is to Q-Day. The bar fills as quantum level rises; hitting the threshold is catastrophic for unmigrated wallets.',
             '<strong>Block bytes</strong> — migration budget this epoch. Larger schemes cost more bytes; spend carefully.',
             '<strong>Migrated</strong> — portfolio value already moved to a post-quantum scheme versus total value.'
@@ -96,6 +99,14 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'After a migration you see a TOY fit score: signature size, key size, state risk, implementation risk, and quantum safety.',
             'Higher is a better match for that wallet’s archetype. Schnorr always scores poorly on quantum safety — that is the point of migrating.'
+        ]
+    },
+    {
+        title: 'End review',
+        icon: '🧾',
+        content: [
+            'When the run ends you get a <strong>credit ledger</strong>: where fit, speed, and byte efficiency earned or lost points, plus exposure and unmigrated value.',
+            'The per-wallet table names the scheme you used, a better archetype match, fit gap, bytes, and a one-line verdict — so you can see exactly what to change next time.'
         ]
     }
 ];

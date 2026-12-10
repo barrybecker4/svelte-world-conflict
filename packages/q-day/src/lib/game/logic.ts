@@ -1,4 +1,11 @@
-import { createCoopState, reduce, playFullAiGame, type CoopAction, type CoopState } from '../core/coop';
+import {
+    createCoopState,
+    reduce,
+    playFullAiGame,
+    type CoopAction,
+    type CoopState,
+    type Difficulty
+} from '../core/coop';
 import { COOP_ROLES } from '../core/coop/types';
 import type { GameRecord, Player, QDayState } from './types';
 import { PLAYER_COLORS } from './constants';
@@ -7,7 +14,7 @@ export function createInitialState(
     _gameId: string,
     seed = Date.now() % 1_000_000,
     seats?: Array<{ slotIndex: number; name: string; isAI: boolean }>,
-    options?: { maxEpochs?: number; qDayThreshold?: number }
+    options?: { maxEpochs?: number; qDayThreshold?: number; difficulty?: Difficulty }
 ): QDayState {
     const seatList =
         seats ??
@@ -20,6 +27,7 @@ export function createInitialState(
     return createCoopState({
         seed,
         seats: [...seatList],
+        difficulty: options?.difficulty,
         maxEpochs: options?.maxEpochs,
         qDayThreshold: options?.qDayThreshold
     });
@@ -65,6 +73,7 @@ export function activateCoopGame(game: GameRecord, now = Date.now()): GameRecord
     const qDayState = createCoopState({
         seed,
         seats,
+        difficulty: game.qDayState.difficulty,
         maxEpochs: game.qDayState.maxEpochs,
         qDayThreshold: game.qDayState.qDayThreshold
     });

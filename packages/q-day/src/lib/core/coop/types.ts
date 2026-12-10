@@ -1,4 +1,5 @@
 import type { SchemeId } from '../types';
+import type { Difficulty } from './difficulty';
 
 export type CoopRole = 'hardware-lead' | 'node-operator' | 'security-researcher' | 'wallet-owner';
 
@@ -13,11 +14,19 @@ export interface Wallet {
     label: string;
     archetype: Archetype;
     value: number;
+    /** Value at game start (exposure mutates `value`). */
+    startingValue: number;
+    /** Cumulative value lost to quantum exposure. */
+    valueLostToExposure: number;
     /** Quantum level at which unmigrated value starts decaying. */
     exposure: number;
     scheme: SchemeId;
     migrated: boolean;
     chosenScheme: SchemeId | null;
+    /** Epoch when migration succeeded; null if still unmigrated. */
+    migratedAtEpoch: number | null;
+    /** Bytes spent on this wallet's migration; 0 if unmigrated. */
+    bytesSpent: number;
 }
 
 export interface PlayerSeat {
@@ -59,6 +68,45 @@ export interface RunScore {
     label: string;
 }
 
+export type CreditKind = 'fit' | 'speed' | 'bytes' | 'exposure' | 'unmigrated';
+
+export interface CreditLine {
+    kind: CreditKind;
+    label: string;
+    /** Points earned toward the composite (or 0 on loss-only lines). */
+    earned: number;
+    /** Points / value lost relative to an ideal play. */
+    lost: number;
+    detail: string;
+}
+
+export interface WalletReview {
+    walletId: string;
+    label: string;
+    archetype: Archetype;
+    schemeUsed: SchemeId;
+    betterScheme: SchemeId;
+    fit: number;
+    bestFit: number;
+    fitGap: number;
+    bytesSpent: number;
+    optimalBytes: number;
+    migratedAtEpoch: number | null;
+    startingValue: number;
+    valueLostToExposure: number;
+    remainingValue: number;
+    migrated: boolean;
+    verdict: string;
+}
+
+export interface RunReview {
+    difficulty: Difficulty;
+    migratedRatio: number;
+    credit: CreditLine[];
+    wallets: WalletReview[];
+    lessons: string[];
+}
+
 export interface CoopState {
     seed: number;
     sequence: number;
@@ -66,9 +114,18 @@ export interface CoopState {
     maxEpochs: number;
     quantumLevel: number;
     qDayThreshold: number;
+    difficulty: Difficulty;
     wallets: Wallet[];
     blockBytesRemaining: number;
     blockBytesPerEpoch: number;
+    /** Successful migrations this epoch (resets on advance). */
+    migrationsThisEpoch: number;
+    /** Cap from difficulty; null = uncapped. */
+    migrationsPerEpoch: number | null;
+    /** Carry leftover bytes up to blockBytesPerEpoch * this. */
+    byteCarryMaxMultiple: number;
+    shorLossFraction: number;
+    healthCostThreshold: number | null;
     seats: PlayerSeat[];
     schemeHealth: Record<SchemeId, number>;
     log: EpochEvent[];
@@ -77,6 +134,7 @@ export interface CoopState {
     researchPool: number;
     totalBytesSpent: number;
     runScore: RunScore | null;
+    runReview: RunReview | null;
 }
 
 export type CoopAction =

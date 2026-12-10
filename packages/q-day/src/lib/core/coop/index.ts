@@ -1,7 +1,18 @@
 export * from './types';
+export {
+    DIFFICULTY_PRESETS,
+    DEFAULT_DIFFICULTY,
+    UI_DEFAULT_DIFFICULTY,
+    getDifficultyPreset,
+    isDifficulty,
+    earliestFullMigrationEpoch,
+    type Difficulty,
+    type DifficultyPreset
+} from './difficulty';
 export { createCoopState, createFourAiGame, type CreateCoopOptions } from './createGame';
-export { scoreFit, migrationCostBytes, bestSchemeForArchetype } from './fit';
-export { computeRunScore, contextualRecapTips } from './score';
+export { scoreFit, migrationCostBytes, effectiveMigrationCostBytes, bestSchemeForArchetype } from './fit';
+export { computeRunScore, computeSpeedScore, contextualRecapTips } from './score';
+export { buildRunReview } from './review';
 export { chooseSchemeByFit, collectAiActions } from './ai';
 export { resolveEpoch } from './epoch';
 export { reduce, playFullAiGame } from './reducer';

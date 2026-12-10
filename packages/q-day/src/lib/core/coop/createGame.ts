@@ -1,5 +1,11 @@
 import { SeededRandom } from '../random/seededRandom';
 import type { SchemeId } from '../types';
+import {
+    DEFAULT_DIFFICULTY,
+    getDifficultyPreset,
+    isDifficulty,
+    type Difficulty
+} from './difficulty';
 import { COOP_ROLES, COOP_SCHEMES, type Archetype, type CoopState, type PlayerSeat, type Wallet } from './types';
 
 const ARCHETYPES: Archetype[] = ['cold-vault', 'hardware-wallet', 'exchange-hot', 'lightning', 'multisig-treasury'];
@@ -15,6 +21,7 @@ const LABELS: Record<Archetype, string> = {
 export interface CreateCoopOptions {
     seed: number;
     seats: Array<{ slotIndex: number; name: string; isAI: boolean }>;
+    difficulty?: Difficulty;
     maxEpochs?: number;
     qDayThreshold?: number;
 }
@@ -25,17 +32,24 @@ function emptyHealth(): Record<SchemeId, number> {
     return health;
 }
 
-function buildWallets(random: SeededRandom): Wallet[] {
-    return ARCHETYPES.map((archetype, index) => ({
-        id: `w${index}`,
-        label: LABELS[archetype],
-        archetype,
-        value: 20 + random.nextInt(40),
-        exposure: 3 + random.nextInt(4),
-        scheme: 'schnorr' as SchemeId,
-        migrated: false,
-        chosenScheme: null
-    }));
+function buildWallets(random: SeededRandom, exposureBase: number): Wallet[] {
+    return ARCHETYPES.map((archetype, index) => {
+        const value = 20 + random.nextInt(40);
+        return {
+            id: `w${index}`,
+            label: LABELS[archetype],
+            archetype,
+            value,
+            startingValue: value,
+            valueLostToExposure: 0,
+            exposure: exposureBase + random.nextInt(4),
+            scheme: 'schnorr' as SchemeId,
+            migrated: false,
+            chosenScheme: null,
+            migratedAtEpoch: null,
+            bytesSpent: 0
+        };
+    });
 }
 
 function buildSeats(seatSpecs: CreateCoopOptions['seats'], random: SeededRandom): PlayerSeat[] {
@@ -51,9 +65,11 @@ function buildSeats(seatSpecs: CreateCoopOptions['seats'], random: SeededRandom)
 
 export function createCoopState(options: CreateCoopOptions): CoopState {
     const random = new SeededRandom(options.seed);
-    const maxEpochs = options.maxEpochs ?? 8;
-    const qDayThreshold = options.qDayThreshold ?? 8;
-    const wallets = buildWallets(random);
+    const difficulty = isDifficulty(options.difficulty) ? options.difficulty : DEFAULT_DIFFICULTY;
+    const preset = getDifficultyPreset(difficulty);
+    const maxEpochs = options.maxEpochs ?? preset.maxEpochs;
+    const qDayThreshold = options.qDayThreshold ?? preset.qDayThreshold;
+    const wallets = buildWallets(random, preset.exposureBase);
     return {
         seed: options.seed,
         sequence: 0,
@@ -61,30 +77,38 @@ export function createCoopState(options: CreateCoopOptions): CoopState {
         maxEpochs,
         quantumLevel: 0,
         qDayThreshold,
+        difficulty,
         wallets,
-        blockBytesRemaining: 12000,
-        blockBytesPerEpoch: 12000,
+        blockBytesRemaining: preset.blockBytesPerEpoch,
+        blockBytesPerEpoch: preset.blockBytesPerEpoch,
+        migrationsThisEpoch: 0,
+        migrationsPerEpoch: preset.migrationsPerEpoch,
+        byteCarryMaxMultiple: preset.byteCarryMaxMultiple,
+        shorLossFraction: preset.shorLossFraction,
+        healthCostThreshold: preset.healthCostThreshold,
         seats: buildSeats(options.seats, random),
         schemeHealth: emptyHealth(),
         log: [
             {
                 epoch: 0,
                 kind: 'epoch-start',
-                detail: 'Migration planning begins. Move value before Q-Day.'
+                detail: `Migration planning begins (${preset.label}). Move value before Q-Day.`
             }
         ],
         phase: 'planning',
         lastFitBreakdown: null,
         researchPool: 2,
         totalBytesSpent: 0,
-        runScore: null
+        runScore: null,
+        runReview: null
     };
 }
 
 /** Convenience: four AI seats for simulation tests. */
-export function createFourAiGame(seed: number): CoopState {
+export function createFourAiGame(seed: number, difficulty?: Difficulty): CoopState {
     return createCoopState({
         seed,
+        difficulty,
         seats: [
             { slotIndex: 0, name: 'AI-0', isAI: true },
             { slotIndex: 1, name: 'AI-1', isAI: true },

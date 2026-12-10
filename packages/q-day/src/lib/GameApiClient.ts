@@ -1,5 +1,6 @@
 import type { GameRecord, QDayState, OpenGameInfo } from '#lib/game/types.js';
 import type { CoopAction } from '#lib/core/coop/types.js';
+import type { Difficulty } from '#lib/core/coop/difficulty.js';
 import {
     fetchOpenGames,
     postNamedSeatCreate,
@@ -29,8 +30,16 @@ export class GameApiClient {
         return res.json();
     }
 
-    static async createGame(playerName: string, maxPlayers?: number): Promise<CreateGameResponse> {
-        return postNamedSeatCreate({ playerName, maxPlayers });
+    static async createGame(
+        playerName: string,
+        maxPlayers?: number,
+        options?: { difficulty?: Difficulty }
+    ): Promise<CreateGameResponse> {
+        return postNamedSeatCreate({
+            playerName,
+            maxPlayers,
+            ...(options?.difficulty ? { difficulty: options.difficulty } : {})
+        });
     }
 
     static async getOpenGames(): Promise<OpenGameInfo[]> {

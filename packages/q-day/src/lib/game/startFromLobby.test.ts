@@ -51,4 +51,15 @@ describe('startFromLobby', () => {
         expect(game.players.some(player => player.isAI)).toBe(true);
         expect(game.qDayState.seats.some(seat => seat.isAI)).toBe(true);
     });
+
+    it('preserves difficulty when activating from lobby', () => {
+        const game = pendingGame({
+            qDayState: createInitialState('qd-test', 42, undefined, { difficulty: 'hard' })
+        });
+        activateGameFromLobby(game, 40);
+        expect(game.qDayState.difficulty).toBe('hard');
+        expect(game.qDayState.migrationsPerEpoch).toBe(1);
+        expect(game.qDayState.maxEpochs).toBe(6);
+    });
 });
+

@@ -1,6 +1,11 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
     import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS } from '#lib/game/constants.js';
+    import {
+        DIFFICULTY_PRESETS,
+        UI_DEFAULT_DIFFICULTY,
+        type Difficulty
+    } from '#lib/core/coop/difficulty.js';
     import type { PlayMode } from './playModes.js';
 
     interface Props {
@@ -8,13 +13,14 @@
         error?: string | null;
         onBack: () => void;
         onSelectMode: (mode: Exclude<PlayMode, 'coop'>) => void;
-        onCreateCoop: (maxPlayers: number) => void | Promise<void>;
+        onCreateCoop: (maxPlayers: number, difficulty: Difficulty) => void | Promise<void>;
     }
 
     let { busy = false, error = null, onBack, onSelectMode, onCreateCoop }: Props = $props();
 
     let step = $state<'mode' | 'coop'>('mode');
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
+    let difficulty = $state<Difficulty>(UI_DEFAULT_DIFFICULTY);
 
     const modes: { id: PlayMode; title: string; blurb: string; testid: string }[] = [
         {
@@ -26,7 +32,7 @@
         {
             id: 'practice',
             title: 'Practice',
-            blurb: 'Offline Migrate Before Q-Day with AI teammates — no lobby.',
+            blurb: 'Offline Migrate Before Q-Day with AI teammates — pick seed and difficulty there.',
             testid: 'mode-practice'
         },
         {
@@ -42,6 +48,8 @@
             testid: 'mode-coop'
         }
     ];
+
+    const difficultyOptions = (['easy', 'standard', 'hard'] as Difficulty[]).map(id => DIFFICULTY_PRESETS[id]);
 
     function choose(mode: PlayMode) {
         if (mode === 'coop') {
@@ -90,7 +98,7 @@
     {:else}
         <header class="header">
             <h1>Lobby co-op</h1>
-            <p class="subtitle">Set the room size, then create a waiting room.</p>
+            <p class="subtitle">Set room size and difficulty, then create a waiting room.</p>
         </header>
 
         {#if error}
@@ -126,6 +134,25 @@
                 </div>
                 <p class="hint">Empty seats can be filled with AI from the waiting room.</p>
             </div>
+
+            <div class="difficulty" data-testid="config-difficulty">
+                <span class="label" id="coop-diff-label">Difficulty</span>
+                <div class="diff-row" role="group" aria-labelledby="coop-diff-label">
+                    {#each difficultyOptions as preset (preset.id)}
+                        <button
+                            type="button"
+                            class="diff-btn"
+                            class:selected={difficulty === preset.id}
+                            data-testid={`difficulty-${preset.id}`}
+                            disabled={busy}
+                            onclick={() => (difficulty = preset.id)}
+                        >
+                            <span class="diff-title">{preset.label}</span>
+                            <span class="diff-blurb">{preset.blurb}</span>
+                        </button>
+                    {/each}
+                </div>
+            </div>
         </div>
 
         <div class="actions">
@@ -134,7 +161,7 @@
             </Button>
             <Button
                 variant="primary"
-                onclick={() => onCreateCoop(maxPlayers)}
+                onclick={() => onCreateCoop(maxPlayers, difficulty)}
                 disabled={busy}
                 data-testid="config-create-coop"
             >
@@ -225,6 +252,9 @@
         border-radius: 0.5rem;
         border: 1px solid #334155;
         background: color-mix(in srgb, #0f172a 88%, transparent);
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
     }
 
     .stepper {
@@ -289,6 +319,60 @@
         margin: 0.35rem 0 0;
         font-size: 0.85rem;
         color: #94a3b8;
+    }
+
+    .difficulty {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .diff-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+
+    .diff-btn {
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        min-height: 44px;
+        padding: 0.65rem 0.75rem;
+        border-radius: 0.4rem;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #e2e8f0;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+
+    .diff-btn.selected {
+        border-color: var(--game-accent-400);
+        box-shadow: 0 0 0 1px var(--game-accent-500);
+        background: color-mix(in srgb, var(--game-accent-900) 40%, #0f172a);
+    }
+
+    .diff-btn:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
+    }
+
+    .diff-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .diff-title {
+        font-weight: 700;
+        color: var(--game-accent-200);
+    }
+
+    .diff-blurb {
+        font-size: 0.8rem;
+        color: #94a3b8;
+        line-height: 1.35;
     }
 
     .err {

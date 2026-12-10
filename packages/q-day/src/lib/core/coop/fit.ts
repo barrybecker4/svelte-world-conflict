@@ -56,6 +56,22 @@ export function migrationCostBytes(schemeId: SchemeId): number {
     return entry.signatureBytes;
 }
 
+/**
+ * Effective migration cost for the current board.
+ * Hard difficulty inflates cost when scheme health is below the threshold.
+ */
+export function effectiveMigrationCostBytes(
+    schemeId: SchemeId,
+    schemeHealth: number,
+    healthCostThreshold: number | null
+): number {
+    const base = migrationCostBytes(schemeId);
+    if (healthCostThreshold === null || schemeHealth >= healthCostThreshold) return base;
+    const deficit = healthCostThreshold - schemeHealth;
+    const inflate = 1 + deficit / 100;
+    return Math.round(base * inflate);
+}
+
 export function bestSchemeForArchetype(archetype: Archetype, schemes: SchemeId[]): SchemeId {
     let best: SchemeId = schemes[0]!;
     let bestScore = -1;

@@ -40,7 +40,11 @@ export function createRematchRecord(
         status: 'PENDING',
         hostSlotIndex: source.hostSlotIndex ?? 0,
         players,
-        qDayState: createInitialState(newGameId, seed),
+        qDayState: createInitialState(newGameId, seed, undefined, {
+            difficulty: source.qDayState.difficulty,
+            maxEpochs: source.qDayState.maxEpochs,
+            qDayThreshold: source.qDayState.qDayThreshold
+        }),
         createdAt: now,
         lastMoveAt: now,
         lastUpdateAt: now,

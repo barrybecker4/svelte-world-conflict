@@ -2,7 +2,11 @@ import type { Archetype, CoopRole } from '#lib/core/coop/types.js';
 import type { SchemeId } from '#lib/core/types.js';
 
 export const METER_TIPS = {
+    difficulty:
+        'Easy has no migration cap. Standard allows two migrations per epoch; Hard allows one. Unused block bytes may carry over on Standard/Hard.',
     epoch: 'One planning round. When every human seat is Ready, AI acts and the epoch advances.',
+    migrations:
+        'How many wallets the team can still migrate this epoch. The cap resets when the epoch advances.',
     quantum:
         'Toy quantum pressure toward Q-Day. Unmigrated schnorr wallets lose value as this climbs; hitting the threshold is catastrophic.',
     blockBytes: 'Migration budget remaining this epoch. Larger post-quantum signatures spend more bytes.',

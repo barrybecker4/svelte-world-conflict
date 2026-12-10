@@ -8,6 +8,8 @@ describe('coopTooltipCopy', () => {
         expect(Object.keys(ROLE_TIPS)).toHaveLength(4);
         expect(METER_TIPS.epoch.length).toBeGreaterThan(10);
         expect(METER_TIPS.quantum.length).toBeGreaterThan(10);
+        expect(METER_TIPS.difficulty.length).toBeGreaterThan(10);
+        expect(METER_TIPS.migrations.length).toBeGreaterThan(10);
     });
 
     it('walletTip mentions migrate state', () => {

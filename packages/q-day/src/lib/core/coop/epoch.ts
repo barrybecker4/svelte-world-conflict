@@ -1,4 +1,5 @@
 import { SeededRandom } from '../random/seededRandom';
+import { buildRunReview } from './review';
 import { computeRunScore } from './score';
 import type { CoopState, EpochEvent, EpochEventKind } from './types';
 
@@ -23,11 +24,13 @@ function cloned(state: CoopState): CoopState {
 
 function applyShorLoss(state: CoopState): EpochEvent[] {
     const events: EpochEvent[] = [];
+    const fraction = state.shorLossFraction ?? 0.25;
     for (const wallet of state.wallets) {
         if (wallet.migrated) continue;
         if (state.quantumLevel < wallet.exposure) continue;
-        const loss = Math.max(1, Math.floor(wallet.value * 0.25));
+        const loss = Math.max(1, Math.floor(wallet.value * fraction));
         wallet.value = Math.max(0, wallet.value - loss);
+        wallet.valueLostToExposure = (wallet.valueLostToExposure ?? 0) + loss;
         events.push({
             epoch: state.epoch,
             kind: 'shor-loss',
@@ -53,6 +56,17 @@ function applyDrawnEvent(state: CoopState, kind: EpochEventKind): void {
     }
 }
 
+function refillBlockBytes(state: CoopState): void {
+    const carryMultiple = state.byteCarryMaxMultiple ?? 1;
+    if (carryMultiple <= 1) {
+        state.blockBytesRemaining = state.blockBytesPerEpoch;
+        return;
+    }
+    const leftover = Math.max(0, state.blockBytesRemaining);
+    const cap = state.blockBytesPerEpoch * carryMultiple;
+    state.blockBytesRemaining = Math.min(cap, leftover + state.blockBytesPerEpoch);
+}
+
 function finishIfNeeded(state: CoopState): void {
     if (state.epoch < state.maxEpochs && state.quantumLevel < state.qDayThreshold) {
         state.phase = 'planning';
@@ -64,6 +78,7 @@ function finishIfNeeded(state: CoopState): void {
     if (ratio < 0.5) {
         state.phase = 'lost';
         state.runScore = null;
+        state.runReview = buildRunReview(state);
         state.log.push({
             epoch: state.epoch,
             kind: 'epoch-start',
@@ -73,6 +88,7 @@ function finishIfNeeded(state: CoopState): void {
     }
     state.phase = 'won';
     state.runScore = computeRunScore(state);
+    state.runReview = buildRunReview(state);
     state.log.push({
         epoch: state.epoch,
         kind: 'epoch-start',
@@ -87,7 +103,8 @@ export function resolveEpoch(state: CoopState): CoopState {
     next.epoch += 1;
     next.quantumLevel += 1;
     next.sequence += 1;
-    next.blockBytesRemaining = next.blockBytesPerEpoch;
+    next.migrationsThisEpoch = 0;
+    refillBlockBytes(next);
 
     const random = new SeededRandom(next.seed + next.sequence * 997);
     const kind = EVENT_KINDS[random.nextInt(EVENT_KINDS.length)]!;

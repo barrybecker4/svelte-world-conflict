@@ -20,6 +20,7 @@
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
     import PlayModeConfig from '#lib/components/config/PlayModeConfig.svelte';
     import type { PlayMode } from '#lib/components/config/playModes.js';
+    import type { Difficulty } from '#lib/core/coop/difficulty.js';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
     let { data } = $props();
@@ -61,13 +62,13 @@
         void goto(modeRoutes[mode]);
     }
 
-    async function handleCreateCoop(maxPlayers: number) {
+    async function handleCreateCoop(maxPlayers: number, difficulty: Difficulty) {
         if (!lobby.playerName.trim()) return;
         createBusy = true;
         createError = null;
         lobby.error = null;
         try {
-            const result = await GameApiClient.createGame(lobby.playerName, maxPlayers);
+            const result = await GameApiClient.createGame(lobby.playerName, maxPlayers, { difficulty });
             storage.saveGameCreator(result.gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,

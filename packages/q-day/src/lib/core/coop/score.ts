@@ -1,3 +1,4 @@
+import { earliestFullMigrationEpoch } from './difficulty';
 import { bestSchemeForArchetype, migrationCostBytes, scoreFit } from './fit';
 import { COOP_SCHEMES, type CoopState, type RunScore, type RunScoreTier } from './types';
 
@@ -21,6 +22,13 @@ export function tierFor(total: number, fit: number, speed: number, byteEff: numb
     return 'scraped';
 }
 
+/** Speed relative to the earliest epoch the difficulty's migration cap allows. */
+export function computeSpeedScore(state: CoopState): number {
+    const earliest = earliestFullMigrationEpoch(state.wallets.length, state.migrationsPerEpoch);
+    const span = Math.max(1, state.maxEpochs - earliest);
+    return Math.round(clamp100(100 * ((state.maxEpochs - state.epoch) / span)));
+}
+
 export function computeRunScore(state: CoopState): RunScore {
     const wallets = state.wallets;
     const fitSum = wallets.reduce((sum, w) => {
@@ -29,8 +37,7 @@ export function computeRunScore(state: CoopState): RunScore {
     }, 0);
     const fit = wallets.length === 0 ? 0 : Math.round(fitSum / wallets.length);
 
-    const speed =
-        state.maxEpochs <= 0 ? 0 : Math.round(clamp100(100 * ((state.maxEpochs - state.epoch) / state.maxEpochs)));
+    const speed = computeSpeedScore(state);
 
     const migrated = wallets.filter(w => w.migrated);
     const optimal = migrated.reduce(

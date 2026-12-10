@@ -6,6 +6,7 @@ import type { GameRecord, Player } from '#lib/game/types.js';
 import { generateGameId, handleApiError } from '#lib/server/api-utils.js';
 import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
 import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, PLAYER_COLORS } from '#lib/game/constants.js';
+import { isDifficulty } from '#lib/core/coop/difficulty.js';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
@@ -16,6 +17,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             seed?: number;
             maxEpochs?: number;
             qDayThreshold?: number;
+            difficulty?: string;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) {
@@ -32,6 +34,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             typeof body.seed === 'number' && Number.isFinite(body.seed)
                 ? Math.abs(Math.floor(body.seed)) % 1_000_000
                 : Date.now() % 1_000_000;
+        const difficulty = isDifficulty(body.difficulty) ? body.difficulty : undefined;
         const maxEpochs =
             typeof body.maxEpochs === 'number' && body.maxEpochs >= 1 && body.maxEpochs <= 8
                 ? Math.floor(body.maxEpochs)
@@ -63,7 +66,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             status: 'PENDING',
             hostSlotIndex: 0,
             players,
-            qDayState: createInitialState(gameId, seed, undefined, { maxEpochs, qDayThreshold }),
+            qDayState: createInitialState(gameId, seed, undefined, { maxEpochs, qDayThreshold, difficulty }),
             createdAt: now,
             lastMoveAt: now,
             lastUpdateAt: now,

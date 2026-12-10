@@ -1,6 +1,7 @@
 import { collectAiActions } from './ai';
 import { resolveEpoch } from './epoch';
-import { migrationCostBytes, scoreFit } from './fit';
+import { effectiveMigrationCostBytes, scoreFit } from './fit';
+import { buildRunReview } from './review';
 import { computeRunScore } from './score';
 import type { CoopAction, CoopState } from './types';
 
@@ -11,7 +12,15 @@ function cloneState(state: CoopState): CoopState {
         seats: state.seats.map(seat => ({ ...seat })),
         schemeHealth: { ...state.schemeHealth },
         log: [...state.log],
-        lastFitBreakdown: state.lastFitBreakdown ? { ...state.lastFitBreakdown } : null
+        lastFitBreakdown: state.lastFitBreakdown ? { ...state.lastFitBreakdown } : null,
+        runReview: state.runReview
+            ? {
+                  ...state.runReview,
+                  credit: state.runReview.credit.map(line => ({ ...line })),
+                  wallets: state.runReview.wallets.map(wallet => ({ ...wallet })),
+                  lessons: [...state.runReview.lessons]
+              }
+            : null
     };
 }
 
@@ -40,6 +49,7 @@ function applyWinIfComplete(state: CoopState): CoopState {
     if (state.phase === 'won' || !allWalletsMigrated(state)) return state;
     state.phase = 'won';
     state.runScore = computeRunScore(state);
+    state.runReview = buildRunReview(state);
     state.log.push({
         epoch: state.epoch,
         kind: 'epoch-start',
@@ -48,17 +58,31 @@ function applyWinIfComplete(state: CoopState): CoopState {
     return state;
 }
 
+function migrationsRemaining(state: CoopState): number | null {
+    if (state.migrationsPerEpoch === null) return null;
+    return Math.max(0, state.migrationsPerEpoch - state.migrationsThisEpoch);
+}
+
 function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'migrate' }>) {
     const wallet = state.wallets.find(entry => entry.id === action.walletId);
     if (!wallet || wallet.migrated) return state;
+    const remaining = migrationsRemaining(state);
+    if (remaining !== null && remaining <= 0) return state;
     const scheme = wallet.chosenScheme;
     if (!scheme || scheme === 'schnorr') return state;
-    const cost = migrationCostBytes(scheme);
+    const cost = effectiveMigrationCostBytes(
+        scheme,
+        state.schemeHealth[scheme] ?? 100,
+        state.healthCostThreshold
+    );
     if (cost > state.blockBytesRemaining) return state;
     state.blockBytesRemaining -= cost;
     state.totalBytesSpent += cost;
+    state.migrationsThisEpoch += 1;
     wallet.scheme = scheme;
     wallet.migrated = true;
+    wallet.migratedAtEpoch = state.epoch;
+    wallet.bytesSpent = cost;
     state.sequence += 1;
     state.log.push({
         epoch: state.epoch,

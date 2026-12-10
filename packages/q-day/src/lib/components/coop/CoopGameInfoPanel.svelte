@@ -5,6 +5,7 @@
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import { VERSION } from '#lib/version.js';
     import { METER_TIPS } from '#lib/coop/coopTooltipCopy.js';
+    import { getDifficultyPreset } from '#lib/core/coop/difficulty.js';
     import type { CoopState } from '#lib/core/coop/types.js';
 
     interface Props {
@@ -42,6 +43,12 @@
         coop.wallets.filter(wallet => wallet.migrated).reduce((sum, wallet) => sum + wallet.value, 0)
     );
     const totalValue = $derived(coop.wallets.reduce((sum, wallet) => sum + wallet.value, 0));
+    const difficultyLabel = $derived(getDifficultyPreset(coop.difficulty).label);
+    const migrationsLeft = $derived(
+        coop.migrationsPerEpoch === null
+            ? null
+            : Math.max(0, coop.migrationsPerEpoch - coop.migrationsThisEpoch)
+    );
 </script>
 
 <div class="panel" data-testid="coop-game-info-panel">
@@ -60,10 +67,20 @@
 
     <div class="meters" data-testid="coop-meters">
         <span class="section-label">Progress</span>
+        <div class="meter" data-testid="meter-difficulty">
+            <span>Difficulty {difficultyLabel}</span>
+            <ExplainTip text={METER_TIPS.difficulty} testid="tip-difficulty" />
+        </div>
         <div class="meter" data-testid="meter-epoch">
             <span>Epoch {coop.epoch}/{coop.maxEpochs}</span>
             <ExplainTip text={METER_TIPS.epoch} testid="tip-epoch" />
         </div>
+        {#if migrationsLeft !== null}
+            <div class="meter" data-testid="meter-migrations">
+                <span>Migrations left {migrationsLeft}/{coop.migrationsPerEpoch}</span>
+                <ExplainTip text={METER_TIPS.migrations} testid="tip-migrations" />
+            </div>
+        {/if}
         <div
             class="meter quantum"
             data-testid="meter-quantum"
