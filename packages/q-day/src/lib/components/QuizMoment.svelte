@@ -1,5 +1,13 @@
 <script lang="ts">
     import type { QuizQuestion } from '#lib/campaign/quizzes.js';
+    import {
+        applyQuizPick,
+        initialQuizState,
+        isChoiceDisabled,
+        quizChoiceClass,
+        quizStatusText,
+        type QuizInteractionState
+    } from '#lib/campaign/quizInteraction.js';
     import ExplainTip from './lab/ExplainTip.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
@@ -20,22 +28,16 @@
 
     let { question = defaultQuestion, onanswered }: Props = $props();
 
-    let picked = $state<string | null>(null);
-    const answered = $derived(picked !== null);
-    const correctChoice = $derived(question.choices.find(choice => choice.correct)?.id);
-    const correct = $derived(picked === correctChoice);
-    const status = $derived(
-        !answered
-            ? 'Choose one answer.'
-            : correct
-              ? `Correct — ${question.explanation}`
-              : `Not quite — ${question.explanation}`
-    );
+    let state = $state<QuizInteractionState>(initialQuizState());
+    const status = $derived(quizStatusText(state, question));
 
     function pick(id: string) {
-        if (picked !== null) return;
-        picked = id;
-        onanswered?.(id === correctChoice);
+        state = applyQuizPick(state, question, id);
+    }
+
+    function continueAfterCorrect() {
+        if (!state.solved) return;
+        onanswered?.(true);
     }
 </script>
 
@@ -53,13 +55,14 @@
 
     <div class="choices" role="group" aria-label="Answers">
         {#each question.choices as choice}
+            {@const klass = quizChoiceClass(state, question, choice.id)}
             <button
                 type="button"
                 class="choice"
-                class:correct={answered && choice.correct}
-                class:wrong={answered && picked === choice.id && !choice.correct}
+                class:correct={klass === 'correct'}
+                class:wrong={klass === 'wrong'}
                 data-testid={`quiz-choice-${choice.id}`}
-                disabled={answered}
+                disabled={isChoiceDisabled(state, choice.id)}
                 onclick={() => pick(choice.id)}
             >
                 {choice.label}
@@ -69,13 +72,19 @@
 
     <p
         class="status"
-        class:ok={answered && correct}
-        class:bad={answered && !correct}
+        class:ok={state.solved}
+        class:bad={!state.solved && state.lastPick !== null}
         data-testid="quiz-status"
         aria-live="polite"
     >
         {status}
     </p>
+
+    {#if state.solved && onanswered}
+        <button type="button" class="continue" data-testid="quiz-continue" onclick={continueAfterCorrect}>
+            Continue
+        </button>
+    {/if}
 </div>
 
 <style>
@@ -140,5 +149,21 @@
     }
     .status.bad {
         color: #fca5a5;
+    }
+    .continue {
+        align-self: flex-start;
+        min-height: 44px;
+        padding: 0.4rem 0.85rem;
+        border-radius: 0.35rem;
+        border: 1px solid var(--game-accent-500);
+        background: var(--game-accent-800);
+        color: #ecfeff;
+        font-weight: 600;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    .continue:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
     }
 </style>

@@ -13,6 +13,8 @@ async function completeLevelThroughQuiz(
     await page.getByTestId('level-skip-attacker').click();
     await page.getByTestId('level-to-quiz').click();
     await page.getByTestId('quiz-choice-a').click();
+    await expect(page.getByTestId('quiz-status')).toContainText('Correct');
+    await page.getByTestId('quiz-continue').click();
     await expect(page.getByTestId('level-complete')).toBeVisible();
 }
 
