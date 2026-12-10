@@ -17,6 +17,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const seatIndex = body.seatIndex ?? 0;
         const action: CoopAction =
             body.action.type === 'markReady' ||
+            body.action.type === 'unmarkReady' ||
             body.action.type === 'chooseScheme' ||
             body.action.type === 'migrate' ||
             body.action.type === 'research'
@@ -33,9 +34,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 }
                 let qDayState = applyCoopAction(game.qDayState, action);
                 if (action.type === 'markReady') {
-                    qDayState = applyCoopAction(qDayState, { type: 'runAiTurn' });
-                    const humansReady = qDayState.seats.filter(seat => !seat.isAI).every(seat => seat.ready);
+                    const humans = qDayState.seats.filter(seat => !seat.isAI);
+                    const humansReady = humans.length === 0 || humans.every(seat => seat.ready);
                     if (humansReady) {
+                        qDayState = applyCoopAction(qDayState, { type: 'runAiTurn' });
                         qDayState = applyCoopAction(qDayState, { type: 'advanceEpoch' });
                     }
                 }

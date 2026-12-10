@@ -87,7 +87,9 @@
         {/if}
 
         {#if plannedScheme}
-            <span class="pill pill-planned">Staged: {formatScheme(plannedScheme)}</span>
+            <span class="pill pill-planned">
+                Staged: {formatScheme(plannedScheme)}{#if wallet.stagedBy} · {wallet.stagedBy}{/if}
+            </span>
         {:else if !wallet.migrated}
             <span class="pill pill-schnorr">On Schnorr</span>
         {/if}

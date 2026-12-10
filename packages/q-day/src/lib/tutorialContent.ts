@@ -153,41 +153,40 @@ export const LAB_TUTORIAL_CARDS: TutorialCard[] = [
         title: 'What the Lab is',
         icon: '🧪',
         content: [
-            'The Lab is a catalog of live teaching widgets wired to the toy core. There is no timer and no score — turn dials, click leaves, and watch forgery demos.',
-            'Every widget is labeled <strong>TOY</strong>. Real-size callouts appear next to toy sizes when useful. No real keys are ever handled.'
+            'The Lab is a free-play sandbox wired to the toy core. There is no timer and no score — explore every scheme, turn dials, run attackers, and test concept quizzes at your own pace.',
+            'Every widget is labeled <strong>TOY</strong>. Real-size callouts appear next to toy figures when useful. No real keys are ever handled.'
         ]
     },
     {
-        title: 'Hash family',
+        title: 'Baseline & hash family',
         icon: '🔗',
         content: [
-            '<strong>Hash ladder</strong> — one-time WOTS-style chains; reveal rungs by signing.',
-            '<strong>Merkle tree</strong> — many one-time leaves under one public root; click a leaf for its auth path.',
-            '<strong>Ticket book</strong> — SHRINCS state: compare naive vs careful restore after “losing” tickets.'
+            '<strong>Schnorr baseline</strong> — sign a message, run toy Shor to recover the secret scalar, and forge a payment.',
+            '<strong>Hash ladder</strong> &amp; <strong>Merkle tree</strong> — one-time WOTS chains folded under a single public root.',
+            '<strong>SLH-DSA hypertree</strong> &amp; <strong>Ticket book</strong> — stateless leaf collisions vs SHRINCS stateful restore discipline.'
         ]
     },
     {
         title: 'Lattice family',
         icon: '📐',
         content: [
-            '<strong>Lattice plot</strong> — Falcon-style good basis vs public basis and short vectors.',
+            '<strong>Lattice plot</strong> — Falcon-style good basis vs public basis and short signature vectors.',
             '<strong>z-cloud</strong> — ML-DSA-style responses; rejection sampling hides the secret (turn it off to see leakage).'
         ]
     },
     {
-        title: 'Compare & attack',
+        title: 'Attack lab & compare',
         icon: '⚔️',
         content: [
-            '<strong>Size bars</strong> and <strong>scheme cards</strong> compare signature/key sizes and tradeoffs across Schnorr, SLH-DSA, SHRINCS, ML-DSA, and Falcon.',
-            '<strong>Attackers</strong> show toy Shor, Grover, reuse, lattice reduction, and averaging costs against default dials.',
-            '<strong>Toy dials</strong> change difficulty (hash bits, tree height, lattice dimension) so you can feel how “security” scales in the toy.'
+            '<strong>Toy dials</strong> wire directly into the <strong>Attackers</strong> panel — raise lattice dimension or hash bits and run Grover, Brute force, or Lattice reduction to see costs and outcomes change live.',
+            '<strong>Size bars</strong> (linear or log scale), <strong>scheme cards</strong>, and <strong>wallet scenarios</strong> compare real byte sizes and trade-offs across all five schemes.'
         ]
     },
     {
         title: 'Finding your way',
         icon: '🧭',
         content: [
-            'Use the section links under the Lab title to jump to a widget. Progress map and quiz moments mirror campaign ideas without unlocking gates.',
+            'Filter by topic tabs at the top or jump directly to any widget. Use the <strong>Quiz deck</strong> to test yourself across all concepts without campaign gating.',
             'When you are ready for a clock and teammates, try <strong>Practice</strong> or the lobby’s Migrate Before Q-Day co-op.'
         ]
     }

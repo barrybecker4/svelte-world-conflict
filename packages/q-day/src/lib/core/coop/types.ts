@@ -23,6 +23,8 @@ export interface Wallet {
     scheme: SchemeId;
     migrated: boolean;
     chosenScheme: SchemeId | null;
+    /** Name of the seat that staged `chosenScheme` (for multiplayer coordination). */
+    stagedBy?: string | null;
     /** Epoch when migration succeeded; null if still unmigrated. */
     migratedAtEpoch: number | null;
     /** Bytes spent on this wallet's migration; 0 if unmigrated. */
@@ -143,6 +145,7 @@ export type CoopAction =
     | { type: 'migrate'; walletId: string; seatIndex: number }
     | { type: 'research'; scheme: SchemeId; seatIndex: number }
     | { type: 'markReady'; seatIndex: number }
+    | { type: 'unmarkReady'; seatIndex: number }
     | { type: 'advanceEpoch' }
     | { type: 'runAiTurn' };
 

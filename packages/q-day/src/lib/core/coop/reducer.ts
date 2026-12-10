@@ -30,10 +30,16 @@ function allHumansReady(state: CoopState): boolean {
     return humans.every(seat => seat.ready);
 }
 
+function seatName(state: CoopState, seatIndex: number): string | null {
+    const seat = state.seats.find(entry => entry.slotIndex === seatIndex);
+    return seat?.name?.trim() ? seat.name : null;
+}
+
 function applyChooseScheme(state: CoopState, action: Extract<CoopAction, { type: 'chooseScheme' }>) {
     const wallet = state.wallets.find(entry => entry.id === action.walletId);
     if (!wallet || wallet.migrated) return state;
     wallet.chosenScheme = action.scheme;
+    wallet.stagedBy = seatName(state, action.seatIndex);
     const breakdown = scoreFit(wallet.archetype, action.scheme);
     breakdown.walletId = wallet.id;
     state.lastFitBreakdown = breakdown;
@@ -77,13 +83,18 @@ function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'mig
     state.migrationsThisEpoch += 1;
     wallet.scheme = scheme;
     wallet.migrated = true;
+    wallet.stagedBy = null;
     wallet.migratedAtEpoch = state.epoch;
     wallet.bytesSpent = cost;
+    const fit = scoreFit(wallet.archetype, scheme).total;
+    const actor = seatName(state, action.seatIndex);
     state.sequence += 1;
     state.log.push({
         epoch: state.epoch,
         kind: 'migrated',
-        detail: `${wallet.label} migrated to ${scheme} (fit ${state.lastFitBreakdown?.total ?? '?'}/100).`
+        detail: actor
+            ? `${actor} migrated ${wallet.label} to ${scheme} (fit ${fit}/100).`
+            : `${wallet.label} migrated to ${scheme} (fit ${fit}/100).`
     });
     return applyWinIfComplete(state);
 }
@@ -93,21 +104,32 @@ function applyResearch(state: CoopState, action: Extract<CoopAction, { type: 're
     const current = state.schemeHealth[action.scheme] ?? 100;
     if (current >= 100) return state;
     const nextHealth = Math.min(100, current + 8);
+    const actor = seatName(state, action.seatIndex);
     state.researchPool -= 1;
     state.schemeHealth[action.scheme] = nextHealth;
     state.sequence += 1;
     state.log.push({
         epoch: state.epoch,
         kind: 'researched',
-        detail: `Research raised ${action.scheme} health to ${nextHealth}/100.`
+        detail: actor
+            ? `${actor} researched ${action.scheme} → health ${nextHealth}/100.`
+            : `Research raised ${action.scheme} health to ${nextHealth}/100.`
     });
     return state;
 }
 
 function applyMarkReady(state: CoopState, action: Extract<CoopAction, { type: 'markReady' }>) {
     const seat = state.seats.find(entry => entry.slotIndex === action.seatIndex);
-    if (!seat) return state;
+    if (!seat || seat.ready) return state;
     seat.ready = true;
+    state.sequence += 1;
+    return state;
+}
+
+function applyUnmarkReady(state: CoopState, action: Extract<CoopAction, { type: 'unmarkReady' }>) {
+    const seat = state.seats.find(entry => entry.slotIndex === action.seatIndex);
+    if (!seat || !seat.ready) return state;
+    seat.ready = false;
     state.sequence += 1;
     return state;
 }
@@ -122,6 +144,10 @@ export function reduce(state: CoopState, action: CoopAction): CoopState {
     if (action.type === 'research') return applyResearch(next, action);
     if (action.type === 'markReady') {
         next = applyMarkReady(next, action);
+        return next;
+    }
+    if (action.type === 'unmarkReady') {
+        next = applyUnmarkReady(next, action);
         return next;
     }
     if (action.type === 'runAiTurn') {

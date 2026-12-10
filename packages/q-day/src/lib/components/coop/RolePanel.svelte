@@ -10,6 +10,13 @@
 
     let { seats, mySlotIndex, roleLabel }: Props = $props();
 
+    const ROLE_FOCUS: Record<CoopRole, string> = {
+        'hardware-lead': 'Cold & hardware',
+        'node-operator': 'Block bytes & Lightning',
+        'security-researcher': 'Scheme health & R&D',
+        'wallet-owner': 'Exposure triage'
+    };
+
     function tipFor(role: CoopRole): string {
         return ROLE_TIPS[role] ?? 'Team role in this TOY migration exercise.';
     }
@@ -29,8 +36,13 @@
                     <span class="name">
                         {seat.name}{#if seat.slotIndex === mySlotIndex && seat.name.toLowerCase() !== 'you'}
                             {' '}(you){/if}
+                        {#if seat.isAI}
+                            <span class="ai-tag">AI</span>
+                        {/if}
                     </span>
-                    <span class="role">{roleLabel[seat.role] ?? seat.role}</span>
+                    <span class="role">
+                        {roleLabel[seat.role] ?? seat.role} · {ROLE_FOCUS[seat.role]}
+                    </span>
                 </div>
                 <span class="ready" class:on={seat.ready} aria-label={seat.ready ? 'Ready' : 'Still planning'}>
                     {seat.ready ? 'Ready ✓' : 'Planning'}
@@ -88,6 +100,20 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .ai-tag {
+        font-size: 0.62rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0.05rem 0.32rem;
+        border-radius: 999px;
+        background: #1e293b;
+        border: 1px solid #475569;
+        color: #94a3b8;
     }
     .role {
         color: #94a3b8;

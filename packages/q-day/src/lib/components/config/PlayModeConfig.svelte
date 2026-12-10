@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
+    import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
     import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS } from '#lib/game/constants.js';
     import {
         DIFFICULTY_PRESETS,
@@ -97,8 +98,11 @@
         </div>
     {:else}
         <header class="header">
-            <h1>Lobby co-op</h1>
-            <p class="subtitle">Set room size and difficulty, then create a waiting room.</p>
+            <div class="title-row">
+                <h1>Lobby co-op</h1>
+                <ToyBadge />
+            </div>
+            <p class="subtitle">Set room size and difficulty, then create a waiting room to invite teammates or add AI.</p>
         </header>
 
         {#if error}
@@ -147,8 +151,18 @@
                             disabled={busy}
                             onclick={() => (difficulty = preset.id)}
                         >
-                            <span class="diff-title">{preset.label}</span>
+                            <span class="diff-top">
+                                <span class="diff-title">{preset.label}</span>
+                                <span class="diff-cap">
+                                    {preset.migrationsPerEpoch === null
+                                        ? 'Uncapped'
+                                        : `${preset.migrationsPerEpoch}/epoch`}
+                                </span>
+                            </span>
                             <span class="diff-blurb">{preset.blurb}</span>
+                            <span class="diff-meta">
+                                {preset.blockBytesPerEpoch.toLocaleString()} B/epoch · Q-Day at {preset.qDayThreshold}
+                            </span>
                         </button>
                     {/each}
                 </div>
@@ -364,6 +378,26 @@
         cursor: not-allowed;
     }
 
+    .title-row {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+    }
+
+    .diff-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem;
+    }
+
+    .diff-cap {
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: var(--game-accent-300);
+    }
+
     .diff-title {
         font-weight: 700;
         color: var(--game-accent-200);
@@ -373,6 +407,12 @@
         font-size: 0.8rem;
         color: #94a3b8;
         line-height: 1.35;
+    }
+
+    .diff-meta {
+        font-size: 0.74rem;
+        color: #64748b;
+        margin-top: 0.1rem;
     }
 
     .err {

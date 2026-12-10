@@ -64,6 +64,51 @@ describe('coop reducer', () => {
         expect(state.schemeHealth.shrincs).toBe(98);
         expect(state.log.some(entry => entry.kind === 'researched' && /shrincs/i.test(entry.detail))).toBe(true);
     });
+
+    it('attributes staged schemes and migrations to the acting player and computes exact wallet fit', () => {
+        let state = createCoopState({
+            seed: 12,
+            difficulty: 'standard',
+            seats: [
+                { slotIndex: 0, name: 'Alice', isAI: false },
+                { slotIndex: 1, name: 'Bob', isAI: false }
+            ]
+        });
+        const cold = state.wallets.find(w => w.archetype === 'cold-vault')!;
+        const lightning = state.wallets.find(w => w.archetype === 'lightning')!;
+
+        state = reduce(state, { type: 'chooseScheme', walletId: cold.id, scheme: 'slh-dsa', seatIndex: 0 });
+        expect(state.wallets.find(w => w.id === cold.id)!.stagedBy).toBe('Alice');
+
+        // Bob stages a different wallet, overwriting lastFitBreakdown
+        state = reduce(state, { type: 'chooseScheme', walletId: lightning.id, scheme: 'falcon', seatIndex: 1 });
+        expect(state.wallets.find(w => w.id === lightning.id)!.stagedBy).toBe('Bob');
+
+        // Alice migrates cold vault — log must report Alice and cold vault's exact slh-dsa fit, not lightning's!
+        const expectedFit = scoreFit('cold-vault', 'slh-dsa').total;
+        state = reduce(state, { type: 'migrate', walletId: cold.id, seatIndex: 0 });
+        const migratedCold = state.wallets.find(w => w.id === cold.id)!;
+        expect(migratedCold.migrated).toBe(true);
+        expect(migratedCold.stagedBy).toBeNull();
+        const lastLog = state.log[state.log.length - 1]!;
+        expect(lastLog.detail).toContain('Alice');
+        expect(lastLog.detail).toContain(`fit ${expectedFit}/100`);
+    });
+
+    it('supports unmarkReady so teammates can revise plans before epoch advances', () => {
+        let state = createCoopState({
+            seed: 15,
+            difficulty: 'standard',
+            seats: [
+                { slotIndex: 0, name: 'Alice', isAI: false },
+                { slotIndex: 1, name: 'Bob', isAI: false }
+            ]
+        });
+        state = reduce(state, { type: 'markReady', seatIndex: 0 });
+        expect(state.seats[0]!.ready).toBe(true);
+        state = reduce(state, { type: 'unmarkReady', seatIndex: 0 });
+        expect(state.seats[0]!.ready).toBe(false);
+    });
 });
 
 describe('early win and graded score', () => {

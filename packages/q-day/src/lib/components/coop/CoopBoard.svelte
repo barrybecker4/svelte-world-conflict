@@ -73,6 +73,9 @@
     const mySeat = $derived(
         mySlotIndex === null ? null : (coop.seats.find(seat => seat.slotIndex === mySlotIndex) ?? null)
     );
+    const waitingOnHumans = $derived(
+        coop.seats.filter(seat => !seat.isAI && !seat.ready && seat.slotIndex !== mySlotIndex)
+    );
     const isEnded = $derived(coop.phase === 'won' || coop.phase === 'lost');
     const controlsLocked = $derived(busy || readOnly || isEnded);
     const selectedWallet = $derived(coop.wallets.find(wallet => wallet.id === selectedWalletId) ?? null);
@@ -194,6 +197,11 @@
         if (mySlotIndex === null || controlsLocked || mySeat?.ready) return;
         playUi(SOUNDS.READY);
         await onAction({ type: 'markReady', seatIndex: mySlotIndex });
+    }
+
+    async function unmarkReady() {
+        if (mySlotIndex === null || controlsLocked || !mySeat?.ready) return;
+        await onAction({ type: 'unmarkReady', seatIndex: mySlotIndex });
     }
 
     function healthTone(health: number): 'good' | 'warn' | 'bad' {
@@ -367,7 +375,23 @@
                             </Button>
                         </div>
 
-                        {#if selectedWallet && migrateBlockedReason}
+                        {#if mySeat?.ready && waitingOnHumans.length > 0}
+                            <div class="waiting-banner" data-testid="waiting-on-teammates" role="status">
+                                <span>
+                                    You’re ready — waiting on
+                                    <strong>{waitingOnHumans.map(seat => seat.name).join(', ')}</strong> to finish planning.
+                                </span>
+                                <button
+                                    type="button"
+                                    class="unready-btn"
+                                    data-testid="unready-btn"
+                                    disabled={controlsLocked}
+                                    onclick={unmarkReady}
+                                >
+                                    Edit plan
+                                </button>
+                            </div>
+                        {:else if selectedWallet && migrateBlockedReason}
                             <p class="blocked-note" data-testid="migrate-blocked-reason" role="status">
                                 {migrateBlockedReason}
                             </p>
@@ -632,6 +656,37 @@
         margin: 0;
         font-size: 0.8rem;
         color: #fbbf24;
+    }
+    .waiting-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+        padding: 0.55rem 0.7rem;
+        border-radius: 0.45rem;
+        border: 1px solid color-mix(in srgb, var(--game-accent-400) 50%, #334155);
+        background: color-mix(in srgb, var(--game-accent-900) 35%, #0f172a);
+        font-size: 0.8rem;
+        color: #e2e8f0;
+    }
+    .waiting-banner strong {
+        color: var(--game-accent-200);
+    }
+    .unready-btn {
+        min-height: 36px;
+        padding: 0.25rem 0.65rem;
+        border-radius: 0.35rem;
+        border: 1px solid #475569;
+        background: #1e293b;
+        color: #e2e8f0;
+        font-size: 0.76rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .unready-btn:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
     }
     .fit,
     .challenge-card {
