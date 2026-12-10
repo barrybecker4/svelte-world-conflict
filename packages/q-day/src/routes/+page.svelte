@@ -141,6 +141,8 @@
             gameTitle="Q-Day"
             tagline="Learn post-quantum signatures before the quantum clock runs out"
             titleGradient={['#5eead4', '#14b8a6']}
+            backgroundImageSrc="/images/q-day-home-bg.png"
+            backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.72), rgba(19, 78, 74, 0.45))"
             openGamesCount={lobby.games.length}
             onPlayLobby={lobby.goToLobby}
             onConfigureNewGame={openConfigure}
