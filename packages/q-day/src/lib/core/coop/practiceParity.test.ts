@@ -16,8 +16,31 @@ describe('practice / offline parity', () => {
         const frames = recordFullAiGame(initial);
         const direct = playFullAiGame(initial);
         expect(frames.length).toBeGreaterThan(2);
-        expect(frames[0]).toEqual(initial);
-        expect(frames[frames.length - 1]).toEqual(direct);
+        expect(frames[0]?.state).toEqual(initial);
+        expect(frames[frames.length - 1]?.state).toEqual(direct);
+        expect(frames.every(frame => frame.caption.length > 0)).toBe(true);
+    });
+
+    it('recordFullAiGame captures one frame per AI action so demos can be stepped', () => {
+        const initial = createCoopState({
+            seed: 42,
+            difficulty: 'standard',
+            seats: [0, 1, 2, 3].map(slotIndex => ({
+                slotIndex,
+                name: `AI-${slotIndex}`,
+                isAI: true
+            }))
+        });
+        const frames = recordFullAiGame(initial);
+        expect(frames.length).toBeGreaterThan(8);
+        const staged = frames.some(frame =>
+            frame.state.wallets.some(
+                wallet => !wallet.migrated && wallet.chosenScheme && wallet.chosenScheme !== 'schnorr'
+            )
+        );
+        expect(staged).toBe(true);
+        expect(frames.some(frame => frame.caption.includes('stages'))).toBe(true);
+        expect(frames.some(frame => frame.caption.includes('migrates'))).toBe(true);
     });
 
     it('same seed AI demo equals replaying collect+advance path', () => {

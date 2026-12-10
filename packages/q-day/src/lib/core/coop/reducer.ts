@@ -5,6 +5,71 @@ import { buildRunReview } from './review';
 import { computeRunScore } from './score';
 import type { CoopAction, CoopState } from './types';
 
+export interface AiDemoFrame {
+    state: CoopState;
+    caption: string;
+}
+
+const SCHEME_LABELS: Record<string, string> = {
+    schnorr: 'Schnorr',
+    'slh-dsa': 'SLH-DSA',
+    shrincs: 'SHRINCS',
+    'ml-dsa': 'ML-DSA',
+    falcon: 'Falcon'
+};
+
+function schemeLabel(id: string): string {
+    return SCHEME_LABELS[id] ?? id;
+}
+
+function actorName(state: CoopState, seatIndex: number): string {
+    return state.seats.find(seat => seat.slotIndex === seatIndex)?.name ?? `Seat ${seatIndex}`;
+}
+
+function walletLabel(state: CoopState, walletId: string): string {
+    return state.wallets.find(wallet => wallet.id === walletId)?.label ?? walletId;
+}
+
+function actionChanged(before: CoopState, after: CoopState): boolean {
+    return after.sequence !== before.sequence || after.phase !== before.phase || after.epoch !== before.epoch;
+}
+
+function captionForAction(before: CoopState, action: CoopAction): string {
+    if (action.type === 'chooseScheme') {
+        return `${actorName(before, action.seatIndex)} stages ${walletLabel(before, action.walletId)} for ${schemeLabel(action.scheme)}.`;
+    }
+    if (action.type === 'migrate') {
+        const wallet = before.wallets.find(entry => entry.id === action.walletId);
+        const scheme = wallet?.chosenScheme ? schemeLabel(wallet.chosenScheme) : 'a post-quantum scheme';
+        return `${actorName(before, action.seatIndex)} migrates ${walletLabel(before, action.walletId)} to ${scheme}.`;
+    }
+    if (action.type === 'research') {
+        return `${actorName(before, action.seatIndex)} researches ${schemeLabel(action.scheme)}.`;
+    }
+    if (action.type === 'markReady') {
+        return `${actorName(before, action.seatIndex)} marks ready.`;
+    }
+    if (action.type === 'unmarkReady') {
+        return `${actorName(before, action.seatIndex)} returns to planning.`;
+    }
+    return 'The board updates.';
+}
+
+function captionForEpoch(before: CoopState, after: CoopState): string {
+    const added = after.log.slice(before.log.length);
+    const ending = added.find(entry => entry.detail.includes('Q-Day') || entry.detail.includes('run complete'));
+    if (ending) return ending.detail;
+    const event = added.find(
+        entry => entry.kind !== 'shor-loss' && entry.kind !== 'migrated' && entry.kind !== 'researched'
+    );
+    const losses = added.filter(entry => entry.kind === 'shor-loss');
+    const parts = [`Epoch ${after.epoch} begins`];
+    if (event) parts.push(event.detail);
+    if (losses.length === 1) parts.push(losses[0]!.detail);
+    else if (losses.length > 1) parts.push(`${losses.length} wallets lose value to quantum exposure`);
+    return `${parts.join(' — ')}.`;
+}
+
 function cloneState(state: CoopState): CoopState {
     return {
         ...state,
@@ -172,20 +237,26 @@ export function reduce(state: CoopState, action: CoopAction): CoopState {
     return state;
 }
 
-/** Record every AI turn and epoch resolution of a full AI game (for animated Practice demo). */
-export function recordFullAiGame(initial: CoopState): CoopState[] {
-    const frames: CoopState[] = [initial];
+/** Record every AI action and epoch resolution of a full AI game (for Practice demo playback). */
+export function recordFullAiGame(initial: CoopState): AiDemoFrame[] {
+    const frames: AiDemoFrame[] = [{ state: initial, caption: 'Opening board. Step forward to watch each AI action.' }];
     let state = initial;
     let guard = 0;
     while (state.phase !== 'won' && state.phase !== 'lost' && guard < 40) {
-        const afterAi = reduce(state, { type: 'runAiTurn' });
-        if (afterAi.sequence !== state.sequence || afterAi.phase !== state.phase) {
-            frames.push(afterAi);
+        const aiActions = collectAiActions(state);
+        for (const action of aiActions) {
+            const before = state;
+            const next = reduce(state, action);
+            if (actionChanged(before, next)) {
+                frames.push({ state: next, caption: captionForAction(before, action) });
+            }
+            state = next;
+            if (state.phase === 'won' || state.phase === 'lost') break;
         }
-        state = afterAi;
         if (state.phase === 'won' || state.phase === 'lost') break;
+        const beforeEpoch = state;
         state = reduce(state, { type: 'advanceEpoch' });
-        frames.push(state);
+        frames.push({ state, caption: captionForEpoch(beforeEpoch, state) });
         guard += 1;
     }
     return frames;

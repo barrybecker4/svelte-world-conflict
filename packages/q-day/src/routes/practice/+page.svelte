@@ -16,6 +16,7 @@
         DIFFICULTY_PRESETS,
         UI_DEFAULT_DIFFICULTY,
         isDifficulty,
+        type AiDemoFrame,
         type CoopAction,
         type CoopState,
         type Difficulty
@@ -32,15 +33,36 @@
     let timerLeft = $state(0);
 
     // Animated AI demo state
-    let demoFrames = $state<CoopState[] | null>(null);
+    let demoFrames = $state<AiDemoFrame[] | null>(null);
     let demoIndex = $state(0);
     let demoPlaying = $state(false);
+    let demoShowRecap = $state(false);
     let demoTimer: ReturnType<typeof setInterval> | null = null;
 
     const difficultyOptions = (['easy', 'standard', 'hard'] as Difficulty[]).map(id => DIFFICULTY_PRESETS[id]);
     const activePreset = $derived(DIFFICULTY_PRESETS[difficulty]);
     const isDemoActive = $derived(demoFrames !== null);
-    const activeCoop = $derived(demoFrames ? (demoFrames[demoIndex] ?? null) : coop);
+    const activeDemoFrame = $derived(demoFrames ? (demoFrames[demoIndex] ?? null) : null);
+    const activeCoop = $derived(activeDemoFrame ? activeDemoFrame.state : coop);
+    const demoCaption = $derived(activeDemoFrame?.caption ?? '');
+    const demoAtEnd = $derived(demoFrames !== null && demoIndex >= demoFrames.length - 1);
+    const highlightWalletId = $derived.by(() => {
+        if (!demoFrames || demoIndex <= 0) return null;
+        const previous = demoFrames[demoIndex - 1]?.state;
+        const current = demoFrames[demoIndex]?.state;
+        if (!previous || !current) return null;
+        const changed = current.wallets.find((wallet, index) => {
+            const before = previous.wallets[index];
+            if (!before) return false;
+            return (
+                before.migrated !== wallet.migrated ||
+                before.chosenScheme !== wallet.chosenScheme ||
+                before.scheme !== wallet.scheme ||
+                before.value !== wallet.value
+            );
+        });
+        return changed?.id ?? null;
+    });
     const isGameOver = $derived(activeCoop != null && (activeCoop.phase === 'won' || activeCoop.phase === 'lost'));
 
     function stopDemoTimer() {
@@ -55,11 +77,13 @@
         stopDemoTimer();
         demoFrames = null;
         demoIndex = 0;
+        demoShowRecap = false;
     }
 
     function startDemoPlayback() {
         stopDemoTimer();
         if (!demoFrames || demoIndex >= demoFrames.length - 1) return;
+        demoShowRecap = false;
         demoPlaying = true;
         demoTimer = setInterval(() => {
             if (!demoFrames || demoIndex >= demoFrames.length - 1) {
@@ -67,7 +91,10 @@
                 return;
             }
             demoIndex += 1;
-        }, 1100);
+            if (demoIndex >= demoFrames.length - 1) {
+                stopDemoTimer();
+            }
+        }, 900);
     }
 
     function toggleDemoPlay() {
@@ -85,6 +112,7 @@
     function stepDemo(delta: number) {
         if (!demoFrames) return;
         stopDemoTimer();
+        demoShowRecap = false;
         demoIndex = Math.max(0, Math.min(demoFrames.length - 1, demoIndex + delta));
     }
 
@@ -92,6 +120,40 @@
         if (!demoFrames) return;
         stopDemoTimer();
         demoIndex = demoFrames.length - 1;
+        demoShowRecap = true;
+    }
+
+    function handleDemoKeys(event: KeyboardEvent) {
+        if (!demoFrames) return;
+        const target = event.target;
+        if (
+            target instanceof HTMLElement &&
+            (target.tagName === 'INPUT' ||
+                target.tagName === 'SELECT' ||
+                target.tagName === 'TEXTAREA' ||
+                target.isContentEditable)
+        ) {
+            return;
+        }
+        if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            stepDemo(1);
+            return;
+        }
+        if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            stepDemo(-1);
+            return;
+        }
+        if (event.key === 'Home') {
+            event.preventDefault();
+            stepDemo(-demoIndex);
+            return;
+        }
+        if (event.key === ' ' && !(target instanceof HTMLElement && target.tagName === 'BUTTON')) {
+            event.preventDefault();
+            toggleDemoPlay();
+        }
     }
 
     function randomizeSeed() {
@@ -124,6 +186,12 @@
             const parsed = Number.parseInt(q, 10);
             startPractice(Number.isFinite(parsed) ? parsed : 42);
         }
+    });
+
+    $effect(() => {
+        if (!demoFrames) return;
+        window.addEventListener('keydown', handleDemoKeys);
+        return () => window.removeEventListener('keydown', handleDemoKeys);
     });
 
     onDestroy(() => {
@@ -174,7 +242,8 @@
             })
         );
         demoIndex = 0;
-        startDemoPlayback();
+        demoShowRecap = false;
+        stopDemoTimer();
     }
 
     function leavePractice() {
@@ -270,9 +339,13 @@
 
             {#if demoFrames && activeCoop}
                 <div class="demo-bar" data-testid="ai-demo-controls" role="region" aria-label="AI demo playback">
-                    <span class="demo-label">
-                        <strong>AI demo</strong> · Step {demoIndex + 1}/{demoFrames.length} (Epoch {activeCoop.epoch})
-                    </span>
+                    <div class="demo-copy">
+                        <span class="demo-label">
+                            <strong>AI demo</strong> · Step {demoIndex + 1}/{demoFrames.length} (Epoch {activeCoop.epoch})
+                        </span>
+                        <p class="demo-caption" data-testid="demo-caption" aria-live="polite">{demoCaption}</p>
+                        <p class="demo-hint">Use Back and Step to inspect each action. Arrow keys work too.</p>
+                    </div>
                     <div class="demo-actions">
                         <button
                             type="button"
@@ -281,25 +354,35 @@
                             disabled={demoIndex <= 0}
                             onclick={() => stepDemo(-1)}
                         >
-                            ← Prev
+                            ← Back
                         </button>
                         <button type="button" class="ghost-btn" data-testid="demo-toggle" onclick={toggleDemoPlay}>
-                            {demoPlaying ? 'Pause' : demoIndex >= demoFrames.length - 1 ? 'Replay' : 'Play'}
+                            {demoPlaying ? 'Pause' : demoAtEnd ? 'Replay' : 'Play'}
                         </button>
                         <button
                             type="button"
-                            class="ghost-btn"
+                            class="ghost-btn step-btn"
                             data-testid="demo-next"
-                            disabled={demoIndex >= demoFrames.length - 1}
+                            disabled={demoAtEnd}
                             onclick={() => stepDemo(1)}
                         >
-                            Next →
+                            Step →
                         </button>
+                        {#if demoAtEnd && !demoShowRecap}
+                            <button
+                                type="button"
+                                class="ghost-btn"
+                                data-testid="demo-show-recap"
+                                onclick={() => (demoShowRecap = true)}
+                            >
+                                View recap
+                            </button>
+                        {/if}
                         <button
                             type="button"
                             class="ghost-btn"
                             data-testid="demo-skip"
-                            disabled={demoIndex >= demoFrames.length - 1}
+                            disabled={demoAtEnd && demoShowRecap}
                             onclick={skipDemoToEnd}
                         >
                             Skip to recap
@@ -318,6 +401,8 @@
                         onRematch={rematch}
                         {busy}
                         readOnly={isDemoActive}
+                        suppressRecap={isDemoActive && !demoShowRecap}
+                        highlightWalletId={isDemoActive ? highlightWalletId : null}
                         planningSeconds={0}
                         bind:timerLeft
                     />
@@ -582,6 +667,16 @@
         border-radius: 0.5rem;
         border: 1px solid color-mix(in srgb, var(--game-accent-500) 45%, #334155);
         background: color-mix(in srgb, var(--game-accent-900) 35%, #0f172a);
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+    .demo-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        min-width: min(100%, 18rem);
+        flex: 1;
     }
     .demo-label {
         font-size: 0.85rem;
@@ -591,10 +686,26 @@
     .demo-label strong {
         color: var(--game-accent-300);
     }
+    .demo-caption {
+        margin: 0;
+        font-size: 0.84rem;
+        color: #f8fafc;
+        line-height: 1.35;
+    }
+    .demo-hint {
+        margin: 0;
+        font-size: 0.74rem;
+        color: #94a3b8;
+    }
     .demo-actions {
         display: flex;
         flex-wrap: wrap;
         gap: 0.4rem;
+    }
+    .step-btn {
+        border-color: var(--game-accent-500);
+        color: #ecfeff;
+        background: color-mix(in srgb, var(--game-accent-800) 55%, #0f172a);
     }
     .briefing {
         max-width: 52rem;

@@ -7,10 +7,11 @@
         selected: boolean;
         quantumLevel?: number;
         disabled?: boolean;
+        highlighted?: boolean;
         onSelect: () => void;
     }
 
-    let { wallet, selected, quantumLevel = 0, disabled = false, onSelect }: Props = $props();
+    let { wallet, selected, quantumLevel = 0, disabled = false, highlighted = false, onSelect }: Props = $props();
 
     const ARCHETYPE_NEEDS: Record<Archetype, string> = {
         'cold-vault': 'Offline long-term · favors conservative hashes',
@@ -51,6 +52,7 @@
     class:migrated={wallet.migrated}
     class:draining={exposureUrgency === 'draining'}
     class:imminent={exposureUrgency === 'imminent'}
+    class:highlighted
     data-testid={`wallet-${wallet.id}`}
     aria-pressed={selected}
     title={tip}
@@ -88,7 +90,8 @@
 
         {#if plannedScheme}
             <span class="pill pill-planned">
-                Staged: {formatScheme(plannedScheme)}{#if wallet.stagedBy} · {wallet.stagedBy}{/if}
+                Staged: {formatScheme(plannedScheme)}{#if wallet.stagedBy}
+                    · {wallet.stagedBy}{/if}
             </span>
         {:else if !wallet.migrated}
             <span class="pill pill-schnorr">On Schnorr</span>
@@ -126,6 +129,10 @@
         border-color: var(--game-accent-400);
         background: color-mix(in srgb, var(--game-accent-900) 40%, #0f172a);
         box-shadow: 0 0 0 1px var(--game-accent-500);
+    }
+    .wallet.highlighted {
+        border-color: var(--game-accent-300);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--game-accent-400) 70%, transparent);
     }
     .wallet.migrated {
         opacity: 0.88;

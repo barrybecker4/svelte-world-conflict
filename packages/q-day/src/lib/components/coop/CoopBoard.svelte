@@ -27,6 +27,10 @@
         busy?: boolean;
         /** Read-only view (used while watching animated AI demo playback). */
         readOnly?: boolean;
+        /** Keep the board visible after the run ends (demo stepping). */
+        suppressRecap?: boolean;
+        /** Wallet to emphasize after the latest demo step. */
+        highlightWalletId?: string | null;
         /** Override initial Fit Hints visibility (defaults to true on Easy, false on Standard/Hard). */
         defaultShowFitHints?: boolean;
         /** Bindable countdown for the left info panel. */
@@ -41,6 +45,8 @@
         planningSeconds = 0,
         busy = false,
         readOnly = false,
+        suppressRecap = false,
+        highlightWalletId = null,
         defaultShowFitHints,
         timerLeft = $bindable(0)
     }: Props = $props();
@@ -275,7 +281,7 @@
         />
     {/if}
 
-    {#if isEnded}
+    {#if isEnded && !suppressRecap}
         <EndRecap {coop} {onRematch} />
     {:else}
         <div class="layout">
@@ -290,6 +296,7 @@
                         selected={selectedWalletId === wallet.id}
                         quantumLevel={coop.quantumLevel}
                         disabled={readOnly}
+                        highlighted={highlightWalletId === wallet.id}
                         onSelect={() => pickWallet(wallet.id)}
                     />
                 {/each}
