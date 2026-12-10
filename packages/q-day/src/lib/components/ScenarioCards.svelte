@@ -10,12 +10,21 @@
 
     let { ontaskcomplete }: Props = $props();
 
-    const schemeOptions: SchemeId[] = ['schnorr', 'slh-dsa', 'shrincs', 'ml-dsa', 'falcon'];
+    const schemeOptions: Array<{ id: SchemeId; label: string }> = [
+        { id: 'schnorr', label: 'Schnorr (today’s baseline)' },
+        { id: 'slh-dsa', label: 'SLH-DSA (stateless hash)' },
+        { id: 'shrincs', label: 'SHRINCS (stateful hash + fallback)' },
+        { id: 'ml-dsa', label: 'ML-DSA (lattice standard)' },
+        { id: 'falcon', label: 'Falcon (compact lattice)' }
+    ];
+
     let picks = $state<Record<string, SchemeId | ''>>(
         Object.fromEntries(WALLET_SCENARIOS.map(scenario => [scenario.id, '']))
     );
     let submitted = $state(false);
     let correctCount = $state(0);
+
+    const allPicked = $derived(WALLET_SCENARIOS.every(scenario => picks[scenario.id] !== ''));
 
     function submit() {
         let count = 0;
@@ -25,6 +34,10 @@
         correctCount = count;
         submitted = true;
         ontaskcomplete?.(count);
+    }
+
+    function retry() {
+        submitted = false;
     }
 </script>
 
@@ -40,7 +53,11 @@
 
     <ul class="list">
         {#each WALLET_SCENARIOS as scenario}
-            <li data-testid={`scenario-${scenario.id}`}>
+            <li
+                data-testid={`scenario-${scenario.id}`}
+                class:matched={submitted && picks[scenario.id] === scenario.correctSchemeId}
+                class:mismatched={submitted && picks[scenario.id] !== scenario.correctSchemeId}
+            >
                 <h4>{scenario.title}</h4>
                 <p>{scenario.prompt}</p>
                 <label>
@@ -51,8 +68,8 @@
                         disabled={submitted}
                     >
                         <option value="">Choose…</option>
-                        {#each schemeOptions as schemeId}
-                            <option value={schemeId}>{schemeId}</option>
+                        {#each schemeOptions as opt}
+                            <option value={opt.id}>{opt.label}</option>
                         {/each}
                     </select>
                 </label>
@@ -66,7 +83,14 @@
         {/each}
     </ul>
 
-    <button type="button" data-testid="scenario-submit" onclick={submit} disabled={submitted}> Check matches </button>
+    <div class="actions">
+        <button type="button" data-testid="scenario-submit" onclick={submit} disabled={submitted || !allPicked}>
+            Check matches
+        </button>
+        {#if submitted}
+            <button type="button" class="ghost" data-testid="scenario-retry" onclick={retry}>Edit choices</button>
+        {/if}
+    </div>
     {#if submitted}
         <p class="status" data-testid="scenario-status">{correctCount}/{WALLET_SCENARIOS.length} matched</p>
     {/if}
@@ -101,6 +125,12 @@
         border: 1px solid #334155;
         background: #0f172a;
     }
+    li.matched {
+        border-color: color-mix(in srgb, #14b8a6 60%, #334155);
+    }
+    li.mismatched {
+        border-color: color-mix(in srgb, #f59e0b 60%, #334155);
+    }
     h4 {
         margin: 0 0 0.35rem;
         color: var(--game-accent-300);
@@ -132,10 +162,15 @@
     .result {
         margin-top: 0.5rem;
         font-size: 0.85rem;
-        color: #fca5a5;
+        color: #fde68a;
     }
     .result.ok {
         color: #5eead4;
+    }
+    .actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
     }
     button {
         min-height: 44px;
@@ -148,8 +183,14 @@
         font-weight: 600;
         cursor: pointer;
     }
+    button.ghost {
+        border-color: #475569;
+        background: #0f172a;
+        color: #cbd5e1;
+    }
     button:disabled {
-        opacity: 0.6;
+        opacity: 0.5;
+        cursor: not-allowed;
     }
     button:focus-visible {
         outline: 2px solid var(--game-accent-400);

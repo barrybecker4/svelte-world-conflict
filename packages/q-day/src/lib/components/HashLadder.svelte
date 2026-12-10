@@ -17,6 +17,12 @@
     import RangeControl from './lab/RangeControl.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
+    interface Props {
+        ontaskcomplete?: (reused: boolean) => void;
+    }
+
+    let { ontaskcomplete }: Props = $props();
+
     const bits = 4;
     const keys = generateWotsKeys(new SeededRandom(DEMO_SEEDS.hashLadder), bits);
     const chainLabels = ['Digit 0', 'Digit 1', 'Checksum 0', 'Checksum 1'];
@@ -24,7 +30,10 @@
     let digits = $state([2, 1, 1, 2]);
     let message = $state('pay-alice');
     let signatures = $state<WotsSignature[]>([]);
-    let status = $state('Set digits or sign a message to reveal a signature rung.');
+    let status = $state('Sign a message to reveal a signature rung, then sign a second message to see reuse.');
+
+    const forgeableList = $derived(signatures.length > 0 ? forgeableDigests(signatures, bits) : []);
+    const reusedMultiple = $derived(forgeableList.length > 1);
 
     const legend = [
         { label: 'Revealed signature rung', color: '#fbbf24' },
@@ -37,23 +46,38 @@
         status = `Message "${message}" → digits [${digits.join(', ')}]`;
     }
 
-    function signOnce() {
-        const signature = signWots(keys.secret, message);
+    function recordSignature(text: string) {
+        const signature = signWots(keys.secret, text);
         digits = [...signature.digits];
         const nextSignatures = [...signatures, signature];
         signatures = nextSignatures;
         const forgeableCount = forgeableDigests(nextSignatures, bits).length;
         if (nextSignatures.length === 1) {
-            status = `Signed "${message}" (1 signature: ${forgeableCount} valid digest of ${1 << bits} — safe). Sign a different message to see reuse.`;
-        } else {
+            status = `Signed "${text}" (1 signature: ${forgeableCount} valid digest of ${1 << bits} — safe). Sign a different message to see reuse!`;
+            ontaskcomplete?.(false);
+        } else if (forgeableCount > 1) {
             status = `Reused ladder! ${nextSignatures.length} signatures leave ${forgeableCount} forgeable digests (of ${1 << bits}).`;
+            ontaskcomplete?.(true);
+        } else {
+            status = `Signed "${text}" — same digest as before (${forgeableCount} forgeable). Try a different message like "pay-bob".`;
+            ontaskcomplete?.(false);
         }
+    }
+
+    function signOnce() {
+        recordSignature(message);
+    }
+
+    function signDifferentMessage() {
+        const alt = message === 'pay-bob' ? 'pay-carol' : 'pay-bob';
+        message = alt;
+        recordSignature(alt);
     }
 
     function resetLadder() {
         signatures = [];
         digits = [2, 1, 1, 2];
-        status = 'Ladder reset. Set digits or sign a message to reveal a signature rung.';
+        status = 'Ladder reset. Sign a message to reveal a signature rung.';
     }
 
     function rungValue(chainIndex: number, step: number): number {
@@ -71,6 +95,15 @@
         />
     </header>
 
+    <div class="checklist" aria-label="Exploration goals">
+        <span class="step-pill" class:done={signatures.length >= 1}>
+            {signatures.length >= 1 ? '✓' : '1.'} Sign one message
+        </span>
+        <span class="step-pill" class:done={reusedMultiple}>
+            {reusedMultiple ? '✓' : '2.'} Reuse ladder on a 2nd message (bonus)
+        </span>
+    </div>
+
     <div class="controls">
         <label class="msg">
             Message
@@ -80,13 +113,18 @@
             Digits from message
         </button>
         <button type="button" data-testid="hash-ladder-sign" onclick={signOnce}>Sign</button>
+        {#if signatures.length >= 1 && !reusedMultiple}
+            <button type="button" class="warn-btn" data-testid="hash-ladder-reuse" onclick={signDifferentMessage}>
+                Reuse with "{message === 'pay-bob' ? 'pay-carol' : 'pay-bob'}"
+            </button>
+        {/if}
         {#if signatures.length > 0}
             <button type="button" data-testid="hash-ladder-reset" onclick={resetLadder}>Reset</button>
         {/if}
     </div>
 
     <div class="digit-controls">
-        {#each digits as digit, chainIndex}
+        {#each digits as _, chainIndex}
             <RangeControl
                 label={chainLabels[chainIndex]!}
                 min={0}
@@ -126,6 +164,12 @@
         {/each}
     </div>
 
+    {#if reusedMultiple}
+        <p class="reuse-alert" data-testid="hash-ladder-reuse-alert">
+            Reuse trap triggered: {forgeableList.length} of {1 << bits} digests can now be forged without the secret!
+        </p>
+    {/if}
+
     <PlotLegend items={legend} testid="hash-ladder-legend" />
     <p class="status" data-testid="hash-ladder-status" aria-live="polite">{status}</p>
 </div>
@@ -144,6 +188,25 @@
     .head h3 {
         margin: 0;
         font-size: 1.05rem;
+    }
+    .checklist {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+    .step-pill {
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid #334155;
+        background: #0f172a;
+        color: #94a3b8;
+    }
+    .step-pill.done {
+        border-color: color-mix(in srgb, #14b8a6 60%, transparent);
+        background: color-mix(in srgb, #14b8a6 18%, #0f172a);
+        color: #5eead4;
     }
     .controls,
     .digit-controls {
@@ -177,6 +240,11 @@
         font-weight: 600;
         cursor: pointer;
         touch-action: manipulation;
+    }
+    .warn-btn {
+        border-color: #f59e0b;
+        background: color-mix(in srgb, #92400e 65%, #0f172a);
+        color: #fef3c7;
     }
     button:focus-visible {
         outline: 2px solid var(--game-accent-400);
@@ -224,6 +292,16 @@
         border-color: #5eead4;
         background: color-mix(in srgb, #5eead4 16%, #0f172a);
         color: #ccfbf1;
+    }
+    .reuse-alert {
+        margin: 0;
+        padding: 0.55rem 0.75rem;
+        border-radius: 0.4rem;
+        border: 1px solid color-mix(in srgb, #ef4444 65%, transparent);
+        background: color-mix(in srgb, #7f1d1d 35%, #0f172a);
+        color: #fecaca;
+        font-size: 0.85rem;
+        font-weight: 600;
     }
     .status {
         margin: 0;

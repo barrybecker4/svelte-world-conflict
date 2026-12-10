@@ -12,47 +12,81 @@
     import PlotLegend from './lab/PlotLegend.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
-    const keys = shrincsScheme.generateKeys(new SeededRandom(DEMO_SEEDS.ticketBook), {
-        ...DEFAULT_TOY_DIAL,
-        ticketCount: 4
-    });
+    interface Props {
+        ontaskcomplete?: (carefulBonus?: boolean) => void;
+    }
 
-    let secret = $state<ShrincsSecret>(keys.secret);
+    let { ontaskcomplete }: Props = $props();
+
+    function freshSecret(): ShrincsSecret {
+        return shrincsScheme.generateKeys(new SeededRandom(DEMO_SEEDS.ticketBook), {
+            ...DEFAULT_TOY_DIAL,
+            ticketCount: 4
+        }).secret;
+    }
+
+    let secret = $state<ShrincsSecret>(freshSecret());
     let used = $state<number[]>([]);
+    let reused = $state<number[]>([]);
     let lastKind = $state<'stateful' | 'fallback' | null>(null);
-    let status = $state('Unused tickets ready. Sign uses the next ticket.');
+    let sawNaive = $state(false);
+    let sawCarefulFallback = $state(false);
+    let status = $state('Spend a ticket with Sign, then test Naive vs Careful restore from backup.');
 
     const legend = [
         { label: 'Unused', color: '#5eead4' },
         { label: 'Used', color: '#fbbf24' },
-        { label: 'Burned / untrusted', color: '#f87171', pattern: 'dashed' as const }
+        { label: 'Burned / reused', color: '#f87171', pattern: 'dashed' as const }
     ];
 
-    function ticketState(index: number): 'unused' | 'used' | 'burned' {
+    function ticketState(index: number): 'unused' | 'used' | 'burned' | 'reused' {
+        if (reused.includes(index)) return 'reused';
         if (!secret.device.stateTrusted && secret.device.policy === 'careful') return 'burned';
         if (used.includes(index) || index < secret.device.nextTicket) return 'used';
         return 'unused';
     }
 
     function signTicket() {
-        const signed = shrincsScheme.sign(secret, `pay-${used.length}`, new SeededRandom(9));
+        const signed = shrincsScheme.sign(
+            secret,
+            `pay-${used.length + reused.length}`,
+            new SeededRandom(9 + used.length)
+        );
         secret = signed.secret;
         lastKind = signed.signature.kind;
         if (signed.signature.kind === 'stateful') {
-            used = [...used, signed.signature.ticketIndex];
-            status = `Stateful signature with ticket ${signed.signature.ticketIndex}.`;
+            const idx = signed.signature.ticketIndex;
+            if (used.includes(idx)) {
+                if (!reused.includes(idx)) reused = [...reused, idx];
+                status = `Ticket ${idx} REUSED after naive restore! Two signatures on one ticket let an attacker forge.`;
+                ontaskcomplete?.(sawCarefulFallback);
+                return;
+            }
+            used = [...used, idx];
+            status = `Stateful signature with ticket ${idx} (compact path).`;
             return;
         }
-        status = 'Fallback signature (stateless path) — state was not trusted.';
+        sawCarefulFallback = true;
+        status = 'Fallback signature (stateless path) — larger, but avoids ticket reuse!';
+        ontaskcomplete?.(true);
     }
 
     function restore(policy: WalletPolicy) {
         secret = restoreFromBackup(secret, policy);
         if (policy === 'naive') {
-            status = 'Naive restore reset nextTicket to 0 — reuse risk!';
+            sawNaive = true;
+            status = 'Naive restore reset nextTicket to 0 — press Sign to see what happens!';
             return;
         }
-        status = 'Careful restore marked state untrusted — fallback only.';
+        status = 'Careful restore marked state untrusted — press Sign to use the safe fallback path.';
+    }
+
+    function resetBook() {
+        secret = freshSecret();
+        used = [];
+        reused = [];
+        lastKind = null;
+        status = 'Fresh ticket book ready. Spend a ticket, then test a backup restore.';
     }
 </script>
 
@@ -66,12 +100,24 @@
         />
     </header>
 
+    <div class="checklist" aria-label="Exploration goals">
+        <span class="step-pill" class:done={used.length >= 1}>
+            {used.length >= 1 ? '✓' : '1.'} Spend ≥1 ticket
+        </span>
+        <span class="step-pill" class:done={sawCarefulFallback}>
+            {sawCarefulFallback ? '✓' : '2.'} Careful restore → Sign fallback (bonus)
+        </span>
+        <span class="step-pill" class:done={reused.length > 0}>
+            {reused.length > 0 ? '✓' : '3.'} Or see Naive restore reuse trap
+        </span>
+    </div>
+
     <div class="grid" role="list" aria-label="Tickets">
         {#each Array(secret.ticketCount) as _, index}
             {@const state = ticketState(index)}
             <div class="ticket {state}" role="listitem" data-testid={`ticket-${index}`}>
                 <span class="index">Ticket {index}</span>
-                <span class="state">{state}</span>
+                <span class="state">{state === 'reused' ? 'REUSED!' : state}</span>
             </div>
         {/each}
     </div>
@@ -98,7 +144,16 @@
                 testid="ticket-careful-tip"
             />
         </span>
+        {#if used.length > 0 || sawNaive || sawCarefulFallback}
+            <button type="button" class="ghost-btn" data-testid="ticket-reset" onclick={resetBook}>Reset</button>
+        {/if}
     </div>
+
+    {#if reused.length > 0}
+        <p class="reuse-alert" data-testid="ticket-reuse-alert">
+            Naive restore reused Ticket {reused.join(', ')} — try Reset + Careful restore to see the safe fallback path.
+        </p>
+    {/if}
 
     <p class="meta">
         nextTicket={secret.device.nextTicket} · trusted={String(secret.device.stateTrusted)} · last={lastKind ?? '—'}
@@ -120,6 +175,25 @@
     .head h3 {
         margin: 0;
         font-size: 1.05rem;
+    }
+    .checklist {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+    .step-pill {
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid #334155;
+        background: #0f172a;
+        color: #94a3b8;
+    }
+    .step-pill.done {
+        border-color: color-mix(in srgb, #14b8a6 60%, transparent);
+        background: color-mix(in srgb, #14b8a6 18%, #0f172a);
+        color: #5eead4;
     }
     .grid {
         display: grid;
@@ -147,6 +221,11 @@
     .ticket.burned {
         border-color: #f87171;
         border-style: dashed;
+        color: #fecaca;
+    }
+    .ticket.reused {
+        border-color: #ef4444;
+        background: color-mix(in srgb, #7f1d1d 35%, #0f172a);
         color: #fecaca;
     }
     .index {
@@ -183,9 +262,24 @@
         cursor: pointer;
         touch-action: manipulation;
     }
+    .ghost-btn {
+        border-color: #475569;
+        background: #0f172a;
+        color: #cbd5e1;
+    }
     button:focus-visible {
         outline: 2px solid var(--game-accent-400);
         outline-offset: 2px;
+    }
+    .reuse-alert {
+        margin: 0;
+        padding: 0.55rem 0.75rem;
+        border-radius: 0.4rem;
+        border: 1px solid color-mix(in srgb, #ef4444 65%, transparent);
+        background: color-mix(in srgb, #7f1d1d 35%, #0f172a);
+        color: #fecaca;
+        font-size: 0.85rem;
+        font-weight: 600;
     }
     .meta,
     .status {

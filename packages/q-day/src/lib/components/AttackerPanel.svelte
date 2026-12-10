@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import {
         DEFAULT_TOY_DIAL,
         SeededRandom,
@@ -16,7 +17,6 @@
         type MlDsaSignature
     } from '#lib/core/index.js';
     import { DEMO_SEEDS } from './catalog/demoSeeds';
-    import ExplainTip from './lab/ExplainTip.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
     type BotId = 'shor' | 'grover' | 'reuse' | 'lattice' | 'brute' | 'averaging';
@@ -39,7 +39,7 @@
             id: 'grover',
             label: 'Grover',
             blurb: 'Square-root search over hashBits.',
-            tip: 'Toy Grover: quantum search that needs roughly √N tries instead of N. Press Step repeatedly — the progress bar fills as tries accumulate. Hash-based schemes fight this with longer hashes.'
+            tip: 'Toy Grover: quantum search that needs roughly √N tries instead of N. Hash-based schemes fight this with longer hashes.'
         },
         {
             id: 'reuse',
@@ -57,22 +57,15 @@
             id: 'brute',
             label: 'Brute force',
             blurb: 'Tries every toy hash value.',
-            tip: 'Classical brute force: try every candidate until one matches. Cost is about 2^hashBits. Progress advances one try per Step — good for seeing why tiny toy hashes are unsafe.'
+            tip: 'Classical brute force: tries every candidate until one matches (~2^hashBits). Good for seeing why tiny toy hashes are unsafe.'
         },
         {
             id: 'averaging',
             label: 'Averaging',
             blurb: 'Averages ML-DSA responses when rejection is off.',
-            tip: 'Averaging attack on toy ML-DSA: if rejection sampling is off, responses leak the secret vector and averaging many signatures recovers it. Real Dilithium rejects leaky responses.'
+            tip: 'Averaging attack on toy ML-DSA: if rejection sampling is off, responses leak the secret vector and averaging many signatures recovers it.'
         }
     ];
-
-    let selected = $state<BotId>(initialBot);
-    let attacker = $state<Attacker>(buildAttacker(initialBot));
-    let detail = $state('Pick a bot and press Step.');
-    let forged = $state(false);
-    let done = $state(false);
-    let progress = $state(0);
 
     function buildAttacker(id: BotId): Attacker {
         if (id === 'shor') {
@@ -107,6 +100,14 @@
         });
     }
 
+    const startBot = untrack(() => initialBot);
+    let selected = $state<BotId>(startBot);
+    let attacker = $state<Attacker>(buildAttacker(startBot));
+    let detail = $state(bots.find(bot => bot.id === startBot)?.blurb ?? 'Pick a bot and press Step.');
+    let forged = $state(false);
+    let done = $state(false);
+    let progress = $state(0);
+
     function selectBot(id: BotId) {
         selected = id;
         attacker = buildAttacker(id);
@@ -125,6 +126,21 @@
         if (result.done) oncomplete?.();
     }
 
+    function runToFinish() {
+        let guard = 0;
+        let result = attacker.step();
+        while (!result.done && guard < 128) {
+            result = attacker.step();
+            guard += 1;
+        }
+        detail = result.detail;
+        forged = result.forged;
+        done = result.done;
+        progress = result.progress;
+        if (result.done) oncomplete?.();
+    }
+
+    const activeBotMeta = $derived(bots.find(bot => bot.id === selected)!);
     const cost = $derived(attacker.estimatedCost(DEFAULT_TOY_DIAL));
     const progressPct = $derived(Math.round(progress * 100));
     const outcome = $derived(forged ? 'forged!' : done ? 'blocked' : progress > 0 ? 'running' : 'ready');
@@ -134,45 +150,34 @@
     <header class="head">
         <ToyBadge />
         <h3>Attacker panel</h3>
-        <ExplainTip
-            text="Pick a toy attacker, then press Step to advance it. Forged means it produced a usable forgery under toy parameters — not real crypto advice."
-            testid="attacker-panel-tip"
-        />
+        <span class="sub">Pick a toy attacker and step or run it to see if it forges.</span>
     </header>
 
     <div class="bots" role="tablist" aria-label="Attacker bots">
         {#each bots as bot}
-            <span class="bot-with-tip">
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={selected === bot.id}
-                    class:active={selected === bot.id}
-                    data-testid={`attacker-bot-${bot.id}`}
-                    onclick={() => selectBot(bot.id)}
-                >
-                    <span class="avatar" aria-hidden="true">{bot.label.slice(0, 1)}</span>
-                    {bot.label}
-                </button>
-                <ExplainTip text={bot.tip} testid={`attacker-bot-${bot.id}-tip`} />
-            </span>
+            <button
+                type="button"
+                role="tab"
+                aria-selected={selected === bot.id}
+                class:active={selected === bot.id}
+                data-testid={`attacker-bot-${bot.id}`}
+                title={bot.tip}
+                onclick={() => selectBot(bot.id)}
+            >
+                <span class="avatar" aria-hidden="true">{bot.label.slice(0, 1)}</span>
+                {bot.label}
+            </button>
         {/each}
     </div>
 
+    <p class="bot-tip">{activeBotMeta.tip}</p>
+
     <div class="meter">
-        <div class="meter-label">
-            Cost estimate: {cost}
-            <ExplainTip
-                text="How many toy work units this attacker expects to need at default dials (hash bits, lattice dimension, …). Lower means cheaper for the attacker in this teaching model — not a real dollar or qubit quote."
-                testid="attacker-cost-tip"
-            />
-        </div>
-        <div class="meter-label">
-            Attack progress: {progressPct}%
-            <ExplainTip
-                text="How far this bot has gotten through its attack. Starts at 0% until you press Step. Multi-step bots (Grover, brute force) fill gradually; one-shot bots (Shor, reuse, lattice, averaging) jump to 100% on a single Step."
-                testid="attacker-progress-tip"
-            />
+        <div class="meter-row">
+            <span title="Toy work units at default dials (not a real hardware or qubit quote).">
+                Cost estimate: <strong>{cost}</strong>
+            </span>
+            <span>Attack progress: <strong>{progressPct}%</strong></span>
         </div>
         <div
             class="bar"
@@ -183,32 +188,22 @@
             aria-valuenow={progressPct}
             data-testid="attacker-progress-bar"
         >
-            <div class="fill" style="width: {progressPct}%"></div>
+            <div class="fill" class:forged style="width: {progressPct}%"></div>
         </div>
     </div>
 
     <div class="actions">
-        <span class="action-with-tip">
-            <button type="button" data-testid="attacker-step" onclick={stepOnce} disabled={done && forged}>
-                Step
+        <button type="button" data-testid="attacker-step" onclick={stepOnce} disabled={done}>Step</button>
+        <button type="button" class="secondary" data-testid="attacker-run-all" onclick={runToFinish} disabled={done}>
+            Run to finish
+        </button>
+        {#if progress > 0 || done}
+            <button type="button" class="ghost" data-testid="attacker-reset" onclick={() => selectBot(selected)}>
+                Reset
             </button>
-            <ExplainTip
-                text="Advance the selected attacker by one toy step. Watch the progress bar and status line — when it forges, the secret (or a forgery) is in play."
-                testid="attacker-step-tip"
-            />
-        </span>
-        <span class="outcome-row">
-            <span class="outcome" class:forged class:blocked={done && !forged} data-testid="attacker-outcome">
-                {outcome}
-            </span>
-            <ExplainTip
-                text={forged
-                    ? 'The bot found a forgery under toy parameters.'
-                    : done
-                      ? 'The attempt finished without a forgery under these toy settings.'
-                      : 'Still running — press Step to continue the attack.'}
-                testid="attacker-outcome-tip"
-            />
+        {/if}
+        <span class="outcome" class:forged class:blocked={done && !forged} data-testid="attacker-outcome">
+            {outcome}
         </span>
     </div>
 
@@ -225,10 +220,15 @@
         display: flex;
         align-items: center;
         gap: 0.5rem;
+        flex-wrap: wrap;
     }
     .head h3 {
         margin: 0;
         font-size: 1.05rem;
+    }
+    .sub {
+        font-size: 0.8rem;
+        color: #94a3b8;
     }
     .bots {
         display: flex;
@@ -236,18 +236,12 @@
         gap: 0.4rem;
         align-items: center;
     }
-    .bot-with-tip,
-    .action-with-tip {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.15rem;
-    }
     .bots button {
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
-        min-height: 44px;
-        padding: 0.35rem 0.65rem;
+        min-height: 42px;
+        padding: 0.3rem 0.65rem;
         border-radius: 0.35rem;
         border: 1px solid #475569;
         background: #1e293b;
@@ -265,23 +259,38 @@
         outline-offset: 2px;
     }
     .avatar {
-        width: 1.5rem;
-        height: 1.5rem;
+        width: 1.4rem;
+        height: 1.4rem;
         border-radius: 999px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         background: var(--game-accent-600);
         font-weight: 700;
-        font-size: 0.75rem;
+        font-size: 0.72rem;
     }
-    .meter-label {
+    .bot-tip {
+        margin: 0;
+        padding: 0.55rem 0.75rem;
+        border-radius: 0.4rem;
+        border: 1px solid #334155;
+        background: #0f172a;
+        font-size: 0.82rem;
+        color: #cbd5e1;
+        line-height: 1.4;
+    }
+    .meter-row {
         display: flex;
-        align-items: center;
-        gap: 0.25rem;
-        font-size: 0.85rem;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        font-size: 0.84rem;
         color: #cbd5e1;
         margin-bottom: 0.35rem;
+    }
+    .meter-row strong {
+        color: #f8fafc;
+        font-variant-numeric: tabular-nums;
     }
     .bar {
         height: 0.65rem;
@@ -293,11 +302,16 @@
     .fill {
         height: 100%;
         background: var(--game-accent-400);
+        transition: width 0.2s ease;
+    }
+    .fill.forged {
+        background: #ef4444;
     }
     .actions {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
     }
     .actions button {
         min-height: 44px;
@@ -309,14 +323,24 @@
         font-weight: 600;
         cursor: pointer;
     }
-    .outcome-row {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.15rem;
+    .actions button.secondary {
+        border-color: #475569;
+        background: #1e293b;
+        color: #e2e8f0;
+    }
+    .actions button.ghost {
+        border-color: #334155;
+        background: transparent;
+        color: #94a3b8;
+    }
+    .actions button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
     }
     .outcome {
         display: inline-flex;
         align-items: center;
+        margin-left: 0.25rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;

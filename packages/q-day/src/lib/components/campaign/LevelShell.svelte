@@ -34,6 +34,15 @@
 
     type Phase = 'intro' | 'task' | 'attacker' | 'summary' | 'quiz' | 'done';
 
+    const PHASES: Array<{ id: Phase; label: string }> = [
+        { id: 'intro', label: 'Intro' },
+        { id: 'task', label: 'Explore' },
+        { id: 'attacker', label: 'Attacker' },
+        { id: 'summary', label: 'Trade-off' },
+        { id: 'quiz', label: 'Quiz' },
+        { id: 'done', label: 'Done' }
+    ];
+
     const level = $derived(getLevel(levelId)!);
     const quiz = $derived(LEVEL_QUIZZES[levelId]);
 
@@ -45,6 +54,8 @@
         bonus: false
     });
     let earnedStars = $state(0);
+
+    const currentPhaseIndex = $derived(PHASES.findIndex(item => item.id === phase));
 
     function mapBot(attackerId: AttackerId): 'shor' | 'grover' | 'reuse' | 'lattice' | 'brute' | 'averaging' {
         if (attackerId === 'brute-force') return 'brute';
@@ -82,12 +93,27 @@
     <header class="top">
         <ToyBadge />
         <div>
-            <p class="eyebrow">Level {levelId}</p>
+            <p class="eyebrow">Level {levelId} of 7</p>
             <h1>{level.title}</h1>
         </div>
-        <ModeChrome gameTitle="Q-Day Campaign" tutorialCards={CAMPAIGN_TUTORIAL_CARDS} testid="level-mode-chrome" />
-        <ReviewTheoryButton schemeId={level.schemeId} />
+        <div class="top-right">
+            <ModeChrome gameTitle="Q-Day Campaign" tutorialCards={CAMPAIGN_TUTORIAL_CARDS} testid="level-mode-chrome" />
+            <ReviewTheoryButton schemeId={level.schemeId} />
+        </div>
     </header>
+
+    <ol class="stepper" data-testid="level-stepper" aria-label="Level steps">
+        {#each PHASES as step, index (step.id)}
+            <li
+                class:active={index === currentPhaseIndex}
+                class:completed={index < currentPhaseIndex}
+                aria-current={index === currentPhaseIndex ? 'step' : undefined}
+            >
+                <span class="step-num">{index < currentPhaseIndex ? '✓' : index + 1}</span>
+                <span>{step.label}</span>
+            </li>
+        {/each}
+    </ol>
 
     {#if phase === 'intro'}
         <Panel>
@@ -99,32 +125,17 @@
             {#if levelId === 0}
                 <SchnorrDemo ontaskcomplete={() => markTask()} onattackerseen={() => markAttacker()} />
             {:else if levelId === 1}
-                <HashLadder />
-                <button type="button" data-testid="level-task-done" onclick={() => markTask()}>
-                    Mark task complete
-                </button>
+                <HashLadder ontaskcomplete={reused => markTask(reused)} />
             {:else if levelId === 2}
-                <MerkleTreeView />
-                <button type="button" data-testid="level-task-done" onclick={() => markTask()}>
-                    Mark task complete
-                </button>
+                <MerkleTreeView ontaskcomplete={bonus => markTask(Boolean(bonus))} />
             {:else if levelId === 3}
                 <HypertreeView ontaskcomplete={() => markTask()} oncollision={() => markTask(true)} />
             {:else if levelId === 4}
-                <TicketBook />
-                <button type="button" data-testid="level-task-done" onclick={() => markTask(true)}>
-                    Mark careful-path complete
-                </button>
+                <TicketBook ontaskcomplete={bonus => markTask(Boolean(bonus))} />
             {:else if levelId === 5}
-                <ZCloudPlot />
-                <button type="button" data-testid="level-task-done" onclick={() => markTask(true)}>
-                    Mark rejection insight complete
-                </button>
+                <ZCloudPlot ontaskcomplete={bonus => markTask(Boolean(bonus))} />
             {:else if levelId === 6}
-                <LatticePlot />
-                <button type="button" data-testid="level-task-done" onclick={() => markTask(true)}>
-                    Mark basis insight complete
-                </button>
+                <LatticePlot ontaskcomplete={bonus => markTask(Boolean(bonus))} />
             {:else}
                 <SizeBars />
                 <ScenarioCards ontaskcomplete={count => markTask(count >= 3)} />
@@ -136,8 +147,13 @@
                     disabled={!flags.taskComplete}
                     onclick={advanceFromTask}
                 >
-                    Continue to attacker
+                    Continue to attacker →
                 </button>
+                {#if !flags.taskComplete}
+                    <span class="lock-hint" data-testid="level-task-lock-hint">
+                        Complete the hands-on step above to unlock.
+                    </span>
+                {/if}
             </div>
         </Panel>
     {:else if phase === 'attacker'}
@@ -148,21 +164,27 @@
                     markAttacker();
                 }}
             />
-            <button
-                type="button"
-                data-testid="level-skip-attacker"
-                onclick={() => {
-                    markAttacker();
-                    phase = 'summary';
-                }}
-            >
-                Continue
-            </button>
+            <div class="actions">
+                <button
+                    type="button"
+                    data-testid="level-skip-attacker"
+                    onclick={() => {
+                        markAttacker();
+                        phase = 'summary';
+                    }}
+                >
+                    {flags.attackerSeen ? 'Continue to trade-off →' : 'Skip attacker →'}
+                </button>
+            </div>
         </Panel>
     {:else if phase === 'summary'}
         <Panel>
             <TradeOffCard takeaway={level.takeaway} tradeOff={level.tradeOff} />
-            <button type="button" data-testid="level-to-quiz" onclick={() => (phase = 'quiz')}> Take the quiz </button>
+            <div class="actions">
+                <button type="button" data-testid="level-to-quiz" onclick={() => (phase = 'quiz')}>
+                    Take the quiz →
+                </button>
+            </div>
         </Panel>
     {:else if phase === 'quiz'}
         <Panel>
@@ -170,13 +192,30 @@
         </Panel>
     {:else}
         <Panel>
-            <p class="done" data-testid="level-complete">
-                Level {levelId} complete — {earnedStars} star{earnedStars === 1 ? '' : 's'}.
-            </p>
-            <a href="/campaign" data-testid="level-back-map">Back to campaign map</a>
-            {#if levelId < 7}
-                <a href={`/campaign/${levelId + 1}`} data-testid="level-next">Next level</a>
-            {/if}
+            <div class="complete-box">
+                <p class="done" data-testid="level-complete">
+                    Level {levelId} complete — {earnedStars} star{earnedStars === 1 ? '' : 's'}.
+                </p>
+                <div class="star-breakdown" aria-label="Star breakdown">
+                    <span class="star-pill" class:earned={flags.taskComplete}>✓ Hands-on exploration</span>
+                    <span class="star-pill" class:earned={flags.attackerSeen}>✓ Attacker demo</span>
+                    <span class="star-pill" class:earned={flags.quizCorrect || flags.bonus}>
+                        ✓ Quiz{flags.bonus ? ' + bonus discovery' : ''}
+                    </span>
+                </div>
+                <div class="actions">
+                    <a href="/campaign" data-testid="level-back-map">← Back to campaign map</a>
+                    {#if levelId < 7}
+                        <a href={`/campaign/${levelId + 1}`} class="primary-link" data-testid="level-next">
+                            Next level →
+                        </a>
+                    {:else}
+                        <a href="/practice" class="primary-link" data-testid="level-to-practice">
+                            Try Practice mode →
+                        </a>
+                    {/if}
+                </div>
+            </div>
         </Panel>
     {/if}
 </div>
@@ -196,6 +235,13 @@
         gap: 0.75rem;
         flex-wrap: wrap;
     }
+    .top-right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
     .eyebrow {
         margin: 0;
         font-size: 0.75rem;
@@ -208,19 +254,59 @@
         font-size: 1.5rem;
         color: #ecfeff;
     }
+    .stepper {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
+    .stepper li {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.25rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid #334155;
+        background: #0f172a;
+        color: #64748b;
+        font-size: 0.76rem;
+        font-weight: 600;
+    }
+    .stepper li.active {
+        border-color: var(--game-accent-400);
+        background: color-mix(in srgb, var(--game-accent-900) 45%, #0f172a);
+        color: #ecfeff;
+    }
+    .stepper li.completed {
+        border-color: color-mix(in srgb, #14b8a6 50%, #334155);
+        color: #5eead4;
+    }
+    .step-num {
+        font-variant-numeric: tabular-nums;
+    }
     .hint {
         margin: 0 0 0.85rem;
         color: #94a3b8;
     }
     .actions {
         margin-top: 0.85rem;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+    }
+    .lock-hint {
+        font-size: 0.82rem;
+        color: #94a3b8;
     }
     button,
     a {
         display: inline-flex;
         align-items: center;
         min-height: 44px;
-        padding: 0.4rem 0.85rem;
+        padding: 0.4rem 0.9rem;
         border-radius: 0.35rem;
         border: 1px solid var(--game-accent-500);
         background: var(--game-accent-800);
@@ -229,8 +315,11 @@
         text-decoration: none;
         cursor: pointer;
         touch-action: manipulation;
-        margin-right: 0.5rem;
-        margin-top: 0.5rem;
+    }
+    .primary-link {
+        background: var(--game-accent-600, #0d9488);
+        color: #042f2e;
+        font-weight: 700;
     }
     button:disabled {
         opacity: 0.45;
@@ -241,10 +330,33 @@
         outline: 2px solid var(--game-accent-400);
         outline-offset: 2px;
     }
+    .complete-box {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
     .done {
-        margin: 0 0 0.75rem;
-        font-size: 1.1rem;
+        margin: 0;
+        font-size: 1.15rem;
         font-weight: 700;
         color: var(--game-accent-300);
+    }
+    .star-breakdown {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+    .star-pill {
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 0.22rem 0.6rem;
+        border-radius: 999px;
+        border: 1px solid #334155;
+        color: #64748b;
+    }
+    .star-pill.earned {
+        border-color: color-mix(in srgb, #14b8a6 55%, transparent);
+        background: color-mix(in srgb, #14b8a6 16%, #0f172a);
+        color: #5eead4;
     }
 </style>

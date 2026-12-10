@@ -15,14 +15,14 @@
     let message = $state('pay-alice');
     let signed = $state(false);
     let shorSecret = $state<number | null>(null);
+    let forgedMessage = $state<string | null>(null);
     let status = $state('Sign a message, then run Shor to recover the secret.');
 
     /** Educational tips for every control on this demo. */
     const TIPS = {
         publicPoint:
             'Your public key — anyone can see this number. It is g^s: the fixed generator raised to your secret. Verifiers use it to check signatures without learning s.',
-        secret:
-            'Your private key (the number s). You keep it hidden; it is what lets you sign. Anyone who learns s can forge messages as you.',
+        secret: 'Your private key (the number s). You keep it hidden; it is what lets you sign. Anyone who learns s can forge messages as you.',
         checkGs:
             'g is a fixed public generator; s is your secret. Computing g^s is easy and yields the public point. Finding s from that point is the discrete-log problem — hard classically, but toy Shor solves it in this tiny group.',
         message:
@@ -37,7 +37,7 @@
         const ok = schnorrScheme.verify(keys.publicKey, message, result.signature);
         signed = ok;
         status = ok
-            ? `Signed. Public point ${keys.publicKey.point}; commitment ${result.signature.commitment}.`
+            ? `Signed "${message}". Public point ${keys.publicKey.point}; commitment ${result.signature.commitment}.`
             : 'Verify failed — unexpected.';
         if (ok) ontaskcomplete?.();
     }
@@ -50,6 +50,18 @@
         status = `Shor ${result.forged ? 'forged' : 'failed'}: ${result.detail}`;
         onattackerseen?.();
     }
+
+    function forgeWithStolenSecret() {
+        if (shorSecret === null) return;
+        const fakeText = 'pay-mallory-100';
+        const stolenSecret = { scalar: shorSecret };
+        const fakeSig = schnorrScheme.sign(stolenSecret, fakeText, new SeededRandom(99));
+        const verified = schnorrScheme.verify(keys.publicKey, fakeText, fakeSig.signature);
+        forgedMessage = verified
+            ? `Forged "${fakeText}" using stolen secret s=${shorSecret} — verifier accepted it as genuine!`
+            : 'Forgery did not verify.';
+        status = forgedMessage;
+    }
 </script>
 
 <div class="demo" data-testid="schnorr-demo">
@@ -61,6 +73,16 @@
             testid="schnorr-demo-tip"
         />
     </header>
+
+    <div class="checklist" aria-label="Exploration goals">
+        <span class="step-pill" class:done={signed}>{signed ? '✓' : '1.'} Sign a message</span>
+        <span class="step-pill" class:done={shorSecret !== null}>
+            {shorSecret !== null ? '✓' : '2.'} Run Shor
+        </span>
+        <span class="step-pill" class:done={forgedMessage !== null}>
+            {forgedMessage !== null ? '✓' : '3.'} Forge with stolen secret (optional)
+        </span>
+    </div>
 
     <dl class="facts">
         <div>
@@ -75,7 +97,9 @@
                 <span>Secret (hidden from attacker)</span>
                 <ExplainTip text={TIPS.secret} testid="schnorr-secret-tip" />
             </dt>
-            <dd data-testid="schnorr-secret-hidden">••••</dd>
+            <dd data-testid="schnorr-secret-hidden" class:leaked={shorSecret !== null}>
+                {shorSecret !== null ? `s = ${shorSecret} (exposed!)` : '••••'}
+            </dd>
         </div>
         <div>
             <dt>
@@ -103,12 +127,21 @@
             <button type="button" data-testid="schnorr-shor" onclick={runShor} disabled={!signed}>Run Shor</button>
             <ExplainTip text={TIPS.runShor} testid="schnorr-shor-tip" />
         </span>
+        {#if shorSecret !== null}
+            <button type="button" class="danger-btn" data-testid="schnorr-forge" onclick={forgeWithStolenSecret}>
+                Forge "pay-mallory-100"
+            </button>
+        {/if}
     </div>
 
     {#if shorSecret !== null}
         <p class="leak" data-testid="schnorr-shor-secret">
             Recovered secret {shorSecret} (matches {keys.secret.scalar === shorSecret ? 'yes' : 'no'})
         </p>
+    {/if}
+
+    {#if forgedMessage}
+        <p class="forged-banner" data-testid="schnorr-forged-banner">{forgedMessage}</p>
     {/if}
 
     <p class="status" data-testid="schnorr-status" aria-live="polite">{status}</p>
@@ -128,6 +161,25 @@
     .head h3 {
         margin: 0;
         font-size: 1.05rem;
+    }
+    .checklist {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+    .step-pill {
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid #334155;
+        background: #0f172a;
+        color: #94a3b8;
+    }
+    .step-pill.done {
+        border-color: color-mix(in srgb, #14b8a6 60%, transparent);
+        background: color-mix(in srgb, #14b8a6 18%, #0f172a);
+        color: #5eead4;
     }
     .facts {
         display: grid;
@@ -152,6 +204,9 @@
         margin: 0.2rem 0 0;
         font-weight: 700;
         color: var(--game-accent-300);
+    }
+    dd.leaked {
+        color: #fca5a5;
     }
     .msg {
         display: flex;
@@ -194,6 +249,11 @@
         font-weight: 600;
         cursor: pointer;
     }
+    .danger-btn {
+        border-color: #ef4444;
+        background: color-mix(in srgb, #991b1b 70%, #0f172a);
+        color: #fee2e2;
+    }
     button:disabled {
         opacity: 0.5;
         cursor: not-allowed;
@@ -205,6 +265,16 @@
     .leak {
         margin: 0;
         color: #fca5a5;
+        font-weight: 600;
+    }
+    .forged-banner {
+        margin: 0;
+        padding: 0.55rem 0.75rem;
+        border-radius: 0.4rem;
+        border: 1px solid color-mix(in srgb, #ef4444 65%, transparent);
+        background: color-mix(in srgb, #7f1d1d 35%, #0f172a);
+        color: #fecaca;
+        font-size: 0.85rem;
         font-weight: 600;
     }
     .status {

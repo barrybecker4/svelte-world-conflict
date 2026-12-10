@@ -1,26 +1,13 @@
 <script lang="ts">
-    import { onDestroy } from 'svelte';
     import ToyBadge from '../lab/ToyBadge.svelte';
 
     interface Props {
         title: string;
         body: string;
-        seconds?: number;
         oncontinue: () => void;
     }
 
-    let { title, body, seconds = 20, oncontinue }: Props = $props();
-
-    let remaining = $state(seconds);
-    const timer = setInterval(() => {
-        remaining -= 1;
-        if (remaining <= 0) {
-            clearInterval(timer);
-            oncontinue();
-        }
-    }, 1000);
-
-    onDestroy(() => clearInterval(timer));
+    let { title, body, oncontinue }: Props = $props();
 </script>
 
 <section class="intro" data-testid="level-intro">
@@ -30,8 +17,7 @@
     </header>
     <p class="body">{body}</p>
     <div class="actions">
-        <button type="button" data-testid="level-intro-continue" onclick={oncontinue}> Continue </button>
-        <span class="timer" aria-live="polite">Auto in {Math.max(remaining, 0)}s</span>
+        <button type="button" data-testid="level-intro-continue" onclick={oncontinue}>Start exploration →</button>
     </div>
 </section>
 
@@ -53,7 +39,7 @@
     .body {
         margin: 0;
         color: #cbd5e1;
-        line-height: 1.45;
+        line-height: 1.5;
     }
     .actions {
         display: flex;
@@ -63,7 +49,7 @@
     }
     button {
         min-height: 44px;
-        padding: 0.45rem 0.9rem;
+        padding: 0.45rem 1rem;
         border-radius: 0.35rem;
         border: 1px solid var(--game-accent-500);
         background: var(--game-accent-800);
@@ -75,9 +61,5 @@
     button:focus-visible {
         outline: 2px solid var(--game-accent-400);
         outline-offset: 2px;
-    }
-    .timer {
-        font-size: 0.85rem;
-        color: #94a3b8;
     }
 </style>

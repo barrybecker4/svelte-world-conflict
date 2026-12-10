@@ -47,12 +47,12 @@ test.describe('Campaign smoke', () => {
         await expect(page.getByTestId('progress-level-1')).toBeVisible();
 
         await completeLevelThroughQuiz(page, 1, async () => {
-            await page.getByTestId('level-task-done').click();
+            await page.getByTestId('hash-ladder-sign').click();
             await expect(page.getByTestId('level-to-attacker')).toBeEnabled();
         });
 
         await completeLevelThroughQuiz(page, 2, async () => {
-            await page.getByTestId('level-task-done').click();
+            await page.getByTestId('merkle-leaf-2').click();
             await expect(page.getByTestId('level-to-attacker')).toBeEnabled();
         });
 

@@ -23,8 +23,13 @@
 
     const legend = [
         { label: 'Used leaf', color: '#fbbf24', pattern: 'dot' as const },
+        { label: 'Collided leaf (reused!)', color: '#f87171', pattern: 'dot' as const },
         { label: 'Free leaf', color: '#334155', pattern: 'dashed' as const }
     ];
+
+    function hitCount(index: number): number {
+        return signedLeaves.filter(leaf => leaf === index).length;
+    }
 
     function signNext() {
         const message = `msg-${signedLeaves.length}`;
@@ -37,8 +42,16 @@
             collisions += 1;
             oncollision?.();
         }
-        status = ok ? `Signed ${message} → leaf ${leaf}${collision ? ' (collision!)' : ''}.` : 'Verify failed.';
+        status = ok
+            ? `Signed ${message} → leaf ${leaf}${collision ? ' (collision! Birthday bound hit in this tiny toy tree)' : ''}.`
+            : 'Verify failed.';
         if (signedLeaves.length >= 3) ontaskcomplete?.();
+    }
+
+    function resetTree() {
+        signedLeaves = [];
+        collisions = 0;
+        status = `Reset. Stateless leaf pick among ${capacity} leaves.`;
     }
 </script>
 
@@ -52,10 +65,26 @@
         />
     </header>
 
+    <div class="checklist" aria-label="Exploration goals">
+        <span class="step-pill" class:done={signedLeaves.length >= 3}>
+            {signedLeaves.length >= 3 ? '✓' : '1.'} Sign at least 3 messages ({Math.min(signedLeaves.length, 3)}/3)
+        </span>
+        <span class="step-pill" class:done={collisions > 0}>
+            {collisions > 0 ? '✓' : '2.'} Witness a leaf collision (bonus)
+        </span>
+    </div>
+
     <div class="leaves" aria-label="Leaf usage">
         {#each Array(capacity) as _, index}
-            <span class="leaf" class:used={signedLeaves.includes(index)} data-testid={`hypertree-leaf-${index}`}>
-                {index}
+            {@const count = hitCount(index)}
+            <span
+                class="leaf"
+                class:used={count === 1}
+                class:collided={count > 1}
+                data-testid={`hypertree-leaf-${index}`}
+                title={count > 1 ? `Leaf ${index} hit ${count}× (collision)` : `Leaf ${index}`}
+            >
+                {index}{#if count > 1}×{count}{/if}
             </span>
         {/each}
     </div>
@@ -63,7 +92,12 @@
     <PlotLegend items={legend} testid="hypertree-legend" />
     <CollisionMeter used={signedLeaves.length} {capacity} {collisions} />
 
-    <button type="button" data-testid="hypertree-sign" onclick={signNext}>Sign next message</button>
+    <div class="actions">
+        <button type="button" data-testid="hypertree-sign" onclick={signNext}>Sign next message</button>
+        {#if signedLeaves.length > 0}
+            <button type="button" class="ghost" data-testid="hypertree-reset" onclick={resetTree}>Reset</button>
+        {/if}
+    </div>
     <p class="status" data-testid="hypertree-status" aria-live="polite">{status}</p>
 </div>
 
@@ -81,6 +115,25 @@
     .head h3 {
         margin: 0;
         font-size: 1.05rem;
+    }
+    .checklist {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+    .step-pill {
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid #334155;
+        background: #0f172a;
+        color: #94a3b8;
+    }
+    .step-pill.done {
+        border-color: color-mix(in srgb, #14b8a6 60%, transparent);
+        background: color-mix(in srgb, #14b8a6 18%, #0f172a);
+        color: #5eead4;
     }
     .leaves {
         display: grid;
@@ -104,6 +157,17 @@
         background: color-mix(in srgb, #fbbf24 20%, #0f172a);
         color: #fef3c7;
     }
+    .leaf.collided {
+        border-style: solid;
+        border-color: #ef4444;
+        background: color-mix(in srgb, #7f1d1d 35%, #0f172a);
+        color: #fecaca;
+    }
+    .actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
     button {
         min-height: 44px;
         width: fit-content;
@@ -114,6 +178,11 @@
         color: #ecfeff;
         font-weight: 600;
         cursor: pointer;
+    }
+    button.ghost {
+        border-color: #475569;
+        background: #0f172a;
+        color: #cbd5e1;
     }
     button:focus-visible {
         outline: 2px solid var(--game-accent-400);

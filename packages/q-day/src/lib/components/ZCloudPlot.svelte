@@ -12,7 +12,14 @@
     import { DEMO_SEEDS } from './catalog/demoSeeds';
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
+    import RangeControl from './lab/RangeControl.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
+
+    interface Props {
+        ontaskcomplete?: (bonus?: boolean) => void;
+    }
+
+    let { ontaskcomplete }: Props = $props();
 
     const bound = ML_DSA_GAMMA - ML_DSA_BETA;
     const size = 280;
@@ -20,6 +27,9 @@
     const scale = 10;
 
     let rejectionEnabled = $state(true);
+    let sampleCount = $state(40);
+    let sawRejectionOff = $state(false);
+    let sawBothModes = $state(false);
 
     const legend = [
         { label: 'Accepted z', color: '#5eead4', pattern: 'dot' as const },
@@ -28,7 +38,7 @@
         { label: 'True secret', color: '#fbbf24' }
     ];
 
-    function collect(rejection: boolean) {
+    function collect(rejection: boolean, count: number) {
         const dial = {
             ...DEFAULT_TOY_DIAL,
             lattice: { ...DEFAULT_TOY_DIAL.lattice, rejectionEnabled: rejection }
@@ -37,7 +47,7 @@
         const samples: Array<{ challenge: number; response: MlDsaVec2 }> = [];
         const points: MlDsaVec2[] = [];
         const random = new SeededRandom(100);
-        for (let index = 0; index < 40; index++) {
+        for (let index = 0; index < count; index++) {
             const signed = mlDsaScheme.sign(keys.secret, `z${index}`, random);
             const signature = signed.signature as MlDsaSignature;
             samples.push({ challenge: signature.challenge, response: signature.response });
@@ -48,13 +58,24 @@
         return { points, estimate, secret };
     }
 
-    const view = $derived(collect(rejectionEnabled));
+    function handleToggle() {
+        if (!rejectionEnabled) {
+            sawRejectionOff = true;
+            ontaskcomplete?.(false);
+        } else if (sawRejectionOff) {
+            sawBothModes = true;
+            ontaskcomplete?.(true);
+        }
+    }
+
+    const view = $derived(collect(rejectionEnabled, sampleCount));
+    const distToSecret = $derived(Math.hypot(view.estimate[0] - view.secret[0], view.estimate[1] - view.secret[1]));
     const status = $derived.by(() => {
         const estimateNorm = Math.hypot(view.estimate[0], view.estimate[1]);
         if (rejectionEnabled) {
-            return `Rejection on — estimate near origin (norm ${estimateNorm.toFixed(2)}).`;
+            return `Rejection ON (${sampleCount} sigs) — estimate stays near origin (norm ${estimateNorm.toFixed(2)}, distance from secret ${distToSecret.toFixed(2)}).`;
         }
-        return `Rejection off — estimate drifts toward the secret (norm ${estimateNorm.toFixed(2)}).`;
+        return `Rejection OFF (${sampleCount} sigs) — estimate leaks toward the secret (norm ${estimateNorm.toFixed(2)}, distance from secret ${distToSecret.toFixed(2)}).`;
     });
 
     function px(vector: MlDsaVec2): { x: number; y: number } {
@@ -78,11 +99,39 @@
         />
     </header>
 
-    <label class="toggle">
-        <input type="checkbox" data-testid="z-cloud-rejection" bind:checked={rejectionEnabled} />
-        Rejection sampling
-        <ExplainTip text="Abort and retry when the response would leak the secret." testid="z-cloud-rejection-tip" />
-    </label>
+    <div class="checklist" aria-label="Exploration goals">
+        <span class="step-pill" class:done={sawRejectionOff}>
+            {sawRejectionOff ? '✓' : '1.'} Turn Rejection OFF to see the leak
+        </span>
+        <span class="step-pill" class:done={sawBothModes}>
+            {sawBothModes ? '✓' : '2.'} Turn Rejection back ON to compare (bonus)
+        </span>
+    </div>
+
+    <div class="controls">
+        <label class="toggle">
+            <input
+                type="checkbox"
+                data-testid="z-cloud-rejection"
+                bind:checked={rejectionEnabled}
+                onchange={handleToggle}
+            />
+            Rejection sampling
+            <ExplainTip
+                text="Abort and retry when the response would leak the secret."
+                testid="z-cloud-rejection-tip"
+            />
+        </label>
+        <RangeControl
+            label="Signatures observed"
+            min={10}
+            max={80}
+            step={5}
+            bind:value={sampleCount}
+            tip="More signatures let an averaging attacker lock onto the secret when rejection is off."
+            testid="z-cloud-samples"
+        />
+    </div>
 
     <svg viewBox="0 0 {size} {size}" role="img" aria-label="ML-DSA response cloud">
         <text x="8" y="16" class="axis">z₁</text>
@@ -102,6 +151,7 @@
             {@const p = px(point)}
             <circle cx={p.x} cy={p.y} r="3" class="accepted" data-testid={`z-cloud-point-${index}`} />
         {/each}
+        <line x1={estimatePx.x} y1={estimatePx.y} x2={secretPx.x} y2={secretPx.y} class="gap-line" />
         <circle cx={secretPx.x} cy={secretPx.y} r="5" class="secret" data-testid="z-cloud-secret" />
         <text x={secretPx.x + 6} y={secretPx.y} class="label">secret</text>
         <circle cx={estimatePx.x} cy={estimatePx.y} r="5" class="estimate" data-testid="z-cloud-estimate" />
@@ -127,6 +177,31 @@
         margin: 0;
         font-size: 1.05rem;
     }
+    .checklist {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+    .step-pill {
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid #334155;
+        background: #0f172a;
+        color: #94a3b8;
+    }
+    .step-pill.done {
+        border-color: color-mix(in srgb, #14b8a6 60%, transparent);
+        background: color-mix(in srgb, #14b8a6 18%, #0f172a);
+        color: #5eead4;
+    }
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+    }
     .toggle {
         display: inline-flex;
         align-items: center;
@@ -134,6 +209,7 @@
         min-height: 44px;
         color: #e2e8f0;
         font-weight: 600;
+        cursor: pointer;
     }
     svg {
         width: 100%;
@@ -153,6 +229,12 @@
         fill: transparent;
         stroke: #94a3b8;
         stroke-dasharray: 4 3;
+    }
+    .gap-line {
+        stroke: #f87171;
+        stroke-width: 1;
+        stroke-dasharray: 2 2;
+        opacity: 0.65;
     }
     .accepted {
         fill: #5eead4;

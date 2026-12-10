@@ -5,6 +5,7 @@
         label: string;
         min: number;
         max: number;
+        step?: number;
         value: number;
         tip?: string;
         formatValue?: (n: number) => string;
@@ -15,6 +16,7 @@
         label,
         min,
         max,
+        step = 1,
         value = $bindable(),
         tip,
         formatValue = (n: number) => String(n),
@@ -34,7 +36,7 @@
         </div>
         <span class="value" aria-live="polite">{formatValue(value)}</span>
     </div>
-    <input type="range" {min} {max} bind:value aria-labelledby={labelId} data-testid={testid} id={testid} />
+    <input type="range" {min} {max} {step} bind:value aria-labelledby={labelId} data-testid={testid} id={testid} />
 </div>
 
 <style>
