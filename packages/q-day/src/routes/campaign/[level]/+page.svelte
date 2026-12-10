@@ -22,5 +22,7 @@
 </script>
 
 {#if levelId !== null && unlocked}
-    <LevelShell {levelId} />
+    {#key levelId}
+        <LevelShell {levelId} />
+    {/key}
 {/if}

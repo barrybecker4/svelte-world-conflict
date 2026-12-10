@@ -40,7 +40,7 @@ export interface PlayerSeat {
 
 export interface EpochEvent {
     epoch: number;
-    kind: EpochEventKind | 'shor-loss' | 'migrated' | 'epoch-start';
+    kind: EpochEventKind | 'shor-loss' | 'migrated' | 'researched' | 'epoch-start';
     detail: string;
 }
 
@@ -64,6 +64,7 @@ export interface RunScore {
     fit: number;
     speed: number;
     byteEff: number;
+    exposurePenalty?: number;
     tier: RunScoreTier;
     label: string;
 }

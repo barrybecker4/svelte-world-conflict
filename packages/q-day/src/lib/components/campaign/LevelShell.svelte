@@ -146,7 +146,6 @@
                 initialBot={mapBot(level.attackers[0]!)}
                 oncomplete={() => {
                     markAttacker();
-                    phase = 'summary';
                 }}
             />
             <button

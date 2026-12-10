@@ -77,10 +77,39 @@ describe('computeRunScore', () => {
         expect(computeRunScore(bloated).byteEff).toBeLessThan(100);
     });
 
-    it('Textbook requires total >= 90 and each part >= 80', () => {
+    it('Textbook requires total >= 90, each part >= 80, and zero exposure penalty', () => {
         expect(tierFor(96, 100, 100, 79)).not.toBe('textbook');
         expect(tierFor(90, 80, 80, 80)).toBe('textbook');
         expect(tierFor(89, 100, 100, 100)).not.toBe('textbook');
+        expect(tierFor(95, 90, 100, 100, 5)).not.toBe('textbook');
+    });
+
+    it('deducts quantum exposure losses from total score and prevents textbook tier', () => {
+        const base = createCoopState({
+            seed: 42,
+            difficulty: 'hard',
+            seats: [{ slotIndex: 0, name: 'You', isAI: false }]
+        });
+        const optimal = allMigratedOptimal(base);
+        const cleanScore = computeRunScore(optimal);
+        expect(cleanScore.exposurePenalty).toBe(0);
+
+        const withExposure: CoopState = {
+            ...optimal,
+            wallets: optimal.wallets.map((w, i) =>
+                i === 0
+                    ? {
+                          ...w,
+                          value: Math.max(0, w.value - 20),
+                          valueLostToExposure: 20
+                      }
+                    : w
+            )
+        };
+        const hitScore = computeRunScore(withExposure);
+        expect(hitScore.exposurePenalty).toBeGreaterThan(0);
+        expect(hitScore.total).toBe(cleanScore.total - (hitScore.exposurePenalty ?? 0));
+        expect(hitScore.tier).not.toBe('textbook');
     });
 });
 

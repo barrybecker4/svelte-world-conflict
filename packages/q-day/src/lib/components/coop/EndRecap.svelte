@@ -18,8 +18,10 @@
     const migratedValue = $derived(
         coop.wallets.filter(wallet => wallet.migrated).reduce((sum, wallet) => sum + wallet.value, 0)
     );
-    const totalValue = $derived(coop.wallets.reduce((sum, wallet) => sum + wallet.value, 0));
-    const ratio = $derived(totalValue === 0 ? 0 : migratedValue / totalValue);
+    const startingTotal = $derived(
+        coop.wallets.reduce((sum, wallet) => sum + wallet.value + (wallet.valueLostToExposure ?? 0), 0)
+    );
+    const ratio = $derived(startingTotal === 0 ? 0 : migratedValue / startingTotal);
     const outcome = $derived(
         coop.phase === 'lost' ? 'Q-Day hit hard' : (coop.runScore?.label ?? 'Portfolio mostly safe')
     );
@@ -40,15 +42,17 @@
     <p>
         Difficulty <strong data-testid="recap-difficulty">{difficultyLabel}</strong>. Migrated value ratio:
         <strong data-testid="migrated-ratio">{(ratio * 100).toFixed(0)}%</strong>
-        ({migratedValue}/{totalValue}). Target was 50%+ before quantum {coop.qDayThreshold}; full migration ends the run
-        early.
+        ({migratedValue}/{startingTotal}). Target was 50%+ before quantum {coop.qDayThreshold}; full migration ends the
+        run early.
     </p>
     {#if coop.runScore}
         <p data-testid="run-score">
             Score <strong>{coop.runScore.total}</strong>/100 — fit
             <span data-testid="run-score-fit">{coop.runScore.fit}</span>, speed
             <span data-testid="run-score-speed">{coop.runScore.speed}</span>, bytes
-            <span data-testid="run-score-bytes">{coop.runScore.byteEff}</span>
+            <span data-testid="run-score-bytes">{coop.runScore.byteEff}</span
+            >{#if (coop.runScore.exposurePenalty ?? 0) > 0}, exposure
+                <span data-testid="run-score-exposure">−{coop.runScore.exposurePenalty}</span>{/if}
         </p>
     {:else}
         <p data-testid="run-score-missing">No graded score on a loss — review the credit ledger below.</p>

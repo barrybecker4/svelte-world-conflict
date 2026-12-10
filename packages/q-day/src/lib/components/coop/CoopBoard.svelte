@@ -2,6 +2,7 @@
     import { Button } from 'shared-ui';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
     import ExplainTip from '#lib/components/lab/ExplainTip.svelte';
+    import { effectiveMigrationCostBytes } from '#lib/core/coop/fit.js';
     import type { CoopAction, CoopState } from '#lib/core/coop/types.js';
     import { COOP_SCHEMES } from '#lib/core/coop/types.js';
     import type { SchemeId } from '#lib/core/types.js';
@@ -51,6 +52,47 @@
         mySlotIndex === null ? null : (coop.seats.find(seat => seat.slotIndex === mySlotIndex) ?? null)
     );
     const isEnded = $derived(coop.phase === 'won' || coop.phase === 'lost');
+    const selectedWallet = $derived(coop.wallets.find(wallet => wallet.id === selectedWalletId) ?? null);
+    const activeScheme = $derived(
+        selectedWallet ? (selectedWallet.migrated ? selectedWallet.scheme : selectedWallet.chosenScheme) : null
+    );
+    const migrationsLeft = $derived(
+        coop.migrationsPerEpoch === null ? null : Math.max(0, coop.migrationsPerEpoch - coop.migrationsThisEpoch)
+    );
+
+    function schemeCost(scheme: SchemeId): number {
+        return effectiveMigrationCostBytes(scheme, coop.schemeHealth[scheme] ?? 100, coop.healthCostThreshold);
+    }
+
+    const migrateBlockedReason = $derived.by<string | null>(() => {
+        if (!selectedWallet) return 'Select a wallet first.';
+        if (selectedWallet.migrated) return `${selectedWallet.label} is already migrated.`;
+        if (migrationsLeft !== null && migrationsLeft <= 0) return 'No migrations left this epoch.';
+        const scheme = selectedWallet.chosenScheme;
+        if (!scheme || scheme === 'schnorr') return 'Pick a post-quantum scheme first.';
+        const cost = schemeCost(scheme);
+        if (cost > coop.blockBytesRemaining) {
+            return `${scheme} needs ${cost} block bytes (${coop.blockBytesRemaining} left this epoch).`;
+        }
+        return null;
+    });
+
+    const researchTarget = $derived.by<SchemeId | null>(() => {
+        if (activeScheme && activeScheme !== 'schnorr' && (coop.schemeHealth[activeScheme] ?? 100) < 100) {
+            return activeScheme;
+        }
+        let lowest: SchemeId | null = null;
+        let lowestHealth = 100;
+        for (const scheme of COOP_SCHEMES) {
+            if (scheme === 'schnorr') continue;
+            const health = coop.schemeHealth[scheme] ?? 100;
+            if (health < lowestHealth) {
+                lowestHealth = health;
+                lowest = scheme;
+            }
+        }
+        return lowest;
+    });
 
     $effect(() => {
         if (timerId) {
@@ -88,7 +130,7 @@
     }
 
     async function migrateSelected() {
-        if (mySlotIndex === null || !selectedWalletId || busy || isEnded) return;
+        if (mySlotIndex === null || !selectedWalletId || busy || isEnded || migrateBlockedReason !== null) return;
         playUi(SOUNDS.MIGRATE);
         await onAction({
             type: 'migrate',
@@ -97,8 +139,8 @@
         });
     }
 
-    async function research(scheme: SchemeId) {
-        if (mySlotIndex === null || busy || isEnded) return;
+    async function research(scheme: SchemeId | null) {
+        if (mySlotIndex === null || !scheme || busy || isEnded) return;
         await onAction({ type: 'research', scheme, seatIndex: mySlotIndex });
     }
 
@@ -154,9 +196,9 @@
 
                 <div class="scheme-picker" data-testid="scheme-picker">
                     <h3>
-                        Choose scheme {selectedWalletId ? `for ${selectedWalletId}` : ''}
+                        Choose scheme {selectedWallet ? `for ${selectedWallet.label}` : ''}
                         <ExplainTip
-                            text="Pick a post-quantum scheme for the selected wallet. Numbers are scheme health — raise them with Research."
+                            text="Pick a post-quantum scheme for the selected wallet. Numbers show scheme health and block-byte cost."
                             testid="tip-scheme-picker"
                         />
                     </h3>
@@ -166,12 +208,16 @@
                                 <button
                                     type="button"
                                     class="scheme-btn"
+                                    class:active={activeScheme === scheme}
+                                    aria-pressed={activeScheme === scheme}
                                     data-testid={`scheme-${scheme}`}
-                                    disabled={busy || !selectedWalletId}
+                                    disabled={busy || !selectedWallet || selectedWallet.migrated}
                                     onclick={() => chooseScheme(scheme)}
                                 >
-                                    {scheme}
-                                    <span class="health">{coop.schemeHealth[scheme]}</span>
+                                    <span>{scheme}</span>
+                                    <span class="health">
+                                        {coop.schemeHealth[scheme]} · {schemeCost(scheme)} B
+                                    </span>
                                 </button>
                                 <ExplainTip
                                     text={`${SCHEME_TIPS[scheme]} ${SCHEME_HEALTH_TIP}`}
@@ -184,7 +230,7 @@
                         <div class="action-wrap">
                             <Button
                                 variant="primary"
-                                disabled={busy || !selectedWalletId}
+                                disabled={busy || migrateBlockedReason !== null}
                                 onclick={migrateSelected}
                                 data-testid="migrate-btn"
                             >
@@ -195,11 +241,15 @@
                         <div class="action-wrap">
                             <Button
                                 variant="secondary"
-                                disabled={busy || coop.researchPool <= 0}
-                                onclick={() => research('ml-dsa')}
+                                disabled={busy || coop.researchPool <= 0 || researchTarget === null}
+                                onclick={() => research(researchTarget)}
                                 data-testid="research-btn"
                             >
-                                Research (+health) · pool {coop.researchPool}
+                                {#if researchTarget}
+                                    Research {researchTarget} (+health) · pool {coop.researchPool}
+                                {:else}
+                                    Research (all 100) · pool {coop.researchPool}
+                                {/if}
                             </Button>
                             <ExplainTip text={ACTION_TIPS.research} testid="tip-research" />
                         </div>
@@ -215,6 +265,11 @@
                             <ExplainTip text={ACTION_TIPS.ready} testid="tip-ready" />
                         </div>
                     </div>
+                    {#if selectedWallet && migrateBlockedReason}
+                        <p class="blocked-note" data-testid="migrate-blocked-reason" role="status">
+                            {migrateBlockedReason}
+                        </p>
+                    {/if}
                 </div>
 
                 {#if coop.lastFitBreakdown}
@@ -227,7 +282,9 @@
                             />
                         </h3>
                         <p>
-                            {coop.lastFitBreakdown.schemeId} on {coop.lastFitBreakdown.walletId}:
+                            {coop.lastFitBreakdown.schemeId} on
+                            {coop.wallets.find(w => w.id === coop.lastFitBreakdown?.walletId)?.label ??
+                                coop.lastFitBreakdown.walletId}:
                             <strong>{coop.lastFitBreakdown.total}</strong>/100
                         </p>
                         <ul>
@@ -338,6 +395,11 @@
         opacity: 0.45;
         cursor: not-allowed;
     }
+    .scheme-btn.active {
+        border-color: var(--game-accent-400);
+        background: color-mix(in srgb, var(--game-accent-800) 65%, #0f172a);
+        box-shadow: 0 0 0 1px var(--game-accent-500);
+    }
     .scheme-btn:focus-visible {
         outline: 2px solid var(--game-accent-400);
         outline-offset: 2px;
@@ -345,6 +407,11 @@
     .health {
         font-size: 0.7rem;
         color: #94a3b8;
+    }
+    .blocked-note {
+        margin: 0.5rem 0 0;
+        font-size: 0.8rem;
+        color: #fbbf24;
     }
     .action-row {
         display: flex;

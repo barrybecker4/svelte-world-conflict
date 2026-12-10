@@ -72,9 +72,12 @@ function finishIfNeeded(state: CoopState): void {
         state.phase = 'planning';
         return;
     }
-    const total = state.wallets.reduce((sum, wallet) => sum + wallet.value, 0);
+    const startingTotal = state.wallets.reduce(
+        (sum, wallet) => sum + wallet.value + (wallet.valueLostToExposure ?? 0),
+        0
+    );
     const migrated = state.wallets.filter(wallet => wallet.migrated).reduce((sum, wallet) => sum + wallet.value, 0);
-    const ratio = total === 0 ? 0 : migrated / total;
+    const ratio = startingTotal === 0 ? 0 : migrated / startingTotal;
     if (ratio < 0.5) {
         state.phase = 'lost';
         state.runScore = null;

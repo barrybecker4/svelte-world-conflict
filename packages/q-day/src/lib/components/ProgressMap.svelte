@@ -64,9 +64,9 @@
                     >
                         <span class="num">{level.id}</span>
                         <span class="name">{level.name}</span>
-                        <span class="stars" aria-label={`${level.stars} of 3 stars`}>
+                        <span class="stars" role="img" aria-label={`${level.stars} of 3 stars`}>
                             {#each [1, 2, 3] as star}
-                                <span class="star" class:filled={star <= level.stars}>★</span>
+                                <span class="star" class:filled={star <= level.stars} aria-hidden="true">★</span>
                             {/each}
                         </span>
                     </a>
@@ -82,9 +82,9 @@
                     >
                         <span class="num">{level.id}</span>
                         <span class="name">{level.name}</span>
-                        <span class="stars" aria-label={`${level.stars} of 3 stars`}>
+                        <span class="stars" role="img" aria-label={`${level.stars} of 3 stars`}>
                             {#each [1, 2, 3] as star}
-                                <span class="star" class:filled={star <= level.stars}>★</span>
+                                <span class="star" class:filled={star <= level.stars} aria-hidden="true">★</span>
                             {/each}
                         </span>
                     </button>

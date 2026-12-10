@@ -127,7 +127,7 @@
 
     const cost = $derived(attacker.estimatedCost(DEFAULT_TOY_DIAL));
     const progressPct = $derived(Math.round(progress * 100));
-    const outcome = $derived(forged ? 'forged!' : done ? 'blocked' : 'running');
+    const outcome = $derived(forged ? 'forged!' : done ? 'blocked' : progress > 0 ? 'running' : 'ready');
 </script>
 
 <div class="panel" data-testid="attacker-panel">

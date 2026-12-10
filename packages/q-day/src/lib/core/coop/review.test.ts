@@ -91,4 +91,36 @@ describe('buildRunReview', () => {
         expect(review.wallets).toHaveLength(5);
         expect(review.difficulty).toBe('easy');
     });
+
+    it('counts quantum exposure losses against migratedRatio and score credit', () => {
+        let state = createCoopState({
+            seed: 42,
+            difficulty: 'hard',
+            seats: [{ slotIndex: 0, name: 'You', isAI: false }]
+        });
+        state = {
+            ...state,
+            blockBytesRemaining: 50_000,
+            migrationsPerEpoch: null,
+            wallets: state.wallets.map((w, i) =>
+                i === 0
+                    ? {
+                          ...w,
+                          value: Math.max(0, w.value - 20),
+                          valueLostToExposure: 20
+                      }
+                    : w
+            )
+        };
+        for (const wallet of state.wallets) {
+            const scheme = bestSchemeForArchetype(wallet.archetype, COOP_SCHEMES);
+            state = reduce(state, { type: 'chooseScheme', walletId: wallet.id, scheme, seatIndex: 0 });
+            state = reduce(state, { type: 'migrate', walletId: wallet.id, seatIndex: 0 });
+        }
+        expect(state.phase).toBe('won');
+        expect(state.runReview!.migratedRatio).toBeLessThan(1);
+        const exposureLine = state.runReview!.credit.find(line => line.kind === 'exposure')!;
+        expect(exposureLine.lost).toBe(state.runScore!.exposurePenalty);
+        expect(state.runScore!.tier).not.toBe('textbook');
+    });
 });

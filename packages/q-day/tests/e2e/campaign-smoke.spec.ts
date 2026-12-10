@@ -1,5 +1,11 @@
 import { test, expect } from './fixtures/base-test';
 
+const CORRECT_CHOICE_ID: Record<number, string> = {
+    0: 'b',
+    1: 'c',
+    2: 'a'
+};
+
 async function completeLevelThroughQuiz(
     page: import('@playwright/test').Page,
     levelId: number,
@@ -12,7 +18,7 @@ async function completeLevelThroughQuiz(
     await page.getByTestId('level-to-attacker').click();
     await page.getByTestId('level-skip-attacker').click();
     await page.getByTestId('level-to-quiz').click();
-    await page.getByTestId('quiz-choice-a').click();
+    await page.getByTestId(`quiz-choice-${CORRECT_CHOICE_ID[levelId]}`).click();
     await expect(page.getByTestId('quiz-status')).toContainText('Correct');
     await page.getByTestId('quiz-continue').click();
     await expect(page.getByTestId('level-complete')).toBeVisible();

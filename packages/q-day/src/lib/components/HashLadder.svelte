@@ -8,7 +8,8 @@
         generateWotsKeys,
         messageToDigits,
         signWots,
-        SeededRandom
+        SeededRandom,
+        type WotsSignature
     } from '#lib/core/index.js';
     import { DEMO_SEEDS } from './catalog/demoSeeds';
     import ExplainTip from './lab/ExplainTip.svelte';
@@ -20,15 +21,15 @@
     const keys = generateWotsKeys(new SeededRandom(DEMO_SEEDS.hashLadder), bits);
     const chainLabels = ['Digit 0', 'Digit 1', 'Checksum 0', 'Checksum 1'];
 
-    let digits = $state([0, 0, 0, 0]);
+    let digits = $state([2, 1, 1, 2]);
     let message = $state('pay-alice');
-    let status = $state('Set digits or sign a message to reveal rungs.');
-    let forgeableCount = $state(0);
+    let signatures = $state<WotsSignature[]>([]);
+    let status = $state('Set digits or sign a message to reveal a signature rung.');
 
     const legend = [
-        { label: 'Secret (bottom)', color: '#5eead4' },
-        { label: 'Revealed rung', color: '#fbbf24' },
-        { label: 'Hidden above', color: '#334155', pattern: 'dashed' as const }
+        { label: 'Revealed signature rung', color: '#fbbf24' },
+        { label: 'Reachable upward (to public)', color: '#5eead4' },
+        { label: 'Hidden secret below', color: '#334155', pattern: 'dashed' as const }
     ];
 
     function syncFromMessage() {
@@ -39,9 +40,20 @@
     function signOnce() {
         const signature = signWots(keys.secret, message);
         digits = [...signature.digits];
-        const second = signWots(keys.secret, `${message}-2`);
-        forgeableCount = forgeableDigests([signature, second], bits).length;
-        status = `Signed. Two signatures leave ~${forgeableCount} forgeable digests (of ${1 << bits}).`;
+        const nextSignatures = [...signatures, signature];
+        signatures = nextSignatures;
+        const forgeableCount = forgeableDigests(nextSignatures, bits).length;
+        if (nextSignatures.length === 1) {
+            status = `Signed "${message}" (1 signature: ${forgeableCount} valid digest of ${1 << bits} — safe). Sign a different message to see reuse.`;
+        } else {
+            status = `Reused ladder! ${nextSignatures.length} signatures leave ${forgeableCount} forgeable digests (of ${1 << bits}).`;
+        }
+    }
+
+    function resetLadder() {
+        signatures = [];
+        digits = [2, 1, 1, 2];
+        status = 'Ladder reset. Set digits or sign a message to reveal a signature rung.';
     }
 
     function rungValue(chainIndex: number, step: number): number {
@@ -54,7 +66,7 @@
         <ToyBadge />
         <h3>Hash ladder (WOTS)</h3>
         <ExplainTip
-            text="WOTS (Winternitz One-Time Signature): each chain is a one-way hash ladder. Signing reveals a rung; an attacker can only climb up, never down."
+            text="WOTS (Winternitz One-Time Signature): each chain is a one-way hash ladder from secret (s0) up to public (s3). Signing reveals one rung; an attacker can hash upward to the public end, never downward to the secret."
             testid="hash-ladder-tip"
         />
     </header>
@@ -68,6 +80,9 @@
             Digits from message
         </button>
         <button type="button" data-testid="hash-ladder-sign" onclick={signOnce}>Sign</button>
+        {#if signatures.length > 0}
+            <button type="button" data-testid="hash-ladder-reset" onclick={resetLadder}>Reset</button>
+        {/if}
     </div>
 
     <div class="digit-controls">
@@ -90,15 +105,21 @@
             <div class="chain" data-testid={`hash-ladder-chain-${chainIndex}`}>
                 <span class="chain-label">{chainLabels[chainIndex]}</span>
                 {#each Array(WOTS_CHAIN_LENGTH + 1) as __, step}
-                    {@const revealed = step <= digits[chainIndex]!}
+                    {@const revealed = step === digits[chainIndex]!}
+                    {@const reachable = step > digits[chainIndex]!}
+                    {@const visible = revealed || reachable}
                     <div
                         class="rung"
                         class:revealed
-                        class:secret={step === 0}
-                        title={`Chain ${chainIndex} step ${step}: ${rungValue(chainIndex, step)}`}
+                        class:reachable
+                        title={visible
+                            ? `Chain ${chainIndex} step ${step}: ${rungValue(chainIndex, step)}`
+                            : `Chain ${chainIndex} step ${step}: hidden below revealed rung`}
                     >
-                        <span class="step">s{step}</span>
-                        <span class="val">{revealed ? rungValue(chainIndex, step) : '·'}</span>
+                        <span class="step">
+                            {step === 0 ? 's0 (sec)' : step === WOTS_CHAIN_LENGTH ? `s${step} (pub)` : `s${step}`}
+                        </span>
+                        <span class="val">{visible ? rungValue(chainIndex, step) : '·'}</span>
                     </div>
                 {/each}
             </div>
@@ -198,9 +219,10 @@
         background: color-mix(in srgb, #fbbf24 18%, #0f172a);
         color: #fef3c7;
     }
-    .rung.secret.revealed {
+    .rung.reachable {
+        border-style: solid;
         border-color: #5eead4;
-        background: color-mix(in srgb, #5eead4 18%, #0f172a);
+        background: color-mix(in srgb, #5eead4 16%, #0f172a);
         color: #ccfbf1;
     }
     .status {

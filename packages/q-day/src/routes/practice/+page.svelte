@@ -24,6 +24,7 @@
     let seedInput = $state('42');
     let difficulty = $state<Difficulty>(UI_DEFAULT_DIFFICULTY);
     let coop = $state<CoopState | null>(null);
+    let runKey = $state(0);
     let busy = $state(false);
     let sidePanelOpen = $state(false);
     let showInstructions = $state(false);
@@ -36,6 +37,7 @@
         const seed = seedOverride ?? Number.parseInt(seedInput, 10);
         const safeSeed = Number.isFinite(seed) ? seed : 42;
         seedInput = String(safeSeed);
+        runKey += 1;
         coop = createCoopState({
             seed: safeSeed,
             difficulty,
@@ -83,6 +85,7 @@
     function runAiOnlyDemo() {
         const seed = Number.parseInt(seedInput, 10);
         const safeSeed = Number.isFinite(seed) ? seed : 42;
+        runKey += 1;
         coop = playFullAiGame(
             createCoopState({
                 seed: safeSeed,
@@ -172,7 +175,12 @@
                             <option value={preset.id}>{preset.label}</option>
                         {/each}
                     </select>
-                    <button type="button" class="start-btn" data-testid="practice-start" onclick={() => startPractice()}>
+                    <button
+                        type="button"
+                        class="start-btn"
+                        data-testid="practice-start"
+                        onclick={() => startPractice()}
+                    >
                         Start
                     </button>
                     <Button variant="secondary" onclick={runAiOnlyDemo} data-testid="practice-ai-demo">AI demo</Button>
@@ -182,15 +190,17 @@
 
             {#if coop}
                 {@const active = coop}
-                <CoopBoard
-                    coop={active}
-                    mySlotIndex={active.seats.find(seat => !seat.isAI)?.slotIndex ?? 0}
-                    onAction={apply}
-                    onRematch={rematch}
-                    {busy}
-                    planningSeconds={0}
-                    bind:timerLeft
-                />
+                {#key runKey}
+                    <CoopBoard
+                        coop={active}
+                        mySlotIndex={active.seats.find(seat => !seat.isAI)?.slotIndex ?? 0}
+                        onAction={apply}
+                        onRematch={rematch}
+                        {busy}
+                        planningSeconds={0}
+                        bind:timerLeft
+                    />
+                {/key}
             {:else}
                 <p class="hint">Pick a seed and difficulty, then start. Same seed → identical AI demo traces.</p>
             {/if}

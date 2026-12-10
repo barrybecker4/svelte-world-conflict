@@ -42,12 +42,13 @@
     const migratedValue = $derived(
         coop.wallets.filter(wallet => wallet.migrated).reduce((sum, wallet) => sum + wallet.value, 0)
     );
-    const totalValue = $derived(coop.wallets.reduce((sum, wallet) => sum + wallet.value, 0));
+    const startingTotal = $derived(
+        coop.wallets.reduce((sum, wallet) => sum + wallet.value + (wallet.valueLostToExposure ?? 0), 0)
+    );
+    const lostValue = $derived(coop.wallets.reduce((sum, wallet) => sum + (wallet.valueLostToExposure ?? 0), 0));
     const difficultyLabel = $derived(getDifficultyPreset(coop.difficulty).label);
     const migrationsLeft = $derived(
-        coop.migrationsPerEpoch === null
-            ? null
-            : Math.max(0, coop.migrationsPerEpoch - coop.migrationsThisEpoch)
+        coop.migrationsPerEpoch === null ? null : Math.max(0, coop.migrationsPerEpoch - coop.migrationsThisEpoch)
     );
 </script>
 
@@ -97,7 +98,9 @@
             <ExplainTip text={METER_TIPS.blockBytes} testid="tip-block-bytes" />
         </div>
         <div class="meter" data-testid="meter-migrated">
-            <span>Migrated {migratedValue}/{totalValue}</span>
+            <span>
+                Migrated {migratedValue}/{startingTotal}{#if lostValue > 0}{' '}(−{lostValue} lost){/if}
+            </span>
             <ExplainTip text={METER_TIPS.migrated} testid="tip-migrated" />
         </div>
         {#if planningSeconds > 0 && !isGameOver}

@@ -43,6 +43,27 @@ describe('coop reducer', () => {
         expect(state.wallets[0]!.migrated).toBe(true);
         expect(state.blockBytesRemaining).toBeLessThan(before);
     });
+
+    it('research boosts damaged scheme health, logs an event, and ignores already-full schemes', () => {
+        let state = createCoopState({
+            seed: 7,
+            seats: [{ slotIndex: 0, name: 'You', isAI: false }]
+        });
+        const beforePool = state.researchPool;
+        // Already at 100 — should not waste a research point.
+        state = reduce(state, { type: 'research', scheme: 'ml-dsa', seatIndex: 0 });
+        expect(state.researchPool).toBe(beforePool);
+
+        // Damaged scheme should be raised and logged.
+        state = {
+            ...state,
+            schemeHealth: { ...state.schemeHealth, shrincs: 90 }
+        };
+        state = reduce(state, { type: 'research', scheme: 'shrincs', seatIndex: 0 });
+        expect(state.researchPool).toBe(beforePool - 1);
+        expect(state.schemeHealth.shrincs).toBe(98);
+        expect(state.log.some(entry => entry.kind === 'researched' && /shrincs/i.test(entry.detail))).toBe(true);
+    });
 });
 
 describe('early win and graded score', () => {

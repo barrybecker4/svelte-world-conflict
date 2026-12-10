@@ -14,12 +14,21 @@ function clamp100(n: number): number {
     return Math.max(0, Math.min(100, n));
 }
 
-export function tierFor(total: number, fit: number, speed: number, byteEff: number): RunScoreTier {
-    if (total >= 90 && fit >= 80 && speed >= 80 && byteEff >= 80) return 'textbook';
+export function tierFor(total: number, fit: number, speed: number, byteEff: number, exposurePenalty = 0): RunScoreTier {
+    if (exposurePenalty === 0 && total >= 90 && fit >= 80 && speed >= 80 && byteEff >= 80) return 'textbook';
     if (total >= 80) return 'strong';
     if (total >= 65) return 'solid';
     if (total >= 50) return 'barely';
     return 'scraped';
+}
+
+/** Score penalty (0..100) proportional to starting portfolio value lost to quantum exposure. */
+export function computeExposurePenalty(state: CoopState): number {
+    const exposureLost = state.wallets.reduce((sum, w) => sum + (w.valueLostToExposure ?? 0), 0);
+    if (exposureLost <= 0) return 0;
+    const startingTotal = state.wallets.reduce((sum, w) => sum + w.value + (w.valueLostToExposure ?? 0), 0);
+    if (startingTotal <= 0) return 0;
+    return clamp100(Math.round((exposureLost / startingTotal) * 100));
 }
 
 /** Speed relative to the earliest epoch the difficulty's migration cap allows. */
@@ -48,9 +57,10 @@ export function computeRunScore(state: CoopState): RunScore {
     // Late wins: totalBytesSpent already only counts migrated spends; optimal uses migrated set.
     const byteEff = migrated.length === 0 ? 0 : clamp100(Math.round((100 * optimal) / Math.max(actual, 1)));
 
-    const total = Math.round(0.5 * fit + 0.25 * speed + 0.25 * byteEff);
-    const tier = tierFor(total, fit, speed, byteEff);
-    return { total, fit, speed, byteEff, tier, label: TIER_LABELS[tier] };
+    const exposurePenalty = computeExposurePenalty(state);
+    const total = clamp100(Math.round(0.5 * fit + 0.25 * speed + 0.25 * byteEff) - exposurePenalty);
+    const tier = tierFor(total, fit, speed, byteEff, exposurePenalty);
+    return { total, fit, speed, byteEff, exposurePenalty, tier, label: TIER_LABELS[tier] };
 }
 
 export function contextualRecapTips(score: RunScore): string[] {

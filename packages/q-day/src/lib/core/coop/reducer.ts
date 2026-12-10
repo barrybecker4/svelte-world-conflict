@@ -70,11 +70,7 @@ function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'mig
     if (remaining !== null && remaining <= 0) return state;
     const scheme = wallet.chosenScheme;
     if (!scheme || scheme === 'schnorr') return state;
-    const cost = effectiveMigrationCostBytes(
-        scheme,
-        state.schemeHealth[scheme] ?? 100,
-        state.healthCostThreshold
-    );
+    const cost = effectiveMigrationCostBytes(scheme, state.schemeHealth[scheme] ?? 100, state.healthCostThreshold);
     if (cost > state.blockBytesRemaining) return state;
     state.blockBytesRemaining -= cost;
     state.totalBytesSpent += cost;
@@ -94,9 +90,17 @@ function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'mig
 
 function applyResearch(state: CoopState, action: Extract<CoopAction, { type: 'research' }>) {
     if (state.researchPool <= 0) return state;
+    const current = state.schemeHealth[action.scheme] ?? 100;
+    if (current >= 100) return state;
+    const nextHealth = Math.min(100, current + 8);
     state.researchPool -= 1;
-    state.schemeHealth[action.scheme] = Math.min(100, state.schemeHealth[action.scheme] + 8);
+    state.schemeHealth[action.scheme] = nextHealth;
     state.sequence += 1;
+    state.log.push({
+        epoch: state.epoch,
+        kind: 'researched',
+        detail: `Research raised ${action.scheme} health to ${nextHealth}/100.`
+    });
     return state;
 }
 
