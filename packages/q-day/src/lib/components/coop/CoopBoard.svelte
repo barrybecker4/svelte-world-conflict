@@ -418,11 +418,18 @@
                             <strong class="fit-total">{activePreviewBreakdown.total}/100</strong>
                         </div>
                         <div class="fit-bars">
-                            {#each [['Signature size', activePreviewBreakdown.parts.signatureSize], ['Key size', activePreviewBreakdown.parts.keySize], ['State safety', activePreviewBreakdown.parts.stateRisk], ['Impl simplicity', activePreviewBreakdown.parts.implementationRisk], ['Quantum safety', activePreviewBreakdown.parts.quantumSafety]] as [label, score]}
+                            {#each [{ label: 'Signature size', score: activePreviewBreakdown.parts.signatureSize }, { label: 'Key size', score: activePreviewBreakdown.parts.keySize }, { label: 'State safety', score: activePreviewBreakdown.parts.stateRisk }, { label: 'Impl simplicity', score: activePreviewBreakdown.parts.implementationRisk }, { label: 'Quantum safety', score: activePreviewBreakdown.parts.quantumSafety }] as row (row.label)}
+                                {@const score = Math.max(0, Math.min(100, Number(row.score) || 0))}
                                 <div class="fit-row">
-                                    <span class="fit-label">{label}</span>
+                                    <span class="fit-label">{row.label}</span>
                                     <div class="fit-track" role="presentation">
-                                        <div class="fit-fill" style="width: {score}%"></div>
+                                        <div
+                                            class="fit-fill"
+                                            class:fit-low={score < 40}
+                                            class:fit-mid={score >= 40 && score < 70}
+                                            class:fit-high={score >= 70}
+                                            style="width: {score}%"
+                                        ></div>
                                     </div>
                                     <span class="fit-num">{score}</span>
                                 </div>
@@ -729,11 +736,16 @@
     }
     .fit-row {
         display: grid;
-        grid-template-columns: 7.25rem 1fr 2rem;
+        grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) minmax(2.25rem, auto);
         gap: 0.5rem;
         align-items: center;
         font-size: 0.76rem;
         color: #cbd5e1;
+    }
+    .fit-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .fit-track {
         height: 0.36rem;
@@ -743,12 +755,24 @@
     }
     .fit-fill {
         height: 100%;
-        background: var(--game-accent-400);
+        min-width: 0;
+        transition: width 0.15s ease;
+    }
+    .fit-fill.fit-low {
+        background: #f87171;
+    }
+    .fit-fill.fit-mid {
+        background: #fbbf24;
+    }
+    .fit-fill.fit-high {
+        background: #34d399;
     }
     .fit-num {
         text-align: right;
         font-variant-numeric: tabular-nums;
-        color: #94a3b8;
+        color: #e2e8f0;
+        font-weight: 600;
+        min-width: 2.25rem;
     }
     .challenge-line {
         margin: 0;

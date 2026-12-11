@@ -18,21 +18,22 @@
         size = 'md'
     }: Props = $props();
 
+    const showFinished = $derived(finished);
     const showConnecting = $derived(connecting && !isConnected && !reconnecting && !finished);
-    const showFinished = $derived(finished && !isConnected && !reconnecting);
+    const showReconnecting = $derived(reconnecting && !finished);
 </script>
 
 <div
     class="connection-pill"
-    class:connected={isConnected && !reconnecting}
-    class:reconnecting
+    class:connected={isConnected && !reconnecting && !finished}
+    class:reconnecting={showReconnecting}
     class:connecting={showConnecting || showFinished}
     class:disconnected={!isConnected && !reconnecting && !showConnecting && !showFinished}
 >
     {#if showFinished}
         <span class="dot"></span>
         <span class="label">Finished</span>
-    {:else if reconnecting}
+    {:else if showReconnecting}
         <span class="dot spinning"></span>
         <span class="label">Reconnecting</span>
     {:else if showConnecting}

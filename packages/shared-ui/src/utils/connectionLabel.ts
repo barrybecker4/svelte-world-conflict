@@ -1,7 +1,7 @@
-/** A disconnect must last this long before the label leaves "Live". */
+/** A disconnect must last this long before the label leaves "Live" / "Reconnecting". */
 export const OFFLINE_GRACE_MS = 3000;
 
-export type ConnectionLabel = 'connecting' | 'live' | 'offline';
+export type ConnectionLabel = 'connecting' | 'live' | 'reconnecting' | 'offline';
 
 interface Timers {
     setTimeout: (fn: () => void, ms: number) => unknown;
@@ -10,7 +10,7 @@ interface Timers {
 
 /**
  * Debounces raw socket up/down events into a stable label: "connecting" until the first open,
- * then "live" through brief blips, and "offline" only after a sustained disconnect.
+ * then "live", "reconnecting" through brief blips, and "offline" only after a sustained disconnect.
  */
 export class ConnectionLabelTracker {
     private hasConnected = false;
@@ -34,6 +34,7 @@ export class ConnectionLabelTracker {
             return;
         }
         if (!this.hasConnected || this.offlineTimer !== null) return;
+        this.set('reconnecting');
         this.offlineTimer = this.timers.setTimeout(() => {
             this.offlineTimer = null;
             this.set('offline');

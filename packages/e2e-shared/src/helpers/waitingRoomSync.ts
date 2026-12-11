@@ -26,6 +26,11 @@ export type WaitingRoomGameAdapter = {
     /** When omitted, uses shared Browse open games → Join flow. */
     joinGameViaLobby?: (page: Page, gameId: string, playerName: string) => Promise<void>;
     navigateToGame: (page: Page, gameId: string) => Promise<void>;
+    /**
+     * Games that no longer auto-start when the last seat fills should start from the host
+     * page after the joiner seats (e.g. click Start migration).
+     */
+    startFilledLobby?: (hostPage: Page, gameId: string) => Promise<void>;
 };
 
 export type WaitingRoomSyncSuiteOptions = {
@@ -223,13 +228,16 @@ export function defineWaitingRoomSyncTests(
             });
         });
 
-        test('creator and joiner reach game interface when lobby fills (auto-start)', async ({ browser }) => {
+        test('creator and joiner reach game interface when lobby fills', async ({ browser }) => {
             await withTwoContexts(browser, async (hostPage, joinerPage) => {
                 const { gameId } = await adapter.createTwoHumanAutoStartGame(hostPage, HOST);
                 await adapter.navigateToGame(hostPage, gameId);
                 await expect(hostPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
 
                 await adapter.joinGame(joinerPage, gameId, JOINER);
+                if (adapter.startFilledLobby) {
+                    await adapter.startFilledLobby(hostPage, gameId);
+                }
 
                 await expect(hostPage.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
                 await expect(joinerPage.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
