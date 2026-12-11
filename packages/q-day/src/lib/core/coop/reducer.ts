@@ -1,3 +1,4 @@
+import { schemeDisplayName } from '../displayNames';
 import { collectAiActions } from './ai';
 import { resolveEpoch } from './epoch';
 import { effectiveMigrationCostBytes, scoreFit } from './fit';
@@ -9,18 +10,6 @@ import type { CoopAction, CoopState } from './types';
 export interface AiDemoFrame {
     state: CoopState;
     caption: string;
-}
-
-const SCHEME_LABELS: Record<string, string> = {
-    schnorr: 'Schnorr',
-    'slh-dsa': 'SLH-DSA',
-    shrincs: 'SHRINCS',
-    'ml-dsa': 'ML-DSA',
-    falcon: 'Falcon'
-};
-
-function schemeLabel(id: string): string {
-    return SCHEME_LABELS[id] ?? id;
 }
 
 function actorName(state: CoopState, seatIndex: number): string {
@@ -37,15 +26,15 @@ function actionChanged(before: CoopState, after: CoopState): boolean {
 
 function captionForAction(before: CoopState, action: CoopAction): string {
     if (action.type === 'chooseScheme') {
-        return `${actorName(before, action.seatIndex)} stages ${walletLabel(before, action.walletId)} for ${schemeLabel(action.scheme)}.`;
+        return `${actorName(before, action.seatIndex)} stages ${walletLabel(before, action.walletId)} for ${schemeDisplayName(action.scheme)}.`;
     }
     if (action.type === 'migrate') {
         const wallet = before.wallets.find(entry => entry.id === action.walletId);
-        const scheme = wallet?.chosenScheme ? schemeLabel(wallet.chosenScheme) : 'a post-quantum scheme';
+        const scheme = wallet?.chosenScheme ? schemeDisplayName(wallet.chosenScheme) : 'a post-quantum scheme';
         return `${actorName(before, action.seatIndex)} migrates ${walletLabel(before, action.walletId)} to ${scheme}.`;
     }
     if (action.type === 'research') {
-        return `${actorName(before, action.seatIndex)} researches ${schemeLabel(action.scheme)}.`;
+        return `${actorName(before, action.seatIndex)} researches ${schemeDisplayName(action.scheme)}.`;
     }
     if (action.type === 'markReady') {
         return `${actorName(before, action.seatIndex)} marks ready.`;
@@ -127,7 +116,7 @@ function applyChooseScheme(state: CoopState, action: Extract<CoopAction, { type:
         state.log.push({
             epoch: state.epoch,
             kind: 'epoch-start',
-            detail: `${actor} replaced ${previousStager}'s plan on ${wallet.label} (${schemeLabel(previousScheme)} → ${schemeLabel(action.scheme)}). Plans do not migrate until someone clicks Migrate.`
+            detail: `${actor} replaced ${previousStager}'s plan on ${wallet.label} (${schemeDisplayName(previousScheme)} → ${schemeDisplayName(action.scheme)}). Plans do not migrate until someone clicks Migrate.`
         });
     }
     return state;
@@ -185,13 +174,14 @@ function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'mig
     wallet.bytesSpent = cost;
     const fit = scoreFit(wallet.archetype, scheme).total;
     state.sequence += 1;
+    const schemeName = schemeDisplayName(scheme);
     let detail: string;
     if (actor && stager && stager !== actor) {
-        detail = `${actor} migrated ${wallet.label} to ${scheme} (fit ${fit}/100; plan staged by ${stager}).`;
+        detail = `${actor} migrated ${wallet.label} to ${schemeName} (fit ${fit}/100; plan staged by ${stager}).`;
     } else if (actor) {
-        detail = `${actor} migrated ${wallet.label} to ${scheme} (fit ${fit}/100).`;
+        detail = `${actor} migrated ${wallet.label} to ${schemeName} (fit ${fit}/100).`;
     } else {
-        detail = `${wallet.label} migrated to ${scheme} (fit ${fit}/100).`;
+        detail = `${wallet.label} migrated to ${schemeName} (fit ${fit}/100).`;
     }
     state.log.push({
         epoch: state.epoch,
@@ -210,12 +200,13 @@ function applyResearch(state: CoopState, action: Extract<CoopAction, { type: 're
     state.researchPool -= 1;
     state.schemeHealth[action.scheme] = nextHealth;
     state.sequence += 1;
+    const schemeName = schemeDisplayName(action.scheme);
     state.log.push({
         epoch: state.epoch,
         kind: 'researched',
         detail: actor
-            ? `${actor} researched ${action.scheme} → health ${nextHealth}/100.`
-            : `Research raised ${action.scheme} health to ${nextHealth}/100.`
+            ? `${actor} researched ${schemeName} → health ${nextHealth}/100.`
+            : `Research raised ${schemeName} health to ${nextHealth}/100.`
     });
     return state;
 }

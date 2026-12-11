@@ -1,6 +1,7 @@
 <script lang="ts">
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
+    import { onDestroy } from 'svelte';
     import {
         LoadingState,
         Button,
@@ -12,7 +13,10 @@
         CollapsibleSidePanel,
         ConfirmationModal,
         GameInstructionsModal,
-        IconButton
+        IconButton,
+        ConnectionLabelTracker,
+        namedSeatSyncPollMode,
+        type ConnectionLabel
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
@@ -28,6 +32,8 @@
     import type { GameRecord, QDayState } from '#lib/game/types.js';
 
     const storage = createClientStorage({ prefix: 'qd_' });
+    /** Consecutive silent poll failures before the badge goes Offline (#458). */
+    const POLL_OFFLINE_AFTER = 3;
 
     const ROLE_PREVIEW: Record<CoopRole, { title: string; focus: string }> = {
         'hardware-lead': { title: 'Hardware Lead', focus: 'Cold vaults & device state' },
@@ -43,21 +49,27 @@
     let error = $state<string | null>(null);
     let actionError = $state<string | null>(null);
     let wsConnected = $state(false);
+    let connectionLabel = $state<ConnectionLabel>('connecting');
+    let pollFailStreak = $state(0);
     let busy = $state(false);
     let joinName = $state('');
     let joinBusy = $state(false);
     let joinError = $state<string | null>(null);
+    let seatBusy = $state(false);
     let sidePanelOpen = $state(false);
     let showInstructions = $state(false);
     let showQuitConfirm = $state(false);
     let timerLeft = $state(0);
 
+    const connectionTracker = new ConnectionLabelTracker(label => {
+        connectionLabel = label;
+    });
+    onDestroy(() => connectionTracker.destroy());
+
     const gameId = $derived(page.params.gameId as string);
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
-        if (phase === 'waiting') return 'waiting';
-        if (phase === 'playing') return 'playing';
-        return 'none';
+        return namedSeatSyncPollMode(phase);
     }
 
     function applyGameRecord(data: GameRecord) {
@@ -97,7 +109,8 @@
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => phase === 'waiting' || phase === 'playing',
+        // Stay subscribed after completion so rematch links arrive and the badge can show Finished (#458).
+        enabled: () => phase === 'waiting' || phase === 'playing' || phase === 'completed',
         pollMode: syncPollMode,
         fetchState: () => loadGame(gameId, { silent: true }),
         onGameUpdate: handleWsGameUpdate,
@@ -106,23 +119,32 @@
         },
         onConnectionChange: connected => {
             wsConnected = connected;
+            connectionTracker.setConnected(connected);
+            if (connected) pollFailStreak = 0;
         }
     });
 
     function getSlotInfo(slotIndex: number) {
         if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
         const player = game.players.find(entry => entry.slotIndex === slotIndex);
+        const canClaim =
+            phase === 'waiting' &&
+            !joinBusy &&
+            !seatBusy &&
+            Boolean(player && !player.name?.trim()) &&
+            (mySlotIndex !== null || joinName.trim().length > 0);
         if (!player?.name) {
             return {
                 type: 'open' as const,
-                name: 'Empty',
-                canJoin: false,
+                name: canClaim ? 'Claim seat' : 'Empty',
+                canJoin: canClaim,
                 color: '#10b981',
                 isCurrentPlayer: false
             };
         }
+        const hostSlot = game.hostSlotIndex ?? 0;
         return {
-            type: slotIndex === 0 ? ('creator' as const) : ('taken' as const),
+            type: slotIndex === hostSlot ? ('creator' as const) : ('taken' as const),
             name: player.name,
             canJoin: false,
             color: player.color,
@@ -148,7 +170,19 @@
             if (targetGameId !== gameId) return;
             mySlotIndex = creator?.playerSlotIndex ?? null;
             applyGameRecord(data);
+            if (silent) {
+                pollFailStreak = 0;
+            }
         } catch (e) {
+            if (silent && targetGameId === gameId) {
+                pollFailStreak += 1;
+                if (pollFailStreak >= POLL_OFFLINE_AFTER) {
+                    connectionTracker.setFailed();
+                } else if (pollFailStreak >= 1 && connectionLabel === 'live') {
+                    connectionTracker.setConnected(false);
+                }
+                return;
+            }
             if (!silent && targetGameId === gameId) {
                 error = e instanceof Error ? e.message : 'Failed to load game';
                 phase = 'error';
@@ -156,13 +190,17 @@
         }
     }
 
-    async function joinDirectly() {
+    async function joinDirectly(preferredSlot?: number) {
         const trimmed = joinName.trim();
         if (!trimmed || joinBusy) return;
         joinBusy = true;
         joinError = null;
         try {
-            const result = await GameApiClient.joinGame(gameId, trimmed);
+            const result = await GameApiClient.joinGame(
+                gameId,
+                trimmed,
+                typeof preferredSlot === 'number' ? { slotIndex: preferredSlot } : undefined
+            );
             storage.savePlayerName(result.player.name);
             storage.saveGameCreator(gameId, {
                 playerId: String(result.player.slotIndex),
@@ -178,13 +216,40 @@
         }
     }
 
-    async function startAnyway() {
+    async function claimOrMoveSeat(targetSlot: number) {
+        if (seatBusy || joinBusy) return;
+        joinError = null;
+        actionError = null;
+        if (mySlotIndex === null) {
+            await joinDirectly(targetSlot);
+            return;
+        }
+        if (mySlotIndex === targetSlot) return;
+        seatBusy = true;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.moveSeat(mySlotIndex, targetSlot);
+            storage.saveGameCreator(gameId, {
+                playerId: String(targetSlot),
+                playerSlotIndex: targetSlot,
+                playerName: result.game.players.find(p => p.slotIndex === targetSlot)?.name ?? joinName
+            });
+            mySlotIndex = targetSlot;
+            applyGameRecord(result.game);
+        } catch (e) {
+            actionError = e instanceof Error ? e.message : 'Failed to claim seat';
+        } finally {
+            seatBusy = false;
+        }
+    }
+
+    async function startGame(options?: { startAnyway?: boolean }) {
         if (mySlotIndex === null) return;
         busy = true;
         actionError = null;
         try {
             const api = new GameApiClient(gameId);
-            const result = await api.start(mySlotIndex, { startAnyway: true });
+            const result = await api.start(mySlotIndex, options);
             applyGameRecord(result.game);
         } catch (e) {
             actionError = e instanceof Error ? e.message : 'Failed to start';
@@ -252,6 +317,12 @@
             : undefined
     );
     const roomPreset = $derived(getDifficultyPreset(qDayState?.difficulty));
+    const connConnecting = $derived(connectionLabel === 'connecting');
+    const connReconnecting = $derived(
+        !isGameOver &&
+            (connectionLabel === 'reconnecting' || (pollFailStreak > 0 && pollFailStreak < POLL_OFFLINE_AFTER))
+    );
+    const connLive = $derived(connectionLabel === 'live' && pollFailStreak === 0);
 </script>
 
 {#if phase === 'loading'}
@@ -271,7 +342,13 @@
             <header class="waiting-chrome">
                 <div class="waiting-title">
                     <ToyBadge />
-                    <GameInfoHeader {gameId} playerCount={filledCount} {maxPlayers} isConnected={wsConnected} />
+                    <GameInfoHeader
+                        {gameId}
+                        playerCount={filledCount}
+                        {maxPlayers}
+                        isConnected={connLive || wsConnected}
+                        wsConnecting={connConnecting}
+                    />
                 </div>
                 <div class="waiting-tools">
                     <IconButton
@@ -296,8 +373,8 @@
                     <span class="diff-pill">{roomPreset.label}</span>
                 </div>
                 <p class="mission-blurb">
-                    Work together to migrate 5 Schnorr wallets onto post-quantum schemes before the quantum clock hits
-                    Q-Day. Empty seats can be filled by AI teammates.
+                    Work together to migrate 5 Schnorr wallets (Shor-broken once keys are exposed) onto post-quantum
+                    schemes before the quantum clock hits Q-Day. Empty seats can be filled by AI teammates.
                 </p>
                 <div class="mission-stats">
                     <span>
@@ -330,10 +407,12 @@
                     }}
                 >
                     <h3>You were invited to this co-op room</h3>
-                    <p>Enter your name to claim an open seat on the migration team.</p>
+                    <p>Enter your name, then click an open seat below (or Join team for the next open seat).</p>
                     <div class="join-row">
                         <input
                             type="text"
+                            name="player-name"
+                            autocomplete="nickname"
                             maxlength="24"
                             placeholder="Your name"
                             aria-label="Your name"
@@ -358,24 +437,66 @@
                 <WaitingRoomStatusMessage
                     openSlotsCount={maxPlayers - filledCount}
                     {gameId}
-                    waitingText="Waiting for teammates to join..."
+                    waitingText={isHost
+                        ? 'When the roster looks right, start the migration — the game will not auto-start.'
+                        : 'Waiting for the host to start the migration...'}
                 />
             {/if}
+
+            <p class="role-flavor" data-testid="role-flavor-note">
+                Seat roles are story flavor only — every player can choose schemes and migrate wallets.
+                {#if mySlotIndex !== null}
+                    Click an empty seat to switch roles before the host starts.
+                {/if}
+            </p>
 
             <div class="slots">
                 {#each game.players as player, index (player.slotIndex)}
                     {@const roleKey = COOP_ROLES[index % COOP_ROLES.length]!}
                     {@const roleMeta = ROLE_PREVIEW[roleKey]}
+                    {@const slotInfo = getSlotInfo(player.slotIndex)}
                     <div class="slot-col">
-                        <PlayerSlotCard slotIndex={player.slotIndex} slotInfo={getSlotInfo(player.slotIndex)} />
-                        <span class="slot-role">{roleMeta.title} · {roleMeta.focus}</span>
+                        {#if slotInfo.canJoin}
+                            <button
+                                type="button"
+                                class="slot-claim"
+                                data-testid={`claim-seat-${player.slotIndex}`}
+                                disabled={joinBusy || seatBusy || (mySlotIndex === null && !joinName.trim())}
+                                onclick={() => void claimOrMoveSeat(player.slotIndex)}
+                            >
+                                <PlayerSlotCard
+                                    slotIndex={player.slotIndex}
+                                    {slotInfo}
+                                    slotLabel={() => roleMeta.title}
+                                    truncateName={false}
+                                />
+                            </button>
+                        {:else}
+                            <PlayerSlotCard
+                                slotIndex={player.slotIndex}
+                                {slotInfo}
+                                slotLabel={() => roleMeta.title}
+                                truncateName={false}
+                            />
+                        {/if}
+                        <span class="slot-role">{roleMeta.focus}</span>
                     </div>
                 {/each}
             </div>
 
             <div class="waiting-actions">
+                {#if isHost && !hasOpen}
+                    <Button variant="primary" onclick={() => startGame()} disabled={busy} data-testid="start-game-btn">
+                        {busy ? 'Starting…' : 'Start migration'}
+                    </Button>
+                {/if}
                 {#if isHost && hasOpen}
-                    <Button variant="primary" onclick={startAnyway} disabled={busy} data-testid="start-anyway-btn">
+                    <Button
+                        variant="primary"
+                        onclick={() => startGame({ startAnyway: true })}
+                        disabled={busy}
+                        data-testid="start-anyway-btn"
+                    >
                         Start with AI teammates
                     </Button>
                 {/if}
@@ -393,7 +514,9 @@
                     {gameId}
                     {timerLeft}
                     {isGameOver}
-                    isConnected={wsConnected}
+                    isConnected={connLive}
+                    connecting={connConnecting}
+                    reconnecting={connReconnecting}
                     showConnection={true}
                     playerName={localPlayerName}
                     onShowInstructions={() => {
@@ -599,6 +722,39 @@
         flex-direction: column;
         gap: 0.3rem;
         align-items: stretch;
+    }
+    .role-flavor {
+        margin: 0;
+        font-size: 0.8rem;
+        color: #94a3b8;
+        text-align: center;
+        line-height: 1.35;
+    }
+    .slot-claim {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        text-align: left;
+        border-radius: 0.5rem;
+    }
+    .slot-claim:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
+    }
+    .slot-claim:disabled {
+        cursor: not-allowed;
+        opacity: 0.7;
+    }
+    .slot-col :global(.player-name) {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: unset;
+        overflow-wrap: anywhere;
+        font-size: 0.82rem;
+        line-height: 1.25;
     }
     .slot-role {
         font-size: 0.74rem;

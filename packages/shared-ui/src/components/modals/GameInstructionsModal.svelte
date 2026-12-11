@@ -189,7 +189,7 @@
                     </div>
 
                     <div class="copyright-notice">
-                        <p>Copyright (C) 2025 Barry G Becker. Licensed under AGPL-3.0-only.</p>
+                        <p>Copyright (C) 2025–2026 Barry G Becker. Licensed under AGPL-3.0-only.</p>
                     </div>
                     {#if legalFooter}
                         <div class="instructions-legal-footer">
@@ -213,7 +213,7 @@
                         <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
                     </div>
                     <div class="copyright-notice">
-                        <p>Copyright (C) 2025 Barry G Becker. Licensed under AGPL-3.0-only.</p>
+                        <p>Copyright (C) 2025–2026 Barry G Becker. Licensed under AGPL-3.0-only.</p>
                     </div>
                     {#if legalFooter}
                         <div class="instructions-legal-footer">

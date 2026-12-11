@@ -65,10 +65,7 @@ export {
     enterRematchGame,
     REMATCH_WAITING_TEXT
 } from './composables/useRematchNavigation.svelte';
-export type {
-    EnterRematchGameOptions,
-    UseRematchNavigationOptions
-} from './composables/useRematchNavigation.svelte';
+export type { EnterRematchGameOptions, UseRematchNavigationOptions } from './composables/useRematchNavigation.svelte';
 
 // Composables
 export { useDraggableModal } from './composables/useDraggableModal.svelte';
@@ -79,6 +76,7 @@ export { useLobbyPolling } from './composables/useLobbyPolling';
 export { useLobbyWebSocket } from './composables/useLobbyWebSocket';
 export { useWaitingRoomSync, WAITING_ROOM_POLL_MS, PLAYING_POLL_MS } from './composables/useWaitingRoomSync';
 export type { WaitingRoomPollMode, UseWaitingRoomSyncOptions } from './composables/useWaitingRoomSync';
+export { namedSeatSyncPollMode } from './composables/namedSeatSyncPollMode';
 export { useLoadSeqGuard } from './composables/useLoadSeqGuard.svelte';
 export { applyLobbyUpdate, applyLobbyUpdateToStore } from './lobby/applyLobbyUpdate';
 export type { ApplyLobbyUpdateContext } from './lobby/applyLobbyUpdate';

@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { walletTip } from '#lib/coop/coopTooltipCopy.js';
+    import { EXPOSURE_BADGE_TIP, walletTip } from '#lib/coop/coopTooltipCopy.js';
     import type { Archetype, Wallet } from '#lib/core/coop/types.js';
+    import { schemeDisplayName } from '#lib/core/displayNames.js';
 
     interface Props {
         wallet: Wallet;
@@ -21,18 +22,6 @@
         'multisig-treasury': 'Shared custody · balanced & stateless'
     };
 
-    const SCHEME_LABELS: Record<string, string> = {
-        schnorr: 'Schnorr',
-        'slh-dsa': 'SLH-DSA',
-        shrincs: 'SHRINCS',
-        'ml-dsa': 'ML-DSA',
-        falcon: 'Falcon'
-    };
-
-    function formatScheme(id: string): string {
-        return SCHEME_LABELS[id] ?? id;
-    }
-
     const plannedScheme = $derived(
         !wallet.migrated && wallet.chosenScheme && wallet.chosenScheme !== 'schnorr' ? wallet.chosenScheme : null
     );
@@ -43,6 +32,7 @@
         if (quantumLevel >= wallet.exposure - 1) return 'imminent';
         return 'watch';
     });
+    const exposureTitle = $derived(`${EXPOSURE_BADGE_TIP} Toy threshold for this wallet: Q≥${wallet.exposure}.`);
 </script>
 
 <button
@@ -73,24 +63,24 @@
 
     <div class="meta">
         {#if wallet.migrated}
-            <span class="pill pill-safe">✓ {formatScheme(wallet.scheme)}</span>
+            <span class="pill pill-safe">✓ {schemeDisplayName(wallet.scheme)}</span>
         {:else if exposureUrgency === 'draining'}
-            <span class="pill pill-draining" data-testid={`wallet-exposure-${wallet.id}`}>
+            <span class="pill pill-draining" data-testid={`wallet-exposure-${wallet.id}`} title={exposureTitle}>
                 Draining! Q≥{wallet.exposure}
             </span>
         {:else if exposureUrgency === 'imminent'}
-            <span class="pill pill-imminent" data-testid={`wallet-exposure-${wallet.id}`}>
+            <span class="pill pill-imminent" data-testid={`wallet-exposure-${wallet.id}`} title={exposureTitle}>
                 At risk next · Q≥{wallet.exposure}
             </span>
         {:else}
-            <span class="pill pill-watch" data-testid={`wallet-exposure-${wallet.id}`}>
+            <span class="pill pill-watch" data-testid={`wallet-exposure-${wallet.id}`} title={exposureTitle}>
                 Exposed at Q≥{wallet.exposure}
             </span>
         {/if}
 
         {#if plannedScheme}
             <span class="pill pill-planned" data-testid={`wallet-planned-${wallet.id}`}>
-                Planned: {formatScheme(plannedScheme)}{#if wallet.stagedBy}
+                Planned: {schemeDisplayName(plannedScheme)}{#if wallet.stagedBy}
                     {' '}(by {wallet.stagedBy}){/if} — not yet migrated
             </span>
         {:else if !wallet.migrated}

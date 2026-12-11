@@ -12,6 +12,10 @@
         planningSeconds?: number;
         timerLeft?: number;
         isConnected?: boolean;
+        /** Neutral badge while the first socket open is still in flight. */
+        connecting?: boolean;
+        /** Brief disconnect / poll blip — yellow "Reconnecting" instead of red Offline. */
+        reconnecting?: boolean;
         showConnection?: boolean;
         isGameOver?: boolean;
         playerName?: string;
@@ -26,6 +30,8 @@
         planningSeconds = 0,
         timerLeft = 0,
         isConnected = false,
+        connecting = false,
+        reconnecting = false,
         showConnection = false,
         isGameOver = false,
         playerName,
@@ -149,7 +155,7 @@
 
     {#if showConnection}
         <div class="connection-status-bottom" data-testid="connection-status">
-            <ConnectionStatus {isConnected} size="sm" />
+            <ConnectionStatus {isConnected} {connecting} {reconnecting} finished={isGameOver} size="sm" />
         </div>
     {/if}
 </div>

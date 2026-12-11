@@ -1,22 +1,25 @@
+import { schemeDisplayName } from '../displayNames';
 import { earliestFullMigrationEpoch, getDifficultyPreset } from './difficulty';
 import { bestSchemeForArchetype, migrationCostBytes, scoreFit } from './fit';
 import { computeExposurePenalty, computeRunScore, computeSpeedScore } from './score';
 import { COOP_SCHEMES, type CoopState, type CreditLine, type RunReview, type WalletReview } from './types';
 
 function walletVerdict(review: Omit<WalletReview, 'verdict'>): string {
+    const used = schemeDisplayName(review.schemeUsed);
+    const better = schemeDisplayName(review.betterScheme);
     if (!review.migrated) {
         if (review.valueLostToExposure > 0) {
-            return `Still on schnorr; lost ${review.valueLostToExposure} to exposure. Prefer ${review.betterScheme}.`;
+            return `Still on Schnorr; lost ${review.valueLostToExposure} to exposure. Prefer ${better}.`;
         }
-        return `Still on schnorr. Prefer ${review.betterScheme} next time.`;
+        return `Still on Schnorr. Prefer ${better} next time.`;
     }
     if (review.fitGap >= 10) {
-        return `Migrated to ${review.schemeUsed}; ${review.betterScheme} fits better (−${review.fitGap} fit).`;
+        return `Migrated to ${used}; ${better} fits better (−${review.fitGap} fit).`;
     }
     if (review.bytesSpent > review.optimalBytes) {
-        return `Good fit, but spent ${review.bytesSpent - review.optimalBytes} extra bytes vs ${review.betterScheme}.`;
+        return `Good fit, but spent ${review.bytesSpent - review.optimalBytes} extra bytes vs ${better}.`;
     }
-    return `Solid match with ${review.schemeUsed}.`;
+    return `Solid match with ${used}.`;
 }
 
 function buildWalletReviews(state: CoopState): WalletReview[] {
@@ -58,7 +61,7 @@ function buildCreditLines(state: CoopState, wallets: WalletReview[]): CreditLine
     const unmigrated = wallets.filter(w => !w.migrated);
     let fitDetail = `Average fit ${actualFit}/100 (ideal archetype match ~${idealFit}).`;
     if (softFit.length > 0) {
-        fitDetail += ` Soft picks: ${softFit.map(w => `${w.label}→${w.betterScheme}`).join(', ')}.`;
+        fitDetail += ` Soft picks: ${softFit.map(w => `${w.label}→${schemeDisplayName(w.betterScheme)}`).join(', ')}.`;
     }
     if (unmigrated.length > 0) {
         fitDetail += ` Unmigrated count as 0 fit: ${unmigrated.map(w => w.label).join(', ')}.`;
@@ -101,7 +104,7 @@ function buildCreditLines(state: CoopState, wallets: WalletReview[]): CreditLine
                 ? 'No migrations spent block bytes.'
                 : `Spent ${actualBytes} vs ${optimalBytes} optimal.${
                       bloated.length
-                          ? ` Oversized: ${bloated.map(w => `${w.label} (${w.schemeUsed})`).join(', ')}.`
+                          ? ` Oversized: ${bloated.map(w => `${w.label} (${schemeDisplayName(w.schemeUsed)})`).join(', ')}.`
                           : ''
                   }`
     });
@@ -131,7 +134,7 @@ function buildCreditLines(state: CoopState, wallets: WalletReview[]): CreditLine
             label: 'Unmigrated',
             earned: 0,
             lost: remaining,
-            detail: `${unmigrated.length} wallet(s) still on schnorr (${remaining} value): ${unmigrated
+            detail: `${unmigrated.length} wallet(s) still on Schnorr (${remaining} value): ${unmigrated
                 .map(w => w.label)
                 .join(', ')}.`
         });
@@ -145,17 +148,19 @@ function buildLessons(state: CoopState, wallets: WalletReview[], credit: CreditL
     for (const w of wallets) {
         if (!w.migrated) {
             lessons.push(
-                `${w.label}: migrate to ${w.betterScheme} before exposure ${
+                `${w.label}: migrate to ${schemeDisplayName(w.betterScheme)} before exposure ${
                     state.wallets.find(entry => entry.id === w.walletId)?.exposure ?? '?'
                 }.`
             );
             continue;
         }
         if (w.fitGap >= 10) {
-            lessons.push(`${w.label}: ${w.betterScheme} fits better than ${w.schemeUsed} (−${w.fitGap} fit).`);
+            lessons.push(
+                `${w.label}: ${schemeDisplayName(w.betterScheme)} fits better than ${schemeDisplayName(w.schemeUsed)} (−${w.fitGap} fit).`
+            );
         } else if (w.bytesSpent > w.optimalBytes) {
             lessons.push(
-                `${w.label}: ${w.betterScheme} would have spent ${w.optimalBytes} bytes instead of ${w.bytesSpent}.`
+                `${w.label}: ${schemeDisplayName(w.betterScheme)} would have spent ${w.optimalBytes} bytes instead of ${w.bytesSpent}.`
             );
         }
     }

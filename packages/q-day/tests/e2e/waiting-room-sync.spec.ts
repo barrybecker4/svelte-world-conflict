@@ -11,7 +11,10 @@ defineWaitingRoomSyncTests(
             return createQDayGame(page, hostName);
         },
         joinGame: joinQDayGame,
-        navigateToGame
+        navigateToGame,
+        async startFilledLobby(hostPage) {
+            await hostPage.getByTestId('start-game-btn').click();
+        }
     },
     { hasLobby: true, lobbyInitialOpenJoinButtons: 2, openSlotsRemainingAfterFirstJoin: 1 }
 );

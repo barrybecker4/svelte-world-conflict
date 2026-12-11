@@ -1,7 +1,7 @@
 <script lang="ts">
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
     import { effectiveMigrationCostBytes, migrationCostBytes } from '#lib/core/coop/fit.js';
-    import { REAL_SIZES } from '#lib/core/sizes/realSizes.js';
+    import { REAL_SIZES, SHRINCS_FALLBACK_BYTES } from '#lib/core/sizes/realSizes.js';
     import type { SchemeId } from '#lib/core/types.js';
 
     interface Props {
@@ -36,7 +36,7 @@
             family: 'Hybrid hash (draft BIP)',
             stateModel: 'Stateful + fallback',
             bestFor: 'Hardware wallets — compact when state is tracked cleanly.',
-            watchOut: 'Naive backup restores risk one-time ticket reuse.'
+            watchOut: `Naive restore risks reuse; fallback sig is ${SHRINCS_FALLBACK_BYTES.toLocaleString()} B (draft may change).`
         },
         {
             id: 'ml-dsa',
@@ -49,15 +49,26 @@
         {
             id: 'falcon',
             name: 'Falcon',
-            family: 'Lattice (FN-DSA)',
+            family: 'Lattice (FN-DSA, FIPS 206 pending)',
             stateModel: 'Stateless',
-            bestFor: 'Lightning-style wallets — smallest post-quantum signatures.',
+            bestFor: 'Lightning-style wallets — smallest of the NIST lattice signatures here.',
             watchOut: 'Delicate Gaussian sampler raises implementation risk.'
         }
     ];
 
+    const schnorrSize = REAL_SIZES.find(entry => entry.schemeId === 'schnorr');
+
     function realSizeFor(id: SchemeId) {
         return REAL_SIZES.find(entry => entry.schemeId === id);
+    }
+
+    function sizeLine(id: SchemeId): string {
+        const size = realSizeFor(id);
+        if (!size) return '';
+        if (id === 'shrincs' && size.signatureBytesMax) {
+            return `${size.label}: sig ${size.signatureBytes.toLocaleString()}–${size.signatureBytesMax.toLocaleString()} B · fallback ${SHRINCS_FALLBACK_BYTES.toLocaleString()} B · PK ${size.publicKeyBytes} B`;
+        }
+        return `${size.label}: sig ${size.signatureBytes.toLocaleString()} B · PK ${size.publicKeyBytes.toLocaleString()} B`;
     }
 </script>
 
@@ -72,6 +83,14 @@
             <button type="button" class="close-btn" onclick={onClose} aria-label="Close scheme guide">Hide</button>
         {/if}
     </div>
+
+    {#if schnorrSize}
+        <p class="baseline" data-testid="scheme-guide-schnorr-baseline">
+            Baseline contrast: <strong>{schnorrSize.label}</strong> is {schnorrSize.signatureBytes} B sig /
+            {schnorrSize.publicKeyBytes} B pk. SLH-DSA-128s signatures are about 123× larger — the core migration lesson.
+            Shor’s algorithm breaks Schnorr/ECDSA once a public key is exposed on-chain.
+        </p>
+    {/if}
 
     <div class="grid">
         {#each GUIDE_ROWS as row (row.id)}
@@ -92,11 +111,8 @@
                         {/if}
                     </span>
                     {#if size}
-                        <span>
-                            Sig {size.signatureBytesMax
-                                ? `${size.signatureBytes}–${size.signatureBytesMax}`
-                                : size.signatureBytes} B · PK {size.publicKeyBytes} B
-                        </span>
+                        <span data-testid={`scheme-guide-size-${row.id}`}>{sizeLine(row.id)}</span>
+                        <span class="note">{size.note}</span>
                     {/if}
                 </div>
                 <p class="best"><strong>Strong for:</strong> {row.bestFor}</p>
@@ -137,6 +153,19 @@
     .sub {
         font-size: 0.78rem;
         color: #94a3b8;
+    }
+    .baseline {
+        margin: 0;
+        font-size: 0.78rem;
+        line-height: 1.4;
+        color: #cbd5e1;
+        padding: 0.45rem 0.55rem;
+        border-radius: 0.4rem;
+        border: 1px solid #334155;
+        background: #0b1220;
+    }
+    .baseline strong {
+        color: #f8fafc;
     }
     .close-btn {
         min-height: 36px;
@@ -208,6 +237,10 @@
     }
     .stats strong {
         color: var(--game-accent-200);
+    }
+    .note {
+        color: #64748b;
+        font-size: 0.7rem;
     }
     .inflated {
         color: #fca5a5;
