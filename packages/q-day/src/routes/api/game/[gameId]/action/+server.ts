@@ -15,14 +15,21 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return jsonMutationResult({ ok: false, error: 'action required', status: 400 });
         }
         const seatIndex = body.seatIndex ?? 0;
-        const action: CoopAction =
-            body.action.type === 'markReady' ||
-            body.action.type === 'unmarkReady' ||
-            body.action.type === 'chooseScheme' ||
-            body.action.type === 'migrate' ||
-            body.action.type === 'research'
-                ? { ...body.action, seatIndex }
-                : body.action;
+        let action: CoopAction = body.action;
+        if (
+            action.type === 'markReady' ||
+            action.type === 'unmarkReady' ||
+            action.type === 'chooseScheme' ||
+            action.type === 'migrate' ||
+            action.type === 'research' ||
+            action.type === 'claimWallet' ||
+            action.type === 'unclaimWallet' ||
+            action.type === 'relayBoost' ||
+            action.type === 'shieldWallet' ||
+            action.type === 'ping'
+        ) {
+            action = { ...action, seatIndex };
+        }
 
         const result = await runGameMutation({
             ports: portsFromPlatform(requirePlatform(platform)),

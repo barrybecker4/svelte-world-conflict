@@ -1,11 +1,6 @@
 import { SeededRandom } from '../random/seededRandom';
 import type { SchemeId } from '../types';
-import {
-    DEFAULT_DIFFICULTY,
-    getDifficultyPreset,
-    isDifficulty,
-    type Difficulty
-} from './difficulty';
+import { DEFAULT_DIFFICULTY, getDifficultyPreset, isDifficulty, type Difficulty } from './difficulty';
 import { COOP_ROLES, COOP_SCHEMES, type Archetype, type CoopState, type PlayerSeat, type Wallet } from './types';
 
 const ARCHETYPES: Archetype[] = ['cold-vault', 'hardware-wallet', 'exchange-hot', 'lightning', 'multisig-treasury'];
@@ -46,6 +41,8 @@ function buildWallets(random: SeededRandom, exposureBase: number): Wallet[] {
             scheme: 'schnorr' as SchemeId,
             migrated: false,
             chosenScheme: null,
+            claimedBySeat: null,
+            shielded: false,
             migratedAtEpoch: null,
             bytesSpent: 0
         };
@@ -59,7 +56,8 @@ function buildSeats(seatSpecs: CreateCoopOptions['seats'], random: SeededRandom)
         role: COOP_ROLES[index % COOP_ROLES.length]!,
         isAI: spec.isAI,
         ready: false,
-        researchPoints: 1 + random.nextInt(2)
+        researchPoints: 1 + random.nextInt(2),
+        abilityUsedThisEpoch: false
     }));
 }
 
@@ -99,6 +97,7 @@ export function createCoopState(options: CreateCoopOptions): CoopState {
         lastFitBreakdown: null,
         researchPool: 2,
         totalBytesSpent: 0,
+        pings: [],
         runScore: null,
         runReview: null
     };

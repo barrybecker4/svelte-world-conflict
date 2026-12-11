@@ -30,10 +30,10 @@
     const storage = createClientStorage({ prefix: 'qd_' });
 
     const ROLE_PREVIEW: Record<CoopRole, { title: string; focus: string }> = {
-        'hardware-lead': { title: 'Hardware Lead', focus: 'Cold vaults & device state' },
-        'node-operator': { title: 'Node Operator', focus: 'Block bytes & Lightning' },
-        'security-researcher': { title: 'Security Researcher', focus: 'Scheme health & R&D' },
-        'wallet-owner': { title: 'Wallet Owner', focus: 'Exposure triage' }
+        'hardware-lead': { title: 'Hardware Lead', focus: '20% cheaper cold & hardware migrations' },
+        'node-operator': { title: 'Node Operator', focus: 'Once/epoch +2,000 B relay boost' },
+        'security-researcher': { title: 'Security Researcher', focus: 'Only role that can Research' },
+        'wallet-owner': { title: 'Wallet Owner', focus: 'Once/epoch Shor shield' }
     };
 
     let phase = $state<'loading' | 'waiting' | 'playing' | 'completed' | 'error'>('loading');

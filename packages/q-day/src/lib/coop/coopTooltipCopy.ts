@@ -3,10 +3,9 @@ import type { SchemeId } from '#lib/core/types.js';
 
 export const METER_TIPS = {
     difficulty:
-        'Easy has no migration cap. Standard allows two migrations per epoch; Hard allows one. Unused block bytes may carry over on Standard/Hard.',
+        'Easy has no migration cap. Standard and Hard allow one migration per epoch; Hard has leaner bytes and an earlier Q-Day. Unused block bytes may carry over on Standard/Hard.',
     epoch: 'One planning round. When every human seat is Ready, AI acts and the epoch advances.',
-    migrations:
-        'How many wallets the team can still migrate this epoch. The cap resets when the epoch advances.',
+    migrations: 'How many wallets the team can still migrate this epoch. The cap resets when the epoch advances.',
     quantum:
         'Toy quantum pressure toward Q-Day. Unmigrated schnorr wallets lose value as this climbs; hitting the threshold is catastrophic.',
     blockBytes: 'Migration budget remaining this epoch. Larger post-quantum signatures spend more bytes.',
@@ -18,7 +17,11 @@ export const METER_TIPS = {
 export const ACTION_TIPS = {
     migrate: 'Spend block bytes to move the selected wallet onto its chosen scheme. Check the fit breakdown afterward.',
     research:
-        'Spend from the shared research pool to raise scheme health. Health is a TOY teaching meter, not real assurance.',
+        'Security Researcher only: spend from the shared research pool to raise scheme health. Health is a TOY teaching meter, not real assurance.',
+    claim: 'Claim a wallet for this epoch so only you can migrate it — avoids teammate collisions.',
+    boost: 'Node Operator only: once per epoch, add relay bytes to the shared block budget.',
+    shield: 'Wallet Owner only: once per epoch, shield a wallet so the next Shor pass skips it.',
+    ping: 'Send a preset ping so teammates see your intent without free-text chat.',
     ready: 'Lock your plan for this epoch. When all humans are ready, time advances — unless every wallet is already migrated (that ends the run immediately).'
 } as const;
 
@@ -54,10 +57,14 @@ export const ARCHETYPE_TIPS: Record<Archetype, string> = {
 };
 
 export const ROLE_TIPS: Record<CoopRole, string> = {
-    'hardware-lead': 'Coordinates device and key-ceremony concerns. Still migrates wallets like everyone else.',
-    'node-operator': 'Watches block space and network fit. Still migrates wallets like everyone else.',
-    'security-researcher': 'Pushes research into scheme health. Still migrates wallets like everyone else.',
-    'wallet-owner': 'Champions end-user wallets in the portfolio. Still migrates wallets like everyone else.'
+    'hardware-lead':
+        'Cold vault & hardware migrations cost 20% fewer block bytes. Claim wallets and migrate like teammates.',
+    'node-operator':
+        'Once per epoch, relay-boost the shared block budget (+2,000 B). Best when a good-fit scheme is just out of reach.',
+    'security-researcher':
+        'Only this role can Research. Spend the shared pool to raise scheme health before low-health costs bite.',
+    'wallet-owner':
+        'Once per epoch, shield a wallet from the next Shor-loss pass. Use it when exposure is about to drain value.'
 };
 
 export function walletTip(archetype: Archetype, value: number, migrated: boolean): string {

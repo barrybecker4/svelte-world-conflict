@@ -46,7 +46,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Progress meters',
         icon: '📊',
         content: [
-            '<strong>Difficulty</strong> — Easy has no migration cap; Standard allows two migrations per epoch; Hard allows one. Leftover block bytes can carry over on Standard/Hard.',
+            '<strong>Difficulty</strong> — Easy has no migration cap; Standard and Hard allow one migration per epoch (Hard has leaner bytes and an earlier Q-Day). Leftover block bytes can carry over on Standard/Hard.',
             '<strong>Epoch</strong> — one planning round. When everyone is Ready, the epoch advances and events resolve.',
             '<strong>Migrations left</strong> — remaining wallet moves this epoch (Standard/Hard).',
             '<strong>Quantum</strong> — how close the toy adversary is to Q-Day. The bar fills as quantum level rises; hitting the threshold is catastrophic for unmigrated wallets.',
@@ -67,9 +67,9 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Roles & planning',
         icon: '👥',
         content: [
-            'Each seat has a role (Hardware Lead, Node Operator, Security Researcher, Wallet Owner). Roles flavor the story; everyone can still choose schemes and migrate.',
-            'During planning you select wallets, choose schemes, migrate, and optionally Research. Mark <strong>Ready for next epoch</strong> when finished.',
-            'Empty seats (or Practice) are filled by AI teammates who act when you ready up.'
+            'Each seat has a real role ability: Hardware Lead (cheaper cold/hardware migrations), Node Operator (once/epoch byte boost), Security Researcher (only role that can Research), Wallet Owner (once/epoch Shor shield).',
+            'Anyone can still stage schemes and migrate. Claim a wallet for the epoch to avoid collisions, and send preset pings to coordinate. Mark <strong>Ready for next epoch</strong> when finished.',
+            'Empty seats (or Practice) are filled by AI teammates who use their role abilities when you ready up.'
         ]
     },
     {
@@ -81,7 +81,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
             '<strong>shrincs</strong> — smaller stateful hash signatures; track ticket state carefully.',
             '<strong>ml-dsa</strong> — lattice standard path; solid all-rounder for hot wallets / treasury.',
             '<strong>falcon</strong> — compact lattice signatures; faster/smaller but harder to implement.',
-            'The number under each scheme is <strong>scheme health</strong> (0–100). Research spends from the shared pool to raise health.'
+            'The number under each scheme is <strong>scheme health</strong> (0–100). Only the Security Researcher spends the shared pool to raise health.'
         ]
     },
     {
@@ -89,7 +89,8 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         icon: '⚡',
         content: [
             '<strong>Migrate</strong> — spend block bytes to move the selected wallet to its chosen scheme. Check the fit breakdown after you migrate.',
-            '<strong>Research</strong> — spend from the research pool to improve scheme health (helps future migrations and teaches that PQ work is ongoing).',
+            '<strong>Claim / Ping</strong> — lock a wallet for yourself this epoch, or send a preset ping (focus, propose scheme, need research, need boost).',
+            '<strong>Role ability</strong> — Research (researcher), Relay boost (node), or Shield (wallet owner) depending on your seat.',
             '<strong>Ready</strong> — lock your plan. When all humans are ready, AI acts and the epoch advances (events, quantum pressure, byte refill). Full migration ends the run without burning remaining epochs.'
         ]
     },

@@ -1,5 +1,6 @@
 <script lang="ts">
     import { ROLE_TIPS } from '#lib/coop/coopTooltipCopy.js';
+    import { ROLE_ABILITY_SUMMARY } from '#lib/core/coop/roles.js';
     import type { CoopRole, PlayerSeat } from '#lib/core/coop/types.js';
 
     interface Props {
@@ -9,13 +10,6 @@
     }
 
     let { seats, mySlotIndex, roleLabel }: Props = $props();
-
-    const ROLE_FOCUS: Record<CoopRole, string> = {
-        'hardware-lead': 'Cold & hardware',
-        'node-operator': 'Block bytes & Lightning',
-        'security-researcher': 'Scheme health & R&D',
-        'wallet-owner': 'Exposure triage'
-    };
 
     function tipFor(role: CoopRole): string {
         return ROLE_TIPS[role] ?? 'Team role in this TOY migration exercise.';
@@ -41,8 +35,9 @@
                         {/if}
                     </span>
                     <span class="role">
-                        {roleLabel[seat.role] ?? seat.role} · {ROLE_FOCUS[seat.role]}
+                        {roleLabel[seat.role] ?? seat.role}
                     </span>
+                    <span class="ability">{ROLE_ABILITY_SUMMARY[seat.role]}</span>
                 </div>
                 <span class="ready" class:on={seat.ready} aria-label={seat.ready ? 'Ready' : 'Still planning'}>
                     {seat.ready ? 'Ready ✓' : 'Planning'}
@@ -118,6 +113,11 @@
     .role {
         color: #94a3b8;
         font-size: 0.7rem;
+    }
+    .ability {
+        color: #64748b;
+        font-size: 0.65rem;
+        line-height: 1.25;
     }
     .ready {
         font-size: 0.7rem;

@@ -49,6 +49,12 @@ describe('coop reducer', () => {
             seed: 7,
             seats: [{ slotIndex: 0, name: 'You', isAI: false }]
         });
+        state = {
+            ...state,
+            seats: state.seats.map(seat =>
+                seat.slotIndex === 0 ? { ...seat, role: 'security-researcher' as const } : seat
+            )
+        };
         const beforePool = state.researchPool;
         // Already at 100 — should not waste a research point.
         state = reduce(state, { type: 'research', scheme: 'ml-dsa', seatIndex: 0 });
@@ -61,7 +67,7 @@ describe('coop reducer', () => {
         };
         state = reduce(state, { type: 'research', scheme: 'shrincs', seatIndex: 0 });
         expect(state.researchPool).toBe(beforePool - 1);
-        expect(state.schemeHealth.shrincs).toBe(98);
+        expect(state.schemeHealth.shrincs).toBe(100);
         expect(state.log.some(entry => entry.kind === 'researched' && /shrincs/i.test(entry.detail))).toBe(true);
     });
 
