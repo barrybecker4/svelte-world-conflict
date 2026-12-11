@@ -3,6 +3,7 @@ import { resolveEpoch } from './epoch';
 import { effectiveMigrationCostBytes, scoreFit } from './fit';
 import { buildRunReview } from './review';
 import { computeRunScore } from './score';
+import { canStageWallet, isStagedWallet, migrationsRemaining } from './staging';
 import type { CoopAction, CoopState } from './types';
 
 export interface AiDemoFrame {
@@ -77,6 +78,7 @@ function cloneState(state: CoopState): CoopState {
         seats: state.seats.map(seat => ({ ...seat })),
         schemeHealth: { ...state.schemeHealth },
         log: [...state.log],
+        migrationActorsThisEpoch: [...(state.migrationActorsThisEpoch ?? [])],
         lastFitBreakdown: state.lastFitBreakdown ? { ...state.lastFitBreakdown } : null,
         runReview: state.runReview
             ? {
@@ -103,12 +105,31 @@ function seatName(state: CoopState, seatIndex: number): string | null {
 function applyChooseScheme(state: CoopState, action: Extract<CoopAction, { type: 'chooseScheme' }>) {
     const wallet = state.wallets.find(entry => entry.id === action.walletId);
     if (!wallet || wallet.migrated) return state;
+    if (!canStageWallet(state, wallet.id)) {
+        state.sequence += 1;
+        state.log.push({
+            epoch: state.epoch,
+            kind: 'epoch-start',
+            detail: `Cannot plan ${wallet.label} — all migration slots this epoch are reserved by other planned wallets. Migrate or clear a plan first.`
+        });
+        return state;
+    }
+    const previousStager = wallet.stagedBy ?? null;
+    const previousScheme = wallet.chosenScheme;
+    const actor = seatName(state, action.seatIndex);
     wallet.chosenScheme = action.scheme;
-    wallet.stagedBy = seatName(state, action.seatIndex);
+    wallet.stagedBy = actor;
     const breakdown = scoreFit(wallet.archetype, action.scheme);
     breakdown.walletId = wallet.id;
     state.lastFitBreakdown = breakdown;
     state.sequence += 1;
+    if (previousStager && actor && previousStager !== actor && previousScheme && previousScheme !== 'schnorr') {
+        state.log.push({
+            epoch: state.epoch,
+            kind: 'epoch-start',
+            detail: `${actor} replaced ${previousStager}'s plan on ${wallet.label} (${schemeLabel(previousScheme)} → ${schemeLabel(action.scheme)}). Plans do not migrate until someone clicks Migrate.`
+        });
+    }
     return state;
 }
 
@@ -129,37 +150,53 @@ function applyWinIfComplete(state: CoopState): CoopState {
     return state;
 }
 
-function migrationsRemaining(state: CoopState): number | null {
-    if (state.migrationsPerEpoch === null) return null;
-    return Math.max(0, state.migrationsPerEpoch - state.migrationsThisEpoch);
-}
-
 function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'migrate' }>) {
     const wallet = state.wallets.find(entry => entry.id === action.walletId);
     if (!wallet || wallet.migrated) return state;
-    const remaining = migrationsRemaining(state);
-    if (remaining !== null && remaining <= 0) return state;
     const scheme = wallet.chosenScheme;
     if (!scheme || scheme === 'schnorr') return state;
+    const actor = seatName(state, action.seatIndex);
+    const remaining = migrationsRemaining(state);
+    if (remaining !== null && remaining <= 0) {
+        state.sequence += 1;
+        state.log.push({
+            epoch: state.epoch,
+            kind: 'epoch-start',
+            detail: actor
+                ? `${actor}'s plan for ${wallet.label} was dropped — no migrations left this epoch.`
+                : `Plan for ${wallet.label} was dropped — no migrations left this epoch.`
+        });
+        return state;
+    }
     const cost = effectiveMigrationCostBytes(scheme, state.schemeHealth[scheme] ?? 100, state.healthCostThreshold);
     if (cost > state.blockBytesRemaining) return state;
+    const stager = wallet.stagedBy ?? null;
     state.blockBytesRemaining -= cost;
     state.totalBytesSpent += cost;
     state.migrationsThisEpoch += 1;
+    if (actor) {
+        state.migrationActorsThisEpoch = [...(state.migrationActorsThisEpoch ?? []), actor];
+    }
     wallet.scheme = scheme;
     wallet.migrated = true;
     wallet.stagedBy = null;
+    wallet.chosenScheme = null;
     wallet.migratedAtEpoch = state.epoch;
     wallet.bytesSpent = cost;
     const fit = scoreFit(wallet.archetype, scheme).total;
-    const actor = seatName(state, action.seatIndex);
     state.sequence += 1;
+    let detail: string;
+    if (actor && stager && stager !== actor) {
+        detail = `${actor} migrated ${wallet.label} to ${scheme} (fit ${fit}/100; plan staged by ${stager}).`;
+    } else if (actor) {
+        detail = `${actor} migrated ${wallet.label} to ${scheme} (fit ${fit}/100).`;
+    } else {
+        detail = `${wallet.label} migrated to ${scheme} (fit ${fit}/100).`;
+    }
     state.log.push({
         epoch: state.epoch,
         kind: 'migrated',
-        detail: actor
-            ? `${actor} migrated ${wallet.label} to ${scheme} (fit ${fit}/100).`
-            : `${wallet.label} migrated to ${scheme} (fit ${fit}/100).`
+        detail
     });
     return applyWinIfComplete(state);
 }
@@ -186,6 +223,17 @@ function applyResearch(state: CoopState, action: Extract<CoopAction, { type: 're
 function applyMarkReady(state: CoopState, action: Extract<CoopAction, { type: 'markReady' }>) {
     const seat = state.seats.find(entry => entry.slotIndex === action.seatIndex);
     if (!seat || seat.ready) return state;
+    const remaining = migrationsRemaining(state);
+    const myStaged = state.wallets.filter(wallet => isStagedWallet(wallet) && wallet.stagedBy === seat.name);
+    if (remaining !== null && myStaged.length > remaining) {
+        state.sequence += 1;
+        state.log.push({
+            epoch: state.epoch,
+            kind: 'epoch-start',
+            detail: `${seat.name} cannot ready yet — ${myStaged.length} planned migration(s) but only ${remaining} slot(s) left this epoch. Migrate or change plans first.`
+        });
+        return state;
+    }
     seat.ready = true;
     state.sequence += 1;
     return state;

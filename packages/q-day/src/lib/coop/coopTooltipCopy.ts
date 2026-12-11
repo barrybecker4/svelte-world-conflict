@@ -6,7 +6,7 @@ export const METER_TIPS = {
         'Easy has no migration cap. Standard allows two migrations per epoch; Hard allows one. Unused block bytes may carry over on Standard/Hard.',
     epoch: 'One planning round. When every human seat is Ready, AI acts and the epoch advances.',
     migrations:
-        'How many wallets the team can still migrate this epoch. The cap resets when the epoch advances.',
+        'How many wallets the team can still migrate this epoch. Planned (not yet migrated) wallets reserve a slot. The cap resets when the epoch advances.',
     quantum:
         'Toy quantum pressure toward Q-Day. Unmigrated schnorr wallets lose value as this climbs; hitting the threshold is catastrophic.',
     blockBytes: 'Migration budget remaining this epoch. Larger post-quantum signatures spend more bytes.',
@@ -16,10 +16,11 @@ export const METER_TIPS = {
 } as const;
 
 export const ACTION_TIPS = {
-    migrate: 'Spend block bytes to move the selected wallet onto its chosen scheme. Check the fit breakdown afterward.',
+    migrate:
+        'Spend block bytes to carry out the planned scheme on the selected wallet. Choosing a scheme only plans — Migrate applies it.',
     research:
         'Spend from the shared research pool to raise scheme health. Health is a TOY teaching meter, not real assurance.',
-    ready: 'Lock your plan for this epoch. When all humans are ready, time advances — unless every wallet is already migrated (that ends the run immediately).'
+    ready: 'Lock in for this epoch. Planned schemes do not migrate on Ready — click Migrate first. When all humans are ready, time advances (unless every wallet is already migrated).'
 } as const;
 
 export const FIT_PART_TIPS = {
@@ -60,11 +61,13 @@ export const ROLE_TIPS: Record<CoopRole, string> = {
     'wallet-owner': 'Champions end-user wallets in the portfolio. Still migrates wallets like everyone else.'
 };
 
-export function walletTip(archetype: Archetype, value: number, migrated: boolean): string {
+export function walletTip(archetype: Archetype, value: number, migrated: boolean, planned = false): string {
     const base = ARCHETYPE_TIPS[archetype];
     const valueBit = `Value ${value} counts toward the Migrated meter when moved off schnorr.`;
     const state = migrated
         ? 'Already migrated — this value is safer from the quantum clock in this toy.'
-        : 'Not migrated yet — select it, choose a scheme, then Migrate.';
+        : planned
+          ? 'Planned only — not migrated yet. Click Migrate to spend the reserved slot.'
+          : 'Not migrated yet — select it, choose a scheme, then Migrate.';
     return `${base} ${valueBit} ${state}`;
 }

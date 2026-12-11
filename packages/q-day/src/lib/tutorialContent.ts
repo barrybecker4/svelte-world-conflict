@@ -60,6 +60,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'Each card is a wallet with an <strong>archetype</strong> (cold vault, hardware wallet, exchange hot, lightning-style, multisig treasury) and a <strong>value</strong>.',
             'Archetypes prefer different schemes (size, state risk, implementation complexity). Select a wallet, then pick a scheme that fits.',
+            'Choosing a scheme only <strong>plans</strong> a migration (shown as “Planned … — not yet migrated”). Plans reserve a migration slot and do <strong>not</strong> apply until someone clicks Migrate. They also do not resolve automatically when everyone marks Ready.',
             'Once migrated, the card shows the new scheme and a Migrated badge — that value is safer from the quantum clock in this toy.'
         ]
     },
@@ -68,8 +69,8 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         icon: '👥',
         content: [
             'Each seat has a role (Hardware Lead, Node Operator, Security Researcher, Wallet Owner). Roles flavor the story; everyone can still choose schemes and migrate.',
-            'During planning you select wallets, choose schemes, migrate, and optionally Research. Mark <strong>Ready for next epoch</strong> when finished.',
-            'Empty seats (or Practice) are filled by AI teammates who act when you ready up.'
+            'During planning you select wallets, choose schemes, <strong>Migrate</strong> planned wallets, and optionally Research. Mark <strong>Ready for next epoch</strong> when finished.',
+            'Empty seats (or Practice) are filled by AI teammates who act when you ready up. AI leaves slots reserved by human plans alone.'
         ]
     },
     {
@@ -88,9 +89,9 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Actions each epoch',
         icon: '⚡',
         content: [
-            '<strong>Migrate</strong> — spend block bytes to move the selected wallet to its chosen scheme. Check the fit breakdown after you migrate.',
+            '<strong>Migrate</strong> — spend block bytes to carry out the planned scheme on the selected wallet. Check the fit breakdown after you migrate.',
             '<strong>Research</strong> — spend from the research pool to improve scheme health (helps future migrations and teaches that PQ work is ongoing).',
-            '<strong>Ready</strong> — lock your plan. When all humans are ready, AI acts and the epoch advances (events, quantum pressure, byte refill). Full migration ends the run without burning remaining epochs.'
+            '<strong>Ready</strong> — lock in for this epoch (does not migrate planned wallets). When all humans are ready, AI acts and the epoch advances (events, quantum pressure, byte refill). Full migration ends the run without burning remaining epochs.'
         ]
     },
     {

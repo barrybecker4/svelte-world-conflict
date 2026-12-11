@@ -1,4 +1,5 @@
 import { bestSchemeForArchetype, effectiveMigrationCostBytes } from './fit';
+import { isStagedWallet, migrationsRemaining } from './staging';
 import type { CoopAction, CoopState } from './types';
 import { COOP_SCHEMES } from './types';
 
@@ -19,11 +20,7 @@ function planMigrations(
         if (alreadyQueued.has(wallet.id)) continue;
         if (remainingMigrations <= 0) break;
         const scheme = bestSchemeForArchetype(wallet.archetype, COOP_SCHEMES);
-        const cost = effectiveMigrationCostBytes(
-            scheme,
-            state.schemeHealth[scheme] ?? 100,
-            state.healthCostThreshold
-        );
+        const cost = effectiveMigrationCostBytes(scheme, state.schemeHealth[scheme] ?? 100, state.healthCostThreshold);
         if (cost > remainingBudget) continue;
         actions.push({
             type: 'chooseScheme',
@@ -46,39 +43,37 @@ function planMigrations(
     return { actions, budget: remainingBudget, migrationsUsed };
 }
 
+/** Human-staged wallets reserve migration slots; AI must not steal them. */
+function reservedWalletIds(state: CoopState): Set<string> {
+    return new Set(state.wallets.filter(isStagedWallet).map(wallet => wallet.id));
+}
+
 /** Deterministic AI: pick best PQ scheme per unmigrated wallet and migrate if budget/cap allows. */
 export function chooseSchemeByFit(state: CoopState, seatIndex: number): CoopAction[] {
     const seat = state.seats.find(entry => entry.slotIndex === seatIndex);
     if (!seat) return [];
 
-    const migrationsLeft =
-        state.migrationsPerEpoch === null
-            ? Number.POSITIVE_INFINITY
-            : Math.max(0, state.migrationsPerEpoch - state.migrationsThisEpoch);
+    const remaining = migrationsRemaining(state);
+    const reserved = reservedWalletIds(state);
+    const migrationsLeft = remaining === null ? Number.POSITIVE_INFINITY : Math.max(0, remaining - reserved.size);
 
-    return planMigrations(
-        state,
-        seatIndex,
-        state.blockBytesRemaining,
-        migrationsLeft,
-        new Set()
-    ).actions;
+    return planMigrations(state, seatIndex, state.blockBytesRemaining, migrationsLeft, new Set(reserved)).actions;
 }
 
 export function collectAiActions(state: CoopState): CoopAction[] {
     const actions: CoopAction[] = [];
     let budget = state.blockBytesRemaining;
     let migrationsUsed = state.migrationsThisEpoch;
-    const queued = new Set<string>();
+    const queued = reservedWalletIds(state);
+    // Reserved stages already claim slots even though migrationsThisEpoch has not increased yet.
+    migrationsUsed += queued.size;
 
     for (const seat of state.seats) {
         if (!seat.isAI) continue;
         if (seat.ready) continue;
 
-        const migrationsLeft =
-            state.migrationsPerEpoch === null
-                ? Number.POSITIVE_INFINITY
-                : Math.max(0, (state.migrationsPerEpoch ?? 0) - migrationsUsed);
+        const cap = state.migrationsPerEpoch;
+        const migrationsLeft = cap === null ? Number.POSITIVE_INFINITY : Math.max(0, cap - migrationsUsed);
 
         const planned = planMigrations(state, seat.slotIndex, budget, migrationsLeft, queued);
         actions.push(...planned.actions);

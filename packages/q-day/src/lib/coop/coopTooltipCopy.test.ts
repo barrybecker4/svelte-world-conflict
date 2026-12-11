@@ -15,6 +15,7 @@ describe('coopTooltipCopy', () => {
     it('walletTip mentions migrate state', () => {
         expect(walletTip('cold-vault', 55, false)).toMatch(/Not migrated/);
         expect(walletTip('cold-vault', 55, true)).toMatch(/Already migrated/);
+        expect(walletTip('cold-vault', 55, false, true)).toMatch(/Planned only/);
         expect(walletTip('lightning', 48, false)).toMatch(/48/);
     });
 });
