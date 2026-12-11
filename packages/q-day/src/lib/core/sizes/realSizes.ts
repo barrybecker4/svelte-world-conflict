@@ -2,8 +2,9 @@ import type { SchemeId } from '../types';
 
 /**
  * Display-only real-world size figures.
- * SHRINCS: current draft BIP (SHRINCS.md, 2026) — PK 48 B, stateful 548–4619 B, fallback 5777 B.
- * Earlier Blockstream posts cited ~324 B for first stateful sig under older params; not current.
+ * Verified refs (sig / pk): Schnorr 64/32 (BIP-340); SLH-DSA-128s 7856/32 (FIPS 205);
+ * ML-DSA-44 2420/1312 (FIPS 204); Falcon-512 666/897 (FIPS 206 unpublished);
+ * SHRINCS stateful 548–4619, fallback 5777, pk 48 (draft BIP; figures may change).
  */
 export interface RealSizeEntry {
     schemeId: SchemeId | 'schnorr';
@@ -17,31 +18,31 @@ export interface RealSizeEntry {
 export const REAL_SIZES: RealSizeEntry[] = [
     {
         schemeId: 'schnorr',
-        label: 'Schnorr (BIP340)',
+        label: 'Schnorr (BIP-340)',
         signatureBytes: 64,
         publicKeyBytes: 32,
-        note: 'Baseline classical signature'
+        note: 'Baseline classical; ~123× smaller sig than SLH-DSA-128s'
     },
     {
         schemeId: 'ml-dsa',
         label: 'ML-DSA-44',
         signatureBytes: 2420,
         publicKeyBytes: 1312,
-        note: 'FIPS 204'
+        note: 'FIPS 204 Table 2 (NIST Category 2)'
     },
     {
         schemeId: 'falcon',
         label: 'Falcon-512',
         signatureBytes: 666,
         publicKeyBytes: 897,
-        note: 'FN-DSA approximate compressed size'
+        note: 'Padded; FN-DSA / FIPS 206 unpublished'
     },
     {
         schemeId: 'slh-dsa',
         label: 'SLH-DSA-128s',
         signatureBytes: 7856,
         publicKeyBytes: 32,
-        note: 'FIPS 205'
+        note: 'FIPS 205 Table 2'
     },
     {
         schemeId: 'shrincs',
@@ -49,7 +50,7 @@ export const REAL_SIZES: RealSizeEntry[] = [
         signatureBytes: 548,
         signatureBytesMax: 4619,
         publicKeyBytes: 48,
-        note: 'Stateful range; fallback 5777 B (draft BIP 2026)'
+        note: 'Stateful 548–4,619 B; fallback 5,777 B (draft may change)'
     }
 ];
 

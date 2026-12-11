@@ -1,3 +1,4 @@
+import { SCHEME_DISPLAY_NAMES } from '../displayNames';
 import { toyHash } from '../hash/toyHash';
 import { SeededRandom } from '../random/seededRandom';
 import { SCHNORR_ORDER, schnorrPublicFromSecret, schnorrScheme } from '../schemes/schnorr';
@@ -9,13 +10,7 @@ import { forgeableMessages, generateWotsKeys, minimumRevealedPositions, signWots
 
 export type AttackBotId = 'shor' | 'grover' | 'reuse' | 'lattice' | 'brute' | 'averaging';
 
-export const ATTACK_SCHEME_LABELS: Record<SchemeId, string> = {
-    schnorr: 'Schnorr',
-    'slh-dsa': 'SLH-DSA',
-    shrincs: 'SHRINCS',
-    'ml-dsa': 'ML-DSA',
-    falcon: 'Falcon'
-};
+export const ATTACK_SCHEME_LABELS: Record<SchemeId, string> = { ...SCHEME_DISPLAY_NAMES };
 
 export type AttackVisual =
     | { kind: 'idle'; schemeLabel: string }
