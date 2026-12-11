@@ -48,9 +48,10 @@ export class GameApiClient {
 
     static async joinGame(
         gameId: string,
-        playerName: string
+        playerName: string,
+        options?: { slotIndex?: number }
     ): Promise<{ success: boolean; player: { slotIndex: number; name: string }; game: GameRecord }> {
-        return postNamedSeatJoin(gameId, playerName);
+        return postNamedSeatJoin(gameId, playerName, options);
     }
 
     async start(
@@ -65,6 +66,10 @@ export class GameApiClient {
             },
             'start game'
         );
+    }
+
+    async moveSeat(playerSlotIndex: number, targetSlotIndex: number): Promise<{ success: boolean; game: GameRecord }> {
+        return postJson(`/api/game/${this.gameId}/seat`, { playerSlotIndex, targetSlotIndex }, 'move seat');
     }
 
     async action(action: CoopAction, seatIndex: number): Promise<{ success: boolean; game: GameRecord }> {

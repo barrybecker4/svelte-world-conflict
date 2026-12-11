@@ -27,10 +27,11 @@ describe('ConnectionLabelTracker', () => {
     it('does not flicker on a brief blip', () => {
         tracker.setConnected(true);
         tracker.setConnected(false);
+        expect(labels).toEqual(['live', 'reconnecting']);
         vi.advanceTimersByTime(OFFLINE_GRACE_MS - 1);
         tracker.setConnected(true);
         vi.advanceTimersByTime(OFFLINE_GRACE_MS);
-        expect(labels).toEqual(['live']);
+        expect(labels).toEqual(['live', 'reconnecting', 'live']);
     });
 
     it('shows offline after a sustained disconnect, then live on recovery', () => {
@@ -38,9 +39,9 @@ describe('ConnectionLabelTracker', () => {
         tracker.setConnected(false);
         tracker.setConnected(false);
         vi.advanceTimersByTime(OFFLINE_GRACE_MS);
-        expect(labels).toEqual(['live', 'offline']);
+        expect(labels).toEqual(['live', 'reconnecting', 'offline']);
         tracker.setConnected(true);
-        expect(labels).toEqual(['live', 'offline', 'live']);
+        expect(labels).toEqual(['live', 'reconnecting', 'offline', 'live']);
     });
 
     it('shows offline immediately on a room error', () => {

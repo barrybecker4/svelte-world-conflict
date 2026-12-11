@@ -10,12 +10,14 @@
         slotInfo: PlayerSlotInfo;
         /** Override the per-slot header label. Defaults to "Player {slotIndex + 1}". */
         slotLabel?: (slotIndex: number) => string;
+        /** When false, show the full name (wrap/CSS may still clip); default soft-truncates. */
+        truncateName?: boolean;
     }
 
-    let { slotIndex, slotInfo, slotLabel = (i: number) => `Player ${i + 1}` }: Props = $props();
+    let { slotIndex, slotInfo, slotLabel = (i: number) => `Player ${i + 1}`, truncateName = true }: Props = $props();
 
     /** Soft cap so crowded flex rows still show a readable name (full name in title). */
-    const displayName = $derived(formatSlotDisplayName(slotInfo.name));
+    const displayName = $derived(truncateName ? formatSlotDisplayName(slotInfo.name) : (slotInfo.name?.trim() ?? ''));
 </script>
 
 <div
@@ -29,14 +31,7 @@
         style:border={slotInfo.type === 'open' ? '2px dashed var(--border-light)' : 'none'}
     >
         {#if slotInfo.type === 'open'}
-            <svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="var(--border-light)"
-                stroke-width="2"
-            >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--border-light)" stroke-width="2">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
             </svg>

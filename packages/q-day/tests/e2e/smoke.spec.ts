@@ -52,6 +52,9 @@ test.describe('Smoke @smoke', () => {
             await navigateToGame(page1, gameId);
             await joinQDayGame(page2, gameId, TEST_PLAYERS.PLAYER2);
 
+            await expect(page1.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
+            await page1.getByTestId('start-game-btn').click();
+
             await expect(page1.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
             await expect(page2.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
         } finally {

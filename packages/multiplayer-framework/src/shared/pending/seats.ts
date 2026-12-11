@@ -41,8 +41,10 @@ export interface PendingConfigurationLike {
     playerSlots?: PendingPlayerSlot[];
 }
 
+/** Returns the `slotIndex` of the first unnamed seat, or -1 when full. */
 export function findFirstEmptyNamedSeat(players: NamedSeatPlayer[]): number {
-    return players.findIndex(p => !p.name?.trim());
+    const empty = players.find(p => !p.name?.trim());
+    return empty ? empty.slotIndex : -1;
 }
 
 export function findFirstOpenConfiguredSlot(
@@ -94,9 +96,7 @@ export function findFirstUnclaimedStudentSlot(game: {
 }
 
 /** Host = lowest non-AI player slot on the pending (or active) player list. */
-export function getHostSlotIndex(
-    players: Array<{ slotIndex: number; isAI?: boolean }>
-): number | null {
+export function getHostSlotIndex(players: Array<{ slotIndex: number; isAI?: boolean }>): number | null {
     const humans = players.filter(p => !p.isAI).sort((a, b) => a.slotIndex - b.slotIndex);
     return humans[0]?.slotIndex ?? null;
 }

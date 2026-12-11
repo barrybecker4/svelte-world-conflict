@@ -30,10 +30,10 @@
                 class:mine={seat.slotIndex === mySlotIndex}
                 data-testid={`seat-${seat.slotIndex}`}
                 aria-current={seat.slotIndex === mySlotIndex ? 'true' : undefined}
-                title={tipFor(seat.role)}
+                title={`${seat.name} — ${tipFor(seat.role)}`}
             >
                 <div class="who">
-                    <span class="name">
+                    <span class="name" title={seat.name}>
                         {seat.name}{#if seat.slotIndex === mySlotIndex && seat.name.toLowerCase() !== 'you'}
                             {' '}(you){/if}
                         {#if seat.isAI}
@@ -97,10 +97,11 @@
     .name {
         font-weight: 600;
         color: #f1f5f9;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
         display: inline-flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 0.35rem;
     }

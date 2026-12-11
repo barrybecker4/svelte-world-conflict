@@ -77,7 +77,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Roles & planning',
         icon: '👥',
         content: [
-            'Each seat has a role (Hardware Lead, Node Operator, Security Researcher, Wallet Owner). Roles flavor the story; everyone can still choose schemes and migrate.',
+            'Each seat has a story role: Hardware Lead, Node Operator, and Security Researcher in a 3-seat room (Wallet Owner appears when a fourth seat is open). Roles are flavor only — everyone can still choose schemes and migrate.',
             'During planning you select wallets, choose schemes, migrate, and optionally Research. Mark <strong>Ready for next epoch</strong> when finished.',
             'Empty seats (or Practice) are filled by AI teammates who act when you ready up.'
         ]
