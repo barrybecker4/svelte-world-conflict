@@ -9,7 +9,8 @@
         migrationCostForRole,
         NODE_RELAY_BOOST_BYTES
     } from '#lib/core/coop/roles.js';
-    import { REAL_SIZES } from '#lib/core/sizes/realSizes.js';
+    import { schemeDisplayName } from '#lib/core/displayNames.js';
+    import { REAL_SIZES, SHRINCS_FALLBACK_BYTES } from '#lib/core/sizes/realSizes.js';
     import type { CoopAction, CoopState, PingKind } from '#lib/core/coop/types.js';
     import type { SchemeId } from '#lib/core/types.js';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
@@ -65,18 +66,6 @@
         { id: 'ml-dsa', label: 'ML-DSA', trait: 'Lattice std' },
         { id: 'falcon', label: 'Falcon', trait: 'Compact lattice' }
     ];
-
-    const SCHEME_LABELS: Record<string, string> = {
-        schnorr: 'Schnorr',
-        'slh-dsa': 'SLH-DSA',
-        shrincs: 'SHRINCS',
-        'ml-dsa': 'ML-DSA',
-        falcon: 'Falcon'
-    };
-
-    function schemeName(id: string): string {
-        return SCHEME_LABELS[id] ?? id;
-    }
 
     let selectedWalletId = $state<string | null>(null);
     let showGuide = $state(false);
@@ -158,7 +147,7 @@
         if (!scheme || scheme === 'schnorr') return 'Pick a post-quantum scheme first.';
         const cost = schemeCost(scheme);
         if (cost > coop.blockBytesRemaining) {
-            return `${schemeName(scheme)} needs ${cost.toLocaleString()} B (${coop.blockBytesRemaining.toLocaleString()} B left this epoch).`;
+            return `${schemeDisplayName(scheme)} needs ${cost.toLocaleString()} B (${coop.blockBytesRemaining.toLocaleString()} B left this epoch).`;
         }
         return null;
     });
@@ -314,7 +303,7 @@
                             Choose a post-quantum scheme for <strong>{selectedWallet.label}</strong>
                         {:else}
                             Ready to migrate <strong>{selectedWallet.label}</strong> to
-                            <strong>{schemeName(activeScheme)}</strong>
+                            <strong>{schemeDisplayName(activeScheme)}</strong>
                         {/if}
                     </span>
                 {/if}
@@ -458,7 +447,7 @@
                                     title={ACTION_TIPS.research}
                                 >
                                     {#if researchTarget}
-                                        Research {schemeName(researchTarget)} (+10 HP) · pool {coop.researchPool}
+                                        Research {schemeDisplayName(researchTarget)} (+10 HP) · pool {coop.researchPool}
                                     {:else}
                                         Research (all 100 HP) · pool {coop.researchPool}
                                     {/if}
@@ -574,16 +563,23 @@
                     <aside class="fit" data-testid="fit-breakdown">
                         <div class="fit-head">
                             <h4>
-                                Fit hint · {schemeName(activePreviewBreakdown.schemeId)} on {targetLabel}
+                                Fit hint · {schemeDisplayName(activePreviewBreakdown.schemeId)} on {targetLabel}
                             </h4>
                             <strong class="fit-total">{activePreviewBreakdown.total}/100</strong>
                         </div>
                         <div class="fit-bars">
-                            {#each [['Signature size', activePreviewBreakdown.parts.signatureSize], ['Key size', activePreviewBreakdown.parts.keySize], ['State safety', activePreviewBreakdown.parts.stateRisk], ['Impl simplicity', activePreviewBreakdown.parts.implementationRisk], ['Quantum safety', activePreviewBreakdown.parts.quantumSafety]] as [label, score]}
+                            {#each [{ label: 'Signature size', score: activePreviewBreakdown.parts.signatureSize }, { label: 'Key size', score: activePreviewBreakdown.parts.keySize }, { label: 'State safety', score: activePreviewBreakdown.parts.stateRisk }, { label: 'Impl simplicity', score: activePreviewBreakdown.parts.implementationRisk }, { label: 'Quantum safety', score: activePreviewBreakdown.parts.quantumSafety }] as row (row.label)}
+                                {@const score = Math.max(0, Math.min(100, Number(row.score) || 0))}
                                 <div class="fit-row">
-                                    <span class="fit-label">{label}</span>
+                                    <span class="fit-label">{row.label}</span>
                                     <div class="fit-track" role="presentation">
-                                        <div class="fit-fill" style="width: {score}%"></div>
+                                        <div
+                                            class="fit-fill"
+                                            class:fit-low={score < 40}
+                                            class:fit-mid={score >= 40 && score < 70}
+                                            class:fit-high={score >= 70}
+                                            style="width: {score}%"
+                                        ></div>
                                     </div>
                                     <span class="fit-num">{score}</span>
                                 </div>
@@ -605,10 +601,12 @@
                         </div>
                         <p class="challenge-line">{SCHEME_TIPS[activeScheme]}</p>
                         <p class="challenge-meta">
-                            Real ref: sig {activeSizeInfo.signatureBytesMax
-                                ? `${activeSizeInfo.signatureBytes}–${activeSizeInfo.signatureBytesMax}`
-                                : activeSizeInfo.signatureBytes} B · public key {activeSizeInfo.publicKeyBytes} B ·
-                            {activeScheme === 'shrincs' ? 'stateful + fallback' : 'stateless'}
+                            Real ref: {activeSizeInfo.label} · sig {activeSizeInfo.signatureBytesMax
+                                ? `${activeSizeInfo.signatureBytes.toLocaleString()}–${activeSizeInfo.signatureBytesMax.toLocaleString()}`
+                                : activeSizeInfo.signatureBytes.toLocaleString()} B · public key {activeSizeInfo.publicKeyBytes.toLocaleString()}
+                            B{#if activeScheme === 'shrincs'}
+                                · fallback {SHRINCS_FALLBACK_BYTES.toLocaleString()} B (draft may change){:else}
+                                · {activeSizeInfo.note}{/if}
                         </p>
                     </aside>
                 {/if}
@@ -929,11 +927,16 @@
     }
     .fit-row {
         display: grid;
-        grid-template-columns: 7.25rem 1fr 2rem;
+        grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) minmax(2.25rem, auto);
         gap: 0.5rem;
         align-items: center;
         font-size: 0.76rem;
         color: #cbd5e1;
+    }
+    .fit-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .fit-track {
         height: 0.36rem;
@@ -943,12 +946,24 @@
     }
     .fit-fill {
         height: 100%;
-        background: var(--game-accent-400);
+        min-width: 0;
+        transition: width 0.15s ease;
+    }
+    .fit-fill.fit-low {
+        background: #f87171;
+    }
+    .fit-fill.fit-mid {
+        background: #fbbf24;
+    }
+    .fit-fill.fit-high {
+        background: #34d399;
     }
     .fit-num {
         text-align: right;
         font-variant-numeric: tabular-nums;
-        color: #94a3b8;
+        color: #e2e8f0;
+        font-weight: 600;
+        min-width: 2.25rem;
     }
     .challenge-line {
         margin: 0;

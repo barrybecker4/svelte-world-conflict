@@ -7,7 +7,7 @@ export const METER_TIPS = {
     epoch: 'One planning round. When every human seat is Ready, AI acts and the epoch advances.',
     migrations: 'How many wallets the team can still migrate this epoch. The cap resets when the epoch advances.',
     quantum:
-        'Toy quantum pressure toward Q-Day. Unmigrated schnorr wallets lose value as this climbs; hitting the threshold is catastrophic.',
+        'Toy quantum pressure toward Q-Day. Shor breaks exposed Schnorr/ECDSA keys; unmigrated wallets lose value as this climbs.',
     blockBytes: 'Migration budget remaining this epoch. Larger post-quantum signatures spend more bytes.',
     migrated:
         'Portfolio value already migrated to a post-quantum scheme versus total. Migrate every wallet to end the run early and raise your speed score.',
@@ -37,23 +37,30 @@ export const EVENT_LOG_TIP =
     'Recent epoch events: migrations, research, quantum pressure, fee spikes, and other TOY story beats.';
 
 export const SCHEME_TIPS: Record<SchemeId, string> = {
-    schnorr: 'Today’s tiny signatures. Fast and small — but toy Shor breaks them. Migrate away before Q-Day.',
-    'slh-dsa': 'Hash-based (SPHINCS+ family). Conservative and stateless; signatures are large. Strong cold-vault fit.',
+    schnorr:
+        'Today’s BIP-340 baseline (64 B sig / 32 B pk). Shor breaks Schnorr/ECDSA once a public key is exposed. Migrate away before Q-Day.',
+    'slh-dsa':
+        'SLH-DSA-128s (FIPS 205): 7,856 B sig / 32 B pk. Conservative hash-based and stateless. Strong cold-vault fit.',
     shrincs:
-        'Stateful hash signatures with a fallback path. Smaller when state is tracked; naive restore enables reuse.',
-    'ml-dsa': 'Lattice standard (Dilithium family). Solid all-rounder for hot wallets and treasuries. No ticket state.',
-    falcon: 'Compact lattice signatures (FN-DSA family). Smaller/faster verify story; harder to implement correctly.'
+        'Draft BIP: stateful 548–4,619 B; fallback ~5,777 B after a bad restore (figures may change). Track tickets carefully.',
+    'ml-dsa':
+        'ML-DSA-44 (FIPS 204): 2,420 B sig / 1,312 B pk. Solid all-rounder for hot wallets and treasuries. No ticket state.',
+    falcon: 'Falcon-512 (FN-DSA, FIPS 206 pending): 666 B sig / 897 B pk. Smallest NIST lattice option here; harder to implement correctly.'
 };
 
 export const SCHEME_HEALTH_TIP =
     'Scheme health (0–100). Research raises it. TOY meter for team readiness — not a real security rating.';
 
+/** Tooltip for wallet “Exposed at Q≥n” badges. */
+export const EXPOSURE_BADGE_TIP =
+    'In real Bitcoin, exposure means a revealed public key (P2PK, reused addresses, Taproot key path) that Shor can attack. Roughly 6–7M BTC is estimated exposed. This badge’s Q≥n threshold is a toy model only.';
+
 export const ARCHETYPE_TIPS: Record<Archetype, string> = {
-    'cold-vault': 'Offline long-term storage. Prefers conservative, large hash signatures (slh-dsa).',
-    'hardware-wallet': 'Device-held keys. Likes smaller stateful hash signatures when tickets are tracked (shrincs).',
-    'exchange-hot': 'Online high-throughput wallet. Prefers lattice standards with no state (ml-dsa).',
-    lightning: 'Payment-channel style: wants compact signatures (falcon).',
-    'multisig-treasury': 'Shared control treasury. Prefers robust lattice schemes (ml-dsa).'
+    'cold-vault': 'Offline long-term storage. Prefers conservative, large hash signatures (SLH-DSA).',
+    'hardware-wallet': 'Device-held keys. Likes smaller stateful hash signatures when tickets are tracked (SHRINCS).',
+    'exchange-hot': 'Online high-throughput wallet. Prefers lattice standards with no state (ML-DSA).',
+    lightning: 'Payment-channel style: wants compact NIST lattice signatures (Falcon).',
+    'multisig-treasury': 'Shared control treasury. Prefers robust lattice schemes (ML-DSA).'
 };
 
 export const ROLE_TIPS: Record<CoopRole, string> = {

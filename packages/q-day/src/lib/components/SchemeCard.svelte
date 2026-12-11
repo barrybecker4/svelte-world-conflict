@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Accordion, AccordionItem } from 'shared-ui';
+    import { REAL_SIZES, SHRINCS_FALLBACK_BYTES } from '#lib/core/sizes/realSizes.js';
     import { SCHEME_CATALOG, type SchemeCardCopy } from './catalog/schemeCatalog';
     import ExplainTip from './lab/ExplainTip.svelte';
     import SchemePicture from './lab/SchemePicture.svelte';
@@ -12,6 +13,14 @@
     let { schemeId = 'schnorr' }: Props = $props();
 
     const entry = $derived(SCHEME_CATALOG.find(item => item.schemeId === schemeId) ?? SCHEME_CATALOG[0]!);
+    const size = $derived(REAL_SIZES.find(item => item.schemeId === entry.schemeId));
+    const sizeLine = $derived.by(() => {
+        if (!size) return null;
+        if (size.schemeId === 'shrincs' && size.signatureBytesMax) {
+            return `${size.label}: sig ${size.signatureBytes.toLocaleString()}–${size.signatureBytesMax.toLocaleString()} B · fallback ${SHRINCS_FALLBACK_BYTES.toLocaleString()} B · pk ${size.publicKeyBytes} B`;
+        }
+        return `${size.label}: sig ${size.signatureBytes.toLocaleString()} B · pk ${size.publicKeyBytes.toLocaleString()} B`;
+    });
 
     let openMath = $state<string | null>(null);
 </script>
@@ -27,6 +36,12 @@
     </header>
 
     <p class="summary" data-testid={`scheme-card-summary-${entry.schemeId}`}>{entry.summary}</p>
+    {#if sizeLine}
+        <p class="sizes" data-testid={`scheme-card-sizes-${entry.schemeId}`}>
+            {sizeLine}
+            <span class="size-note"> · {size?.note}</span>
+        </p>
+    {/if}
 
     <SchemePicture schemeId={entry.schemeId} caption={entry.pictureCaption} />
 
@@ -49,7 +64,10 @@
         <section>
             <h4>
                 Strengths
-                <ExplainTip text="Why someone might choose this scheme in the game’s migration story." testid={`scheme-card-strengths-tip-${entry.schemeId}`} />
+                <ExplainTip
+                    text="Why someone might choose this scheme in the game’s migration story."
+                    testid={`scheme-card-strengths-tip-${entry.schemeId}`}
+                />
             </h4>
             <ul>
                 {#each entry.strengths as line}
@@ -60,7 +78,10 @@
         <section>
             <h4>
                 Risks
-                <ExplainTip text="Trade-offs and failure modes the campaign wants you to notice." testid={`scheme-card-risks-tip-${entry.schemeId}`} />
+                <ExplainTip
+                    text="Trade-offs and failure modes the campaign wants you to notice."
+                    testid={`scheme-card-risks-tip-${entry.schemeId}`}
+                />
             </h4>
             <ul>
                 {#each entry.risks as line}
@@ -114,6 +135,17 @@
         font-size: 0.92rem;
         line-height: 1.5;
         color: #e2e8f0;
+    }
+    .sizes {
+        margin: 0;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        color: var(--game-accent-200);
+        font-variant-numeric: tabular-nums;
+    }
+    .size-note {
+        color: #94a3b8;
+        font-weight: 400;
     }
     .how h4,
     .columns h4 {

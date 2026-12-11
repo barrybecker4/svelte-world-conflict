@@ -1,3 +1,4 @@
+import { schemeDisplayName } from '../displayNames';
 import { collectAiActions } from './ai';
 import { resolveEpoch } from './epoch';
 import { scoreFit } from './fit';
@@ -21,18 +22,6 @@ export interface AiDemoFrame {
     caption: string;
 }
 
-const SCHEME_LABELS: Record<string, string> = {
-    schnorr: 'Schnorr',
-    'slh-dsa': 'SLH-DSA',
-    shrincs: 'SHRINCS',
-    'ml-dsa': 'ML-DSA',
-    falcon: 'Falcon'
-};
-
-function schemeLabel(id: string): string {
-    return SCHEME_LABELS[id] ?? id;
-}
-
 function actorName(state: CoopState, seatIndex: number): string {
     return state.seats.find(seat => seat.slotIndex === seatIndex)?.name ?? `Seat ${seatIndex}`;
 }
@@ -47,15 +36,15 @@ function actionChanged(before: CoopState, after: CoopState): boolean {
 
 function captionForAction(before: CoopState, action: CoopAction): string {
     if (action.type === 'chooseScheme') {
-        return `${actorName(before, action.seatIndex)} stages ${walletLabel(before, action.walletId)} for ${schemeLabel(action.scheme)}.`;
+        return `${actorName(before, action.seatIndex)} stages ${walletLabel(before, action.walletId)} for ${schemeDisplayName(action.scheme)}.`;
     }
     if (action.type === 'migrate') {
         const wallet = before.wallets.find(entry => entry.id === action.walletId);
-        const scheme = wallet?.chosenScheme ? schemeLabel(wallet.chosenScheme) : 'a post-quantum scheme';
+        const scheme = wallet?.chosenScheme ? schemeDisplayName(wallet.chosenScheme) : 'a post-quantum scheme';
         return `${actorName(before, action.seatIndex)} migrates ${walletLabel(before, action.walletId)} to ${scheme}.`;
     }
     if (action.type === 'research') {
-        return `${actorName(before, action.seatIndex)} researches ${schemeLabel(action.scheme)}.`;
+        return `${actorName(before, action.seatIndex)} researches ${schemeDisplayName(action.scheme)}.`;
     }
     if (action.type === 'claimWallet') {
         return `${actorName(before, action.seatIndex)} claims ${walletLabel(before, action.walletId)}.`;
@@ -74,7 +63,7 @@ function captionForAction(before: CoopState, action: CoopAction): string {
             action.kind,
             actorName(before, action.seatIndex),
             action.walletId ? walletLabel(before, action.walletId) : undefined,
-            action.scheme ? schemeLabel(action.scheme) : undefined
+            action.scheme ? schemeDisplayName(action.scheme) : undefined
         );
     }
     if (action.type === 'markReady') {
@@ -201,8 +190,8 @@ function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'mig
         epoch: state.epoch,
         kind: 'migrated',
         detail: actor
-            ? `${actor} migrated ${wallet.label} to ${scheme} (fit ${fit}/100).`
-            : `${wallet.label} migrated to ${scheme} (fit ${fit}/100).`
+            ? `${actor} migrated ${wallet.label} to ${schemeDisplayName(scheme)} (fit ${fit}/100).`
+            : `${wallet.label} migrated to ${schemeDisplayName(scheme)} (fit ${fit}/100).`
     });
     return applyWinIfComplete(state);
 }
@@ -218,12 +207,13 @@ function applyResearch(state: CoopState, action: Extract<CoopAction, { type: 're
     state.researchPool -= 1;
     state.schemeHealth[action.scheme] = nextHealth;
     state.sequence += 1;
+    const schemeName = schemeDisplayName(action.scheme);
     state.log.push({
         epoch: state.epoch,
         kind: 'researched',
         detail: actor
-            ? `${actor} researched ${action.scheme} → health ${nextHealth}/100.`
-            : `Research raised ${action.scheme} health to ${nextHealth}/100.`
+            ? `${actor} researched ${schemeName} → health ${nextHealth}/100.`
+            : `Research raised ${schemeName} health to ${nextHealth}/100.`
     });
     return state;
 }
@@ -304,7 +294,7 @@ function applyPing(state: CoopState, action: Extract<CoopAction, { type: 'ping' 
         action.kind,
         name,
         action.walletId ? walletLabel(state, action.walletId) : undefined,
-        action.scheme ? schemeLabel(action.scheme) : undefined
+        action.scheme ? schemeDisplayName(action.scheme) : undefined
     );
     const ping = {
         id: `p${state.sequence + 1}-${action.seatIndex}`,

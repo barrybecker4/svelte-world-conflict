@@ -73,8 +73,19 @@ export async function postNamedSeatCreate<T>(body: unknown): Promise<T> {
     return postJson('/api/game/new', body, 'create game');
 }
 
-export async function postNamedSeatJoin<T>(gameId: string, playerName: string): Promise<T> {
-    return postJson(`/api/game/${gameId}/join`, { playerName }, 'join game');
+export async function postNamedSeatJoin<T>(
+    gameId: string,
+    playerName: string,
+    options?: { slotIndex?: number }
+): Promise<T> {
+    return postJson(
+        `/api/game/${gameId}/join`,
+        {
+            playerName,
+            ...(typeof options?.slotIndex === 'number' ? { slotIndex: options.slotIndex } : {})
+        },
+        'join game'
+    );
 }
 
 export async function postNamedSeatStart<T>(gameId: string, playerSlotIndex: number): Promise<T> {

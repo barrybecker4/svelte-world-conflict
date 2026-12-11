@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHETYPE_TIPS, METER_TIPS, ROLE_TIPS, SCHEME_TIPS, walletTip } from './coopTooltipCopy.js';
+import {
+    ARCHETYPE_TIPS,
+    EXPOSURE_BADGE_TIP,
+    METER_TIPS,
+    ROLE_TIPS,
+    SCHEME_TIPS,
+    walletTip
+} from './coopTooltipCopy.js';
 
 describe('coopTooltipCopy', () => {
     it('covers every scheme, archetype, role, and meter', () => {
@@ -10,6 +17,16 @@ describe('coopTooltipCopy', () => {
         expect(METER_TIPS.quantum.length).toBeGreaterThan(10);
         expect(METER_TIPS.difficulty.length).toBeGreaterThan(10);
         expect(METER_TIPS.migrations.length).toBeGreaterThan(10);
+    });
+
+    it('explains real exposure vs the toy Q≥ badge', () => {
+        expect(EXPOSURE_BADGE_TIP).toMatch(/Shor/i);
+        expect(EXPOSURE_BADGE_TIP).toMatch(/public key/i);
+        expect(EXPOSURE_BADGE_TIP).toMatch(/toy model/i);
+        expect(SCHEME_TIPS.falcon).toMatch(/FIPS 206 pending/);
+        expect(SCHEME_TIPS.shrincs).toMatch(/5,777/);
+        expect(SCHEME_TIPS['slh-dsa']).toMatch(/SLH-DSA-128s/);
+        expect(SCHEME_TIPS['ml-dsa']).toMatch(/ML-DSA-44/);
     });
 
     it('walletTip mentions migrate state', () => {

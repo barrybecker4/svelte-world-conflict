@@ -55,11 +55,13 @@ export function createNamedSeatJoinHandler<TPlatform, TGame extends PendingNamed
         try {
             const validPlatform = requirePlatform(platform as TPlatform | undefined);
             const { gameId } = params;
-            const body = (await request.json()) as { playerName?: string };
+            const body = (await request.json()) as { playerName?: string; slotIndex?: number };
             const playerName = (body.playerName ?? '').trim();
             if (!playerName) {
                 return jsonResponse({ error: 'Player name is required' }, 400);
             }
+            const preferredSlot =
+                typeof body.slotIndex === 'number' && Number.isInteger(body.slotIndex) ? body.slotIndex : null;
 
             const storage = options.createStorage(validPlatform);
             const verifyMode = options.verifyMode ?? 'in_memory';
@@ -119,11 +121,21 @@ export function createNamedSeatJoinHandler<TPlatform, TGame extends PendingNamed
                         };
                     }
 
-                    const joinSlot = findFirstEmptyNamedSeat(
-                        game.players as Array<{ slotIndex: number; name?: string }>
-                    );
-                    if (joinSlot < 0) {
-                        return { outcome: 'fail', error: 'Game is full', statusCode: 400 };
+                    let joinSlot: number;
+                    if (preferredSlot !== null) {
+                        const preferred = game.players.find(p => p.slotIndex === preferredSlot);
+                        if (!preferred) {
+                            return { outcome: 'fail', error: 'Invalid seat', statusCode: 400 };
+                        }
+                        if (preferred.name?.trim()) {
+                            return { outcome: 'fail', error: 'That seat is taken', statusCode: 409 };
+                        }
+                        joinSlot = preferredSlot;
+                    } else {
+                        joinSlot = findFirstEmptyNamedSeat(game.players as Array<{ slotIndex: number; name?: string }>);
+                        if (joinSlot < 0) {
+                            return { outcome: 'fail', error: 'Game is full', statusCode: 400 };
+                        }
                     }
 
                     const seatPlayer = game.players.find(p => p.slotIndex === joinSlot);

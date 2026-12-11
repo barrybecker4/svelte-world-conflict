@@ -566,7 +566,7 @@
                     {localSlotIndex}
                     {isSpectating}
                     {hasResigned}
-                    isConnected={connectionLabel === 'live'}
+                    isConnected={connectionLabel === 'live' || connectionLabel === 'reconnecting'}
                     isConnecting={connectionLabel === 'connecting'}
                     onResign={localSlotIndex !== null ? () => (showResignConfirmModal = true) : undefined}
                     onLeave={handleLeave}

@@ -11,6 +11,14 @@ describe('coop fit', () => {
         expect(slh).toBeGreaterThan(schnorr);
         expect(bestSchemeForArchetype('cold-vault', COOP_SCHEMES)).toBe('slh-dsa');
     });
+
+    it('always returns numeric Signature size for SLH-DSA on cold vault (#460)', () => {
+        const parts = scoreFit('cold-vault', 'slh-dsa').parts;
+        expect(typeof parts.signatureSize).toBe('number');
+        expect(Number.isFinite(parts.signatureSize)).toBe(true);
+        expect(parts.signatureSize).toBeGreaterThanOrEqual(0);
+        expect(parts.signatureSize).toBeLessThanOrEqual(100);
+    });
 });
 
 describe('coop reducer', () => {

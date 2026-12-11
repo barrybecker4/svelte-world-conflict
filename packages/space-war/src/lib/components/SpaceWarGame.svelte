@@ -69,8 +69,7 @@
         'To start the space war room worker, run from the repo root:\nnpm run dev -w space-war\nThen refresh this page.';
     const OFFLINE_MESSAGE =
         'Not connected to room worker (localhost:8792). Run npm run dev from packages/space-war and confirm the ROOM process is up.';
-    const GAP_LOST_MESSAGE =
-        'Lost room WebSocket during play. Reconnect or restart the space-war room worker.';
+    const GAP_LOST_MESSAGE = 'Lost room WebSocket during play. Reconnect or restart the space-war room worker.';
 
     interface Props {
         gameId: string;
@@ -486,9 +485,7 @@
     async function enterRematchGame(rematchId: string) {
         const creator = loadGameCreator(gameId);
         const seat =
-            localSlotIndex !== null
-                ? latestState.players.find(p => p.slotIndex === localSlotIndex)
-                : undefined;
+            localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex) : undefined;
         if (seat && !seat.isAI) {
             saveGameCreator(rematchId, {
                 playerId: String(seat.slotIndex),
@@ -546,7 +543,6 @@
         }
     }
 
-
     async function handleConfirmResign() {
         if (localSlotIndex === null) {
             showResignConfirmModal = false;
@@ -581,7 +577,7 @@
                     {localSlotIndex}
                     {isSpectating}
                     {hasResigned}
-                    isConnected={connectionLabel === 'live'}
+                    isConnected={connectionLabel === 'live' || connectionLabel === 'reconnecting'}
                     isConnecting={connectionLabel === 'connecting'}
                     {countdownText}
                     onNewGame={handleNewGame}
@@ -626,11 +622,9 @@
                         onControl={submitControl}
                         onFirePhaser={firePhaserWithVisual}
                         onFirePhoton={() =>
-                            localSlotIndex !== null &&
-                            submitAction({ type: 'firePhoton', slotIndex: localSlotIndex })}
+                            localSlotIndex !== null && submitAction({ type: 'firePhoton', slotIndex: localSlotIndex })}
                         onHyperspace={() =>
-                            localSlotIndex !== null &&
-                            submitAction({ type: 'hyperspace', slotIndex: localSlotIndex })}
+                            localSlotIndex !== null && submitAction({ type: 'hyperspace', slotIndex: localSlotIndex })}
                         onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
                         onGestureUnlock={() => audioSystem.unlockFromUserGesture()}
                     />

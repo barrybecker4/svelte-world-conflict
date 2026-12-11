@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from './logic';
-import { activateGameFromLobby, canStartAnyway, hasOpenSeats, tryActivateWhenFull } from './startFromLobby';
+import {
+    activateGameFromLobby,
+    canHostStart,
+    canStartAnyway,
+    hasOpenSeats,
+    tryActivateWhenFull
+} from './startFromLobby';
 import type { GameRecord } from './types';
 
 function pendingGame(overrides?: Partial<GameRecord>): GameRecord {
@@ -29,13 +35,14 @@ describe('startFromLobby', () => {
         expect(game.status).toBe('PENDING');
     });
 
-    it('activates when all seats named', () => {
+    it('tryActivateWhenFull still activates a full roster (host Start uses activateGameFromLobby instead)', () => {
         const game = pendingGame({
             players: [
                 { slotIndex: 0, name: 'Host', color: '#0d9488', isAI: false },
                 { slotIndex: 1, name: 'Joiner', color: '#2563eb', isAI: false }
             ]
         });
+        expect(canHostStart(game)).toBe(true);
         expect(tryActivateWhenFull(game, 20)).toBe(true);
         expect(game.status).toBe('ACTIVE');
         expect(game.qDayState.seats).toHaveLength(2);
@@ -62,4 +69,3 @@ describe('startFromLobby', () => {
         expect(game.qDayState.maxEpochs).toBe(6);
     });
 });
-
