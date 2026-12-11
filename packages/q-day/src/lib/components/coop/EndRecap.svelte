@@ -4,6 +4,7 @@
     import type { CoopState } from '#lib/core/coop/types.js';
     import { buildRunReview } from '#lib/core/coop/review.js';
     import { getDifficultyPreset } from '#lib/core/coop/difficulty.js';
+    import { archetypeDisplayName, schemeDisplayName } from '#lib/core/displayNames.js';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
 
@@ -97,10 +98,10 @@
                         <tr data-testid={`recap-wallet-${wallet.walletId}`}>
                             <td>
                                 <strong>{wallet.label}</strong>
-                                <span class="arch">{wallet.archetype}</span>
+                                <span class="arch">{archetypeDisplayName(wallet.archetype)}</span>
                             </td>
-                            <td>{wallet.schemeUsed}</td>
-                            <td>{wallet.betterScheme}</td>
+                            <td>{schemeDisplayName(wallet.schemeUsed)}</td>
+                            <td>{schemeDisplayName(wallet.betterScheme)}</td>
                             <td>
                                 {wallet.fit}/{wallet.bestFit}
                                 {#if wallet.fitGap > 0}

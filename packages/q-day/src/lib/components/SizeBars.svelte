@@ -64,7 +64,10 @@
         signature: entry.signatureBytesMax ?? entry.signatureBytes,
         signatureMin: entry.signatureBytesMax ? entry.signatureBytes : undefined,
         publicKey: entry.publicKeyBytes,
-        note: entry.schemeId === 'shrincs' ? `stateful 548–4,619 B · fallback ${SHRINCS_FALLBACK_BYTES.toLocaleString()} B` : entry.note
+        note:
+            entry.schemeId === 'shrincs'
+                ? `stateful 548–4,619 B · fallback ${SHRINCS_FALLBACK_BYTES.toLocaleString()} B`
+                : entry.note
     }));
 
     const SCHNORR_REAL_TOTAL = 64 + 32;
@@ -120,7 +123,12 @@
 
     <div class="controls-row">
         <div class="toggle" role="group" aria-label="Toy or real sizes">
-            <button type="button" class:active={mode === 'toy'} data-testid="size-bars-toy" onclick={() => (mode = 'toy')}>
+            <button
+                type="button"
+                class:active={mode === 'toy'}
+                data-testid="size-bars-toy"
+                onclick={() => (mode = 'toy')}
+            >
                 Toy
             </button>
             <span class="real-toggle">
@@ -133,7 +141,7 @@
                     Real
                 </button>
                 <ExplainTip
-                    text="Display-only figures for BIP340, FIPS 204/205, Falcon-512, and SHRINCS draft sizes."
+                    text="Display-only figures: BIP-340 Schnorr, SLH-DSA-128s (FIPS 205), ML-DSA-44 (FIPS 204), Falcon-512 (FIPS 206 pending), SHRINCS draft (incl. 5,777 B fallback)."
                     testid="size-bars-real-tip"
                 />
             </span>
@@ -180,7 +188,9 @@
                         >
                             <div
                                 class="range-min"
-                                style="width: {Math.round((widthPct(row.signatureMin) / Math.max(widthPct(row.signature), 1)) * 100)}%"
+                                style="width: {Math.round(
+                                    (widthPct(row.signatureMin) / Math.max(widthPct(row.signature), 1)) * 100
+                                )}%"
                             ></div>
                             <span class="sig-label">{sigText(row)}</span>
                         </div>

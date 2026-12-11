@@ -1,3 +1,4 @@
+import { schemeDisplayName } from '../displayNames';
 import { SeededRandom } from '../random/seededRandom';
 import { buildRunReview } from './review';
 import { computeRunScore } from './score';
@@ -34,7 +35,7 @@ function applyShorLoss(state: CoopState): EpochEvent[] {
         events.push({
             epoch: state.epoch,
             kind: 'shor-loss',
-            detail: `${wallet.label} lost ${loss} value to quantum exposure (still on ${wallet.scheme}).`
+            detail: `${wallet.label} lost ${loss} value to quantum exposure (still on ${schemeDisplayName(wallet.scheme)}).`
         });
     }
     return events;

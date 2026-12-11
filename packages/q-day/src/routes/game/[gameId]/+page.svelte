@@ -296,8 +296,8 @@
                     <span class="diff-pill">{roomPreset.label}</span>
                 </div>
                 <p class="mission-blurb">
-                    Work together to migrate 5 Schnorr wallets onto post-quantum schemes before the quantum clock hits
-                    Q-Day. Empty seats can be filled by AI teammates.
+                    Work together to migrate 5 Schnorr wallets (Shor-broken once keys are exposed) onto post-quantum
+                    schemes before the quantum clock hits Q-Day. Empty seats can be filled by AI teammates.
                 </p>
                 <div class="mission-stats">
                     <span>

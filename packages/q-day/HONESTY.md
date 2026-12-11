@@ -12,9 +12,9 @@ Release review for teaching-toy cryptography. Prefer fixing copy over claiming m
 
 ## Scheme notes
 
-- [ ] **SHRINCS**: state-loss / backup / fallback risks called out; toy tree is not SPHINCS+.
-- [ ] **Falcon / ML-DSA**: 2D lattice toys are insecure by design; rejection / Gaussian dials teach intuition only.
-- [ ] **Schnorr baseline**: quantum exposure is the co-op clock motivation, not a real break demo with production params.
+- [ ] **SHRINCS**: state-loss / backup / fallback (~5,777 B) risks called out; draft BIP figures may change; toy tree is not SPHINCS+.
+- [ ] **Falcon / ML-DSA**: name parameter sets (Falcon-512, ML-DSA-44); label FN-DSA as FIPS 206 pending; 2D lattice toys are insecure by design.
+- [ ] **Schnorr baseline**: Shor + exposed public keys explained; BIP-340 64/32 B shown for contrast; co-op exposure badges are a toy model.
 
 ## Co-op / fit scoring
 

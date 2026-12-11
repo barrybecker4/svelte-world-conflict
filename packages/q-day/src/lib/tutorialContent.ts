@@ -36,10 +36,20 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Your mission',
         icon: '🚀',
         content: [
-            'You and your teammates protect a shared portfolio of wallets. Every wallet still on <strong>schnorr</strong> (today’s signatures) is vulnerable once quantum level reaches Q-Day.',
+            'You and your teammates protect a shared portfolio of wallets. Every wallet still on <strong>Schnorr</strong> (today’s signatures) is vulnerable once quantum level reaches Q-Day.',
             '<strong>Win</strong> by migrating enough value to post-quantum schemes before time or quantum pressure ends the run. Migrating every wallet (100%) finishes the run early. A win shows a graded score (fit / speed / bytes). <strong>Lose</strong> if unmigrated value decays too far or epochs run out with the portfolio exposed.',
             'Pick <strong>Easy / Standard / Hard</strong> on the Practice board or when creating Lobby co-op. Standard and Hard limit how many wallets you can migrate each epoch — a random first-epoch dump will not clear the board.',
             'Everything is TOY — sizes and “health” teach tradeoffs, not real security advice.'
+        ]
+    },
+    {
+        title: 'The quantum threat',
+        icon: '⚛️',
+        content: [
+            '<strong>Shor’s algorithm</strong> solves the elliptic-curve discrete log problem, so it breaks Schnorr/ECDSA once a public key is exposed on-chain (P2PK outputs, reused addresses, Taproot key path). Roughly 6–7M BTC is estimated to be exposed today.',
+            'Schnorr (BIP-340) is tiny: <strong>64 B</strong> signature / <strong>32 B</strong> public key. SLH-DSA-128s signatures are about <strong>123×</strong> larger — that size-vs-security trade-off is the core lesson.',
+            'Per-wallet “Exposed at Q≥n” badges are a <strong>toy model</strong> of when quantum pressure starts draining unmigrated value — not a calendar date.',
+            'Draft BIP-360 is <strong>P2MR</strong> (Pay-to-Merkle-Root): a SegWit v2 output with the key path removed. It is still Draft and does <strong>not</strong> itself add a post-quantum signature scheme.'
         ]
     },
     {
@@ -76,11 +86,11 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Schemes & health',
         icon: '🔏',
         content: [
-            '<strong>schnorr</strong> — today’s tiny signatures; quantum-broken in the toy. Migrate away.',
-            '<strong>slh-dsa</strong> — hash-based, conservative, large signatures (good for cold vaults).',
-            '<strong>shrincs</strong> — smaller stateful hash signatures; track ticket state carefully.',
-            '<strong>ml-dsa</strong> — lattice standard path; solid all-rounder for hot wallets / treasury.',
-            '<strong>falcon</strong> — compact lattice signatures; faster/smaller but harder to implement.',
+            '<strong>Schnorr</strong> — today’s 64 B / 32 B baseline (BIP-340); Shor-broken once the public key is exposed. Migrate away.',
+            '<strong>SLH-DSA</strong> (FIPS 205, SLH-DSA-128s) — hash-based, conservative, 7,856 B signatures (good for cold vaults).',
+            '<strong>SHRINCS</strong> (draft BIP) — stateful 548–4,619 B; ~5,777 B fallback after a bad restore (figures may change).',
+            '<strong>ML-DSA</strong> (FIPS 204, ML-DSA-44) — lattice standard path; 2,420 / 1,312 B; solid all-rounder.',
+            '<strong>Falcon</strong> (FN-DSA, FIPS 206 pending, Falcon-512) — 666 / 897 B; smallest NIST lattice option here.',
             'The number under each scheme is <strong>scheme health</strong> (0–100). Research spends from the shared pool to raise health.'
         ]
     },
