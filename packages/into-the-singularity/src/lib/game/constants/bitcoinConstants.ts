@@ -87,8 +87,8 @@ export const BTC_UTILIZATION_IMPACT_BOOST_STRENGTH = 2;
 /** Minimum Bitcoin adoption (%). Prevents death spiral: logistic dA/dt = k*A*(1-A/L) is zero at A=0. */
 export const BITCOIN_ADOPTION_FLOOR = 0.4;
 
-/** Default initial Bitcoin price ($) for new games. */
-export const DEFAULT_BITCOIN_PRICE = 80_000;
+/** Default initial Bitcoin price ($) for new games when live fetch fails. */
+export const DEFAULT_BITCOIN_PRICE = 48_000;
 
 /** When allocable supply exhausted, minimum BTC per buy order (trickle at astronomical price). */
 export const BTC_MIN_FILL_WHEN_EXHAUSTED = 1;

@@ -296,5 +296,5 @@ Full options, harness behavior, and report fields: [docs/06-SYSTEM-MODEL.md §5.
 4. **Negotiations**: Binding proposal system with accept/decline/counter
 5. **Scoring**: Weighted combination of wealth (logarithmic) and humanity score
 6. **Black Swans**: Per-event annual probability × global multiplier (0-1)
-7. **Starting Prices**: When creating a game, the server can fetch initial BTC and gold from external APIs (CoinGecko, Free Gold API) for the start date; set `FETCH_INITIAL_ASSET_PRICES=false` to disable and use built-in defaults (see root `.env.example`).
+7. **Starting Prices**: When creating a game, the server can fetch initial BTC and gold from external APIs (CoinGecko, with Coinbase spot as BTC fallback; Free Gold API) for the start date. Either asset may succeed independently; set `FETCH_INITIAL_ASSET_PRICES=false` to disable and use built-in defaults (see root `.env.example`).
 8. **Elimination**: Bankruptcy eliminates player; can spectate afterward

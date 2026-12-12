@@ -66,8 +66,25 @@ export async function handleCreateNewGame(
             body.config.startDate instanceof Date ? body.config.startDate : new Date(body.config.startDate as string);
         const prices = await fetchBtcAndGoldForDate(startDate);
         if (prices) {
-            body.config.initialAssetPrices.bitcoinPrice = prices.bitcoinPrice;
-            body.config.initialAssetPrices.goldPerOz = prices.goldPerOz;
+            if (prices.bitcoinPrice != null) {
+                body.config.initialAssetPrices.bitcoinPrice = prices.bitcoinPrice;
+            }
+            if (prices.goldPerOz != null) {
+                body.config.initialAssetPrices.goldPerOz = prices.goldPerOz;
+            }
+            logger.info(
+                `[newGame] Initial asset prices:` +
+                    ` btc=${body.config.initialAssetPrices.bitcoinPrice}` +
+                    ` (source=${prices.bitcoinPrice != null ? 'api' : 'default'})` +
+                    ` gold=${body.config.initialAssetPrices.goldPerOz}` +
+                    ` (source=${prices.goldPerOz != null ? 'api' : 'default'})`
+            );
+        } else {
+            logger.warn(
+                `[newGame] Using default initial asset prices:` +
+                    ` btc=${body.config.initialAssetPrices.bitcoinPrice}` +
+                    ` gold=${body.config.initialAssetPrices.goldPerOz}`
+            );
         }
     }
 

@@ -121,6 +121,28 @@ describe('handleCreateNewGame - initial asset prices from API', () => {
         expect(body.config.initialAssetPrices.stockIndex).toBe(5000);
     });
 
+    it('applies BTC-only partial fetch and keeps default gold', async () => {
+        fetchBtcAndGoldForDateMock.mockResolvedValue({ bitcoinPrice: 47653 });
+        const body = minimalBody();
+        const platform = minimalPlatform();
+
+        await handleCreateNewGame(body, platform);
+
+        expect(body.config.initialAssetPrices.bitcoinPrice).toBe(47653);
+        expect(body.config.initialAssetPrices.goldPerOz).toBe(2000);
+    });
+
+    it('applies gold-only partial fetch and keeps default bitcoin', async () => {
+        fetchBtcAndGoldForDateMock.mockResolvedValue({ goldPerOz: 5050 });
+        const body = minimalBody();
+        const platform = minimalPlatform();
+
+        await handleCreateNewGame(body, platform);
+
+        expect(body.config.initialAssetPrices.bitcoinPrice).toBe(50000);
+        expect(body.config.initialAssetPrices.goldPerOz).toBe(5050);
+    });
+
     it('leaves initialAssetPrices unchanged when fetcher returns null', async () => {
         fetchBtcAndGoldForDateMock.mockResolvedValue(null);
         const body = minimalBody();

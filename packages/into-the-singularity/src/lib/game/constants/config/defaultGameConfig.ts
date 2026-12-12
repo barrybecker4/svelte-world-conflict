@@ -87,7 +87,7 @@ export function clampMaxTimeRateToAllowed(value: unknown): number {
 export const DEFAULT_INITIAL_ASSET_PRICES = {
     stockIndex: 5000,
     bondIndex: 100,
-    goldPerOz: 2800,
+    goldPerOz: 3000,
     bitcoinPrice: DEFAULT_BITCOIN_PRICE,
     realEstateIndex: 400
 } as const;
