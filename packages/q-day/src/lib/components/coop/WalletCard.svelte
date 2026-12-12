@@ -9,10 +9,19 @@
         quantumLevel?: number;
         disabled?: boolean;
         highlighted?: boolean;
+        claimerName?: string | null;
         onSelect: () => void;
     }
 
-    let { wallet, selected, quantumLevel = 0, disabled = false, highlighted = false, onSelect }: Props = $props();
+    let {
+        wallet,
+        selected,
+        quantumLevel = 0,
+        disabled = false,
+        highlighted = false,
+        claimerName = null,
+        onSelect
+    }: Props = $props();
 
     const ARCHETYPE_NEEDS: Record<Archetype, string> = {
         'cold-vault': 'Offline long-term · favors conservative hashes',
@@ -85,6 +94,13 @@
             </span>
         {:else if !wallet.migrated}
             <span class="pill pill-schnorr">On Schnorr</span>
+        {/if}
+
+        {#if !wallet.migrated && claimerName}
+            <span class="pill pill-claim" data-testid={`wallet-claim-${wallet.id}`}>Claimed · {claimerName}</span>
+        {/if}
+        {#if !wallet.migrated && wallet.shielded}
+            <span class="pill pill-shield" data-testid={`wallet-shield-${wallet.id}`}>Shielded</span>
         {/if}
     </div>
 </button>
@@ -217,5 +233,15 @@
         background: transparent;
         color: #64748b;
         border: 1px solid #334155;
+    }
+    .pill-claim {
+        background: color-mix(in srgb, #a78bfa 18%, #0f172a);
+        color: #ddd6fe;
+        border: 1px solid color-mix(in srgb, #a78bfa 45%, transparent);
+    }
+    .pill-shield {
+        background: color-mix(in srgb, #34d399 18%, #0f172a);
+        color: #a7f3d0;
+        border: 1px solid color-mix(in srgb, #34d399 50%, transparent);
     }
 </style>

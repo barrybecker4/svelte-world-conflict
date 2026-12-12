@@ -1,8 +1,19 @@
 import { schemeDisplayName } from '../displayNames';
 import { collectAiActions } from './ai';
 import { resolveEpoch } from './epoch';
-import { effectiveMigrationCostBytes, scoreFit } from './fit';
+import { scoreFit } from './fit';
 import { buildRunReview } from './review';
+import {
+    appendPing,
+    canRelayBoost,
+    canResearch,
+    canShield,
+    migrationCostForRole,
+    NODE_RELAY_BOOST_BYTES,
+    pingDetail,
+    RESEARCH_HEAL,
+    seatByIndex
+} from './roles';
 import { computeRunScore } from './score';
 import { canStageWallet, isStagedWallet, migrationsRemaining } from './staging';
 import type { CoopAction, CoopState } from './types';
@@ -36,6 +47,26 @@ function captionForAction(before: CoopState, action: CoopAction): string {
     if (action.type === 'research') {
         return `${actorName(before, action.seatIndex)} researches ${schemeDisplayName(action.scheme)}.`;
     }
+    if (action.type === 'claimWallet') {
+        return `${actorName(before, action.seatIndex)} claims ${walletLabel(before, action.walletId)}.`;
+    }
+    if (action.type === 'unclaimWallet') {
+        return `${actorName(before, action.seatIndex)} releases ${walletLabel(before, action.walletId)}.`;
+    }
+    if (action.type === 'relayBoost') {
+        return `${actorName(before, action.seatIndex)} fires a relay boost (+${NODE_RELAY_BOOST_BYTES.toLocaleString()} B).`;
+    }
+    if (action.type === 'shieldWallet') {
+        return `${actorName(before, action.seatIndex)} shields ${walletLabel(before, action.walletId)}.`;
+    }
+    if (action.type === 'ping') {
+        return pingDetail(
+            action.kind,
+            actorName(before, action.seatIndex),
+            action.walletId ? walletLabel(before, action.walletId) : undefined,
+            action.scheme ? schemeDisplayName(action.scheme) : undefined
+        );
+    }
     if (action.type === 'markReady') {
         return `${actorName(before, action.seatIndex)} marks ready.`;
     }
@@ -68,6 +99,7 @@ function cloneState(state: CoopState): CoopState {
         schemeHealth: { ...state.schemeHealth },
         log: [...state.log],
         migrationActorsThisEpoch: [...(state.migrationActorsThisEpoch ?? [])],
+        pings: state.pings.map(ping => ({ ...ping })),
         lastFitBreakdown: state.lastFitBreakdown ? { ...state.lastFitBreakdown } : null,
         runReview: state.runReview
             ? {
@@ -142,6 +174,9 @@ function applyWinIfComplete(state: CoopState): CoopState {
 function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'migrate' }>) {
     const wallet = state.wallets.find(entry => entry.id === action.walletId);
     if (!wallet || wallet.migrated) return state;
+    if (wallet.claimedBySeat !== null && wallet.claimedBySeat !== action.seatIndex) return state;
+    const seat = seatByIndex(state.seats, action.seatIndex);
+    if (!seat) return state;
     const scheme = wallet.chosenScheme;
     if (!scheme || scheme === 'schnorr') return state;
     const actor = seatName(state, action.seatIndex);
@@ -157,7 +192,13 @@ function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'mig
         });
         return state;
     }
-    const cost = effectiveMigrationCostBytes(scheme, state.schemeHealth[scheme] ?? 100, state.healthCostThreshold);
+    const cost = migrationCostForRole(
+        scheme,
+        state.schemeHealth[scheme] ?? 100,
+        state.healthCostThreshold,
+        seat.role,
+        wallet.archetype
+    );
     if (cost > state.blockBytesRemaining) return state;
     const stager = wallet.stagedBy ?? null;
     state.blockBytesRemaining -= cost;
@@ -170,6 +211,8 @@ function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'mig
     wallet.migrated = true;
     wallet.stagedBy = null;
     wallet.chosenScheme = null;
+    wallet.claimedBySeat = null;
+    wallet.shielded = false;
     wallet.migratedAtEpoch = state.epoch;
     wallet.bytesSpent = cost;
     const fit = scoreFit(wallet.archetype, scheme).total;
@@ -192,10 +235,12 @@ function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'mig
 }
 
 function applyResearch(state: CoopState, action: Extract<CoopAction, { type: 'research' }>) {
+    const seat = seatByIndex(state.seats, action.seatIndex);
+    if (!seat || !canResearch(seat.role)) return state;
     if (state.researchPool <= 0) return state;
     const current = state.schemeHealth[action.scheme] ?? 100;
     if (current >= 100) return state;
-    const nextHealth = Math.min(100, current + 8);
+    const nextHealth = Math.min(100, current + RESEARCH_HEAL);
     const actor = seatName(state, action.seatIndex);
     state.researchPool -= 1;
     state.schemeHealth[action.scheme] = nextHealth;
@@ -207,6 +252,104 @@ function applyResearch(state: CoopState, action: Extract<CoopAction, { type: 're
         detail: actor
             ? `${actor} researched ${schemeName} → health ${nextHealth}/100.`
             : `Research raised ${schemeName} health to ${nextHealth}/100.`
+    });
+    return state;
+}
+
+function applyClaimWallet(state: CoopState, action: Extract<CoopAction, { type: 'claimWallet' }>) {
+    const wallet = state.wallets.find(entry => entry.id === action.walletId);
+    if (!wallet || wallet.migrated) return state;
+    if (wallet.claimedBySeat !== null && wallet.claimedBySeat !== action.seatIndex) return state;
+    for (const other of state.wallets) {
+        if (other.claimedBySeat === action.seatIndex && other.id !== wallet.id) {
+            other.claimedBySeat = null;
+        }
+    }
+    wallet.claimedBySeat = action.seatIndex;
+    const actor = seatName(state, action.seatIndex);
+    state.sequence += 1;
+    state.log.push({
+        epoch: state.epoch,
+        kind: 'claimed',
+        detail: actor ? `${actor} claims ${wallet.label} this epoch.` : `${wallet.label} claimed.`
+    });
+    return state;
+}
+
+function applyUnclaimWallet(state: CoopState, action: Extract<CoopAction, { type: 'unclaimWallet' }>) {
+    const wallet = state.wallets.find(entry => entry.id === action.walletId);
+    if (!wallet || wallet.claimedBySeat !== action.seatIndex) return state;
+    wallet.claimedBySeat = null;
+    state.sequence += 1;
+    return state;
+}
+
+function applyRelayBoost(state: CoopState, action: Extract<CoopAction, { type: 'relayBoost' }>) {
+    const seat = seatByIndex(state.seats, action.seatIndex);
+    if (!seat || !canRelayBoost(seat.role) || seat.abilityUsedThisEpoch) return state;
+    seat.abilityUsedThisEpoch = true;
+    state.blockBytesRemaining += NODE_RELAY_BOOST_BYTES;
+    const actor = seatName(state, action.seatIndex);
+    state.sequence += 1;
+    state.log.push({
+        epoch: state.epoch,
+        kind: 'relay-boost',
+        detail: actor
+            ? `${actor} relay-boosts the block (+${NODE_RELAY_BOOST_BYTES.toLocaleString()} B).`
+            : `Relay boost +${NODE_RELAY_BOOST_BYTES.toLocaleString()} B.`
+    });
+    return state;
+}
+
+function applyShieldWallet(state: CoopState, action: Extract<CoopAction, { type: 'shieldWallet' }>) {
+    const seat = seatByIndex(state.seats, action.seatIndex);
+    if (!seat || !canShield(seat.role) || seat.abilityUsedThisEpoch) return state;
+    const wallet = state.wallets.find(entry => entry.id === action.walletId);
+    if (!wallet || wallet.migrated || wallet.shielded) return state;
+    seat.abilityUsedThisEpoch = true;
+    wallet.shielded = true;
+    const actor = seatName(state, action.seatIndex);
+    state.sequence += 1;
+    state.log.push({
+        epoch: state.epoch,
+        kind: 'shielded',
+        detail: actor
+            ? `${actor} shields ${wallet.label} from the next Shor pass.`
+            : `${wallet.label} shielded from the next Shor pass.`
+    });
+    return state;
+}
+
+function applyPing(state: CoopState, action: Extract<CoopAction, { type: 'ping' }>) {
+    const seat = seatByIndex(state.seats, action.seatIndex);
+    if (!seat) return state;
+    if (action.walletId) {
+        const wallet = state.wallets.find(entry => entry.id === action.walletId);
+        if (!wallet) return state;
+    }
+    const name = seat.name?.trim() ? seat.name : `Seat ${action.seatIndex}`;
+    const detail = pingDetail(
+        action.kind,
+        name,
+        action.walletId ? walletLabel(state, action.walletId) : undefined,
+        action.scheme ? schemeDisplayName(action.scheme) : undefined
+    );
+    const ping = {
+        id: `p${state.sequence + 1}-${action.seatIndex}`,
+        epoch: state.epoch,
+        seatIndex: action.seatIndex,
+        seatName: name,
+        kind: action.kind,
+        walletId: action.walletId,
+        scheme: action.scheme,
+        detail
+    };
+    state.pings = appendPing(state.pings, ping);
+    state.sequence += 1;
+    state.log.push({
+        epoch: state.epoch,
+        kind: 'ping',
+        detail
     });
     return state;
 }
@@ -246,6 +389,11 @@ export function reduce(state: CoopState, action: CoopAction): CoopState {
     if (action.type === 'chooseScheme') return applyChooseScheme(next, action);
     if (action.type === 'migrate') return applyMigrate(next, action);
     if (action.type === 'research') return applyResearch(next, action);
+    if (action.type === 'claimWallet') return applyClaimWallet(next, action);
+    if (action.type === 'unclaimWallet') return applyUnclaimWallet(next, action);
+    if (action.type === 'relayBoost') return applyRelayBoost(next, action);
+    if (action.type === 'shieldWallet') return applyShieldWallet(next, action);
+    if (action.type === 'ping') return applyPing(next, action);
     if (action.type === 'markReady') {
         next = applyMarkReady(next, action);
         return next;

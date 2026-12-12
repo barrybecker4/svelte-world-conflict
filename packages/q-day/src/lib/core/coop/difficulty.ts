@@ -36,23 +36,23 @@ export const DIFFICULTY_PRESETS: Record<Difficulty, DifficultyPreset> = {
     standard: {
         id: 'standard',
         label: 'Standard',
-        blurb: 'Two migrations per epoch; leftover bytes carry over.',
+        blurb: 'One migration per epoch; tight bytes — save, boost, or research.',
         maxEpochs: 8,
-        qDayThreshold: 7,
-        blockBytesPerEpoch: 9_000,
-        migrationsPerEpoch: 2,
+        qDayThreshold: 6,
+        blockBytesPerEpoch: 7_000,
+        migrationsPerEpoch: 1,
         byteCarryMaxMultiple: 2,
-        exposureBase: 2,
-        shorLossFraction: 0.35,
-        healthCostThreshold: null
+        exposureBase: 1,
+        shorLossFraction: 0.4,
+        healthCostThreshold: 80
     },
     hard: {
         id: 'hard',
         label: 'Hard',
-        blurb: 'One migration per epoch; low health raises cost.',
+        blurb: 'One migration per epoch; leaner bytes and earlier Q-Day.',
         maxEpochs: 6,
-        qDayThreshold: 6,
-        blockBytesPerEpoch: 8_000,
+        qDayThreshold: 5,
+        blockBytesPerEpoch: 5_500,
         migrationsPerEpoch: 1,
         byteCarryMaxMultiple: 2,
         exposureBase: 1,
@@ -74,10 +74,7 @@ export function getDifficultyPreset(difficulty: Difficulty | undefined | null): 
 }
 
 /** Earliest epoch a full portfolio migration can finish under the per-epoch cap. */
-export function earliestFullMigrationEpoch(
-    walletCount: number,
-    migrationsPerEpoch: number | null
-): number {
+export function earliestFullMigrationEpoch(walletCount: number, migrationsPerEpoch: number | null): number {
     if (walletCount <= 0) return 0;
     if (migrationsPerEpoch === null || migrationsPerEpoch <= 0) return 0;
     return Math.max(0, Math.ceil(walletCount / migrationsPerEpoch) - 1);

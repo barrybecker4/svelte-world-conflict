@@ -1,11 +1,12 @@
-import { bestSchemeForArchetype, effectiveMigrationCostBytes } from './fit';
+import { bestSchemeForArchetype } from './fit';
+import { canRelayBoost, canResearch, canShield, migrationCostForRole, NODE_RELAY_BOOST_BYTES } from './roles';
 import { isStagedWallet, migrationsRemaining } from './staging';
-import type { CoopAction, CoopState } from './types';
+import type { CoopAction, CoopState, PlayerSeat } from './types';
 import { COOP_SCHEMES } from './types';
 
 function planMigrations(
     state: CoopState,
-    seatIndex: number,
+    seat: PlayerSeat,
     budget: number,
     migrationsLeft: number,
     alreadyQueued: Set<string>
@@ -14,14 +15,25 @@ function planMigrations(
     let remainingBudget = budget;
     let remainingMigrations = migrationsLeft;
     let migrationsUsed = 0;
+    const seatIndex = seat.slotIndex;
 
     for (const wallet of state.wallets) {
         if (wallet.migrated) continue;
         if (alreadyQueued.has(wallet.id)) continue;
+        if (wallet.claimedBySeat !== null && wallet.claimedBySeat !== seatIndex) continue;
         if (remainingMigrations <= 0) break;
         const scheme = bestSchemeForArchetype(wallet.archetype, COOP_SCHEMES);
-        const cost = effectiveMigrationCostBytes(scheme, state.schemeHealth[scheme] ?? 100, state.healthCostThreshold);
+        const cost = migrationCostForRole(
+            scheme,
+            state.schemeHealth[scheme] ?? 100,
+            state.healthCostThreshold,
+            seat.role,
+            wallet.archetype
+        );
         if (cost > remainingBudget) continue;
+        if (wallet.claimedBySeat !== seatIndex) {
+            actions.push({ type: 'claimWallet', walletId: wallet.id, seatIndex });
+        }
         actions.push({
             type: 'chooseScheme',
             walletId: wallet.id,
@@ -43,6 +55,58 @@ function planMigrations(
     return { actions, budget: remainingBudget, migrationsUsed };
 }
 
+function planResearch(state: CoopState, seat: PlayerSeat): CoopAction[] {
+    if (!canResearch(seat.role) || state.researchPool <= 0) return [];
+    let lowest: (typeof COOP_SCHEMES)[number] | null = null;
+    let lowestHealth = 100;
+    for (const scheme of COOP_SCHEMES) {
+        if (scheme === 'schnorr') continue;
+        const health = state.schemeHealth[scheme] ?? 100;
+        if (health < lowestHealth) {
+            lowestHealth = health;
+            lowest = scheme;
+        }
+    }
+    if (!lowest || lowestHealth >= 100) return [];
+    return [{ type: 'research', scheme: lowest, seatIndex: seat.slotIndex }];
+}
+
+function planRelayBoost(state: CoopState, seat: PlayerSeat, budget: number): CoopAction[] {
+    if (!canRelayBoost(seat.role) || seat.abilityUsedThisEpoch) return [];
+    const remaining = migrationsRemaining(state);
+    const migrationsLeft = remaining === null ? Number.POSITIVE_INFINITY : remaining;
+    if (migrationsLeft <= 0) return [];
+
+    for (const wallet of state.wallets) {
+        if (wallet.migrated) continue;
+        if (wallet.claimedBySeat !== null && wallet.claimedBySeat !== seat.slotIndex) continue;
+        const scheme = bestSchemeForArchetype(wallet.archetype, COOP_SCHEMES);
+        const cost = migrationCostForRole(
+            scheme,
+            state.schemeHealth[scheme] ?? 100,
+            state.healthCostThreshold,
+            seat.role,
+            wallet.archetype
+        );
+        if (cost > budget && cost <= budget + NODE_RELAY_BOOST_BYTES) {
+            return [{ type: 'relayBoost', seatIndex: seat.slotIndex }];
+        }
+    }
+    return [];
+}
+
+function planShield(state: CoopState, seat: PlayerSeat): CoopAction[] {
+    if (!canShield(seat.role) || seat.abilityUsedThisEpoch) return [];
+    let best: (typeof state.wallets)[number] | null = null;
+    for (const wallet of state.wallets) {
+        if (wallet.migrated || wallet.shielded) continue;
+        if (state.quantumLevel + 1 < wallet.exposure) continue;
+        if (!best || wallet.value > best.value) best = wallet;
+    }
+    if (!best) return [];
+    return [{ type: 'shieldWallet', walletId: best.id, seatIndex: seat.slotIndex }];
+}
+
 /** Human-staged wallets reserve migration slots; AI must not steal them. */
 function reservedWalletIds(state: CoopState): Set<string> {
     return new Set(state.wallets.filter(isStagedWallet).map(wallet => wallet.id));
@@ -55,9 +119,10 @@ export function chooseSchemeByFit(state: CoopState, seatIndex: number): CoopActi
 
     const remaining = migrationsRemaining(state);
     const reserved = reservedWalletIds(state);
-    const migrationsLeft = remaining === null ? Number.POSITIVE_INFINITY : Math.max(0, remaining - reserved.size);
+    const migrationsLeft =
+        remaining === null ? Number.POSITIVE_INFINITY : Math.max(0, remaining - reserved.size);
 
-    return planMigrations(state, seatIndex, state.blockBytesRemaining, migrationsLeft, new Set(reserved)).actions;
+    return planMigrations(state, seat, state.blockBytesRemaining, migrationsLeft, new Set(reserved)).actions;
 }
 
 export function collectAiActions(state: CoopState): CoopAction[] {
@@ -72,10 +137,18 @@ export function collectAiActions(state: CoopState): CoopAction[] {
         if (!seat.isAI) continue;
         if (seat.ready) continue;
 
+        actions.push(...planResearch(state, seat));
+        const boost = planRelayBoost(state, seat, budget);
+        if (boost.length > 0) {
+            actions.push(...boost);
+            budget += NODE_RELAY_BOOST_BYTES;
+        }
+        actions.push(...planShield(state, seat));
+
         const cap = state.migrationsPerEpoch;
         const migrationsLeft = cap === null ? Number.POSITIVE_INFINITY : Math.max(0, cap - migrationsUsed);
 
-        const planned = planMigrations(state, seat.slotIndex, budget, migrationsLeft, queued);
+        const planned = planMigrations(state, seat, budget, migrationsLeft, queued);
         actions.push(...planned.actions);
         budget = planned.budget;
         migrationsUsed += planned.migrationsUsed;

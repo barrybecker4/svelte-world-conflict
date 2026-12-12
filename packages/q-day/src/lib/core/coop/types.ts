@@ -9,6 +9,20 @@ export type EpochEventKind = 'backup-restored' | 'lattice-paper' | 'hash-speedup
 
 export type CoopPhase = 'planning' | 'resolving' | 'won' | 'lost';
 
+/** Lightweight coordination signals (no free-text chat). */
+export type PingKind = 'focus-wallet' | 'propose-scheme' | 'need-research' | 'need-boost';
+
+export interface CoopPing {
+    id: string;
+    epoch: number;
+    seatIndex: number;
+    seatName: string;
+    kind: PingKind;
+    walletId?: string;
+    scheme?: SchemeId;
+    detail: string;
+}
+
 export interface Wallet {
     id: string;
     label: string;
@@ -25,6 +39,10 @@ export interface Wallet {
     chosenScheme: SchemeId | null;
     /** Name of the seat that staged `chosenScheme` (for multiplayer coordination). */
     stagedBy?: string | null;
+    /** Seat that claimed this wallet for the current epoch; only they may migrate it. */
+    claimedBySeat: number | null;
+    /** When true, the next Shor-loss pass skips this wallet once. */
+    shielded: boolean;
     /** Epoch when migration succeeded; null if still unmigrated. */
     migratedAtEpoch: number | null;
     /** Bytes spent on this wallet's migration; 0 if unmigrated. */
@@ -38,11 +56,22 @@ export interface PlayerSeat {
     isAI: boolean;
     ready: boolean;
     researchPoints: number;
+    /** Node Operator boost / Wallet Owner shield used this epoch. */
+    abilityUsedThisEpoch: boolean;
 }
 
 export interface EpochEvent {
     epoch: number;
-    kind: EpochEventKind | 'shor-loss' | 'migrated' | 'researched' | 'epoch-start';
+    kind:
+        | EpochEventKind
+        | 'shor-loss'
+        | 'migrated'
+        | 'researched'
+        | 'epoch-start'
+        | 'ping'
+        | 'claimed'
+        | 'shielded'
+        | 'relay-boost';
     detail: string;
 }
 
@@ -138,6 +167,8 @@ export interface CoopState {
     lastFitBreakdown: FitBreakdown | null;
     researchPool: number;
     totalBytesSpent: number;
+    /** Recent coordination pings (ring buffer). */
+    pings: CoopPing[];
     runScore: RunScore | null;
     runReview: RunReview | null;
 }
@@ -146,6 +177,17 @@ export type CoopAction =
     | { type: 'chooseScheme'; walletId: string; scheme: SchemeId; seatIndex: number }
     | { type: 'migrate'; walletId: string; seatIndex: number }
     | { type: 'research'; scheme: SchemeId; seatIndex: number }
+    | { type: 'claimWallet'; walletId: string; seatIndex: number }
+    | { type: 'unclaimWallet'; walletId: string; seatIndex: number }
+    | { type: 'relayBoost'; seatIndex: number }
+    | { type: 'shieldWallet'; walletId: string; seatIndex: number }
+    | {
+          type: 'ping';
+          seatIndex: number;
+          kind: PingKind;
+          walletId?: string;
+          scheme?: SchemeId;
+      }
     | { type: 'markReady'; seatIndex: number }
     | { type: 'unmarkReady'; seatIndex: number }
     | { type: 'advanceEpoch' }

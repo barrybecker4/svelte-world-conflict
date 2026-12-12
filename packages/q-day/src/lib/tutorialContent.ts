@@ -56,7 +56,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Progress meters',
         icon: '📊',
         content: [
-            '<strong>Difficulty</strong> — Easy has no migration cap; Standard allows two migrations per epoch; Hard allows one. Leftover block bytes can carry over on Standard/Hard.',
+            '<strong>Difficulty</strong> — Easy has no migration cap; Standard and Hard allow one migration per epoch (Hard has leaner bytes and an earlier Q-Day). Leftover block bytes can carry over on Standard/Hard.',
             '<strong>Epoch</strong> — one planning round. When everyone is Ready, the epoch advances and events resolve.',
             '<strong>Migrations left</strong> — remaining wallet moves this epoch (Standard/Hard).',
             '<strong>Quantum</strong> — how close the toy adversary is to Q-Day. The bar fills as quantum level rises; hitting the threshold is catastrophic for unmigrated wallets.',
@@ -78,9 +78,9 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Roles & planning',
         icon: '👥',
         content: [
-            'Each seat has a story role: Hardware Lead, Node Operator, and Security Researcher in a 3-seat room (Wallet Owner appears when a fourth seat is open). Roles are flavor only — everyone can still choose schemes and migrate.',
-            'During planning you select wallets, choose schemes, <strong>Migrate</strong> planned wallets, and optionally Research. Mark <strong>Ready for next epoch</strong> when finished.',
-            'Empty seats (or Practice) are filled by AI teammates who act when you ready up. AI leaves slots reserved by human plans alone.'
+            'Each seat has a real role ability: Hardware Lead (cheaper cold/hardware migrations), Node Operator (once/epoch byte boost), Security Researcher (only role that can Research), Wallet Owner (once/epoch Shor shield). In a 3-seat room the fourth role (Wallet Owner) appears when a fourth seat is open.',
+            'Anyone can still plan schemes and <strong>Migrate</strong>. Plans reserve a slot and do not apply until Migrate. Claim a wallet for the epoch to avoid collisions, and send preset pings to coordinate. Mark <strong>Ready for next epoch</strong> when finished.',
+            'Empty seats (or Practice) are filled by AI teammates who use their role abilities when you ready up. AI leaves slots reserved by human plans alone.'
         ]
     },
     {
@@ -92,7 +92,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
             '<strong>SHRINCS</strong> (draft BIP) — stateful 548–4,619 B; ~5,777 B fallback after a bad restore (figures may change).',
             '<strong>ML-DSA</strong> (FIPS 204, ML-DSA-44) — lattice standard path; 2,420 / 1,312 B; solid all-rounder.',
             '<strong>Falcon</strong> (FN-DSA, FIPS 206 pending, Falcon-512) — 666 / 897 B; smallest NIST lattice option here.',
-            'The number under each scheme is <strong>scheme health</strong> (0–100). Research spends from the shared pool to raise health.'
+            'The number under each scheme is <strong>scheme health</strong> (0–100). Only the Security Researcher spends the shared pool to raise health.'
         ]
     },
     {
@@ -100,7 +100,8 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         icon: '⚡',
         content: [
             '<strong>Migrate</strong> — spend block bytes to carry out the planned scheme on the selected wallet. Check the fit breakdown after you migrate.',
-            '<strong>Research</strong> — spend from the research pool to improve scheme health (helps future migrations and teaches that PQ work is ongoing).',
+            '<strong>Claim / Ping</strong> — lock a wallet for yourself this epoch, or send a preset ping (focus, propose scheme, need research, need boost).',
+            '<strong>Role ability</strong> — Research (researcher), Relay boost (node), or Shield (wallet owner) depending on your seat.',
             '<strong>Ready</strong> — lock in for this epoch (does not migrate planned wallets). When all humans are ready, AI acts and the epoch advances (events, quantum pressure, byte refill). Full migration ends the run without burning remaining epochs.'
         ]
     },

@@ -4,7 +4,7 @@ import { reduce } from './reducer';
 import { canStageWallet, isStagedWallet, migrationsRemaining, stagedCount, unreservedMigrationSlots } from './staging';
 
 describe('staging slot reservation', () => {
-    it('counts planned PQ wallets and unreserved slots on Standard', () => {
+    it('counts planned PQ wallets and unreserved slots on Standard (1/epoch)', () => {
         let state = createCoopState({
             seed: 21,
             difficulty: 'standard',
@@ -13,21 +13,21 @@ describe('staging slot reservation', () => {
                 { slotIndex: 1, name: 'Bob', isAI: false }
             ]
         });
-        expect(state.migrationsPerEpoch).toBe(2);
-        expect(migrationsRemaining(state)).toBe(2);
+        expect(state.migrationsPerEpoch).toBe(1);
+        expect(migrationsRemaining(state)).toBe(1);
         expect(stagedCount(state)).toBe(0);
-        expect(unreservedMigrationSlots(state)).toBe(2);
+        expect(unreservedMigrationSlots(state)).toBe(1);
 
         const cold = state.wallets.find(wallet => wallet.archetype === 'cold-vault')!;
         state = reduce(state, {
             type: 'chooseScheme',
             walletId: cold.id,
-            scheme: 'slh-dsa',
+            scheme: 'falcon',
             seatIndex: 0
         });
         expect(isStagedWallet(state.wallets.find(wallet => wallet.id === cold.id)!)).toBe(true);
         expect(stagedCount(state)).toBe(1);
-        expect(unreservedMigrationSlots(state)).toBe(1);
+        expect(unreservedMigrationSlots(state)).toBe(0);
         expect(canStageWallet(state, cold.id)).toBe(true);
     });
 
@@ -40,6 +40,8 @@ describe('staging slot reservation', () => {
                 { slotIndex: 1, name: 'Bob', isAI: false }
             ]
         });
+        // Exercise multi-slot reservation with an artificial 2-slot cap (Standard is now 1/epoch).
+        state = { ...state, migrationsPerEpoch: 2, blockBytesRemaining: 20_000 };
         const [a, b, c] = state.wallets;
         state = reduce(state, {
             type: 'chooseScheme',
@@ -118,14 +120,15 @@ describe('staging slot reservation', () => {
                 { slotIndex: 1, name: 'Bob', isAI: false }
             ]
         });
-        const cold = state.wallets.find(wallet => wallet.archetype === 'cold-vault')!;
+        state = { ...state, blockBytesRemaining: 20_000 };
+        const lightning = state.wallets.find(wallet => wallet.archetype === 'lightning')!;
         state = reduce(state, {
             type: 'chooseScheme',
-            walletId: cold.id,
-            scheme: 'slh-dsa',
+            walletId: lightning.id,
+            scheme: 'falcon',
             seatIndex: 0
         });
-        state = reduce(state, { type: 'migrate', walletId: cold.id, seatIndex: 1 });
+        state = reduce(state, { type: 'migrate', walletId: lightning.id, seatIndex: 1 });
         const last = state.log[state.log.length - 1]!;
         expect(last.detail).toContain('Bob migrated');
         expect(last.detail).toMatch(/plan staged by Alice/);

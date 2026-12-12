@@ -42,6 +42,8 @@ function buildWallets(random: SeededRandom, exposureBase: number): Wallet[] {
             migrated: false,
             chosenScheme: null,
             stagedBy: null,
+            claimedBySeat: null,
+            shielded: false,
             migratedAtEpoch: null,
             bytesSpent: 0
         };
@@ -55,7 +57,8 @@ function buildSeats(seatSpecs: CreateCoopOptions['seats'], random: SeededRandom)
         role: COOP_ROLES[index % COOP_ROLES.length]!,
         isAI: spec.isAI,
         ready: false,
-        researchPoints: 1 + random.nextInt(2)
+        researchPoints: 1 + random.nextInt(2),
+        abilityUsedThisEpoch: false
     }));
 }
 
@@ -96,6 +99,7 @@ export function createCoopState(options: CreateCoopOptions): CoopState {
         lastFitBreakdown: null,
         researchPool: 2,
         totalBytesSpent: 0,
+        pings: [],
         runScore: null,
         runReview: null
     };
