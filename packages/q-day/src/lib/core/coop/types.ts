@@ -152,6 +152,8 @@ export interface CoopState {
     blockBytesPerEpoch: number;
     /** Successful migrations this epoch (resets on advance). */
     migrationsThisEpoch: number;
+    /** Seat names that completed a migration this epoch (for UI “used by”). */
+    migrationActorsThisEpoch: string[];
     /** Cap from difficulty; null = uncapped. */
     migrationsPerEpoch: number | null;
     /** Carry leftover bytes up to blockBytesPerEpoch * this. */

@@ -121,6 +121,7 @@ export function resolveEpoch(state: CoopState): CoopState {
     next.quantumLevel += 1;
     next.sequence += 1;
     next.migrationsThisEpoch = 0;
+    next.migrationActorsThisEpoch = [];
     refillBlockBytes(next);
 
     const random = new SeededRandom(next.seed + next.sequence * 997);

@@ -15,6 +15,14 @@ export { computeRunScore, computeSpeedScore, contextualRecapTips } from './score
 export { buildRunReview } from './review';
 export { chooseSchemeByFit, collectAiActions } from './ai';
 export { resolveEpoch } from './epoch';
+export {
+    canStageWallet,
+    isStagedWallet,
+    migrationsRemaining,
+    stagedCount,
+    stagedWallets,
+    unreservedMigrationSlots
+} from './staging';
 export { reduce, playFullAiGame, recordFullAiGame, type AiDemoFrame } from './reducer';
 export {
     RESEARCH_HEAL,

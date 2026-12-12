@@ -56,6 +56,7 @@
     const migrationsLeft = $derived(
         coop.migrationsPerEpoch === null ? null : Math.max(0, coop.migrationsPerEpoch - coop.migrationsThisEpoch)
     );
+    const migrationActors = $derived([...new Set(coop.migrationActorsThisEpoch ?? [])]);
 </script>
 
 <div class="panel" data-testid="coop-game-info-panel">
@@ -90,7 +91,10 @@
                 title={METER_TIPS.migrations}
             >
                 <span class="k">Migrations left</span>
-                <strong class="v">{migrationsLeft}/{coop.migrationsPerEpoch}</strong>
+                <strong class="v" data-testid="migrations-left-value">
+                    {migrationsLeft}/{coop.migrationsPerEpoch}{#if migrationActors.length > 0}
+                        <span class="used-by"> (used by {migrationActors.join(', ')})</span>{/if}
+                </strong>
             </div>
         {/if}
         <div
@@ -268,6 +272,12 @@
     .lost {
         color: #f87171;
         font-weight: 600;
+    }
+
+    .used-by {
+        font-weight: 500;
+        color: #94a3b8;
+        font-size: 0.78rem;
     }
 
     .bar {

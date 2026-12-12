@@ -15,6 +15,7 @@ Signatures, not encryption: the attacker's goal is a **forgery** (spending coins
 - **Fallback**: the stateless path in SHRINCS, used when the state is lost.
 - **Q-Day**: the epoch when a quantum computer can break today's signatures.
 - **Epoch**: one round of co-op play. **Migration**: moving a wallet to a post-quantum scheme.
+- **Planned (staged) migration**: choosing a scheme on a wallet reserves a migration slot for that epoch but does **not** migrate until someone clicks Migrate; plans do not auto-resolve on Ready.
 - **Difficulty**: Easy / Standard / Hard preset for Migrate Before Q-Day (migration cap, block bytes, exposure pressure).
 - **Role ability**: per-seat co-op power (Hardware Lead discount, Node Operator relay boost, Security Researcher research exclusive, Wallet Owner Shor shield).
 - **Claim / Ping**: epoch claim lock on a wallet, and preset coordination signals (no free-text chat).

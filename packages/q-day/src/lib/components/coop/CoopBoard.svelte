@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button } from 'shared-ui';
+    import { Button, ConfirmationModal } from 'shared-ui';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
     import { migrationCostBytes, scoreFit } from '#lib/core/coop/fit.js';
     import {
@@ -9,6 +9,7 @@
         migrationCostForRole,
         NODE_RELAY_BOOST_BYTES
     } from '#lib/core/coop/roles.js';
+    import { canStageWallet, isStagedWallet, stagedWallets, unreservedMigrationSlots } from '#lib/core/coop/staging.js';
     import { schemeDisplayName } from '#lib/core/displayNames.js';
     import { REAL_SIZES, SHRINCS_FALLBACK_BYTES } from '#lib/core/sizes/realSizes.js';
     import type { CoopAction, CoopState, PingKind } from '#lib/core/coop/types.js';
@@ -25,6 +26,8 @@
     function playUi(sound: (typeof SOUNDS)[keyof typeof SOUNDS]) {
         void audioSystem.playSound(sound).catch(() => {});
     }
+
+    type PendingAction = 'scheme' | 'migrate' | 'research' | 'ready' | 'unready' | null;
 
     interface Props {
         coop: CoopState;
@@ -71,6 +74,8 @@
     let showGuide = $state(false);
     let fitHintsOverride = $state<boolean | null>(null);
     let timerId: ReturnType<typeof setInterval> | null = null;
+    let pendingAction = $state<PendingAction>(null);
+    let overwriteConfirm = $state<{ walletId: string; scheme: SchemeId; stagedBy: string } | null>(null);
 
     const fitHintsVisible = $derived(fitHintsOverride ?? defaultShowFitHints ?? coop.difficulty === 'easy');
     const mySeat = $derived(
@@ -80,7 +85,7 @@
         coop.seats.filter(seat => !seat.isAI && !seat.ready && seat.slotIndex !== mySlotIndex)
     );
     const isEnded = $derived(coop.phase === 'won' || coop.phase === 'lost');
-    const controlsLocked = $derived(busy || readOnly || isEnded);
+    const controlsLocked = $derived(busy || pendingAction !== null || readOnly || isEnded);
     const selectedWallet = $derived(coop.wallets.find(wallet => wallet.id === selectedWalletId) ?? null);
     const activeScheme = $derived(
         selectedWallet ? (selectedWallet.migrated ? selectedWallet.scheme : selectedWallet.chosenScheme) : null
@@ -88,6 +93,16 @@
     const migrationsLeft = $derived(
         coop.migrationsPerEpoch === null ? null : Math.max(0, coop.migrationsPerEpoch - coop.migrationsThisEpoch)
     );
+    const plannedWallets = $derived(stagedWallets(coop));
+    const freeSlots = $derived(unreservedMigrationSlots(coop));
+    const myPlanned = $derived(mySeat ? plannedWallets.filter(wallet => wallet.stagedBy === mySeat.name) : []);
+    const readyBlockedReason = $derived.by<string | null>(() => {
+        if (migrationsLeft === null) return null;
+        if (myPlanned.length > migrationsLeft) {
+            return `You have ${myPlanned.length} planned migration(s) but only ${migrationsLeft} slot(s) left. Migrate or change plans before Ready.`;
+        }
+        return null;
+    });
 
     function schemeCost(scheme: SchemeId): number {
         const role = mySeat?.role ?? 'wallet-owner';
@@ -142,12 +157,28 @@
                 coop.seats.find(seat => seat.slotIndex === selectedWallet.claimedBySeat)?.name ?? 'a teammate';
             return `${selectedWallet.label} is claimed by ${claimer} this epoch.`;
         }
-        if (migrationsLeft !== null && migrationsLeft <= 0) return 'No migrations left this epoch.';
+        if (migrationsLeft !== null && migrationsLeft <= 0) {
+            const actors = [...new Set(coop.migrationActorsThisEpoch ?? [])];
+            return actors.length > 0
+                ? `No migrations left this epoch (used by ${actors.join(', ')}).`
+                : 'No migrations left this epoch.';
+        }
         const scheme = selectedWallet.chosenScheme;
-        if (!scheme || scheme === 'schnorr') return 'Pick a post-quantum scheme first.';
+        if (!scheme || scheme === 'schnorr') {
+            return 'Pick a post-quantum scheme to plan a migration (plans do not apply until you click Migrate).';
+        }
         const cost = schemeCost(scheme);
         if (cost > coop.blockBytesRemaining) {
             return `${schemeDisplayName(scheme)} needs ${cost.toLocaleString()} B (${coop.blockBytesRemaining.toLocaleString()} B left this epoch).`;
+        }
+        return null;
+    });
+
+    const schemeBlockedReason = $derived.by<string | null>(() => {
+        if (!selectedWallet || selectedWallet.migrated) return null;
+        if (isStagedWallet(selectedWallet)) return null;
+        if (!canStageWallet(coop, selectedWallet.id)) {
+            return 'All migration slots this epoch are reserved by planned wallets. Migrate or change a plan before planning another.';
         }
         return null;
     });
@@ -200,29 +231,73 @@
         selectedWalletId = walletId;
     }
 
-    async function chooseScheme(scheme: SchemeId) {
-        if (mySlotIndex === null || !selectedWalletId || controlsLocked) return;
-        await onAction({
+    function selectNextUnmigrated(excludeId: string | null) {
+        selectedWalletId = coop.wallets.find(wallet => !wallet.migrated && wallet.id !== excludeId)?.id ?? null;
+    }
+
+    async function runAction(kind: Exclude<PendingAction, null>, action: CoopAction) {
+        pendingAction = kind;
+        try {
+            await onAction(action);
+        } finally {
+            pendingAction = null;
+        }
+    }
+
+    async function applyChooseScheme(walletId: string, scheme: SchemeId) {
+        if (mySlotIndex === null) return;
+        await runAction('scheme', {
             type: 'chooseScheme',
-            walletId: selectedWalletId,
+            walletId,
             scheme,
             seatIndex: mySlotIndex
         });
     }
 
+    async function chooseScheme(scheme: SchemeId) {
+        if (mySlotIndex === null || !selectedWalletId || controlsLocked || !selectedWallet) return;
+        if (selectedWallet.migrated) return;
+        if (!isStagedWallet(selectedWallet) && !canStageWallet(coop, selectedWallet.id)) return;
+
+        const stager = selectedWallet.stagedBy;
+        const myName = mySeat?.name;
+        if (
+            stager &&
+            myName &&
+            stager !== myName &&
+            selectedWallet.chosenScheme &&
+            selectedWallet.chosenScheme !== 'schnorr' &&
+            selectedWallet.chosenScheme !== scheme
+        ) {
+            overwriteConfirm = { walletId: selectedWalletId, scheme, stagedBy: stager };
+            return;
+        }
+
+        await applyChooseScheme(selectedWalletId, scheme);
+    }
+
+    async function confirmOverwrite() {
+        if (!overwriteConfirm) return;
+        const { walletId, scheme } = overwriteConfirm;
+        overwriteConfirm = null;
+        await applyChooseScheme(walletId, scheme);
+    }
+
     async function migrateSelected() {
         if (mySlotIndex === null || !selectedWalletId || controlsLocked || migrateBlockedReason !== null) return;
+        const migratedId = selectedWalletId;
         playUi(SOUNDS.MIGRATE);
-        await onAction({
+        await runAction('migrate', {
             type: 'migrate',
-            walletId: selectedWalletId,
+            walletId: migratedId,
             seatIndex: mySlotIndex
         });
+        selectNextUnmigrated(migratedId);
     }
 
     async function research(scheme: SchemeId | null) {
         if (mySlotIndex === null || !scheme || controlsLocked || !canUseResearch) return;
-        await onAction({ type: 'research', scheme, seatIndex: mySlotIndex });
+        await runAction('research', { type: 'research', scheme, seatIndex: mySlotIndex });
     }
 
     async function toggleClaim() {
@@ -263,14 +338,14 @@
     }
 
     async function markReady() {
-        if (mySlotIndex === null || controlsLocked || mySeat?.ready) return;
+        if (mySlotIndex === null || controlsLocked || mySeat?.ready || readyBlockedReason) return;
         playUi(SOUNDS.READY);
-        await onAction({ type: 'markReady', seatIndex: mySlotIndex });
+        await runAction('ready', { type: 'markReady', seatIndex: mySlotIndex });
     }
 
     async function unmarkReady() {
         if (mySlotIndex === null || controlsLocked || !mySeat?.ready) return;
-        await onAction({ type: 'unmarkReady', seatIndex: mySlotIndex });
+        await runAction('unready', { type: 'unmarkReady', seatIndex: mySlotIndex });
     }
 
     function healthTone(health: number): 'good' | 'warn' | 'bad' {
@@ -296,14 +371,15 @@
                 {#if !isEnded && !readOnly}
                     <span class="step-cue">
                         {#if !selectedWallet}
-                            1. Select a wallet → 2. Pick a scheme → 3. Migrate
+                            1. Select a wallet → 2. Plan a scheme → 3. Migrate
                         {:else if selectedWallet.migrated}
-                            {selectedWallet.label} is safe — pick another unmigrated wallet or advance epoch
+                            Select a wallet to plan the next migration
                         {:else if !activeScheme || activeScheme === 'schnorr'}
-                            Choose a post-quantum scheme for <strong>{selectedWallet.label}</strong>
+                            Choose a post-quantum scheme for <strong>{selectedWallet.label}</strong> (plans; does not migrate
+                            yet)
                         {:else}
-                            Ready to migrate <strong>{selectedWallet.label}</strong> to
-                            <strong>{schemeDisplayName(activeScheme)}</strong>
+                            Planned: migrate <strong>{selectedWallet.label}</strong> to
+                            <strong>{schemeDisplayName(activeScheme)}</strong> — click Migrate to apply
                         {/if}
                     </span>
                 {/if}
@@ -373,10 +449,24 @@
                 <div class="scheme-picker" data-testid="scheme-picker">
                     <div class="col-head">
                         <h3>
-                            {selectedWallet ? `Choose scheme for ${selectedWallet.label}` : 'Post-quantum schemes'}
+                            {#if selectedWallet && !selectedWallet.migrated}
+                                Choose scheme for {selectedWallet.label}
+                            {:else}
+                                Select a wallet
+                            {/if}
                         </h3>
                         <span class="col-sub">{coop.blockBytesRemaining.toLocaleString()} B available</span>
                     </div>
+
+                    {#if plannedWallets.length > 0}
+                        <p class="plan-note" data-testid="plan-reminder" role="status">
+                            Planned wallets reserve a migration slot. Click <strong>Migrate</strong> to apply — plans do
+                            not resolve on Ready.
+                            {#if freeSlots !== null}
+                                {' '}{freeSlots} unreserved slot{freeSlots === 1 ? '' : 's'} left.
+                            {/if}
+                        </p>
+                    {/if}
 
                     <div class="scheme-grid">
                         {#each PQ_SCHEMES as scheme (scheme.id)}
@@ -391,7 +481,10 @@
                                 aria-pressed={activeScheme === scheme.id}
                                 data-testid={`scheme-${scheme.id}`}
                                 title={SCHEME_TIPS[scheme.id]}
-                                disabled={controlsLocked || !selectedWallet || selectedWallet.migrated}
+                                disabled={controlsLocked ||
+                                    !selectedWallet ||
+                                    selectedWallet.migrated ||
+                                    Boolean(schemeBlockedReason)}
                                 onclick={() => chooseScheme(scheme.id)}
                             >
                                 <div class="scheme-top">
@@ -414,11 +507,14 @@
                             <Button
                                 variant="primary"
                                 disabled={controlsLocked || migrateBlockedReason !== null}
+                                loading={pendingAction === 'migrate'}
                                 onclick={migrateSelected}
                                 data-testid="migrate-btn"
                                 title={ACTION_TIPS.migrate}
                             >
-                                {#if activeSchemeCost !== null && migrateBlockedReason === null}
+                                {#if pendingAction === 'migrate'}
+                                    Migrating…
+                                {:else if activeSchemeCost !== null && migrateBlockedReason === null}
                                     Migrate ({activeSchemeCost.toLocaleString()} B)
                                 {:else}
                                     Migrate
@@ -442,11 +538,14 @@
                                 <Button
                                     variant="secondary"
                                     disabled={controlsLocked || coop.researchPool <= 0 || researchTarget === null}
+                                    loading={pendingAction === 'research'}
                                     onclick={() => research(researchTarget)}
                                     data-testid="research-btn"
                                     title={ACTION_TIPS.research}
                                 >
-                                    {#if researchTarget}
+                                    {#if pendingAction === 'research'}
+                                        Researching…
+                                    {:else if researchTarget}
                                         Research {schemeDisplayName(researchTarget)} (+10 HP) · pool {coop.researchPool}
                                     {:else}
                                         Research (all 100 HP) · pool {coop.researchPool}
@@ -481,15 +580,29 @@
                                 </Button>
                             {/if}
 
-                            <Button
-                                variant="primary"
-                                disabled={controlsLocked || Boolean(mySeat?.ready)}
-                                onclick={markReady}
-                                data-testid="ready-btn"
-                                title={ACTION_TIPS.ready}
-                            >
-                                {mySeat?.ready ? 'Ready ✓' : 'Ready for next epoch'}
-                            </Button>
+                            {#if mySeat?.ready}
+                                <Button
+                                    variant="success"
+                                    disabled={controlsLocked}
+                                    loading={pendingAction === 'unready'}
+                                    onclick={unmarkReady}
+                                    data-testid="ready-btn"
+                                    title="You are ready — click to return to planning"
+                                >
+                                    {pendingAction === 'unready' ? 'Updating…' : 'Ready ✓ · Unready'}
+                                </Button>
+                            {:else}
+                                <Button
+                                    variant="primary"
+                                    disabled={controlsLocked || readyBlockedReason !== null}
+                                    loading={pendingAction === 'ready'}
+                                    onclick={markReady}
+                                    data-testid="ready-btn"
+                                    title={ACTION_TIPS.ready}
+                                >
+                                    {pendingAction === 'ready' ? 'Marking ready…' : 'Ready for next epoch'}
+                                </Button>
+                            {/if}
                         </div>
 
                         <div class="ping-row" data-testid="ping-row" title={ACTION_TIPS.ping}>
@@ -548,6 +661,14 @@
                                     Edit plan
                                 </button>
                             </div>
+                        {:else if readyBlockedReason}
+                            <p class="blocked-note" data-testid="ready-blocked-reason" role="status">
+                                {readyBlockedReason}
+                            </p>
+                        {:else if schemeBlockedReason}
+                            <p class="blocked-note" data-testid="scheme-blocked-reason" role="status">
+                                {schemeBlockedReason}
+                            </p>
                         {:else if selectedWallet && migrateBlockedReason}
                             <p class="blocked-note" data-testid="migrate-blocked-reason" role="status">
                                 {migrateBlockedReason}
@@ -616,6 +737,20 @@
         </div>
     {/if}
 </section>
+
+<ConfirmationModal
+    isOpen={overwriteConfirm !== null}
+    title="Replace teammate’s plan?"
+    message={overwriteConfirm
+        ? `${overwriteConfirm.stagedBy} already planned a migration for this wallet. Replace their plan with ${schemeDisplayName(overwriteConfirm.scheme)}?`
+        : ''}
+    subMessage="Planned schemes are shared. They do not migrate until someone clicks Migrate."
+    confirmText="Replace plan"
+    cancelText="Keep theirs"
+    variant="warning"
+    onconfirm={confirmOverwrite}
+    oncancel={() => (overwriteConfirm = null)}
+/>
 
 <style>
     .coop-board {
@@ -861,6 +996,15 @@
         margin: 0;
         font-size: 0.8rem;
         color: #fbbf24;
+    }
+    .plan-note {
+        margin: 0;
+        font-size: 0.78rem;
+        line-height: 1.35;
+        color: #93c5fd;
+    }
+    .plan-note strong {
+        color: #e0f2fe;
     }
     .waiting-banner {
         display: flex;

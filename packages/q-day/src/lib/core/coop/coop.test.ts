@@ -88,6 +88,8 @@ describe('coop reducer', () => {
                 { slotIndex: 1, name: 'Bob', isAI: false }
             ]
         });
+        // Two concurrent plans need a 2-slot epoch (Standard is 1/epoch after roles/coordination).
+        state = { ...state, migrationsPerEpoch: 2, blockBytesRemaining: 20_000 };
         const cold = state.wallets.find(w => w.archetype === 'cold-vault')!;
         const lightning = state.wallets.find(w => w.archetype === 'lightning')!;
 

@@ -5,7 +5,8 @@ export const METER_TIPS = {
     difficulty:
         'Easy has no migration cap. Standard and Hard allow one migration per epoch; Hard has leaner bytes and an earlier Q-Day. Unused block bytes may carry over on Standard/Hard.',
     epoch: 'One planning round. When every human seat is Ready, AI acts and the epoch advances.',
-    migrations: 'How many wallets the team can still migrate this epoch. The cap resets when the epoch advances.',
+    migrations:
+        'How many wallets the team can still migrate this epoch. Planned (not yet migrated) wallets reserve a slot. The cap resets when the epoch advances.',
     quantum:
         'Toy quantum pressure toward Q-Day. Shor breaks exposed Schnorr/ECDSA keys; unmigrated wallets lose value as this climbs.',
     blockBytes: 'Migration budget remaining this epoch. Larger post-quantum signatures spend more bytes.',
@@ -15,14 +16,15 @@ export const METER_TIPS = {
 } as const;
 
 export const ACTION_TIPS = {
-    migrate: 'Spend block bytes to move the selected wallet onto its chosen scheme. Check the fit breakdown afterward.',
+    migrate:
+        'Spend block bytes to carry out the planned scheme on the selected wallet. Choosing a scheme only plans — Migrate applies it.',
     research:
         'Security Researcher only: spend from the shared research pool to raise scheme health. Health is a TOY teaching meter, not real assurance.',
     claim: 'Claim a wallet for this epoch so only you can migrate it — avoids teammate collisions.',
     boost: 'Node Operator only: once per epoch, add relay bytes to the shared block budget.',
     shield: 'Wallet Owner only: once per epoch, shield a wallet so the next Shor pass skips it.',
     ping: 'Send a preset ping so teammates see your intent without free-text chat.',
-    ready: 'Lock your plan for this epoch. When all humans are ready, time advances — unless every wallet is already migrated (that ends the run immediately).'
+    ready: 'Lock in for this epoch. Planned schemes do not migrate on Ready — click Migrate first. When all humans are ready, time advances (unless every wallet is already migrated).'
 } as const;
 
 export const FIT_PART_TIPS = {
@@ -74,11 +76,13 @@ export const ROLE_TIPS: Record<CoopRole, string> = {
         'Once per epoch, shield a wallet from the next Shor-loss pass. Use it when exposure is about to drain value.'
 };
 
-export function walletTip(archetype: Archetype, value: number, migrated: boolean): string {
+export function walletTip(archetype: Archetype, value: number, migrated: boolean, planned = false): string {
     const base = ARCHETYPE_TIPS[archetype];
     const valueBit = `Value ${value} counts toward the Migrated meter when moved off schnorr.`;
     const state = migrated
         ? 'Already migrated — this value is safer from the quantum clock in this toy.'
-        : 'Not migrated yet — select it, choose a scheme, then Migrate.';
+        : planned
+          ? 'Planned only — not migrated yet. Click Migrate to spend the reserved slot.'
+          : 'Not migrated yet — select it, choose a scheme, then Migrate.';
     return `${base} ${valueBit} ${state}`;
 }

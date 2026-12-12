@@ -31,16 +31,16 @@
         'multisig-treasury': 'Shared custody · balanced & stateless'
     };
 
-    const tip = $derived(walletTip(wallet.archetype, wallet.value, wallet.migrated));
+    const plannedScheme = $derived(
+        !wallet.migrated && wallet.chosenScheme && wallet.chosenScheme !== 'schnorr' ? wallet.chosenScheme : null
+    );
+    const tip = $derived(walletTip(wallet.archetype, wallet.value, wallet.migrated, Boolean(plannedScheme)));
     const exposureUrgency = $derived.by<'safe' | 'draining' | 'imminent' | 'watch'>(() => {
         if (wallet.migrated) return 'safe';
         if (quantumLevel >= wallet.exposure) return 'draining';
         if (quantumLevel >= wallet.exposure - 1) return 'imminent';
         return 'watch';
     });
-    const plannedScheme = $derived(
-        !wallet.migrated && wallet.chosenScheme && wallet.chosenScheme !== 'schnorr' ? wallet.chosenScheme : null
-    );
     const exposureTitle = $derived(`${EXPOSURE_BADGE_TIP} Toy threshold for this wallet: Q≥${wallet.exposure}.`);
 </script>
 
@@ -88,9 +88,9 @@
         {/if}
 
         {#if plannedScheme}
-            <span class="pill pill-planned">
-                Staged: {schemeDisplayName(plannedScheme)}{#if wallet.stagedBy}
-                    · {wallet.stagedBy}{/if}
+            <span class="pill pill-planned" data-testid={`wallet-planned-${wallet.id}`}>
+                Planned: {schemeDisplayName(plannedScheme)}{#if wallet.stagedBy}
+                    {' '}(by {wallet.stagedBy}){/if} — not yet migrated
             </span>
         {:else if !wallet.migrated}
             <span class="pill pill-schnorr">On Schnorr</span>
@@ -143,6 +143,9 @@
     .wallet.migrated {
         opacity: 0.88;
         border-color: color-mix(in srgb, #14b8a6 55%, #334155);
+    }
+    .wallet:not(.migrated):has(.pill-planned) {
+        border-style: dashed;
     }
     .wallet.draining:not(.selected) {
         border-color: color-mix(in srgb, #ef4444 75%, #334155);
