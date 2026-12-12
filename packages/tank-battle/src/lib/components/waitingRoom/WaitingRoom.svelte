@@ -31,7 +31,6 @@
 
     const adapter: WaitingRoomAdapter<PendingGameData> = {
         maxPlayers: TANK_BATTLE_CONSTANTS.MAX_PLAYERS,
-        waitingPollMs: TANK_BATTLE_CONSTANTS.WAITING_ROOM_POLL_INTERVAL_MS,
         wsConfig: WEBSOCKET_CONFIG,
         storage: {
             loadGameCreator,

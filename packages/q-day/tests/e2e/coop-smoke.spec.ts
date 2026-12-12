@@ -83,9 +83,6 @@ test.describe('Co-op smoke @smoke', () => {
             await setStorage(joiner, gameId, joinJson.player!.slotIndex, joinJson.player!.name);
             await navigateToGame(joiner, gameId);
 
-            await expect(host.getByTestId('waiting-room')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
-            await host.getByTestId('start-game-btn').click();
-
             await expect(host.getByTestId('game-interface')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
             await expect(joiner.getByTestId('game-interface')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
             await expect(host.getByTestId('coop-game-info-panel')).toBeVisible();

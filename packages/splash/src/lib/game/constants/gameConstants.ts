@@ -73,7 +73,6 @@ export const SPLASH_CONSTANTS = {
 
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
     ERROR_MESSAGE_TIMEOUT_MS: 3000,
-    WAITING_ROOM_POLL_INTERVAL_MS: 2000,
     INPUT_SEND_INTERVAL_MS: 50,
 
     /** Per-slot identity colors (hex). Soup uses each active player's color in compact order. */

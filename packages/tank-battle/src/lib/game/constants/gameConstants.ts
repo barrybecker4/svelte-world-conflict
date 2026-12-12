@@ -62,9 +62,7 @@ export const TANK_BATTLE_CONSTANTS = {
 
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
 
-    ERROR_MESSAGE_TIMEOUT_MS: 3000,
-    /** Poll while in the waiting room so creators transition when another player auto-starts the game. */
-    WAITING_ROOM_POLL_INTERVAL_MS: 2000
+    ERROR_MESSAGE_TIMEOUT_MS: 3000
 } as const;
 
 export type GameplaySettingRange = {

@@ -4,7 +4,7 @@ status: accepted
 
 # Waiting room notify contract
 
-In-game waiting rooms subscribe to the per-game WebSocket channel (`gameId`). Open-game lists subscribe to the lobby channel (`lobby-{gameIdentifier}`). A roster change while the game is still accepting players must notify **both** channels or seated clients will not see new players until HTTP polling catches up.
+In-game waiting rooms subscribe to the per-game WebSocket channel (`gameId`). Open-game lists subscribe to the lobby channel (`lobby-{gameIdentifier}`). A roster change while the game is still accepting players must notify **both** channels or seated clients will not see new players until they reconnect.
 
 ## Server
 
@@ -25,7 +25,7 @@ In-game waiting room clients should:
 1. Subscribe to `{gameId}` via `WebSocketClient`.
 2. On `gameUpdate`, `gameStarted`, `playerJoined`, or `playerLeft` → silent refetch (or apply payload when safe).
 3. On connect/reconnect → silent refetch.
-4. Fallback poll at **2000 ms** while `PENDING` (visibility-aware); polling is a safety net, not the primary sync path.
+4. **No interval polling.** A dropped socket is a visible connection state (`onConnectionChange`), not something a poll hides; `WebSocketClient` reconnects and the reconnect triggers the refetch in step 3.
 
 Shared composable: `useWaitingRoomSync` in `shared-ui`.
 

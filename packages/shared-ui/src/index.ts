@@ -74,7 +74,7 @@ export { useLobbyHomePage, type LobbyHomeView, type LobbyGamesManager } from './
 export { useNamedSeatGameRoom } from './composables/useNamedSeatGameRoom.svelte';
 export { useLobbyPolling } from './composables/useLobbyPolling';
 export { useLobbyWebSocket } from './composables/useLobbyWebSocket';
-export { useWaitingRoomSync, WAITING_ROOM_POLL_MS, PLAYING_POLL_MS } from './composables/useWaitingRoomSync';
+export { useWaitingRoomSync } from './composables/useWaitingRoomSync';
 export type { WaitingRoomPollMode, UseWaitingRoomSyncOptions } from './composables/useWaitingRoomSync';
 export { namedSeatSyncPollMode } from './composables/namedSeatSyncPollMode';
 export { useLoadSeqGuard } from './composables/useLoadSeqGuard.svelte';

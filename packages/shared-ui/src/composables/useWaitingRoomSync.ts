@@ -1,5 +1,6 @@
 /**
- * Shared in-game waiting room sync: WebSocket push + visibility-aware poll fallback.
+ * Shared in-game waiting room sync: WebSocket push only, with a refetch on every (re)connect.
+ * No interval polling: a dropped socket is surfaced via onConnectionChange, not hidden by a fallback.
  * See ADR 0011 (waiting-room-notify-contract).
  */
 
@@ -8,9 +9,7 @@ import { writable, type Writable } from 'svelte/store';
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { WebSocketConfig } from 'multiplayer-framework/shared';
 
-export const WAITING_ROOM_POLL_MS = 2000;
-export const PLAYING_POLL_MS = 2500;
-
+/** 'waiting' makes every gameUpdate trigger a refetch; 'none' marks the sync as inactive. */
 export type WaitingRoomPollMode = 'waiting' | 'playing' | 'none';
 
 export interface UseWaitingRoomSyncOptions<TGameState = unknown> {
@@ -23,8 +22,6 @@ export interface UseWaitingRoomSyncOptions<TGameState = unknown> {
     onGameUpdate?: (data: TGameState) => void | Promise<void>;
     onGameStarted?: () => void;
     onConnectionChange?: (connected: boolean) => void;
-    waitingPollMs?: number;
-    playingPollMs?: number;
 }
 
 export interface UseWaitingRoomSyncResult {
@@ -45,17 +42,12 @@ export function useWaitingRoomSync<TGameState = unknown>(
         fetchState,
         onGameUpdate,
         onGameStarted,
-        onConnectionChange,
-        waitingPollMs = WAITING_ROOM_POLL_MS,
-        playingPollMs = PLAYING_POLL_MS
+        onConnectionChange
     } = options;
 
     const wsConnected = writable(false);
     let wsClient: WebSocketClient | null = null;
-    let pollIntervalId: ReturnType<typeof setInterval> | null = null;
     let checkIntervalId: ReturnType<typeof setInterval> | null = null;
-    let visibilityHandler: (() => void) | null = null;
-    let currentPollMode: WaitingRoomPollMode = 'none';
     let connectedGameId: string | null = null;
 
     function setConnected(connected: boolean) {
@@ -65,53 +57,6 @@ export function useWaitingRoomSync<TGameState = unknown>(
 
     function refreshState() {
         void Promise.resolve(fetchState()).catch(() => {});
-    }
-
-    function stopPolling() {
-        if (pollIntervalId) {
-            clearInterval(pollIntervalId);
-            pollIntervalId = null;
-        }
-    }
-
-    function startPolling(mode: WaitingRoomPollMode) {
-        stopPolling();
-        if (mode === 'none') return;
-        if (mode !== 'waiting' && typeof document !== 'undefined' && document.hidden) return;
-
-        const intervalMs = mode === 'waiting' ? waitingPollMs : playingPollMs;
-        pollIntervalId = setInterval(refreshState, intervalMs);
-    }
-
-    function applyPollMode(mode: WaitingRoomPollMode) {
-        if (currentPollMode === mode) return;
-        currentPollMode = mode;
-        startPolling(mode);
-    }
-
-    function setupVisibilityHandler() {
-        if (typeof document === 'undefined' || visibilityHandler) return;
-
-        visibilityHandler = () => {
-            if (document.hidden) {
-                if (currentPollMode === 'playing') {
-                    stopPolling();
-                }
-                return;
-            }
-            refreshState();
-            if (currentPollMode === 'playing') {
-                startPolling(currentPollMode);
-            }
-        };
-        document.addEventListener('visibilitychange', visibilityHandler);
-    }
-
-    function teardownVisibilityHandler() {
-        if (visibilityHandler && typeof document !== 'undefined') {
-            document.removeEventListener('visibilitychange', visibilityHandler);
-            visibilityHandler = null;
-        }
     }
 
     async function connect() {
@@ -174,22 +119,15 @@ export function useWaitingRoomSync<TGameState = unknown>(
     }
 
     async function syncConnectionState() {
-        const shouldEnable = enabled();
-        const mode = pollMode();
-        applyPollMode(mode);
-
-        if (shouldEnable) {
+        if (enabled()) {
             await connect();
             return;
         }
         disconnect();
-        stopPolling();
-        currentPollMode = 'none';
     }
 
     // Prefer onMount cleanup over onDestroy (SSR-safe across duplicate svelte copies).
     onMount(() => {
-        setupVisibilityHandler();
         void syncConnectionState();
         if (typeof window !== 'undefined') {
             checkIntervalId = setInterval(() => {
@@ -202,8 +140,6 @@ export function useWaitingRoomSync<TGameState = unknown>(
                 clearInterval(checkIntervalId);
                 checkIntervalId = null;
             }
-            teardownVisibilityHandler();
-            stopPolling();
             disconnect();
         };
     });

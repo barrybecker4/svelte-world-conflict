@@ -34,7 +34,6 @@
 
     const adapter: WaitingRoomAdapter<PendingGameData> = {
         maxPlayers: WARFRONT_CONSTANTS.MAX_PLAYERS,
-        waitingPollMs: WARFRONT_CONSTANTS.WAITING_ROOM_POLL_INTERVAL_MS,
         wsConfig: WEBSOCKET_CONFIG,
         storage: {
             loadGameCreator,

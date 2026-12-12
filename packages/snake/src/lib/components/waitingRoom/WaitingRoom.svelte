@@ -39,7 +39,6 @@
 
     const adapter: WaitingRoomAdapter<PendingGameData> = {
         maxPlayers: SNAKE_CONSTANTS.MAX_PLAYERS,
-        waitingPollMs: SNAKE_CONSTANTS.WAITING_ROOM_POLL_INTERVAL_MS,
         wsConfig: WEBSOCKET_CONFIG,
         storage: {
             loadGameCreator,

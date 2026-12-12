@@ -83,7 +83,6 @@ export type WaitingRoomCopy = {
 /** Game Adapter at the Waiting Room Shell Seam. */
 export interface WaitingRoomAdapter<TPending extends PendingGameLike> {
     maxPlayers: number;
-    waitingPollMs: number;
     wsConfig: WebSocketConfig;
     storage: WaitingRoomSeatStorage;
     game: WaitingRoomGamePort<TPending>;

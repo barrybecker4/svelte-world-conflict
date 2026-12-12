@@ -35,7 +35,7 @@ describe('startFromLobby', () => {
         expect(game.status).toBe('PENDING');
     });
 
-    it('tryActivateWhenFull still activates a full roster (host Start uses activateGameFromLobby instead)', () => {
+    it('tryActivateWhenFull activates a full roster', () => {
         const game = pendingGame({
             players: [
                 { slotIndex: 0, name: 'Host', color: '#0d9488', isAI: false },

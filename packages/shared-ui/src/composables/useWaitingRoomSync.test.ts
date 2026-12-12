@@ -118,6 +118,26 @@ describe('useWaitingRoomSync', () => {
         expect(fetchState).not.toHaveBeenCalled();
     });
 
+    it('does not poll: fetches only on connect and WebSocket events', async () => {
+        vi.useFakeTimers();
+        try {
+            const fetchState = vi.fn();
+            useWaitingRoomSync({
+                gameId: () => 'game-1',
+                wsConfig: { workerUrl: 'https://worker.example' } as never,
+                enabled: () => true,
+                pollMode: () => 'waiting',
+                fetchState
+            });
+
+            await vi.advanceTimersByTimeAsync(60_000);
+
+            expect(fetchState).not.toHaveBeenCalled();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('refetches on gameUpdate while playing when no onGameUpdate handler is provided', async () => {
         const fetchState = vi.fn();
         useWaitingRoomSync({

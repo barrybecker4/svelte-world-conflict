@@ -62,8 +62,7 @@ export const WARFRONT_CONSTANTS = {
     IDLE_ACTION_TIMEOUT_MS: 240_000,
 
     STALE_GAME_TIMEOUT_MS: 60 * 60 * 1000,
-    ERROR_MESSAGE_TIMEOUT_MS: 3000,
-    WAITING_ROOM_POLL_INTERVAL_MS: 2000
+    ERROR_MESSAGE_TIMEOUT_MS: 3000
 } as const;
 
 /** Difficulty for AI commanders added in setup and for open slots filled at Start Anyway. */

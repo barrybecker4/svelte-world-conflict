@@ -91,8 +91,6 @@
     // Adapter is stable for a waiting-room mount; sync options capture it once.
     // svelte-ignore state_referenced_locally
     const syncWsConfig = adapter.wsConfig;
-    // svelte-ignore state_referenced_locally
-    const syncWaitingPollMs = adapter.waitingPollMs;
 
     useWaitingRoomSync({
         gameId: () => gameId,
@@ -100,7 +98,6 @@
         playerId: () => (currentPlayerId !== null ? String(currentPlayerId) : undefined),
         enabled: () => true,
         pollMode: () => 'waiting',
-        waitingPollMs: syncWaitingPollMs,
         fetchState: () => refreshGame(),
         onGameStarted: () => triggerGameStartedOnce(),
         onConnectionChange: connected => {

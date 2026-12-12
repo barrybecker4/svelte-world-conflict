@@ -1,6 +1,5 @@
 <script lang="ts">
     import {
-        WAITING_ROOM_POLL_MS,
         WaitingRoomShell,
         createPendingSlotInfoBuilder,
         type WaitingRoomAdapter
@@ -43,7 +42,6 @@
 
     const adapter: WaitingRoomAdapter<CodeCrackerWaitingGame> = {
         maxPlayers: MAX_PLAYERS,
-        waitingPollMs: WAITING_ROOM_POLL_MS,
         wsConfig: WEBSOCKET_CONFIG,
         storage: {
             loadGameCreator(id) {

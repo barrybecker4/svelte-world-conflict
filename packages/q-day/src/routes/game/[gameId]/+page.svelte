@@ -1,7 +1,7 @@
 <script lang="ts">
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
-    import { onDestroy } from 'svelte';
+    import { onDestroy, untrack } from 'svelte';
     import {
         LoadingState,
         Button,
@@ -302,7 +302,9 @@
     $effect(() => {
         const currentId = gameId;
         if (!currentId) return;
-        void loadGame(currentId);
+        // untrack: loadGame reads joinName synchronously, which would otherwise re-run this
+        // effect on every keystroke, flip phase to 'loading', and unmount the name input.
+        untrack(() => void loadGame(currentId));
     });
 
     const isHost = $derived(mySlotIndex !== null && mySlotIndex === (game?.hostSlotIndex ?? 0));
@@ -438,15 +440,15 @@
                     openSlotsCount={maxPlayers - filledCount}
                     {gameId}
                     waitingText={isHost
-                        ? 'When the roster looks right, start the migration — the game will not auto-start.'
-                        : 'Waiting for the host to start the migration...'}
+                        ? 'The migration starts automatically when every seat is filled, or start now with AI teammates.'
+                        : 'Waiting for the remaining seats to fill, or for the host to start...'}
                 />
             {/if}
 
             <p class="role-flavor" data-testid="role-flavor-note">
                 Seat roles are story flavor only — every player can choose schemes and migrate wallets.
                 {#if mySlotIndex !== null}
-                    Click an empty seat to switch roles before the host starts.
+                    Click an empty seat to switch roles before the game starts.
                 {/if}
             </p>
 
