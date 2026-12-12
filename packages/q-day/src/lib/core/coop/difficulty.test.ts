@@ -18,38 +18,38 @@ describe('difficulty presets', () => {
         expect(getDifficultyPreset(state.difficulty).label).toBe('Easy');
     });
 
-    it('Standard caps at 2 migrations and rejects a third in the same epoch', () => {
+    it('Standard caps at 1 migration and rejects a second in the same epoch', () => {
         let state = createCoopState({
             seed: 5,
             difficulty: 'standard',
             seats: [{ slotIndex: 0, name: 'You', isAI: false }]
         });
-        expect(state.migrationsPerEpoch).toBe(2);
-        expect(state.blockBytesPerEpoch).toBe(9_000);
+        expect(state.migrationsPerEpoch).toBe(1);
+        expect(state.blockBytesPerEpoch).toBe(7_000);
+        expect(state.qDayThreshold).toBe(6);
+        expect(state.healthCostThreshold).toBe(80);
 
-        for (let i = 0; i < 2; i++) {
-            const wallet = state.wallets[i]!;
-            state = reduce(state, {
-                type: 'chooseScheme',
-                walletId: wallet.id,
-                scheme: 'falcon',
-                seatIndex: 0
-            });
-            state = reduce(state, { type: 'migrate', walletId: wallet.id, seatIndex: 0 });
-            expect(state.wallets[i]!.migrated).toBe(true);
-        }
-        expect(state.migrationsThisEpoch).toBe(2);
-
-        const third = state.wallets[2]!;
+        const wallet = state.wallets[0]!;
         state = reduce(state, {
             type: 'chooseScheme',
-            walletId: third.id,
+            walletId: wallet.id,
+            scheme: 'falcon',
+            seatIndex: 0
+        });
+        state = reduce(state, { type: 'migrate', walletId: wallet.id, seatIndex: 0 });
+        expect(state.wallets[0]!.migrated).toBe(true);
+        expect(state.migrationsThisEpoch).toBe(1);
+
+        const second = state.wallets[1]!;
+        state = reduce(state, {
+            type: 'chooseScheme',
+            walletId: second.id,
             scheme: 'falcon',
             seatIndex: 0
         });
         const before = state.sequence;
-        state = reduce(state, { type: 'migrate', walletId: third.id, seatIndex: 0 });
-        expect(state.wallets[2]!.migrated).toBe(false);
+        state = reduce(state, { type: 'migrate', walletId: second.id, seatIndex: 0 });
+        expect(state.wallets[1]!.migrated).toBe(false);
         expect(state.sequence).toBe(before);
         expect(state.phase).toBe('planning');
     });
@@ -70,9 +70,13 @@ describe('difficulty presets', () => {
             });
             state = reduce(state, { type: 'migrate', walletId: wallet.id, seatIndex: 0 });
         }
-        expect(state.wallets.filter(w => w.migrated)).toHaveLength(2);
+        expect(state.wallets.filter(w => w.migrated)).toHaveLength(1);
         expect(state.phase).toBe('planning');
         expect(state.epoch).toBe(0);
+    });
+
+    it('Standard earliest full migration is epoch 4 with five wallets', () => {
+        expect(earliestFullMigrationEpoch(5, 1)).toBe(4);
     });
 
     it('Easy still allows a first-epoch full migration when bytes allow', () => {
@@ -121,7 +125,7 @@ describe('difficulty presets', () => {
     });
 
     it('speed reaches 100 when finishing at the earliest capped epoch', () => {
-        expect(earliestFullMigrationEpoch(5, 2)).toBe(2);
+        expect(earliestFullMigrationEpoch(5, 1)).toBe(4);
         let state = createCoopState({
             seed: 2,
             difficulty: 'standard',
@@ -129,7 +133,7 @@ describe('difficulty presets', () => {
         });
         state = {
             ...state,
-            epoch: 2,
+            epoch: 4,
             wallets: state.wallets.map(w => {
                 const scheme = bestSchemeForArchetype(w.archetype, COOP_SCHEMES);
                 return {
@@ -137,7 +141,7 @@ describe('difficulty presets', () => {
                     scheme,
                     migrated: true,
                     chosenScheme: scheme,
-                    migratedAtEpoch: 2,
+                    migratedAtEpoch: 4,
                     bytesSpent: migrationCostBytes(scheme)
                 };
             }),
@@ -150,7 +154,7 @@ describe('difficulty presets', () => {
         expect(score.speed).toBe(100);
     });
 
-    it('Hard allows only one migration per epoch', () => {
+    it('Hard allows only one migration per epoch and uses leaner bytes', () => {
         let state = createCoopState({
             seed: 4,
             difficulty: 'hard',
@@ -158,6 +162,8 @@ describe('difficulty presets', () => {
         });
         expect(state.migrationsPerEpoch).toBe(1);
         expect(state.maxEpochs).toBe(6);
+        expect(state.blockBytesPerEpoch).toBe(5_500);
+        expect(state.qDayThreshold).toBe(5);
         const first = state.wallets[0]!;
         state = reduce(state, {
             type: 'chooseScheme',

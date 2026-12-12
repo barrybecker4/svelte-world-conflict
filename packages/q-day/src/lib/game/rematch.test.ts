@@ -24,8 +24,8 @@ describe('createRematchRecord', () => {
     it('copies difficulty and clock settings from the finished game', () => {
         const rematch = createRematchRecord(completedGame(), 'qd-new', 50, 0);
         expect(rematch.qDayState.difficulty).toBe('standard');
-        expect(rematch.qDayState.migrationsPerEpoch).toBe(2);
-        expect(rematch.qDayState.qDayThreshold).toBe(7);
+        expect(rematch.qDayState.migrationsPerEpoch).toBe(1);
+        expect(rematch.qDayState.qDayThreshold).toBe(6);
         expect(rematch.qDayState.maxEpochs).toBe(8);
     });
 });

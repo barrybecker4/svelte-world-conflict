@@ -16,10 +16,14 @@ const EVENT_DETAIL: Record<EpochEventKind, string> = {
 function cloned(state: CoopState): CoopState {
     return {
         ...state,
-        wallets: state.wallets.map(wallet => ({ ...wallet })),
-        seats: state.seats.map(seat => ({ ...seat, ready: false })),
+        wallets: state.wallets.map(wallet => ({
+            ...wallet,
+            claimedBySeat: null
+        })),
+        seats: state.seats.map(seat => ({ ...seat, ready: false, abilityUsedThisEpoch: false })),
         schemeHealth: { ...state.schemeHealth },
-        log: [...state.log]
+        log: [...state.log],
+        pings: [...state.pings]
     };
 }
 
@@ -28,6 +32,15 @@ function applyShorLoss(state: CoopState): EpochEvent[] {
     const fraction = state.shorLossFraction ?? 0.25;
     for (const wallet of state.wallets) {
         if (wallet.migrated) continue;
+        if (wallet.shielded) {
+            wallet.shielded = false;
+            events.push({
+                epoch: state.epoch,
+                kind: 'shielded',
+                detail: `${wallet.label} shield held — no Shor loss this epoch.`
+            });
+            continue;
+        }
         if (state.quantumLevel < wallet.exposure) continue;
         const loss = Math.max(1, Math.floor(wallet.value * fraction));
         wallet.value = Math.max(0, wallet.value - loss);

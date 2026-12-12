@@ -1,15 +1,23 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
-    import { effectiveMigrationCostBytes, migrationCostBytes, scoreFit } from '#lib/core/coop/fit.js';
+    import { migrationCostBytes, scoreFit } from '#lib/core/coop/fit.js';
+    import {
+        canRelayBoost,
+        canResearch,
+        canShield,
+        migrationCostForRole,
+        NODE_RELAY_BOOST_BYTES
+    } from '#lib/core/coop/roles.js';
     import { schemeDisplayName } from '#lib/core/displayNames.js';
     import { REAL_SIZES, SHRINCS_FALLBACK_BYTES } from '#lib/core/sizes/realSizes.js';
-    import type { CoopAction, CoopState } from '#lib/core/coop/types.js';
+    import type { CoopAction, CoopState, PingKind } from '#lib/core/coop/types.js';
     import type { SchemeId } from '#lib/core/types.js';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import { ACTION_TIPS, EVENT_LOG_TIP, SCHEME_TIPS } from '#lib/coop/coopTooltipCopy.js';
     import WalletCard from './WalletCard.svelte';
     import RolePanel from './RolePanel.svelte';
+    import CoordinationPings from './CoordinationPings.svelte';
     import EventLog from './EventLog.svelte';
     import EndRecap from './EndRecap.svelte';
     import SchemeCheatSheet from './SchemeCheatSheet.svelte';
@@ -82,12 +90,30 @@
     );
 
     function schemeCost(scheme: SchemeId): number {
-        return effectiveMigrationCostBytes(scheme, coop.schemeHealth[scheme] ?? 100, coop.healthCostThreshold);
+        const role = mySeat?.role ?? 'wallet-owner';
+        const archetype = selectedWallet?.archetype ?? 'exchange-hot';
+        return migrationCostForRole(
+            scheme,
+            coop.schemeHealth[scheme] ?? 100,
+            coop.healthCostThreshold,
+            role,
+            archetype
+        );
     }
 
     function isCostInflated(scheme: SchemeId): boolean {
         return schemeCost(scheme) > migrationCostBytes(scheme);
     }
+
+    const canUseResearch = $derived(mySeat ? canResearch(mySeat.role) : false);
+    const canUseBoost = $derived(mySeat ? canRelayBoost(mySeat.role) && !mySeat.abilityUsedThisEpoch : false);
+    const canUseShield = $derived(mySeat ? canShield(mySeat.role) && !mySeat.abilityUsedThisEpoch : false);
+    const selectedClaimedByOther = $derived(
+        selectedWallet?.claimedBySeat != null && mySlotIndex !== null && selectedWallet.claimedBySeat !== mySlotIndex
+    );
+    const selectedClaimedByMe = $derived(
+        selectedWallet?.claimedBySeat != null && selectedWallet.claimedBySeat === mySlotIndex
+    );
 
     const activeSchemeCost = $derived(activeScheme && activeScheme !== 'schnorr' ? schemeCost(activeScheme) : null);
 
@@ -111,6 +137,11 @@
         if (readOnly) return null;
         if (!selectedWallet) return 'Select a wallet first.';
         if (selectedWallet.migrated) return `${selectedWallet.label} is already migrated.`;
+        if (selectedClaimedByOther) {
+            const claimer =
+                coop.seats.find(seat => seat.slotIndex === selectedWallet.claimedBySeat)?.name ?? 'a teammate';
+            return `${selectedWallet.label} is claimed by ${claimer} this epoch.`;
+        }
         if (migrationsLeft !== null && migrationsLeft <= 0) return 'No migrations left this epoch.';
         const scheme = selectedWallet.chosenScheme;
         if (!scheme || scheme === 'schnorr') return 'Pick a post-quantum scheme first.';
@@ -120,6 +151,12 @@
         }
         return null;
     });
+
+    function claimerNameFor(walletId: string): string | null {
+        const wallet = coop.wallets.find(entry => entry.id === walletId);
+        if (!wallet || wallet.claimedBySeat === null) return null;
+        return coop.seats.find(seat => seat.slotIndex === wallet.claimedBySeat)?.name ?? `Seat ${wallet.claimedBySeat}`;
+    }
 
     const researchTarget = $derived.by<SchemeId | null>(() => {
         if (activeScheme && activeScheme !== 'schnorr' && (coop.schemeHealth[activeScheme] ?? 100) < 100) {
@@ -184,8 +221,45 @@
     }
 
     async function research(scheme: SchemeId | null) {
-        if (mySlotIndex === null || !scheme || controlsLocked) return;
+        if (mySlotIndex === null || !scheme || controlsLocked || !canUseResearch) return;
         await onAction({ type: 'research', scheme, seatIndex: mySlotIndex });
+    }
+
+    async function toggleClaim() {
+        if (mySlotIndex === null || !selectedWallet || controlsLocked || selectedWallet.migrated) return;
+        if (selectedClaimedByOther) return;
+        if (selectedClaimedByMe) {
+            await onAction({ type: 'unclaimWallet', walletId: selectedWallet.id, seatIndex: mySlotIndex });
+            return;
+        }
+        await onAction({ type: 'claimWallet', walletId: selectedWallet.id, seatIndex: mySlotIndex });
+    }
+
+    async function relayBoost() {
+        if (mySlotIndex === null || controlsLocked || !canUseBoost) return;
+        await onAction({ type: 'relayBoost', seatIndex: mySlotIndex });
+    }
+
+    async function shieldSelected() {
+        if (mySlotIndex === null || !selectedWallet || controlsLocked || !canUseShield) return;
+        if (selectedWallet.migrated || selectedWallet.shielded) return;
+        await onAction({ type: 'shieldWallet', walletId: selectedWallet.id, seatIndex: mySlotIndex });
+    }
+
+    async function sendPing(kind: PingKind) {
+        if (mySlotIndex === null || controlsLocked) return;
+        await onAction({
+            type: 'ping',
+            seatIndex: mySlotIndex,
+            kind,
+            walletId: selectedWallet && !selectedWallet.migrated ? selectedWallet.id : undefined,
+            scheme:
+                kind === 'propose-scheme' || kind === 'need-research'
+                    ? selectedWallet?.chosenScheme && selectedWallet.chosenScheme !== 'schnorr'
+                        ? selectedWallet.chosenScheme
+                        : (researchTarget ?? undefined)
+                    : undefined
+        });
     }
 
     async function markReady() {
@@ -286,6 +360,7 @@
                         quantumLevel={coop.quantumLevel}
                         disabled={readOnly}
                         highlighted={highlightWalletId === wallet.id}
+                        claimerName={claimerNameFor(wallet.id)}
                         onSelect={() => pickWallet(wallet.id)}
                     />
                 {/each}
@@ -293,6 +368,7 @@
 
             <div class="controls">
                 <RolePanel seats={coop.seats} {mySlotIndex} {roleLabel} />
+                <CoordinationPings pings={coop.pings} />
 
                 <div class="scheme-picker" data-testid="scheme-picker">
                     <div class="col-head">
@@ -340,6 +416,7 @@
                                 disabled={controlsLocked || migrateBlockedReason !== null}
                                 onclick={migrateSelected}
                                 data-testid="migrate-btn"
+                                title={ACTION_TIPS.migrate}
                             >
                                 {#if activeSchemeCost !== null && migrateBlockedReason === null}
                                     Migrate ({activeSchemeCost.toLocaleString()} B)
@@ -350,25 +427,109 @@
 
                             <Button
                                 variant="secondary"
-                                disabled={controlsLocked || coop.researchPool <= 0 || researchTarget === null}
-                                onclick={() => research(researchTarget)}
-                                data-testid="research-btn"
+                                disabled={controlsLocked ||
+                                    !selectedWallet ||
+                                    selectedWallet.migrated ||
+                                    selectedClaimedByOther}
+                                onclick={toggleClaim}
+                                data-testid="claim-btn"
+                                title={ACTION_TIPS.claim}
                             >
-                                {#if researchTarget}
-                                    Research {schemeDisplayName(researchTarget)} (+8 HP) · pool {coop.researchPool}
-                                {:else}
-                                    Research (all 100 HP) · pool {coop.researchPool}
-                                {/if}
+                                {selectedClaimedByMe ? 'Release claim' : 'Claim wallet'}
                             </Button>
+
+                            {#if canUseResearch}
+                                <Button
+                                    variant="secondary"
+                                    disabled={controlsLocked || coop.researchPool <= 0 || researchTarget === null}
+                                    onclick={() => research(researchTarget)}
+                                    data-testid="research-btn"
+                                    title={ACTION_TIPS.research}
+                                >
+                                    {#if researchTarget}
+                                        Research {schemeDisplayName(researchTarget)} (+10 HP) · pool {coop.researchPool}
+                                    {:else}
+                                        Research (all 100 HP) · pool {coop.researchPool}
+                                    {/if}
+                                </Button>
+                            {/if}
+
+                            {#if canUseBoost}
+                                <Button
+                                    variant="secondary"
+                                    disabled={controlsLocked}
+                                    onclick={relayBoost}
+                                    data-testid="relay-boost-btn"
+                                    title={ACTION_TIPS.boost}
+                                >
+                                    Relay boost (+{NODE_RELAY_BOOST_BYTES.toLocaleString()} B)
+                                </Button>
+                            {/if}
+
+                            {#if canUseShield}
+                                <Button
+                                    variant="secondary"
+                                    disabled={controlsLocked ||
+                                        !selectedWallet ||
+                                        selectedWallet.migrated ||
+                                        selectedWallet.shielded}
+                                    onclick={shieldSelected}
+                                    data-testid="shield-btn"
+                                    title={ACTION_TIPS.shield}
+                                >
+                                    Shield wallet
+                                </Button>
+                            {/if}
 
                             <Button
                                 variant="primary"
                                 disabled={controlsLocked || Boolean(mySeat?.ready)}
                                 onclick={markReady}
                                 data-testid="ready-btn"
+                                title={ACTION_TIPS.ready}
                             >
                                 {mySeat?.ready ? 'Ready ✓' : 'Ready for next epoch'}
                             </Button>
+                        </div>
+
+                        <div class="ping-row" data-testid="ping-row" title={ACTION_TIPS.ping}>
+                            <span class="ping-label">Ping</span>
+                            <button
+                                type="button"
+                                class="ping-btn"
+                                data-testid="ping-focus"
+                                disabled={controlsLocked || !selectedWallet || selectedWallet.migrated}
+                                onclick={() => sendPing('focus-wallet')}
+                            >
+                                Focus
+                            </button>
+                            <button
+                                type="button"
+                                class="ping-btn"
+                                data-testid="ping-propose"
+                                disabled={controlsLocked || !selectedWallet || selectedWallet.migrated}
+                                onclick={() => sendPing('propose-scheme')}
+                            >
+                                Propose scheme
+                            </button>
+                            <button
+                                type="button"
+                                class="ping-btn"
+                                data-testid="ping-research"
+                                disabled={controlsLocked}
+                                onclick={() => sendPing('need-research')}
+                            >
+                                Need research
+                            </button>
+                            <button
+                                type="button"
+                                class="ping-btn"
+                                data-testid="ping-boost"
+                                disabled={controlsLocked}
+                                onclick={() => sendPing('need-boost')}
+                            >
+                                Need boost
+                            </button>
                         </div>
 
                         {#if mySeat?.ready && waitingOnHumans.length > 0}
@@ -517,6 +678,45 @@
         color: #ecfeff;
     }
     .toggle-btn:focus-visible {
+        outline: 2px solid var(--game-accent-400);
+        outline-offset: 2px;
+    }
+    .ping-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem;
+        margin-top: 0.55rem;
+    }
+    .ping-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #94a3b8;
+        margin-right: 0.15rem;
+    }
+    .ping-btn {
+        min-height: 32px;
+        padding: 0.2rem 0.55rem;
+        border-radius: 0.35rem;
+        border: 1px solid #475569;
+        background: #111827;
+        color: #cbd5e1;
+        font-size: 0.72rem;
+        font-weight: 600;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    .ping-btn:hover:not(:disabled) {
+        border-color: var(--game-accent-500);
+        color: #ecfeff;
+    }
+    .ping-btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+    .ping-btn:focus-visible {
         outline: 2px solid var(--game-accent-400);
         outline-offset: 2px;
     }

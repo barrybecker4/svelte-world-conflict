@@ -63,6 +63,11 @@ describe('buildRunReview', () => {
             difficulty: 'easy',
             seats: [{ slotIndex: 0, name: 'You', isAI: false }]
         });
+        // Avoid Hardware Lead discount so bytes match the base scheme cost.
+        state = {
+            ...state,
+            seats: state.seats.map(seat => (seat.slotIndex === 0 ? { ...seat, role: 'wallet-owner' as const } : seat))
+        };
         const wallet = state.wallets[0]!;
         const scheme = bestSchemeForArchetype(wallet.archetype, COOP_SCHEMES);
         state = reduce(state, {

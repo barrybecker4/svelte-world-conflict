@@ -16,3 +16,15 @@ export { buildRunReview } from './review';
 export { chooseSchemeByFit, collectAiActions } from './ai';
 export { resolveEpoch } from './epoch';
 export { reduce, playFullAiGame, recordFullAiGame, type AiDemoFrame } from './reducer';
+export {
+    RESEARCH_HEAL,
+    NODE_RELAY_BOOST_BYTES,
+    HARDWARE_COST_FACTOR,
+    ROLE_ABILITY_SUMMARY,
+    canResearch,
+    canRelayBoost,
+    canShield,
+    hardwareDiscountApplies,
+    migrationCostForRole,
+    pingDetail
+} from './roles';
