@@ -13,10 +13,7 @@
         RematchActions
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
-    import {
-        createTickRoomMatchSession,
-        type TickRoomMatchSession
-    } from 'multiplayer-framework/client';
+    import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
     import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
     import type { WebHockeyAction } from '#lib/game/actions/types.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
@@ -41,6 +38,7 @@
         isStaleStateUpdate,
         reconcileSpeculativePuck
     } from '#lib/client/gameSession/webHockeySession.js';
+    import { COUNTDOWN_STALL_MS, shouldFlagCountdownStall } from '#lib/client/gameSession/countdownStall.js';
     import {
         createLocalWebHockeySession,
         type LocalWebHockeySession
@@ -102,6 +100,10 @@
     let showFeedbackDialog = $state(false);
     let isConnected = $state(false);
     let roomError = $state<string | null>(null);
+    let countdownStalled = $state(false);
+    let lastCountdownTicks = $state(untrack(() => initialState.countdownTicksRemaining));
+    let lastCountdownProgressAt = $state(Date.now());
+    let countdownStallTimer: ReturnType<typeof setInterval> | null = null;
     let localMallet = $state<{ x: number; y: number } | null>(null);
     let speculativePuck = $state<{ x: number; y: number; vx: number; vy: number } | null>(null);
     let speculativeMalletFrom = $state<{ x: number; y: number } | null>(null);
@@ -149,15 +151,7 @@
         const auth = latestState.mallets[localSlotIndex];
         if (!auth?.active) return;
         const from = speculativeMalletFrom ?? { x: auth.x, y: auth.y };
-        const predicted = speculateMalletHit(
-            latestState,
-            localSlotIndex,
-            from,
-            x,
-            y,
-            { vx, vy },
-            speculativePuck
-        );
+        const predicted = speculateMalletHit(latestState, localSlotIndex, from, x, y, { vx, vy }, speculativePuck);
         if (!predicted) return;
         speculativeMalletFrom = { x: predicted.malletX, y: predicted.malletY };
         if (predicted.closing > 0) {
@@ -239,6 +233,13 @@
             if (effects.justFinished) scheduleResultOverlay();
         }
         latestState = state;
+        if (state.phase === 'countdown' && state.countdownTicksRemaining !== lastCountdownTicks) {
+            lastCountdownTicks = state.countdownTicksRemaining;
+            lastCountdownProgressAt = Date.now();
+            countdownStalled = false;
+        } else if (state.phase !== 'countdown') {
+            countdownStalled = false;
+        }
         const nextHud = buildHudView(state);
         if (hudViewChanged(hudView, nextHud)) {
             hudView = nextHud;
@@ -305,17 +306,46 @@
             gapLostMessage: OFFLINE_MESSAGE,
             onConnected: connected => {
                 isConnected = connected;
-                if (connected) roomError = null;
+                if (connected) {
+                    roomError = null;
+                    // Start the stall clock from first successful connect, not page mount.
+                    lastCountdownProgressAt = Date.now();
+                    countdownStalled = false;
+                }
             },
             onRoomError: error => {
                 roomError = error;
             }
         });
         await matchSession.start(gameId, localSlotIndex);
+
+        countdownStallTimer = setInterval(() => {
+            countdownStalled = shouldFlagCountdownStall({
+                phase: latestState.phase,
+                connected: isConnected,
+                ticksUnchangedForMs: Date.now() - lastCountdownProgressAt,
+                stallAfterMs: COUNTDOWN_STALL_MS
+            });
+        }, 1000);
     });
+
+    function retryCountdownSync() {
+        countdownStalled = false;
+        lastCountdownProgressAt = Date.now();
+        try {
+            roomClient.requestSnapshot();
+        } catch (err) {
+            logger.error('Failed to request countdown snapshot', err);
+            location.reload();
+        }
+    }
 
     onDestroy(() => {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (countdownStallTimer) {
+            clearInterval(countdownStallTimer);
+            countdownStallTimer = null;
+        }
         if (rematchPollTimer) {
             clearInterval(rematchPollTimer);
             rematchPollTimer = null;
@@ -328,9 +358,7 @@
     async function enterRematchGame(rematchId: string) {
         const creator = loadGameCreator(gameId);
         const seat =
-            localSlotIndex !== null
-                ? latestState.players.find(p => p.slotIndex === localSlotIndex)
-                : undefined;
+            localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex) : undefined;
         if (seat && !seat.isAI) {
             saveGameCreator(rematchId, {
                 playerId: String(seat.slotIndex),
@@ -444,9 +472,7 @@
     );
 
     const localPlayerName = $derived(
-        localSlotIndex !== null
-            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
-            : undefined
+        localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
 </script>
 
@@ -455,24 +481,15 @@
         <GameHUD view={hudView} {localSlotIndex} />
         <div class="top-actions">
             <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
-            <IconButton
-                title="Help"
-                onclick={() => (showInstructionsModal = true)}
-                data-testid="instructions-btn"
-            >❓</IconButton>
+            <IconButton title="Help" onclick={() => (showInstructionsModal = true)} data-testid="instructions-btn"
+                >❓</IconButton
+            >
             {#if canControl && !isSpectating}
-                <IconButton
-                    title="Resign"
-                    onclick={() => (showResignConfirmModal = true)}
-                    data-testid="resign-button"
-                >🏳️</IconButton>
+                <IconButton title="Resign" onclick={() => (showResignConfirmModal = true)} data-testid="resign-button"
+                    >🏳️</IconButton
+                >
             {:else if (isSpectating || hasResigned) && latestState.phase !== 'finished'}
-                <Button
-                    variant="primary"
-                    size="sm"
-                    onclick={() => goto('/')}
-                    data-testid="leave-button"
-                >Leave</Button>
+                <Button variant="primary" size="sm" onclick={() => goto('/')} data-testid="leave-button">Leave</Button>
             {/if}
             <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
         </div>
@@ -495,6 +512,12 @@
         />
         {#if !isConnected && playMode === 'room'}
             <div class="connecting">Connecting to room…</div>
+        {:else if countdownStalled && playMode === 'room'}
+            <div class="connecting countdown-stall" role="alert" data-testid="countdown-stall">
+                <p>Match countdown is stuck. The room may not be advancing ticks.</p>
+                <button type="button" class="btn primary" onclick={retryCountdownSync}> Retry sync </button>
+                <button type="button" class="btn" onclick={() => location.reload()}>Reload</button>
+            </div>
         {/if}
     </div>
 
@@ -632,6 +655,19 @@
         background: rgba(15, 23, 42, 0.8);
         border-radius: 0.375rem;
         font-size: 0.85rem;
+    }
+    .countdown-stall {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        max-width: min(28rem, 92vw);
+        text-align: center;
+    }
+    .countdown-stall p {
+        margin: 0;
+        width: 100%;
     }
     .result-overlay {
         position: fixed;

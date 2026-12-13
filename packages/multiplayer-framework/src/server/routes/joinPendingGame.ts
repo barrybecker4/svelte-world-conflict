@@ -24,11 +24,9 @@ export type AddPlayerFromRecordResult = { ok: true } | { ok: false; error: strin
 
 export type JoinPendingGameStorage<TGame extends JoinPendingGameLike, TPlayer> = {
     loadGame(gameId: string): Promise<TGame | null>;
-    addPlayerToGameFromRecord(
-        game: TGame,
-        player: TPlayer,
-        slotIndex: number
-    ): Promise<AddPlayerFromRecordResult>;
+    addPlayerToGameFromRecord(game: TGame, player: TPlayer, slotIndex: number): Promise<AddPlayerFromRecordResult>;
+    /** Rolls back a seat claim when auto-start fails after join. */
+    removePlayerFromGame(gameId: string, slotIndex: number): Promise<boolean>;
     canGameStart(gameId: string): Promise<boolean>;
 };
 
@@ -48,7 +46,7 @@ export type CreateJoinPendingGameHandlerOptions<
     createPlayer: (playerName: string, slotIndex: number) => TPlayer;
     /**
      * Activate a full lobby. Must not notify — the handler owns ADR 0011
-     * `notifyRosterChange` after success (or returns hard-fail if start fails).
+     * `notifyRosterChange` after success (or hard-fails with seat rollback if start fails).
      */
     startGame: (
         gameId: string,
@@ -58,7 +56,7 @@ export type CreateJoinPendingGameHandlerOptions<
     notifyRosterChange: (game: TGame, started: boolean) => Promise<void>;
     /**
      * Optional arena wire event (`playerJoined`). Dual-channel Waiting room notify
-     * still goes through `notifyRosterChange`.
+     * still goes through `notifyRosterChange`. Called only when the seat stays claimed.
      */
     playerJoined?: (gameId: string, player: TPlayer) => Promise<void>;
     handleError?: (error: unknown) => Response;
@@ -80,7 +78,7 @@ type JoinSuccessResult<TPlayer> = {
 
 /**
  * Join a pending configured-slot arena game (tank / space / warfront).
- * Auto-starts when the lobby is full; hard-fails if seat claim succeeded but start fails.
+ * Auto-starts when the lobby is full; hard-fails and rolls back the seat if start fails.
  */
 export function createJoinPendingGameHandler<
     TPlatform,
@@ -97,9 +95,7 @@ export function createJoinPendingGameHandler<
                 return jsonResponse({ error: 'Player name is required' }, 400);
             }
 
-            const storage = options.createStorage(
-                requirePlatform(platform as TPlatform | undefined)
-            );
+            const storage = options.createStorage(requirePlatform(platform as TPlatform | undefined));
 
             const joinOutcome = await joinPendingGameWithRetry<JoinSuccessResult<TPlayer>>({
                 gameId: gameId!,
@@ -139,9 +135,7 @@ export function createJoinPendingGameHandler<
                         return { outcome: 'fail', error: 'Game is full', statusCode: 400 };
                     }
 
-                    const slot = gameRecord.pendingConfiguration?.playerSlots?.find(
-                        s => s.slotIndex === slotIndex
-                    );
+                    const slot = gameRecord.pendingConfiguration?.playerSlots?.find(s => s.slotIndex === slotIndex);
                     if (!slot || slot.type !== 'Open') {
                         return { outcome: 'retry', reason: 'slot_taken' };
                     }
@@ -152,11 +146,7 @@ export function createJoinPendingGameHandler<
                     const player = options.createPlayer(playerName, slotIndex);
                     let joinResult: AddPlayerFromRecordResult;
                     try {
-                        joinResult = await storage.addPlayerToGameFromRecord(
-                            gameRecord,
-                            player,
-                            slotIndex
-                        );
+                        joinResult = await storage.addPlayerToGameFromRecord(gameRecord, player, slotIndex);
                     } catch (error) {
                         if (isPendingVersionConflict(error)) {
                             return { outcome: 'retry', reason: 'version_conflict' };
@@ -174,20 +164,18 @@ export function createJoinPendingGameHandler<
                     }
 
                     const savedPlayer =
-                        (gameRecord.players.find(
-                            p => p.slotIndex === slotIndex && p.name === playerName
-                        ) as TPlayer | undefined) ?? player;
+                        (gameRecord.players.find(p => p.slotIndex === slotIndex && p.name === playerName) as
+                            TPlayer | undefined) ?? player;
 
                     const canStart = await storage.canGameStart(gameId!);
-                    if (options.playerJoined) {
-                        await options.playerJoined(gameId!, savedPlayer);
-                    }
 
                     if (canStart) {
                         const startResult = await options.startGame(gameId!, storage);
                         if (startResult.success) {
-                            const startedGame =
-                                startResult.game ?? (await storage.loadGame(gameId!));
+                            if (options.playerJoined) {
+                                await options.playerJoined(gameId!, savedPlayer);
+                            }
+                            const startedGame = startResult.game ?? (await storage.loadGame(gameId!));
                             if (startedGame) {
                                 await options.notifyRosterChange(startedGame, true);
                             }
@@ -201,11 +189,19 @@ export function createJoinPendingGameHandler<
                                 }
                             };
                         }
+
+                        // Seat was claimed but activate failed — free it so the lobby
+                        // is not left with a stuck open-slot claim and a failed join.
+                        await storage.removePlayerFromGame(gameId!, slotIndex);
                         return {
                             outcome: 'fail',
-                            error: 'Joined but failed to start the full game',
+                            error: 'Joined but failed to start the full game. The seat was released — try again.',
                             statusCode: 400
                         };
+                    }
+
+                    if (options.playerJoined) {
+                        await options.playerJoined(gameId!, savedPlayer);
                     }
 
                     const updatedGame = await storage.loadGame(gameId!);

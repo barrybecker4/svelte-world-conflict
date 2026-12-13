@@ -21,10 +21,8 @@
         isPlayerSpectating,
         computeStateUpdateEffects
     } from '#lib/client/gameSession/snakeSession.js';
-    import {
-        createLocalSnakeSession,
-        type LocalSnakeSession
-    } from '#lib/client/gameSession/localSnakeSession.js';
+    import { COUNTDOWN_STALL_MS, shouldFlagCountdownStall } from '#lib/client/gameSession/countdownStall.js';
+    import { createLocalSnakeSession, type LocalSnakeSession } from '#lib/client/gameSession/localSnakeSession.js';
     import type { SnakePlayMode } from '#lib/game/playMode.js';
     import type { ImpactSpawn } from '#lib/game/rendering/index.js';
     import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
@@ -37,8 +35,7 @@
         'To start the snake room worker, run from the repo root:\nnpm run dev -w snake\nThen refresh this page.';
     const OFFLINE_MESSAGE =
         'Not connected to room worker (localhost:8794). Run npm run dev from packages/snake and confirm the ROOM process is up.';
-    const GAP_LOST_MESSAGE =
-        'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
+    const GAP_LOST_MESSAGE = 'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
 
     interface Props {
         gameId: string;
@@ -61,6 +58,10 @@
     let sidePanelOpen = $state(false);
     let isConnected = $state(false);
     let roomError = $state<string | null>(null);
+    let countdownStalled = $state(false);
+    let lastCountdownTicks = $state(untrack(() => initialState.countdownTicksRemaining));
+    let lastCountdownProgressAt = $state(Date.now());
+    let countdownStallTimer: ReturnType<typeof setInterval> | null = null;
     let impactSpawns = $state<ImpactSpawn[]>([]);
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
@@ -77,14 +78,10 @@
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.snakes));
 
     const myPlayerName = $derived(
-        localSlotIndex !== null
-            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
-            : undefined
+        localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
 
-    const countdownText = $derived(
-        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining)
-    );
+    const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
 
     const canControl = $derived(
         latestState.phase === 'playing' &&
@@ -185,6 +182,10 @@
                 },
                 onConnected: connected => {
                     isConnected = connected;
+                    if (connected) {
+                        lastCountdownProgressAt = Date.now();
+                        countdownStalled = false;
+                    }
                 },
                 onRoomError: error => {
                     roomError = error;
@@ -194,14 +195,37 @@
                 }
             });
             await matchSession.start(gameId, localSlotIndex);
+            countdownStallTimer = setInterval(() => {
+                countdownStalled = shouldFlagCountdownStall({
+                    phase: latestState.phase,
+                    connected: isConnected,
+                    ticksUnchangedForMs: Date.now() - lastCountdownProgressAt,
+                    stallAfterMs: COUNTDOWN_STALL_MS
+                });
+            }, 1000);
         }
 
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(submitTurn);
     });
 
+    function retryCountdownSync() {
+        countdownStalled = false;
+        lastCountdownProgressAt = Date.now();
+        try {
+            roomClient.requestSnapshot();
+        } catch (err) {
+            logger.error('[SnakeGame] Failed to request countdown snapshot', err);
+            location.reload();
+        }
+    }
+
     onDestroy(() => {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (countdownStallTimer) {
+            clearInterval(countdownStallTimer);
+            countdownStallTimer = null;
+        }
         inputHandler.stop();
         localSession?.destroy();
         matchSession?.destroy();
@@ -215,6 +239,13 @@
 
     function handleAuthoritativeUpdate(newState: SnakeState, prev: SnakeState | null) {
         latestState = newState;
+        if (newState.phase === 'countdown' && newState.countdownTicksRemaining !== lastCountdownTicks) {
+            lastCountdownTicks = newState.countdownTicksRemaining;
+            lastCountdownProgressAt = Date.now();
+            countdownStalled = false;
+        } else if (newState.phase !== 'countdown') {
+            countdownStalled = false;
+        }
 
         if (!prev) {
             if (newState.phase === 'finished') {
@@ -264,9 +295,7 @@
     async function enterRematchGame(rematchId: string) {
         const creator = loadGameCreator(gameId);
         const seat =
-            localSlotIndex !== null
-                ? latestState.players.find(p => p.slotIndex === localSlotIndex)
-                : undefined;
+            localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex) : undefined;
         if (seat && !seat.isAI) {
             saveGameCreator(rematchId, {
                 playerId: String(seat.slotIndex),
@@ -429,6 +458,17 @@
                             turnEnabled={canControl}
                             onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
                         />
+                        {#if countdownStalled && !isLocal}
+                            <div class="countdown-stall" role="alert" data-testid="countdown-stall">
+                                <p>Match countdown is stuck. The room may not be advancing ticks.</p>
+                                <button type="button" class="stall-btn primary" onclick={retryCountdownSync}>
+                                    Retry sync
+                                </button>
+                                <button type="button" class="stall-btn" onclick={() => location.reload()}>
+                                    Reload
+                                </button>
+                            </div>
+                        {/if}
                     </div>
                     <MobileTurnControls
                         enabled={canControl}
@@ -507,6 +547,45 @@
         justify-content: center;
         position: relative;
         container-type: size;
+    }
+
+    .countdown-stall {
+        position: absolute;
+        bottom: 1rem;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        max-width: min(28rem, 92vw);
+        padding: 0.5rem 0.75rem;
+        background: rgba(15, 23, 42, 0.85);
+        border-radius: 0.375rem;
+        color: #e2e8f0;
+        font-size: 0.85rem;
+        text-align: center;
+        z-index: 5;
+    }
+
+    .countdown-stall p {
+        margin: 0;
+        width: 100%;
+    }
+
+    .stall-btn {
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(15, 23, 42, 0.7);
+        color: #e2e8f0;
+        border-radius: 0.375rem;
+        padding: 0.35rem 0.7rem;
+        cursor: pointer;
+    }
+
+    .stall-btn.primary {
+        background: #16a34a;
+        border-color: #4ade80;
     }
 
     @media (pointer: coarse), (max-width: 1024px) {
