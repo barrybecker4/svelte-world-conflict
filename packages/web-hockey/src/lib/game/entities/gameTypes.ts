@@ -18,6 +18,8 @@ export interface PlayerSlot {
     type: 'Set' | 'AI' | 'Open' | 'Disabled';
     name?: string;
     difficulty?: AiDifficulty;
+    /** Rematch: prior seat holder still deciding whether to rejoin. */
+    reservedFor?: string;
 }
 
 export interface GameSettings {

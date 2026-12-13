@@ -1,5 +1,10 @@
 <script lang="ts">
-    import { WaitingRoomShell, createPendingSlotInfoBuilder, type WaitingRoomAdapter } from 'shared-ui';
+    import {
+        WaitingRoomShell,
+        buildRematchWaitingText,
+        createPendingSlotInfoBuilder,
+        type WaitingRoomAdapter
+    } from 'shared-ui';
     import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
     import { GameApiClient } from '#lib/client/api/GameApiClient.js';
     import {
@@ -9,6 +14,7 @@
         saveGameCreator,
         savePlayerName
     } from '#lib/client/stores/clientStorage.js';
+    import { canStartSnakeGame } from '#lib/game/rematch.js';
     import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
@@ -48,8 +54,7 @@
             savePlayerName
         },
         game: {
-            getGame: gameIdArg =>
-                GameApiClient.getGame(gameIdArg) as Promise<{ status: string } & PendingGameData>,
+            getGame: gameIdArg => GameApiClient.getGame(gameIdArg) as Promise<{ status: string } & PendingGameData>,
             joinGame: (gameIdArg, name) => GameApiClient.joinGame(gameIdArg, name),
             startGame: async gameIdArg => {
                 const creator = loadGameCreator(gameIdArg);
@@ -63,6 +68,9 @@
             }
         },
         buildSlotInfo,
+        canStartGame: (game, currentPlayerId) =>
+            canStartSnakeGame(game as Parameters<typeof canStartSnakeGame>[0], currentPlayerId),
+        rematchWaitingText: game => buildRematchWaitingText(game),
         settingsLine: game => ({
             prefix: 'Settings',
             text: settingsSummary(game)

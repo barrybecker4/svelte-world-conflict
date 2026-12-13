@@ -9,7 +9,7 @@ export {
     type Difficulty,
     type DifficultyPreset
 } from './difficulty';
-export { createCoopState, createFourAiGame, type CreateCoopOptions } from './createGame';
+export { createCoopState, createFourAiGame, minExposureForPace, type CreateCoopOptions } from './createGame';
 export { scoreFit, migrationCostBytes, effectiveMigrationCostBytes, bestSchemeForArchetype } from './fit';
 export { computeRunScore, computeSpeedScore, contextualRecapTips } from './score';
 export { buildRunReview } from './review';

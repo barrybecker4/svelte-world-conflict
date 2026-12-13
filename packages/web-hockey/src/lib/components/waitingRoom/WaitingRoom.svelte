@@ -1,6 +1,11 @@
 <script lang="ts">
     import { canStartWebHockeyGame } from '#lib/game/rematch.js';
-    import { WaitingRoomShell, createPendingSlotInfoBuilder, type WaitingRoomAdapter } from 'shared-ui';
+    import {
+        WaitingRoomShell,
+        buildRematchWaitingText,
+        createPendingSlotInfoBuilder,
+        type WaitingRoomAdapter
+    } from 'shared-ui';
     import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import {
@@ -43,7 +48,9 @@
         game: {
             getGame: gameIdArg => GameApiClient.getGame(gameIdArg) as Promise<{ status: string } & PendingGameData>,
             joinGame: (gameIdArg, name) =>
-                GameApiClient.joinGame(gameIdArg, name) as ReturnType<WaitingRoomAdapter<PendingGameData>['game']['joinGame']>,
+                GameApiClient.joinGame(gameIdArg, name) as ReturnType<
+                    WaitingRoomAdapter<PendingGameData>['game']['joinGame']
+                >,
             startGame: async gameIdArg => {
                 // Unlock on Start Match click so arena drag is not the first gesture.
                 audioSystem.unlockFromUserGesture();
@@ -63,14 +70,14 @@
         autoJoinWithStoredName: false,
         canStartGame: (game, currentPlayerId) =>
             canStartWebHockeyGame(game as Parameters<typeof canStartWebHockeyGame>[0], currentPlayerId),
+        rematchWaitingText: game => buildRematchWaitingText(game),
         settingsLine: game => {
             const s = game?.pendingConfiguration?.settings;
             const n = s?.tableSize ?? game?.pendingConfiguration?.playerSlots?.length ?? 2;
             const scoreTo = s?.scoreTo ?? WEB_HOCKEY_CONSTANTS.DEFAULT_SCORE_TO;
             const frictionId = s?.puckFriction ?? WEB_HOCKEY_CONSTANTS.DEFAULT_FRICTION;
             const frictionLabel =
-                WEB_HOCKEY_CONSTANTS.FRICTION_OPTIONS.find(o => o.id === frictionId)?.label ??
-                'Normal';
+                WEB_HOCKEY_CONSTANTS.FRICTION_OPTIONS.find(o => o.id === frictionId)?.label ?? 'Normal';
             return {
                 prefix: 'Table',
                 text: `${n} players · first to ${scoreTo} · friction ${frictionLabel}`

@@ -11,6 +11,8 @@ export type PendingGameLike = {
             type: string;
             name?: string;
             defaultName?: string;
+            /** Rematch: prior seat holder still deciding whether to rejoin. */
+            reservedFor?: string;
         }>;
         settings?: unknown;
     };

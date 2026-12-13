@@ -4,6 +4,23 @@
 export const REMATCH_WAITING_TEXT =
     'Rematch starts automatically when every player is here. The host can also start early.';
 
+type RematchWaitingSlot = { type: string; reservedFor?: string };
+
+/**
+ * Rematch lobby status: name peers still deciding (Open + reservedFor), else default copy.
+ */
+export function buildRematchWaitingText(game: {
+    pendingConfiguration?: { playerSlots?: RematchWaitingSlot[] };
+}): string {
+    const waiting = (game.pendingConfiguration?.playerSlots ?? [])
+        .filter(s => s.type === 'Open' && s.reservedFor?.trim())
+        .map(s => s.reservedFor!.trim());
+    if (waiting.length === 0) return REMATCH_WAITING_TEXT;
+    const names =
+        waiting.length === 1 ? waiting[0] : `${waiting.slice(0, -1).join(', ')} and ${waiting[waiting.length - 1]}`;
+    return `Waiting for ${names}. Rematch starts automatically when every player is here. The host can also start early.`;
+}
+
 export type EnterRematchGameOptions = {
     rematchId: string;
     /** Persist the player's seat for the new gameId before navigating. */
