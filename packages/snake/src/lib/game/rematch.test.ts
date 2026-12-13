@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRematchRecord } from './rematch';
+import { canStartSnakeGame, createRematchRecord } from './rematch';
 import type { GameRecord } from '#lib/server/storage/types.js';
 import type { Player, SnakeState } from '#lib/game/entities/gameTypes.js';
 
@@ -77,8 +77,39 @@ describe('createRematchRecord', () => {
         expect(rematch.pendingConfiguration?.playerSlots).toEqual(
             expect.arrayContaining([
                 expect.objectContaining({ slotIndex: 0, type: 'Set', name: 'P0' }),
-                expect.objectContaining({ slotIndex: 1, type: 'Open' })
+                expect.objectContaining({ slotIndex: 1, type: 'Open', reservedFor: 'P1' })
             ])
         );
+    });
+});
+
+describe('rematch seats and early start (#480)', () => {
+    it('reserves each absent player seat so slot order and colours stay stable', () => {
+        const rematch = createRematchRecord(completedSource(3), 'new', 10, 2);
+        const slots = rematch.pendingConfiguration!.playerSlots;
+        expect(slots.find(s => s.slotIndex === 0)).toMatchObject({ type: 'Open', reservedFor: 'P0' });
+        expect(slots.find(s => s.slotIndex === 1)).toMatchObject({ type: 'Open', reservedFor: 'P1' });
+        expect(slots.find(s => s.slotIndex === 2)).toMatchObject({ type: 'Set', name: 'P2' });
+        expect(rematch.players.map(p => p.color)).toEqual(['#fff']);
+    });
+
+    it('lets any seated human start a rematch early', () => {
+        const rematch = createRematchRecord(completedSource(3), 'new', 10, 2);
+        expect(canStartSnakeGame(rematch, 2)).toBe(true);
+        expect(canStartSnakeGame(rematch, 0)).toBe(false);
+    });
+
+    it('keeps normal games host-only', () => {
+        const game = {
+            players: [
+                { slotIndex: 0, isAI: false },
+                { slotIndex: 1, isAI: false },
+                { slotIndex: 2, isAI: true }
+            ]
+        };
+        expect(canStartSnakeGame(game, 0)).toBe(true);
+        expect(canStartSnakeGame(game, 1)).toBe(false);
+        expect(canStartSnakeGame(game, 2)).toBe(false);
+        expect(canStartSnakeGame(game, null)).toBe(false);
     });
 });
