@@ -63,7 +63,8 @@ export { default as RematchActions } from './components/rematch/RematchActions.s
 export {
     useRematchNavigation,
     enterRematchGame,
-    REMATCH_WAITING_TEXT
+    REMATCH_WAITING_TEXT,
+    buildRematchWaitingText
 } from './composables/useRematchNavigation.svelte';
 export type { EnterRematchGameOptions, UseRematchNavigationOptions } from './composables/useRematchNavigation.svelte';
 
