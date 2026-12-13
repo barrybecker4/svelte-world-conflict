@@ -89,6 +89,23 @@ export class GameApiClient {
         return this.request('/api/games/open');
     }
 
+    static resolveRoomCode(code: string): Promise<{ gameId: string; roomCode: string }> {
+        return this.request(
+            `/api/games/code/${encodeURIComponent(code)}`,
+            undefined,
+            'Failed to look up room code'
+        );
+    }
+
+    static quickPlay(playerName: string): Promise<{
+        action: 'join' | 'create';
+        gameId: string;
+        player?: { slotIndex: number; name: string };
+        roomCode?: string;
+    }> {
+        return this.postJson('/api/game/quick-play', { playerName }, 'Failed to start quick play');
+    }
+
     static leaveGame(gameId: string, slotIndex: number): Promise<void> {
         return this.postJson(`/api/game/${gameId}/leave`, { slotIndex }, 'Failed to leave game');
     }

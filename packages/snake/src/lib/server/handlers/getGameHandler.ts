@@ -10,6 +10,7 @@ export type GetGamePayload =
           pendingConfiguration: GameRecord['pendingConfiguration'];
           createdAt: number;
           rematchArrivedSlots?: number[];
+          roomCode?: string;
       }
     | {
           status: GameRecord['status'];
@@ -40,7 +41,8 @@ export async function getGamePayload(
                 players: gameRecord.players,
                 pendingConfiguration: gameRecord.pendingConfiguration,
                 createdAt: gameRecord.createdAt,
-                rematchArrivedSlots: gameRecord.rematchArrivedSlots
+                rematchArrivedSlots: gameRecord.rematchArrivedSlots,
+                roomCode: gameRecord.roomCode
             }
         };
     }

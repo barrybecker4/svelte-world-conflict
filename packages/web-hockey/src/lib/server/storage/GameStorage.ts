@@ -8,6 +8,8 @@ import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     logger,
     VersionConflictError as FrameworkVersionConflictError,
+    allocateRoomCode,
+    resolveGameIdForRoomCode,
     createWorkerGameRecordStore,
     type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
@@ -71,6 +73,17 @@ export class GameStorage {
 
     static create(platform: App.Platform): GameStorage {
         return new GameStorage(platform);
+    }
+
+    /** Assign a unique short room code for a PENDING lobby (mutates `game.roomCode`). */
+    async assignRoomCode(game: GameRecord): Promise<string> {
+        const code = await allocateRoomCode(this.storage, game.gameId);
+        game.roomCode = code;
+        return code;
+    }
+
+    resolveRoomCode(code: string): Promise<string | null> {
+        return resolveGameIdForRoomCode(this.storage, code);
     }
 
     saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
@@ -182,7 +195,8 @@ export class GameStorage {
             lastUpdateAt: gameInfo.createdAt,
             players: gameInfo.players || [],
             gameType: gameInfo.gameType,
-            pendingConfiguration: gameInfo.pendingConfiguration
+            pendingConfiguration: gameInfo.pendingConfiguration,
+            roomCode: gameInfo.roomCode
         };
     }
 
@@ -227,7 +241,8 @@ export class GameStorage {
                         `Game ${gameInfo.gameId} recently added to cache (${timeSinceCacheUpdate}ms ago), trusting cache without KV validation`
                     );
                     const cachedGameRecord = this.createGameRecordFromCache(gameInfo);
-                    if (this.hasOpenSlots(cachedGameRecord)) {
+                    // Keep full PENDING lobbies visible while waiting for host Start.
+                    if (cachedGameRecord.status === 'PENDING' && cachedGameRecord.pendingConfiguration?.playerSlots) {
                         validGames.push(cachedGameRecord);
                         gamesStillOpen.push(gameInfo);
                     }
@@ -247,13 +262,9 @@ export class GameStorage {
                     continue;
                 }
 
-                // Check if still has open slots that are actually available
-                if (this.hasOpenSlots(actualGame)) {
+                if (actualGame.pendingConfiguration?.playerSlots) {
                     validGames.push(actualGame);
-                    // Update cache entry with latest game data
                     gamesStillOpen.push(createGameInfo(actualGame));
-                } else {
-                    logger.debug(`Game ${gameInfo.gameId} no longer has available open slots`);
                 }
             }
 
@@ -297,12 +308,7 @@ export class GameStorage {
                     continue;
                 }
 
-                // Verify game has open slots that are actually available
-                if (this.hasOpenSlots(game)) {
-                    openGames.push(game);
-                } else {
-                    logger.debug(`Game ${game.gameId} does not have available open slots`);
-                }
+                openGames.push(game);
             }
         }
 

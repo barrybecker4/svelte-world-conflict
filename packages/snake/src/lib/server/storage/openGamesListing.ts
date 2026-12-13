@@ -8,7 +8,6 @@ import {
     createGameInfo,
     type OpenGamesList
 } from './OpenGamesCache';
-import { hasOpenSlots } from './gameSlots';
 import type { GameRecord } from './types';
 import type { KVStorage } from './KVStorage';
 
@@ -32,7 +31,8 @@ export function filterValidatedOpenGame(
     if (isGameStale(actualGame.createdAt, staleThreshold)) {
         return { stale: actualGame.gameId };
     }
-    if (actualGame.status !== 'PENDING' || !hasOpenSlots(actualGame)) {
+    // Keep full PENDING lobbies visible while waiting for host Start.
+    if (actualGame.status !== 'PENDING' || !actualGame.pendingConfiguration?.playerSlots?.length) {
         return { drop: true };
     }
     return { keep: actualGame };

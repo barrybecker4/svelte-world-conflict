@@ -11,5 +11,6 @@ export const POST: RequestHandler = createJoinPendingGameHandler({
     notifyRosterChange: (game, started) =>
         WebSocketNotifications.notifyLobbyRosterChange(game, started),
     playerJoined: (gameId, player) => WebSocketNotifications.playerJoined(gameId, player),
+    autoStartWhenFull: false,
     handleError: error => handleApiError(error, 'joining game')
 });

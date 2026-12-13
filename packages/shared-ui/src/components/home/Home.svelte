@@ -5,6 +5,7 @@
     import BackToGamesLink from '../ui/BackToGamesLink.svelte';
     import Panel from '../ui/Panel.svelte';
     import HomeQuickJoin from './HomeQuickJoin.svelte';
+    import HomeRoomCodeJoin from './HomeRoomCodeJoin.svelte';
     import PlayWindowBanner from '../playWindows/PlayWindowBanner.svelte';
 
     interface Props {
@@ -19,6 +20,15 @@
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
+        /**
+         * Party-style primary CTA: join newest open lobby or create one.
+         * When set, shown as the main button above browse/configure.
+         */
+        onPlayWithFriends?: () => void | Promise<void>;
+        /** Label for {@link onPlayWithFriends}. */
+        playWithFriendsLabel?: string;
+        /** Join by short room code (party lobbies). */
+        onJoinRoomCode?: (roomCode: string) => Promise<void>;
         customJoinSection?: Snippet;
         onJoin?: (gameId: string) => Promise<void>;
         /** Status text under Quick Join while a join request is in flight. */
@@ -39,6 +49,9 @@
         onPlayLobby,
         onConfigureNewGame,
         onHowToPlay,
+        onPlayWithFriends,
+        playWithFriendsLabel = 'Play with friends',
+        onJoinRoomCode,
         customJoinSection,
         onJoin,
         joinLoadingText = 'Joining game… this can take a few seconds.',
@@ -49,6 +62,10 @@
 
     let joinError = $state<string | null>(null);
     let joining = $state(false);
+    let roomCodeError = $state<string | null>(null);
+    let joiningRoomCode = $state(false);
+    let quickPlayError = $state<string | null>(null);
+    let quickPlaying = $state(false);
 
     async function handleJoin({ gameId: id }: { gameId: string }) {
         joinError = null;
@@ -70,8 +87,35 @@
         }
     }
 
+    async function handleRoomCodeJoin({ roomCode }: { roomCode: string }) {
+        roomCodeError = null;
+        if (!onJoinRoomCode || joiningRoomCode) return;
+        joiningRoomCode = true;
+        try {
+            await onJoinRoomCode(roomCode);
+        } catch (err) {
+            roomCodeError = err instanceof Error ? err.message : 'Failed to join room';
+        } finally {
+            joiningRoomCode = false;
+        }
+    }
+
+    async function handlePlayWithFriends() {
+        quickPlayError = null;
+        if (!onPlayWithFriends || quickPlaying) return;
+        quickPlaying = true;
+        try {
+            await onPlayWithFriends();
+        } catch (err) {
+            quickPlayError = err instanceof Error ? err.message : 'Failed to start';
+        } finally {
+            quickPlaying = false;
+        }
+    }
+
     const titleGradientStyle = $derived(`linear-gradient(135deg, ${titleGradient.join(', ')})`);
     const hasOpenGames = $derived(openGamesCount > 0);
+    const partyMode = $derived(!!onPlayWithFriends);
 </script>
 
 <div
@@ -92,9 +136,21 @@
                 <PlayWindowBanner schedule={playWindowSchedule} variant="home" />
             {/if}
 
-            <div class="cta-actions">
+            <div class="cta-actions" class:party-mode={partyMode}>
+                {#if partyMode}
+                    <Button
+                        variant="primary"
+                        size="lg"
+                        disabled={quickPlaying}
+                        loading={quickPlaying}
+                        data-testid="play-with-friends-btn"
+                        onclick={() => void handlePlayWithFriends()}
+                    >
+                        {playWithFriendsLabel}
+                    </Button>
+                {/if}
                 <Button
-                    variant={hasOpenGames ? 'primary' : 'ghost'}
+                    variant={!partyMode && hasOpenGames ? 'primary' : 'ghost'}
                     size="lg"
                     disabled={!hasOpenGames}
                     data-testid="browse-open-games-btn"
@@ -104,19 +160,27 @@
                     {hasOpenGames ? `Browse open games (${openGamesCount})` : 'No open games yet'}
                 </Button>
                 <Button
-                    variant={hasOpenGames ? 'ghost' : 'primary'}
+                    variant={!partyMode && !hasOpenGames ? 'primary' : 'ghost'}
                     size="lg"
                     data-testid="configure-new-game-btn"
                     onclick={() => onConfigureNewGame?.()}
                 >
-                    Configure new game
+                    {partyMode ? 'Host with options' : 'Configure new game'}
                 </Button>
                 <Button variant="ghost" size="lg" onclick={() => onHowToPlay?.()}>How to play</Button>
             </div>
 
+            {#if quickPlayError}
+                <p class="party-error" role="alert">{quickPlayError}</p>
+            {/if}
+
+            {#if onJoinRoomCode}
+                <HomeRoomCodeJoin error={roomCodeError} loading={joiningRoomCode} onjoin={handleRoomCodeJoin} />
+            {/if}
+
             {#if customJoinSection}
                 {@render customJoinSection()}
-            {:else}
+            {:else if onJoin}
                 <HomeQuickJoin
                     error={joinError}
                     loading={joining}
@@ -131,6 +195,10 @@
                         {/if}
                     {/snippet}
                 </HomeQuickJoin>
+            {:else if statsButton}
+                <div class="stats-only">
+                    {@render statsButton()}
+                </div>
             {/if}
         </Panel>
     </div>
@@ -194,6 +262,14 @@
         margin: 1.25rem 0 1.75rem;
     }
 
+    .cta-actions.party-mode {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .cta-actions.party-mode :global([data-testid='play-with-friends-btn']) {
+        grid-column: 1 / -1;
+    }
+
     .cta-actions :global(.btn-base) {
         width: 100%;
     }
@@ -205,9 +281,27 @@
         font-size: 1.05rem;
     }
 
+    .party-error {
+        margin: -1rem 0 1rem;
+        text-align: center;
+        color: var(--text-error, #f87171);
+        font-size: 0.9rem;
+    }
+
+    .stats-only {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 0.5rem;
+    }
+
     @media (max-width: 820px) {
-        .cta-actions {
+        .cta-actions,
+        .cta-actions.party-mode {
             grid-template-columns: 1fr;
+        }
+
+        .cta-actions.party-mode :global([data-testid='play-with-friends-btn']) {
+            grid-column: auto;
         }
     }
 </style>

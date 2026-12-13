@@ -50,6 +50,8 @@
                 onPlayLobby={page.goLobby}
                 onConfigureNewGame={page.goConfigure}
                 onHowToPlay={page.openInstructions}
+                onPlayWithFriends={page.playWithFriends}
+                onJoinRoomCode={page.joinByRoomCode}
                 playWindowSchedule={playWindows}
             />
         {:else if page.currentView === 'configure'}

@@ -10,9 +10,23 @@
         waitingText?: string;
         /** Warns that the match starts on its own once every seat is filled. */
         autoStartHint?: string;
+        /** When seats are full and this viewer is not the host. */
+        waitingForHostText?: string;
+        /** True when this client may press Start. */
+        canStart?: boolean;
+        /** Hide the classic invite URL row when a RoomInvitePanel already shows share/QR. */
+        showInviteLinkRow?: boolean;
     }
 
-    let { openSlotsCount, gameId, waitingText, autoStartHint }: Props = $props();
+    let {
+        openSlotsCount,
+        gameId,
+        waitingText,
+        autoStartHint,
+        waitingForHostText,
+        canStart = false,
+        showInviteLinkRow = true
+    }: Props = $props();
 
     // window.origin is client-only; fill after mount so SSR markup stays stable.
     let inviteUrl = $state('');
@@ -28,13 +42,17 @@
                 {#if waitingText}
                     {waitingText}
                 {:else}
-                    Waiting for <strong>{openSlotsCount} more {openSlotsCount === 1 ? 'player' : 'players'}</strong> — share
-                    the link:
+                    Waiting for <strong>{openSlotsCount} more {openSlotsCount === 1 ? 'player' : 'players'}</strong>
+                    {#if showInviteLinkRow}
+                        — share the link:
+                    {/if}
                 {/if}
             </span>
-            <InviteLinkButton {gameId} label="Copy link" size="sm" variant="secondary" />
+            {#if showInviteLinkRow}
+                <InviteLinkButton {gameId} label="Copy link" size="sm" variant="secondary" />
+            {/if}
         </div>
-        {#if inviteUrl}
+        {#if showInviteLinkRow && inviteUrl}
             <input
                 class="invite-url"
                 type="text"
@@ -49,8 +67,12 @@
             <p class="auto-start-hint" data-testid="auto-start-hint">{autoStartHint}</p>
         {/if}
     </div>
+{:else if canStart}
+    <p class="status-ready" data-testid="host-ready-to-start">Everyone is here — press Start when ready</p>
 {:else}
-    <p class="status-ready">All players ready</p>
+    <p class="status-ready waiting-host" data-testid="waiting-for-host">
+        {waitingForHostText ?? 'Waiting for the host to start'}
+    </p>
 {/if}
 
 <style>
@@ -110,5 +132,10 @@
         color: var(--color-success);
         text-align: center;
         margin: 0;
+    }
+
+    .status-ready.waiting-host {
+        color: var(--text-secondary);
+        font-weight: 500;
     }
 </style>

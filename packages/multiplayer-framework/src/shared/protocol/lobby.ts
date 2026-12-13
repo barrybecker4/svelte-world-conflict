@@ -14,6 +14,8 @@ export interface LobbyGameSummary<TPlayers = unknown, TConfig = unknown> {
     createdAt: number;
     players?: TPlayers[];
     pendingConfiguration?: TConfig;
+    /** Short party room code when the lobby supports code join. */
+    roomCode?: string;
 }
 
 export interface LobbyUpdateMessage<TPlayers = unknown, TConfig = unknown> extends BaseMessage {

@@ -53,10 +53,7 @@ describe('createJoinPendingGameHandler', () => {
         const game = pendingGame();
         const notifyRosterChange = vi.fn(async () => undefined);
         const playerJoined = vi.fn(async () => undefined);
-        const loadGame = vi
-            .fn()
-            .mockResolvedValueOnce(game)
-            .mockResolvedValueOnce(game);
+        const loadGame = vi.fn().mockResolvedValueOnce(game).mockResolvedValueOnce(game);
 
         const handler = createJoinPendingGameHandler({
             createStorage: () => ({
@@ -137,6 +134,43 @@ describe('createJoinPendingGameHandler', () => {
         expect(body.gameState).toEqual({ tick: 0 });
         expect(startGame).toHaveBeenCalled();
         expect(notifyRosterChange).toHaveBeenCalledWith(startedGame, true);
+    });
+
+    it('does not auto-start when autoStartWhenFull is false', async () => {
+        const game = pendingGame();
+        const notifyRosterChange = vi.fn(async () => undefined);
+        const startGame = vi.fn(async () => ({ success: true as const }));
+
+        const handler = createJoinPendingGameHandler({
+            createStorage: () => ({
+                loadGame: async () => game,
+                addPlayerToGameFromRecord: async (record, player) => {
+                    record.players.push(player);
+                    return { ok: true as const };
+                },
+                canGameStart: async () => true
+            }),
+            createPlayer: (name, slotIndex) => ({ name, slotIndex }),
+            startGame,
+            notifyRosterChange,
+            autoStartWhenFull: false
+        });
+
+        const response = await handler({
+            params: { gameId: 'g1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ playerName: 'Joiner' })
+            }),
+            platform: {}
+        });
+
+        expect(response.status).toBe(200);
+        const body = await response.json();
+        expect(body.gameStarted).toBe(false);
+        expect(body.canStart).toBe(true);
+        expect(startGame).not.toHaveBeenCalled();
+        expect(notifyRosterChange).toHaveBeenCalledWith(game, false);
     });
 
     it('hard-fails when auto-start fails after seat claim', async () => {

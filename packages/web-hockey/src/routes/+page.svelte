@@ -9,6 +9,7 @@
     import { VERSION } from '#lib/version.js';
     import { saveGameCreator, loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { joinByRoomCode, playWithFriends } from '#lib/client/partyStart.js';
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
@@ -175,6 +176,8 @@
                 onPlayLobby={() => (currentView = 'lobby')}
                 onConfigureNewGame={() => (currentView = 'configure')}
                 onHowToPlay={() => (showInstructionsModal = true)}
+                onPlayWithFriends={() => playWithFriends(playerName)}
+                onJoinRoomCode={code => joinByRoomCode(code)}
                 playWindowSchedule={playWindows}
             />
         {:else if currentView === 'configure'}

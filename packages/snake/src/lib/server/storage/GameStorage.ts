@@ -4,7 +4,13 @@
 
 import type { Player } from '#lib/game/entities/gameTypes.js';
 import { KVStorage } from './KVStorage';
-import { createWorkerGameRecordStore, type WorkerGameRecordStore, logger } from 'multiplayer-framework/shared';
+import {
+    allocateRoomCode,
+    resolveGameIdForRoomCode,
+    createWorkerGameRecordStore,
+    type WorkerGameRecordStore,
+    logger
+} from 'multiplayer-framework/shared';
 import { createTickRoomPagesStorage, type TickRoomPagesStorage } from 'multiplayer-framework/server';
 import {
     addPlayerToGame as addPlayerToGameOp,
@@ -59,6 +65,17 @@ export class GameStorage {
 
     static create(platform: App.Platform): GameStorage {
         return new GameStorage(platform);
+    }
+
+    /** Assign a unique short room code for a PENDING lobby (mutates `game.roomCode`). */
+    async assignRoomCode(game: GameRecord): Promise<string> {
+        const code = await allocateRoomCode(this.storage, game.gameId);
+        game.roomCode = code;
+        return code;
+    }
+
+    resolveRoomCode(code: string): Promise<string | null> {
+        return resolveGameIdForRoomCode(this.storage, code);
     }
 
     saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {

@@ -23,6 +23,8 @@
 
 | Term | Meaning |
 | ---- | ------- |
+| **Room code** | Short 4-character party code (no I/O/0/1) shown with QR/share in the waiting room; friends join by typing it on home. |
+| **Play with friends** | Home CTA that joins the newest open lobby with seats, or creates a max-seat party lobby. Match starts only when the host presses Start (not when the room fills). |
 | **Rematch** | Sibling game from a COMPLETED match copying seats and settings. Initiator stays seated; other humans become Open so the lobby lists the game. Idempotent via `rematchGameId`. Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start. |
 
 ## Technical

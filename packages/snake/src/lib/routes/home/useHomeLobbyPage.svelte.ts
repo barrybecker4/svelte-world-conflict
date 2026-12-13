@@ -5,6 +5,7 @@ import { createAndEnterGame, type CreateGameDetail } from '#lib/routes/home/crea
 import { bindOpenGamesManager, type OpenGamesBindings } from '#lib/routes/home/bindOpenGamesManager.js';
 import type { HomeView } from '#lib/routes/home/homeView.js';
 import { shouldEnableLobbyWs } from '#lib/routes/home/lobbyEnablement.js';
+import { joinByRoomCode, playWithFriends } from '#lib/client/partyStart.js';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { resolveLobbyPlayerName } from 'shared-ui';
 
@@ -173,6 +174,8 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
         handleGameCreated,
         handleLobbyUpdate,
         setWsConnected,
-        shouldEnableLobbyWs: lobbyWsEnabled
+        shouldEnableLobbyWs: lobbyWsEnabled,
+        playWithFriends: () => playWithFriends(playerName),
+        joinByRoomCode
     };
 }

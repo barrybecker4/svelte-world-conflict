@@ -8,3 +8,4 @@ export * from './dailyGameStatsService';
 export * from './mutateGameRecord';
 export * from './namedSeatHybridGameLoader';
 export * from './pendingLobbyRecord';
+export * from './roomCodeIndex';
