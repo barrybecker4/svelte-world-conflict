@@ -78,11 +78,7 @@ export class GameApiClient {
     }
 
     static startGame(gameId: string, playerSlotIndex: number): Promise<void> {
-        return this.postJson(
-            `/api/game/${gameId}/start`,
-            { playerSlotIndex },
-            'Failed to start game'
-        );
+        return this.postJson(`/api/game/${gameId}/start`, { playerSlotIndex }, 'Failed to start game');
     }
 
     static getOpenGames(): Promise<OpenGamesResponse> {
@@ -90,11 +86,7 @@ export class GameApiClient {
     }
 
     static resolveRoomCode(code: string): Promise<{ gameId: string; roomCode: string }> {
-        return this.request(
-            `/api/games/code/${encodeURIComponent(code)}`,
-            undefined,
-            'Failed to look up room code'
-        );
+        return this.request(`/api/games/code/${encodeURIComponent(code)}`, undefined, 'Failed to look up room code');
     }
 
     static quickPlay(playerName: string): Promise<{
@@ -115,11 +107,7 @@ export class GameApiClient {
     }
 
     static completeLocalGame(gameId: string, gameState: SnakeState): Promise<void> {
-        return this.postJson(
-            `/api/game/${gameId}/complete`,
-            { gameState },
-            'Failed to complete local game'
-        );
+        return this.postJson(`/api/game/${gameId}/complete`, { gameState }, 'Failed to complete local game');
     }
 
     static rematch(
@@ -133,10 +121,6 @@ export class GameApiClient {
     }
 
     static arrive(gameId: string, playerSlotIndex: number): Promise<{ started: boolean }> {
-        return this.postJson(
-            `/api/game/${gameId}/arrive`,
-            { playerSlotIndex },
-            'Failed to record rematch arrival'
-        );
+        return this.postJson(`/api/game/${gameId}/arrive`, { playerSlotIndex }, 'Failed to record rematch arrival');
     }
 }

@@ -133,10 +133,7 @@ export class GameApiClient {
         );
     }
 
-    static async arrive(
-        gameId: string,
-        playerSlotIndex: number
-    ): Promise<{ started: boolean }> {
+    static async arrive(gameId: string, playerSlotIndex: number): Promise<{ started: boolean }> {
         return this.makeApiRequest(
             `/api/game/${gameId}/arrive`,
             {

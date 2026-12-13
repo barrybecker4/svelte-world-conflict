@@ -22,10 +22,7 @@ export type GetGamePayload =
 
 export type GetGameResult = { kind: 'not_found' } | { kind: 'ok'; payload: GetGamePayload };
 
-export async function getGamePayload(
-    gameId: string,
-    gameStorage: GameStorage
-): Promise<GetGameResult> {
+export async function getGamePayload(gameId: string, gameStorage: GameStorage): Promise<GetGameResult> {
     let gameRecord = await gameStorage.loadGame(gameId);
 
     if (!gameRecord) {

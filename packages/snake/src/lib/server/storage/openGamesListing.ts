@@ -89,18 +89,13 @@ async function getOpenGamesFromCache(
     return validGames;
 }
 
-async function getOpenGamesFromFullScan(
-    deps: OpenGamesStorageDeps,
-    staleThreshold: number
-): Promise<GameRecord[]> {
+async function getOpenGamesFromFullScan(deps: OpenGamesStorageDeps, staleThreshold: number): Promise<GameRecord[]> {
     const result = await deps.storage.list(GAME_KEY_PREFIX);
     const openGames: GameRecord[] = [];
     const staleGameIds: string[] = [];
 
     for (const key of result.keys) {
-        const gameId = key.name.startsWith(GAME_KEY_PREFIX)
-            ? key.name.substring(GAME_KEY_PREFIX.length)
-            : key.name;
+        const gameId = key.name.startsWith(GAME_KEY_PREFIX) ? key.name.substring(GAME_KEY_PREFIX.length) : key.name;
 
         const game = await deps.loadFromKv(gameId);
         const filtered = filterValidatedOpenGame(game, staleThreshold);

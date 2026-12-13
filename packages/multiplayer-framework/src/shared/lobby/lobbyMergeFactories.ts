@@ -49,27 +49,18 @@ export function createDefaultPendingLobbyMergeOptions<
         isStillInLobby: options.isStillInLobby ?? defaultIsPendingLobby,
         sortGames: options.sortGames ?? sortLobbyGamesByCreatedAtDesc,
         summaryToGame: options.summaryToGame,
-        shouldKeepFetchedExtra:
-            options.shouldKeepFetchedExtra ?? ((game: T) => game.playerCount < game.maxPlayers),
+        shouldKeepFetchedExtra: options.shouldKeepFetchedExtra ?? ((game: T) => game.playerCount < game.maxPlayers),
         preserveOnUpdate: (prev, updated) =>
-            defaultPreserveLobbySummaryFields(
-                prev as T & LobbyGameSummary,
-                updated as T & LobbyGameSummary
-            ) as T
+            defaultPreserveLobbySummaryFields(prev as T & LobbyGameSummary, updated as T & LobbyGameSummary) as T
     };
 }
 
 export function mergeFetchedNamedSeatOpenGamesWithExisting<
     T extends { gameId: string; playerCount: number; maxPlayers: number; createdAt: number }
->(
-    current: T[],
-    fetched: T[],
-    options?: Pick<MergeFetchedOptions<T>, 'shouldKeepFetchedExtra' | 'sortGames'>
-): T[] {
+>(current: T[], fetched: T[], options?: Pick<MergeFetchedOptions<T>, 'shouldKeepFetchedExtra' | 'sortGames'>): T[] {
     return mergeFetchedWithExisting(current, fetched, {
         sortGames: options?.sortGames ?? sortLobbyGamesByCreatedAtDesc,
-        shouldKeepFetchedExtra:
-            options?.shouldKeepFetchedExtra ?? ((game: T) => game.playerCount < game.maxPlayers)
+        shouldKeepFetchedExtra: options?.shouldKeepFetchedExtra ?? ((game: T) => game.playerCount < game.maxPlayers)
     });
 }
 
@@ -90,10 +81,7 @@ export type SlotConfigLobbyGame = {
     roomCode?: string;
 };
 
-export function maxPlayersFromSlotConfig(
-    playerSlots: SlotConfigLobbyGame['playerSlots'],
-    playerCount: number
-): number {
+export function maxPlayersFromSlotConfig(playerSlots: SlotConfigLobbyGame['playerSlots'], playerCount: number): number {
     if (!playerSlots.length) return playerCount;
     const enabled = playerSlots.filter(s => s.type !== 'Disabled');
     if (enabled.length === 0) return playerCount;
@@ -157,9 +145,6 @@ export function createSlotConfigLobbyMergeOptions<T extends SlotConfigLobbyGame>
         summaryToGame: (options?.summaryToGame ?? summaryToSlotConfigLobbyGame) as (summary: LobbyGameSummary) => T,
         shouldKeepFetchedExtra: game => game.status === 'PENDING',
         preserveOnUpdate: (prev, updated) =>
-            defaultPreserveLobbySummaryFields(
-                prev as T & LobbyGameSummary,
-                updated as T & LobbyGameSummary
-            ) as T
+            defaultPreserveLobbySummaryFields(prev as T & LobbyGameSummary, updated as T & LobbyGameSummary) as T
     };
 }

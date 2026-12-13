@@ -1,7 +1,4 @@
-import {
-    GameCacheCoordinator as FrameworkCoordinator,
-    clearRoomCodeIndexForGame
-} from 'multiplayer-framework/shared';
+import { GameCacheCoordinator as FrameworkCoordinator, clearRoomCodeIndexForGame } from 'multiplayer-framework/shared';
 import type { GameRecord } from './types';
 import type { KVStorage } from './KVStorage';
 import { updateOpenGamesCache, removeFromOpenGamesCache } from './OpenGamesCache';

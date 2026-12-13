@@ -31,20 +31,12 @@
 
 {#if page.showNameInput}
     <div class="name-entry-screen">
-        <NameInput
-            onsubmit={page.handleNameSubmitFromInput}
-            title="Enter Your Callsign"
-            showBackToGames={true}
-        />
+        <NameInput onsubmit={page.handleNameSubmitFromInput} title="Enter Your Callsign" showBackToGames={true} />
     </div>
 {:else}
     <div class="page">
         {#if page.currentView === 'home'}
-            <PlatformAuthChip
-                user={data.user}
-                signInUrl={data.signInUrl}
-                accountProfileUrl={data.accountProfileUrl}
-            />
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
             <Home
                 openGamesCount={page.games.length}
                 onPlayLobby={page.goLobby}
