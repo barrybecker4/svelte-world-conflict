@@ -32,7 +32,6 @@
         scheduleLocalGameCheckpoint,
         loadLocalGameCheckpoint,
         clearLocalGameCheckpoint,
-        loadGameCreator,
         saveGameCreator
     } from '#lib/client/stores/clientStorage.js';
     import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
@@ -100,7 +99,6 @@
     let rematchBusy = $state(false);
     let rematchError = $state<string | null>(null);
     let rematchGameId = $state<string | undefined>(undefined);
-    let rematchPollTimer: ReturnType<typeof setInterval> | null = null;
     let showInstructionsModal = $state(false);
     let showResignConfirmModal = $state(false);
     let hasResigned = $state(false);
@@ -329,7 +327,9 @@
         roomClient.onReconnectStatus(status => {
             reconnectAttempt = status.attempt;
         });
-
+        roomClient.onRematchCreated(id => {
+            rematchGameId = id;
+        });
         matchSession = createTickRoomMatchSession({
             room: roomClient,
             sync: syncClient,
@@ -359,10 +359,6 @@
 
     onDestroy(() => {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
-        if (rematchPollTimer) {
-            clearInterval(rematchPollTimer);
-            rematchPollTimer = null;
-        }
         if (inputDroppedClearTimer) clearTimeout(inputDroppedClearTimer);
         connectionTracker.destroy();
         void wakeLock.disable();
@@ -378,7 +374,6 @@
     });
 
     async function enterRematchGame(rematchId: string) {
-        const creator = loadGameCreator(gameId);
         const seat =
             localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex) : undefined;
         if (seat && !seat.isAI) {
@@ -386,7 +381,8 @@
                 playerId: String(seat.slotIndex),
                 playerSlotIndex: seat.slotIndex,
                 playerName: seat.name,
-                isCreator: creator?.isCreator ?? seat.slotIndex === 0
+                // Rematch initiator (or returning host) can start early; canStartWebHockeyGame also gates the button.
+                isCreator: true
             });
         }
         if (playMode !== 'local') {
@@ -437,32 +433,6 @@
             rematchBusy = false;
         }
     }
-
-    $effect(() => {
-        if (!showResultOverlay || latestState.phase !== 'finished') {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-            return;
-        }
-        const poll = async () => {
-            try {
-                const data = (await GameApiClient.getGame(gameId)) as { rematchGameId?: string };
-                if (data.rematchGameId) rematchGameId = data.rematchGameId;
-            } catch {
-                /* ignore poll errors */
-            }
-        };
-        void poll();
-        rematchPollTimer = setInterval(() => void poll(), 2000);
-        return () => {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-        };
-    });
 
     async function confirmResign() {
         showResignConfirmModal = false;

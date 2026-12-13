@@ -58,7 +58,13 @@
 
     {#if slotInfo.type === 'open'}
         <span class="waiting-indicator">
-            <span class="waiting-dot"></span>Waiting
+            <span class="waiting-dot"></span>
+            {#if slotInfo.name && slotInfo.name !== 'Join'}
+                <span class="player-name reserved-name" title={slotInfo.name}>{displayName}</span>
+                <span class="deciding-label">deciding</span>
+            {:else}
+                Waiting
+            {/if}
         </span>
     {:else}
         <span class="player-name" title={slotInfo.name}>{displayName}</span>
@@ -146,6 +152,21 @@
         font-size: 0.75rem;
         color: var(--color-success);
         font-weight: 600;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .waiting-indicator .reserved-name {
+        color: var(--text-secondary);
+        font-weight: 600;
+    }
+
+    .deciding-label {
+        flex-shrink: 0;
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: var(--color-success);
+        opacity: 0.9;
     }
 
     .waiting-dot {

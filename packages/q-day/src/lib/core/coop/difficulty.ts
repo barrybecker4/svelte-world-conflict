@@ -11,7 +11,11 @@ export interface DifficultyPreset {
     migrationsPerEpoch: number | null;
     /** Unused bytes carry into next epoch up to this multiple of blockBytesPerEpoch. */
     byteCarryMaxMultiple: number;
-    /** Base exposure offset used when building wallets (Easy uses 3). */
+    /**
+     * Base exposure offset used when building wallets (Easy uses 3).
+     * Actual wallet exposure is floored so an on-pace full migration under
+     * `migrationsPerEpoch` can finish before Shor loss starts.
+     */
     exposureBase: number;
     /** Fraction of wallet value lost each epoch after exposure (Easy 0.25). */
     shorLossFraction: number;
