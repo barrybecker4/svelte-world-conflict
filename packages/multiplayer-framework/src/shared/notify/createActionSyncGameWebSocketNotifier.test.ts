@@ -116,12 +116,12 @@ describe('createActionSyncGameWebSocketNotifier', () => {
         expect(lobbyGameRemoved).toHaveBeenCalledWith('g1');
     });
 
-    it('notifyLobbyRosterChange without gameState pending only updates lobby', async () => {
+    it('notifyLobbyRosterChange without gameState pending dual-channels waiting room and lobby', async () => {
         const notifier = createNotifier();
         const game: TestGame = { gameId: 'g1', status: 'PENDING' };
         await notifier.notifyLobbyRosterChange(game, false);
 
-        expect(gameUpdate).not.toHaveBeenCalled();
+        expect(gameUpdate).toHaveBeenCalledWith('g1', { status: 'PENDING' });
         expect(gameStarted).not.toHaveBeenCalled();
         expect(lobbyGameUpdated).toHaveBeenCalledWith(game);
     });
