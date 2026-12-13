@@ -127,6 +127,9 @@ export function createTickRoomMatchSession<
         if (!state || state.phase !== 'finished' || finishedReported) return;
         finishedReported = true;
         stopLocalTicks();
+        // Server-drive hosts finish the match themselves; only client-drive
+        // rooms expect the client to call reportFinished.
+        if (!clientDriveActive) return;
         const hash = clientDrive?.hashState?.(state);
         room.reportFinished?.(state, hash);
     }

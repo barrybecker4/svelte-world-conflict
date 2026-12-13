@@ -45,7 +45,13 @@ export function reduceSnake(state: SnakeState, action: SnakeAction): SnakeState 
         case 'idleTimeout':
             state.phase = 'finished';
             state.endReason = 'idle_timeout';
+            // Idle end is a no-result: clear match and round credit so standings
+            // do not show wins from earlier rounds of an abandoned match.
             state.matchWinnerIds = undefined;
+            state.roundWinnerId = undefined;
+            for (const slot of Object.keys(state.roundWins)) {
+                state.roundWins[Number(slot)] = 0;
+            }
             break;
         default:
             return state;
