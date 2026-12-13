@@ -69,6 +69,8 @@ export function createTickRoomHost<
     const lastPresenceBySlot = new Map<number, number>();
     let actionIdlePhaseActive = false;
     const sessions = new Map<string, RoomSession>();
+    /** Slot → wall-clock deadline for resignOnDisconnect after last session closed. */
+    const disconnectResignAtBySlot = new Map<number, number>();
     /** Set by POST /rematch after the game finished; replayed to late subscribers. */
     let rematchGameId: string | null = null;
 
@@ -260,6 +262,63 @@ export function createTickRoomHost<
         lastPresenceBySlot.set(slotIndex, now());
     }
 
+    function slotHasLiveSession(slotIndex: number): boolean {
+        for (const session of sessions.values()) {
+            if (session.slotIndex === slotIndex) return true;
+        }
+        return false;
+    }
+
+    function broadcastPlayerConnection(slotIndex: number, status: 'reconnecting' | 'connected'): void {
+        broadcastToSessions({
+            type: 'playerConnection',
+            gameId: ports.gameId,
+            slotIndex,
+            status
+        });
+    }
+
+    async function scheduleDisconnectResignAlarm(): Promise<void> {
+        if (disconnectResignAtBySlot.size === 0 || !running) return;
+        let earliest = Infinity;
+        for (const deadline of disconnectResignAtBySlot.values()) {
+            earliest = Math.min(earliest, deadline);
+        }
+        const when = Math.min(earliest, now() + idleCheckMs);
+        const alarm = await storage.getAlarm();
+        if (alarm === null || alarm > when) {
+            await storage.setAlarm(when);
+        }
+    }
+
+    async function resignSlot(slotIndex: number): Promise<void> {
+        await handleResign(
+            new Request('http://room/resign', {
+                method: 'POST',
+                body: JSON.stringify({ slotIndex })
+            })
+        );
+    }
+
+    async function applyPendingDisconnectResigns(): Promise<void> {
+        if (!adapter.resignOnDisconnect || disconnectResignAtBySlot.size === 0) return;
+
+        const t = now();
+        const due: number[] = [];
+        for (const [slot, deadline] of disconnectResignAtBySlot) {
+            if (slotHasLiveSession(slot)) {
+                disconnectResignAtBySlot.delete(slot);
+                continue;
+            }
+            if (t >= deadline) due.push(slot);
+        }
+
+        for (const slot of due) {
+            disconnectResignAtBySlot.delete(slot);
+            await resignSlot(slot);
+        }
+    }
+
     function isPresenceExpired(state: TState, t: number): boolean {
         const policy = adapter.idleTimeout;
         if (!policy?.presenceMs) return false;
@@ -269,6 +328,8 @@ export function createTickRoomHost<
         if (tracked.length === 0) return false;
 
         return tracked.every(slot => {
+            // Seat in disconnect grace is still "present" until resign fires.
+            if (disconnectResignAtBySlot.has(slot)) return false;
             const last = lastPresenceBySlot.get(slot);
             if (last === undefined) return true;
             return t - last >= policy.presenceMs!;
@@ -329,7 +390,7 @@ export function createTickRoomHost<
         if (!running || !gameRecord?.gameState) return;
 
         if (isClientDrive) {
-            if (adapter.idleTimeout) {
+            if (adapter.idleTimeout || disconnectResignAtBySlot.size > 0) {
                 const alarm = await storage.getAlarm();
                 if (alarm === null) {
                     await storage.setAlarm(now() + idleCheckMs);
@@ -350,7 +411,7 @@ export function createTickRoomHost<
             return;
         }
 
-        if (adapter.idleTimeout) {
+        if (adapter.idleTimeout || disconnectResignAtBySlot.size > 0) {
             const alarm = await storage.getAlarm();
             if (alarm === null) {
                 await storage.setAlarm(now() + idleCheckMs);
@@ -500,6 +561,7 @@ export function createTickRoomHost<
         }
 
         clearIdleClocks();
+        disconnectResignAtBySlot.clear();
         clientDrive = null;
         actionCursor = 0;
         gameRecord = null;
@@ -847,7 +909,12 @@ export function createTickRoomHost<
             const slotIndex = parseSlotIndex(data.slotIndex ?? data.playerId);
             session.slotIndex = slotIndex;
             notePresence(slotIndex);
-            if (slotIndex !== null) subscribedSlots.add(slotIndex);
+            if (slotIndex !== null) {
+                subscribedSlots.add(slotIndex);
+                if (disconnectResignAtBySlot.delete(slotIndex)) {
+                    broadcastPlayerConnection(slotIndex, 'connected');
+                }
+            }
             sendToSession(sessionId, { type: 'subscribed', gameId: session.gameId });
             await ensureLoaded();
             if (isClientDrive) {
@@ -944,14 +1011,25 @@ export function createTickRoomHost<
         server.addEventListener('close', () => {
             const session = sessions.get(sessionId);
             sessions.delete(sessionId);
-            if (adapter.resignOnDisconnect && session?.slotIndex !== null && session?.slotIndex !== undefined) {
-                void handleResign(
-                    new Request('http://room/resign', {
-                        method: 'POST',
-                        body: JSON.stringify({ slotIndex: session.slotIndex })
-                    })
-                );
+            const slotIndex = session?.slotIndex;
+            if (slotIndex === null || slotIndex === undefined) return;
+
+            // Reload / second tab: another session still owns the seat — do not resign.
+            if (slotHasLiveSession(slotIndex)) return;
+
+            subscribedSlots.delete(slotIndex);
+
+            if (!adapter.resignOnDisconnect) return;
+
+            const graceMs = adapter.disconnectResignGraceMs ?? 0;
+            if (graceMs <= 0) {
+                void resignSlot(slotIndex);
+                return;
             }
+
+            disconnectResignAtBySlot.set(slotIndex, now() + graceMs);
+            broadcastPlayerConnection(slotIndex, 'reconnecting');
+            void scheduleDisconnectResignAlarm();
         });
 
         return new Response(null, { status: 101, webSocket: client });
@@ -989,8 +1067,10 @@ export function createTickRoomHost<
             try {
                 if (isClientDrive) {
                     await ensureLoaded();
+                    await applyPendingDisconnectResigns();
                     await applyIdleTimeoutIfNeeded();
                 } else {
+                    await applyPendingDisconnectResigns();
                     const timedOut = await applyIdleTimeoutIfNeeded();
                     if (!timedOut) {
                         await runTick();

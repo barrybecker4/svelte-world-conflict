@@ -21,10 +21,7 @@
         isPlayerSpectating,
         computeStateUpdateEffects
     } from '#lib/client/gameSession/snakeSession.js';
-    import {
-        createLocalSnakeSession,
-        type LocalSnakeSession
-    } from '#lib/client/gameSession/localSnakeSession.js';
+    import { createLocalSnakeSession, type LocalSnakeSession } from '#lib/client/gameSession/localSnakeSession.js';
     import type { SnakePlayMode } from '#lib/game/playMode.js';
     import type { ImpactSpawn } from '#lib/game/rendering/index.js';
     import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
@@ -37,8 +34,7 @@
         'To start the snake room worker, run from the repo root:\nnpm run dev -w snake\nThen refresh this page.';
     const OFFLINE_MESSAGE =
         'Not connected to room worker (localhost:8794). Run npm run dev from packages/snake and confirm the ROOM process is up.';
-    const GAP_LOST_MESSAGE =
-        'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
+    const GAP_LOST_MESSAGE = 'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
 
     interface Props {
         gameId: string;
@@ -63,6 +59,7 @@
     let roomError = $state<string | null>(null);
     let impactSpawns = $state<ImpactSpawn[]>([]);
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
+    let reconnectingSlots = $state<Set<number>>(new Set());
     const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
 
     const roomClient = new SnakeRoomWebSocketClient();
@@ -72,19 +69,22 @@
     let localSession: LocalSnakeSession | null = null;
     let completeInFlight = false;
 
+    roomClient.onPlayerConnection(({ slotIndex, status }) => {
+        const next = new Set(reconnectingSlots);
+        if (status === 'reconnecting') next.add(slotIndex);
+        else next.delete(slotIndex);
+        reconnectingSlots = next;
+    });
+
     const isLocal = $derived(playMode === 'local');
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.snakes));
 
     const myPlayerName = $derived(
-        localSlotIndex !== null
-            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
-            : undefined
+        localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
 
-    const countdownText = $derived(
-        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining)
-    );
+    const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
 
     const canControl = $derived(
         latestState.phase === 'playing' &&
@@ -216,6 +216,14 @@
     function handleAuthoritativeUpdate(newState: SnakeState, prev: SnakeState | null) {
         latestState = newState;
 
+        if (reconnectingSlots.size > 0) {
+            const still = new Set<number>();
+            for (const slot of reconnectingSlots) {
+                if (newState.snakes[slot]?.alive) still.add(slot);
+            }
+            if (still.size !== reconnectingSlots.size) reconnectingSlots = still;
+        }
+
         if (!prev) {
             if (newState.phase === 'finished') {
                 scheduleResultOverlay(localPlayerWon(newState));
@@ -264,9 +272,7 @@
     async function enterRematchGame(rematchId: string) {
         const creator = loadGameCreator(gameId);
         const seat =
-            localSlotIndex !== null
-                ? latestState.players.find(p => p.slotIndex === localSlotIndex)
-                : undefined;
+            localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex) : undefined;
         if (seat && !seat.isAI) {
             saveGameCreator(rematchId, {
                 playerId: String(seat.slotIndex),
@@ -393,6 +399,7 @@
                     {isSpectating}
                     {hasResigned}
                     {isConnected}
+                    {reconnectingSlots}
                     {countdownText}
                     onNewGame={handleNewGame}
                     onResign={localSlotIndex !== null ? handleResignClick : undefined}

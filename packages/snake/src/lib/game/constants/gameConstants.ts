@@ -44,7 +44,13 @@ export const SNAKE_CONSTANTS = {
     /** Force-finish when all living humans miss room WebSocket presence (pings). */
     IDLE_PRESENCE_TIMEOUT_MS: 10_000,
     /** Force-finish when no human turn actions while playing. */
-    IDLE_ACTION_TIMEOUT_MS: 30_000
+    IDLE_ACTION_TIMEOUT_MS: 30_000,
+
+    /**
+     * After the last room WebSocket for a seat closes, wait this long before resigning.
+     * Covers cellular blips, app switch, reload, and brief offline toggles.
+     */
+    DISCONNECT_RESIGN_GRACE_MS: 45_000
 } as const;
 
 export type GamePhase = 'countdown' | 'playing' | 'interstitial' | 'finished';

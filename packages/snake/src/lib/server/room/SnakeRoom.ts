@@ -15,12 +15,7 @@ function cloneSnakeState(state: SnakeState): SnakeState {
     return JSON.parse(JSON.stringify(state)) as SnakeState;
 }
 
-export const SnakeRoom = defineTickRoomDurableObject<
-    SnakeRoomEnv,
-    GameRecord,
-    SnakeState,
-    SnakeAction
->({
+export const SnakeRoom = defineTickRoomDurableObject<SnakeRoomEnv, GameRecord, SnakeState, SnakeAction>({
     roomName: 'SnakeRoom',
     tickMs: SNAKE_CONSTANTS.TICK_MS,
     tickDrive: 'client',
@@ -32,7 +27,10 @@ export const SnakeRoom = defineTickRoomDurableObject<
     isQuiescent: isSnakeQuiescent,
     createTickAction: () => ({ type: 'tickFrame' }),
     parseClientAction,
+    // Brief WS closes (reload, cellular blip, app switch) must not kill the snake.
+    // Resign only after grace if the seat never resubscribes; explicit quit still resigns.
     resignOnDisconnect: true,
+    disconnectResignGraceMs: SNAKE_CONSTANTS.DISCONNECT_RESIGN_GRACE_MS,
     idleTimeout: {
         presenceMs: SNAKE_CONSTANTS.IDLE_PRESENCE_TIMEOUT_MS,
         actionMs: SNAKE_CONSTANTS.IDLE_ACTION_TIMEOUT_MS,

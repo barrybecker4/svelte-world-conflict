@@ -144,8 +144,18 @@ export interface TickRoomAdapter<
 
     migrateRecord?(record: TRecord): void;
     onGameCompleted?(ctx: { record: TRecord; env: TEnv }): Promise<void>;
-    /** When true, closing a subscribed room WebSocket applies resign for that slot. */
+    /**
+     * When true, closing the last subscribed room WebSocket for a slot applies resign
+     * (after `disconnectResignGraceMs` if set). Another live session for the same slot
+     * (reload / second tab) cancels resign.
+     */
     resignOnDisconnect?: boolean;
+    /**
+     * Delay before resignOnDisconnect fires after the last session for a slot closes.
+     * Default 0 (immediate). Brief network blips / reloads should use ~30–45s.
+     * While pending, peers get `playerConnection` status `reconnecting`.
+     */
+    disconnectResignGraceMs?: number;
     /** When set, abandoned/AFK matches force-finish to stop DO alarm usage. */
     idleTimeout?: TickRoomIdleTimeout<TState, TAction>;
 }
