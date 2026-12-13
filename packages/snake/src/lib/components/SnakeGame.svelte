@@ -21,10 +21,7 @@
         isPlayerSpectating,
         computeStateUpdateEffects
     } from '#lib/client/gameSession/snakeSession.js';
-    import {
-        createLocalSnakeSession,
-        type LocalSnakeSession
-    } from '#lib/client/gameSession/localSnakeSession.js';
+    import { createLocalSnakeSession, type LocalSnakeSession } from '#lib/client/gameSession/localSnakeSession.js';
     import type { SnakePlayMode } from '#lib/game/playMode.js';
     import type { ImpactSpawn } from '#lib/game/rendering/index.js';
     import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
@@ -37,8 +34,7 @@
         'To start the snake room worker, run from the repo root:\nnpm run dev -w snake\nThen refresh this page.';
     const OFFLINE_MESSAGE =
         'Not connected to room worker (localhost:8794). Run npm run dev from packages/snake and confirm the ROOM process is up.';
-    const GAP_LOST_MESSAGE =
-        'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
+    const GAP_LOST_MESSAGE = 'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
 
     interface Props {
         gameId: string;
@@ -54,7 +50,6 @@
     let rematchBusy = $state(false);
     let rematchError = $state<string | null>(null);
     let rematchGameId = $state<string | undefined>(undefined);
-    let rematchPollTimer: ReturnType<typeof setInterval> | null = null;
     let showInstructionsModal = $state(false);
     let showResignConfirmModal = $state(false);
     let hasResigned = $state(false);
@@ -77,14 +72,10 @@
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.snakes));
 
     const myPlayerName = $derived(
-        localSlotIndex !== null
-            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
-            : undefined
+        localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
 
-    const countdownText = $derived(
-        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining)
-    );
+    const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
 
     const canControl = $derived(
         latestState.phase === 'playing' &&
@@ -171,6 +162,9 @@
                 localSession.start();
             }
         } else {
+            roomClient.onRematchCreated(id => {
+                rematchGameId = id;
+            });
             matchSession = createTickRoomMatchSession({
                 room: roomClient,
                 sync: syncClient,
@@ -262,17 +256,15 @@
     }
 
     async function enterRematchGame(rematchId: string) {
-        const creator = loadGameCreator(gameId);
         const seat =
-            localSlotIndex !== null
-                ? latestState.players.find(p => p.slotIndex === localSlotIndex)
-                : undefined;
+            localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex) : undefined;
         if (seat && !seat.isAI) {
             saveGameCreator(rematchId, {
                 playerId: String(seat.slotIndex),
                 playerSlotIndex: seat.slotIndex,
                 playerName: seat.name,
-                isCreator: creator?.isCreator ?? seat.slotIndex === 0
+                // Rematch initiator (or returning host) can start early; canStartSnakeGame also gates the button.
+                isCreator: true
             });
         }
         if (!isLocal) {
@@ -323,32 +315,6 @@
             rematchBusy = false;
         }
     }
-
-    $effect(() => {
-        if (!showResultOverlay || latestState.phase !== 'finished') {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-            return;
-        }
-        const poll = async () => {
-            try {
-                const data = (await GameApiClient.getGame(gameId)) as { rematchGameId?: string };
-                if (data.rematchGameId) rematchGameId = data.rematchGameId;
-            } catch {
-                /* ignore poll errors */
-            }
-        };
-        void poll();
-        rematchPollTimer = setInterval(() => void poll(), 2000);
-        return () => {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-        };
-    });
 
     function handleResignClick() {
         sidePanelOpen = false;

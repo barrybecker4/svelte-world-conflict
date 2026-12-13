@@ -13,10 +13,7 @@
         RematchActions
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
-    import {
-        createTickRoomMatchSession,
-        type TickRoomMatchSession
-    } from 'multiplayer-framework/client';
+    import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
     import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
     import type { WebHockeyAction } from '#lib/game/actions/types.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
@@ -27,7 +24,6 @@
         scheduleLocalGameCheckpoint,
         loadLocalGameCheckpoint,
         clearLocalGameCheckpoint,
-        loadGameCreator,
         saveGameCreator
     } from '#lib/client/stores/clientStorage.js';
     import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
@@ -95,7 +91,6 @@
     let rematchBusy = $state(false);
     let rematchError = $state<string | null>(null);
     let rematchGameId = $state<string | undefined>(undefined);
-    let rematchPollTimer: ReturnType<typeof setInterval> | null = null;
     let showInstructionsModal = $state(false);
     let showResignConfirmModal = $state(false);
     let hasResigned = $state(false);
@@ -149,15 +144,7 @@
         const auth = latestState.mallets[localSlotIndex];
         if (!auth?.active) return;
         const from = speculativeMalletFrom ?? { x: auth.x, y: auth.y };
-        const predicted = speculateMalletHit(
-            latestState,
-            localSlotIndex,
-            from,
-            x,
-            y,
-            { vx, vy },
-            speculativePuck
-        );
+        const predicted = speculateMalletHit(latestState, localSlotIndex, from, x, y, { vx, vy }, speculativePuck);
         if (!predicted) return;
         speculativeMalletFrom = { x: predicted.malletX, y: predicted.malletY };
         if (predicted.closing > 0) {
@@ -298,6 +285,9 @@
             return;
         }
 
+        roomClient.onRematchCreated(id => {
+            rematchGameId = id;
+        });
         matchSession = createTickRoomMatchSession({
             room: roomClient,
             sync: syncClient,
@@ -316,27 +306,21 @@
 
     onDestroy(() => {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
-        if (rematchPollTimer) {
-            clearInterval(rematchPollTimer);
-            rematchPollTimer = null;
-        }
         localSession?.destroy();
         matchSession?.destroy();
         roomClient.disconnect();
     });
 
     async function enterRematchGame(rematchId: string) {
-        const creator = loadGameCreator(gameId);
         const seat =
-            localSlotIndex !== null
-                ? latestState.players.find(p => p.slotIndex === localSlotIndex)
-                : undefined;
+            localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex) : undefined;
         if (seat && !seat.isAI) {
             saveGameCreator(rematchId, {
                 playerId: String(seat.slotIndex),
                 playerSlotIndex: seat.slotIndex,
                 playerName: seat.name,
-                isCreator: creator?.isCreator ?? seat.slotIndex === 0
+                // Rematch initiator (or returning host) can start early; canStartWebHockeyGame also gates the button.
+                isCreator: true
             });
         }
         if (playMode !== 'local') {
@@ -388,32 +372,6 @@
         }
     }
 
-    $effect(() => {
-        if (!showResultOverlay || latestState.phase !== 'finished') {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-            return;
-        }
-        const poll = async () => {
-            try {
-                const data = (await GameApiClient.getGame(gameId)) as { rematchGameId?: string };
-                if (data.rematchGameId) rematchGameId = data.rematchGameId;
-            } catch {
-                /* ignore poll errors */
-            }
-        };
-        void poll();
-        rematchPollTimer = setInterval(() => void poll(), 2000);
-        return () => {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-        };
-    });
-
     async function confirmResign() {
         showResignConfirmModal = false;
         if (localSlotIndex === null || hasResigned) return;
@@ -444,9 +402,7 @@
     );
 
     const localPlayerName = $derived(
-        localSlotIndex !== null
-            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
-            : undefined
+        localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
 </script>
 
@@ -455,24 +411,15 @@
         <GameHUD view={hudView} {localSlotIndex} />
         <div class="top-actions">
             <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
-            <IconButton
-                title="Help"
-                onclick={() => (showInstructionsModal = true)}
-                data-testid="instructions-btn"
-            >❓</IconButton>
+            <IconButton title="Help" onclick={() => (showInstructionsModal = true)} data-testid="instructions-btn"
+                >❓</IconButton
+            >
             {#if canControl && !isSpectating}
-                <IconButton
-                    title="Resign"
-                    onclick={() => (showResignConfirmModal = true)}
-                    data-testid="resign-button"
-                >🏳️</IconButton>
+                <IconButton title="Resign" onclick={() => (showResignConfirmModal = true)} data-testid="resign-button"
+                    >🏳️</IconButton
+                >
             {:else if (isSpectating || hasResigned) && latestState.phase !== 'finished'}
-                <Button
-                    variant="primary"
-                    size="sm"
-                    onclick={() => goto('/')}
-                    data-testid="leave-button"
-                >Leave</Button>
+                <Button variant="primary" size="sm" onclick={() => goto('/')} data-testid="leave-button">Leave</Button>
             {/if}
             <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
         </div>
