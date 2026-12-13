@@ -21,12 +21,10 @@
         isPlayerSpectating,
         computeStateUpdateEffects
     } from '#lib/client/gameSession/snakeSession.js';
-    import {
-        createLocalSnakeSession,
-        type LocalSnakeSession
-    } from '#lib/client/gameSession/localSnakeSession.js';
+    import { createLocalSnakeSession, type LocalSnakeSession } from '#lib/client/gameSession/localSnakeSession.js';
     import type { SnakePlayMode } from '#lib/game/playMode.js';
     import type { ImpactSpawn } from '#lib/game/rendering/index.js';
+    import { acquireWakeLock } from '#lib/client/wakeLock.js';
     import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '#lib/components/arena/GameHUD.svelte';
     import MobileTurnControls from '#lib/components/arena/MobileTurnControls.svelte';
@@ -37,8 +35,7 @@
         'To start the snake room worker, run from the repo root:\nnpm run dev -w snake\nThen refresh this page.';
     const OFFLINE_MESSAGE =
         'Not connected to room worker (localhost:8794). Run npm run dev from packages/snake and confirm the ROOM process is up.';
-    const GAP_LOST_MESSAGE =
-        'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
+    const GAP_LOST_MESSAGE = 'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
 
     interface Props {
         gameId: string;
@@ -63,6 +60,9 @@
     let roomError = $state<string | null>(null);
     let impactSpawns = $state<ImpactSpawn[]>([]);
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
+    /** slotIndex → resignInMs from host `playerAway` (cleared on `playerBack`). */
+    let awayBySlot = $state<Record<number, number>>({});
+    let tabHidden = $state(false);
     const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
 
     const roomClient = new SnakeRoomWebSocketClient();
@@ -71,20 +71,18 @@
     let matchSession: TickRoomMatchSession<SnakeAction> | null = null;
     let localSession: LocalSnakeSession | null = null;
     let completeInFlight = false;
+    let releaseWakeLock: (() => void) | null = null;
+    let removeVisibilityListener: (() => void) | null = null;
 
     const isLocal = $derived(playMode === 'local');
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.snakes));
 
     const myPlayerName = $derived(
-        localSlotIndex !== null
-            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
-            : undefined
+        localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
 
-    const countdownText = $derived(
-        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining)
-    );
+    const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
 
     const canControl = $derived(
         latestState.phase === 'playing' &&
@@ -92,6 +90,26 @@
             latestState.snakes[localSlotIndex]?.alive &&
             !hasResigned
     );
+
+    const awayBanner = $derived.by(() => {
+        const entries = Object.entries(awayBySlot);
+        if (entries.length === 0 && !(tabHidden && playMode === 'room' && latestState.phase !== 'finished')) {
+            return null;
+        }
+        if (tabHidden && playMode === 'room' && localSlotIndex !== null && latestState.phase !== 'finished') {
+            const mine = awayBySlot[localSlotIndex];
+            if (mine !== undefined) {
+                const secs = Math.max(1, Math.ceil(mine / 1000));
+                return `You are away — return in ${secs}s or you will be dropped from the match.`;
+            }
+            return 'Keep this tab open — backgrounding pauses presence and you may be dropped.';
+        }
+        const names = entries
+            .map(([slot]) => latestState.players.find(p => p.slotIndex === Number(slot))?.name ?? `Player ${slot}`)
+            .filter(Boolean);
+        if (names.length === 0) return null;
+        return names.length === 1 ? `${names[0]} reconnecting…` : `${names.join(', ')} reconnecting…`;
+    });
 
     /** Mutable ref so key handlers always see the latest slot/enabled (no stale closure). */
     const controlRef = { slotIndex: null as number | null, enabled: false };
@@ -171,6 +189,25 @@
                 localSession.start();
             }
         } else {
+            releaseWakeLock = acquireWakeLock();
+            const onVisibility = () => {
+                tabHidden = document.hidden;
+            };
+            tabHidden = document.hidden;
+            document.addEventListener('visibilitychange', onVisibility);
+            removeVisibilityListener = () => {
+                document.removeEventListener('visibilitychange', onVisibility);
+            };
+
+            roomClient.onPlayerAway((slotIndex, resignInMs) => {
+                awayBySlot = { ...awayBySlot, [slotIndex]: resignInMs };
+            });
+            roomClient.onPlayerBack(slotIndex => {
+                const next = { ...awayBySlot };
+                delete next[slotIndex];
+                awayBySlot = next;
+            });
+
             matchSession = createTickRoomMatchSession({
                 room: roomClient,
                 sync: syncClient,
@@ -205,6 +242,10 @@
         inputHandler.stop();
         localSession?.destroy();
         matchSession?.destroy();
+        releaseWakeLock?.();
+        releaseWakeLock = null;
+        removeVisibilityListener?.();
+        removeVisibilityListener = null;
     });
 
     $effect(() => {
@@ -264,9 +305,7 @@
     async function enterRematchGame(rematchId: string) {
         const creator = loadGameCreator(gameId);
         const seat =
-            localSlotIndex !== null
-                ? latestState.players.find(p => p.slotIndex === localSlotIndex)
-                : undefined;
+            localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex) : undefined;
         if (seat && !seat.isAI) {
             saveGameCreator(rematchId, {
                 playerId: String(seat.slotIndex),
@@ -416,6 +455,9 @@
                         onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
                         onHome={handleNewGame}
                     />
+                    {#if awayBanner}
+                        <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
+                    {/if}
                     <div class="arena-canvas-wrap">
                         <ArenaCanvas
                             gameState={latestState}
@@ -496,6 +538,18 @@
         justify-content: flex-start;
         padding: 1rem;
         box-sizing: border-box;
+    }
+
+    .away-banner {
+        flex: 0 0 auto;
+        margin: 0 0 0.5rem;
+        padding: 0.45rem 0.75rem;
+        border-radius: 0.4rem;
+        background: color-mix(in srgb, var(--game-accent, #5eead4) 18%, #12121c);
+        border: 1px solid color-mix(in srgb, var(--game-accent, #5eead4) 45%, transparent);
+        color: #e8fff8;
+        font-size: 0.85rem;
+        text-align: center;
     }
 
     .arena-canvas-wrap {
