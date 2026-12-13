@@ -54,10 +54,7 @@ describe('createJoinPendingGameHandler', () => {
         const game = pendingGame();
         const notifyRosterChange = vi.fn(async () => undefined);
         const playerJoined = vi.fn(async () => undefined);
-        const loadGame = vi
-            .fn()
-            .mockResolvedValueOnce(game)
-            .mockResolvedValueOnce(game);
+        const loadGame = vi.fn().mockResolvedValueOnce(game).mockResolvedValueOnce(game);
 
         const handler = createJoinPendingGameHandler({
             createStorage: () => ({
