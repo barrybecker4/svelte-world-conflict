@@ -20,10 +20,11 @@
 
     interface Props {
         onBackHome?: () => void;
+        onEditName?: () => void;
         onGameCreated?: (detail: { playerSlots: PlayerSlot[]; settings: GameSettings }) => void;
     }
 
-    let { onBackHome, onGameCreated }: Props = $props();
+    let { onBackHome, onEditName, onGameCreated }: Props = $props();
 
     const defaults = defaultGameSettings();
     let playerSlots: PlayerSlot[] = $state([]);
@@ -40,6 +41,8 @@
     let headOnMode = $state<HeadOnMode>(defaults.headOnMode);
     let totalRounds = $state(defaults.totalRounds);
     let isInitialLoad = $state(true);
+
+    const hostName = $derived(playerSlots.find(s => s.slotIndex === 0 && s.type === 'Set')?.name?.trim() || '');
 
     onMount(() => {
         const currentName = loadPlayerName()?.trim() || '';
@@ -134,9 +137,7 @@
             <details class="arena-settings-details" data-testid="arena-settings">
                 <summary class="arena-settings-summary">
                     Arena Settings
-                    <span class="arena-settings-meta"
-                        >{boardPreset} · {wrapBoard ? 'wrap' : 'walls'}</span
-                    >
+                    <span class="arena-settings-meta">{boardPreset} · {wrapBoard ? 'wrap' : 'walls'}</span>
                 </summary>
                 <div class="arena-settings-panel">
                     <GameSettingsPanel
@@ -169,11 +170,15 @@
         </Section>
 
         <Section title="Players ({playerSlots.length}/{SNAKE_CONSTANTS.MAX_PLAYERS})" borderBottom={true}>
-            <PlayerSlotsManager
-                {playerSlots}
-                onRemove={handleRemoveSlot}
-                onDifficultyChange={handleDifficultyChange}
-            />
+            {#if onEditName && hostName}
+                <p class="host-name-row" data-testid="host-name-row">
+                    You are hosting as <strong>{hostName}</strong>
+                    <Button variant="ghost" size="sm" onclick={onEditName} data-testid="change-host-name">
+                        Change name
+                    </Button>
+                </p>
+            {/if}
+            <PlayerSlotsManager {playerSlots} onRemove={handleRemoveSlot} onDifficultyChange={handleDifficultyChange} />
             <div class="slot-actions">
                 <Button variant="secondary" size="sm" onclick={handleAddOpenSlot}>+ Open Slot</Button>
                 <Button variant="secondary" size="sm" onclick={handleAddAIPlayer}>+ AI Snake</Button>
@@ -221,6 +226,16 @@
         align-items: center;
         margin-bottom: 0.5rem;
     }
+    .host-name-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 0 0.75rem;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+    }
+
     .slot-actions {
         display: flex;
         gap: 0.5rem;

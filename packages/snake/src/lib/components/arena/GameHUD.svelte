@@ -14,6 +14,8 @@
         onRematch?: () => void;
         onJoinRematch?: () => void;
         onHome?: () => void;
+        /** Sticky dismiss so Close stays closed while phase remains finished. */
+        onDismissResult?: () => void;
     }
 
     let {
@@ -25,13 +27,12 @@
         hasRematch = false,
         onRematch,
         onJoinRematch,
-        onHome
+        onHome,
+        onDismissResult
     }: Props = $props();
 
     const winners = $derived(
-        (state.matchWinnerIds ?? [])
-            .map(id => state.players.find(p => p.slotIndex === id))
-            .filter(Boolean)
+        (state.matchWinnerIds ?? []).map(id => state.players.find(p => p.slotIndex === id)).filter(Boolean)
     );
 
     const thickness = $derived(state.gameplaySettings.snakeThickness);
@@ -40,6 +41,7 @@
 
     function dismiss() {
         showResultOverlay = false;
+        onDismissResult?.();
     }
 </script>
 
@@ -110,13 +112,7 @@
             </ol>
 
             <div class="actions">
-                <RematchActions
-                    {hasRematch}
-                    {rematchBusy}
-                    {rematchError}
-                    {onRematch}
-                    {onJoinRematch}
-                />
+                <RematchActions {hasRematch} {rematchBusy} {rematchError} {onRematch} {onJoinRematch} />
                 {#if onHome}
                     <button type="button" class="secondary-btn" data-testid="result-home" onclick={onHome}>
                         Home

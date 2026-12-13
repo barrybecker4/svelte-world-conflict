@@ -21,13 +21,14 @@
 
     interface Props {
         onBackHome?: () => void;
+        onEditName?: () => void;
         onGameCreated?: (detail: {
             playerSlots: PlayerSlot[];
             settings: { tableSize: number; scoreTo: ScoreToOption; puckFriction: FrictionOption };
         }) => void;
     }
 
-    let { onBackHome, onGameCreated }: Props = $props();
+    let { onBackHome, onEditName, onGameCreated }: Props = $props();
 
     let tableSize = $state(2);
     let scoreTo = $state<ScoreToOption>(WEB_HOCKEY_CONSTANTS.DEFAULT_SCORE_TO);
@@ -112,8 +113,17 @@
         </Section>
 
         <Section title="Players ({playerSlots.length})" borderBottom={true}>
+            {#if onEditName && playerName}
+                <p class="host-name-row" data-testid="host-name-row">
+                    You are hosting as <strong>{playerName}</strong>
+                    <Button variant="ghost" size="sm" onclick={onEditName} data-testid="change-host-name">
+                        Change name
+                    </Button>
+                </p>
+            {/if}
             <p class="hint">
-                Leave slots Open for others to join, or set them to AI. The host can Start Anyway before every seat is filled; empty Open seats become AI players.
+                Leave slots Open for others to join, or set them to AI. The host can Start Anyway before every seat is
+                filled; empty Open seats become AI players.
             </p>
             <PlayerSlotsManager
                 {playerSlots}
@@ -152,6 +162,16 @@
         align-items: center;
         margin-bottom: var(--space-2, 8px);
     }
+    .host-name-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 0 0.75rem;
+        font-size: 0.9rem;
+        color: var(--text-secondary, #cbd5e1);
+    }
+
     .hint {
         font-size: 0.8rem;
         color: #94a3b8;

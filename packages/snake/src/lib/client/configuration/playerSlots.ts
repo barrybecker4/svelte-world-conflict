@@ -10,8 +10,13 @@ export function getNextSlotIndex(slots: PlayerSlot[]): number {
     throw new Error('No free player slot');
 }
 
+/** Host plus open seats so a full table (up to MAX_PLAYERS) is ready without "+ Open Slot". */
 export function createDefaultSlots(playerName: string): PlayerSlot[] {
-    return [{ slotIndex: 0, type: 'Set', name: playerName }];
+    const slots: PlayerSlot[] = [{ slotIndex: 0, type: 'Set', name: playerName }];
+    for (let i = 1; i < SNAKE_CONSTANTS.MAX_PLAYERS; i++) {
+        slots.push({ slotIndex: i, type: 'Open' });
+    }
+    return slots;
 }
 
 function tryAppend(slots: PlayerSlot[], create: (slotIndex: number) => PlayerSlot): PlayerSlot[] | null {
@@ -46,16 +51,10 @@ export function removeSlot(slots: PlayerSlot[], slotIndex: number): PlayerSlot[]
     return slots.filter(s => s.slotIndex !== slotIndex);
 }
 
-export function setSlotDifficulty(
-    slots: PlayerSlot[],
-    slotIndex: number,
-    difficulty: AiDifficulty
-): PlayerSlot[] {
+export function setSlotDifficulty(slots: PlayerSlot[], slotIndex: number, difficulty: AiDifficulty): PlayerSlot[] {
     return slots.map(s => (s.slotIndex === slotIndex ? { ...s, difficulty } : s));
 }
 
 export function setSlot0Name(slots: PlayerSlot[], name: string): PlayerSlot[] {
-    return slots.map(slot =>
-        slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot
-    );
+    return slots.map(slot => (slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot));
 }

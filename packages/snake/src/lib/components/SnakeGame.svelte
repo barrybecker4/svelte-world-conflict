@@ -21,10 +21,8 @@
         isPlayerSpectating,
         computeStateUpdateEffects
     } from '#lib/client/gameSession/snakeSession.js';
-    import {
-        createLocalSnakeSession,
-        type LocalSnakeSession
-    } from '#lib/client/gameSession/localSnakeSession.js';
+    import { createLocalSnakeSession, type LocalSnakeSession } from '#lib/client/gameSession/localSnakeSession.js';
+    import { createResultOverlayController } from '#lib/client/gameSession/resultOverlay.js';
     import type { SnakePlayMode } from '#lib/game/playMode.js';
     import type { ImpactSpawn } from '#lib/game/rendering/index.js';
     import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
@@ -33,12 +31,12 @@
     import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
+    const resultOverlay = createResultOverlayController();
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the snake room worker, run from the repo root:\nnpm run dev -w snake\nThen refresh this page.';
     const OFFLINE_MESSAGE =
         'Not connected to room worker (localhost:8794). Run npm run dev from packages/snake and confirm the ROOM process is up.';
-    const GAP_LOST_MESSAGE =
-        'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
+    const GAP_LOST_MESSAGE = 'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
 
     interface Props {
         gameId: string;
@@ -77,14 +75,10 @@
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.snakes));
 
     const myPlayerName = $derived(
-        localSlotIndex !== null
-            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
-            : undefined
+        localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
 
-    const countdownText = $derived(
-        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining)
-    );
+    const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
 
     const canControl = $derived(
         latestState.phase === 'playing' &&
@@ -112,10 +106,27 @@
         return state.matchWinnerIds?.includes(localSlotIndex) ?? false;
     }
 
+    function clearResultDelayTimer() {
+        if (resultDelayTimer) {
+            clearTimeout(resultDelayTimer);
+            resultDelayTimer = null;
+        }
+    }
+
+    function handleDismissResult() {
+        resultOverlay.dismiss(clearResultDelayTimer);
+        showResultOverlay = false;
+    }
+
     function scheduleResultOverlay(won: boolean) {
-        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (!resultOverlay.shouldShow()) return;
+        clearResultDelayTimer();
         showResultOverlay = false;
         resultDelayTimer = setTimeout(() => {
+            if (!resultOverlay.shouldShow()) {
+                resultDelayTimer = null;
+                return;
+            }
             showResultOverlay = true;
             playSoundSafe(audioSystem, won ? SOUNDS.VICTORY : SOUNDS.DEFEAT);
             resultDelayTimer = null;
@@ -150,7 +161,7 @@
 
         await audioSystem.enable();
 
-        if (initialState.phase === 'finished') {
+        if (initialState.phase === 'finished' && resultOverlay.shouldShow()) {
             showResultOverlay = true;
         }
 
@@ -201,7 +212,7 @@
     });
 
     onDestroy(() => {
-        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        clearResultDelayTimer();
         inputHandler.stop();
         localSession?.destroy();
         matchSession?.destroy();
@@ -249,6 +260,7 @@
             playSoundSafe(audioSystem, SOUNDS.ROUND_END);
         }
         if (effects.justFinished) {
+            resultOverlay.resetForNewFinish();
             scheduleResultOverlay(localPlayerWon(newState));
         }
     }
@@ -264,9 +276,7 @@
     async function enterRematchGame(rematchId: string) {
         const creator = loadGameCreator(gameId);
         const seat =
-            localSlotIndex !== null
-                ? latestState.players.find(p => p.slotIndex === localSlotIndex)
-                : undefined;
+            localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex) : undefined;
         if (seat && !seat.isAI) {
             saveGameCreator(rematchId, {
                 playerId: String(seat.slotIndex),
@@ -415,6 +425,7 @@
                         onRematch={localSlotIndex !== null ? handleRematch : undefined}
                         onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
                         onHome={handleNewGame}
+                        onDismissResult={handleDismissResult}
                     />
                     <div class="arena-canvas-wrap">
                         <ArenaCanvas
