@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countActivePlayers, countTotalActiveSlots, formatSlotDisplayName } from './slotUtils';
+import { countActivePlayers, countTotalActiveSlots, formatSlotDisplayName, getSlotInfoFromGame } from './slotUtils';
 
 describe('slotUtils', () => {
     describe('countActivePlayers', () => {
@@ -111,5 +111,41 @@ describe('formatSlotDisplayName (#287)', () => {
 
     it('handles missing names', () => {
         expect(formatSlotDisplayName(undefined)).toBe('');
+    });
+});
+
+describe('getSlotInfoFromGame rematch reserved seats (#480)', () => {
+    it('shows reservedFor name on open rematch seats with seat colour', () => {
+        const game = {
+            players: [{ slotIndex: 0, name: 'Host' }],
+            pendingConfiguration: {
+                playerSlots: [
+                    { slotIndex: 0, type: 'Set', name: 'Host' },
+                    { slotIndex: 1, type: 'Open', reservedFor: 'Alex' }
+                ]
+            }
+        };
+        const info = getSlotInfoFromGame(game, 1, {
+            getPlayerColor: (i: number) => `#c${i}`
+        });
+        expect(info).toMatchObject({
+            type: 'open',
+            name: 'Alex',
+            canJoin: true,
+            color: '#c1'
+        });
+    });
+
+    it('keeps generic Join label when open seat has no reservation', () => {
+        const game = {
+            players: [{ slotIndex: 0, name: 'Host' }],
+            pendingConfiguration: {
+                playerSlots: [
+                    { slotIndex: 0, type: 'Set', name: 'Host' },
+                    { slotIndex: 1, type: 'Open' }
+                ]
+            }
+        };
+        expect(getSlotInfoFromGame(game, 1).name).toBe('Join');
     });
 });

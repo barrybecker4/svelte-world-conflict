@@ -1,6 +1,12 @@
 import { SeededRandom } from '../random/seededRandom';
 import type { SchemeId } from '../types';
-import { DEFAULT_DIFFICULTY, getDifficultyPreset, isDifficulty, type Difficulty } from './difficulty';
+import {
+    DEFAULT_DIFFICULTY,
+    earliestFullMigrationEpoch,
+    getDifficultyPreset,
+    isDifficulty,
+    type Difficulty
+} from './difficulty';
 import { COOP_ROLES, COOP_SCHEMES, type Archetype, type CoopState, type PlayerSeat, type Wallet } from './types';
 
 const ARCHETYPES: Archetype[] = ['cold-vault', 'hardware-wallet', 'exchange-hot', 'lightning', 'multisig-treasury'];
@@ -27,7 +33,21 @@ function emptyHealth(): Record<SchemeId, number> {
     return health;
 }
 
-function buildWallets(random: SeededRandom, exposureBase: number): Wallet[] {
+/**
+ * Floor exposure so a player who migrates every epoch under the cap can finish
+ * the portfolio before Shor loss begins. Falling behind the pace still drains value.
+ */
+export function minExposureForPace(
+    walletCount: number,
+    migrationsPerEpoch: number | null,
+    exposureBase: number
+): number {
+    const earliest = earliestFullMigrationEpoch(walletCount, migrationsPerEpoch);
+    return Math.max(exposureBase, earliest + 1);
+}
+
+function buildWallets(random: SeededRandom, exposureBase: number, migrationsPerEpoch: number | null): Wallet[] {
+    const minExposure = minExposureForPace(ARCHETYPES.length, migrationsPerEpoch, exposureBase);
     return ARCHETYPES.map((archetype, index) => {
         const value = 20 + random.nextInt(40);
         return {
@@ -37,7 +57,7 @@ function buildWallets(random: SeededRandom, exposureBase: number): Wallet[] {
             value,
             startingValue: value,
             valueLostToExposure: 0,
-            exposure: exposureBase + random.nextInt(4),
+            exposure: minExposure + random.nextInt(4),
             scheme: 'schnorr' as SchemeId,
             migrated: false,
             chosenScheme: null,
@@ -68,7 +88,7 @@ export function createCoopState(options: CreateCoopOptions): CoopState {
     const preset = getDifficultyPreset(difficulty);
     const maxEpochs = options.maxEpochs ?? preset.maxEpochs;
     const qDayThreshold = options.qDayThreshold ?? preset.qDayThreshold;
-    const wallets = buildWallets(random, preset.exposureBase);
+    const wallets = buildWallets(random, preset.exposureBase, preset.migrationsPerEpoch);
     return {
         seed: options.seed,
         sequence: 0,

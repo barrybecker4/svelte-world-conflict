@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { canStartWebHockeyGame, createRematchRecord } from './rematch';
 import type { GameRecord } from '#lib/server/storage/types.js';
-import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
+import type { Player, WebHockeyState } from '#lib/game/entities/gameTypes.js';
 
 function completedSource(humans: number, ai = 0): GameRecord {
-    const players = [];
+    const players: Player[] = [];
     for (let i = 0; i < humans; i++) {
         players.push({
             slotIndex: i,
@@ -29,7 +29,7 @@ function completedSource(humans: number, ai = 0): GameRecord {
         tableSize: players.length,
         gameplaySettings: { scoreTo: 5, puckFriction: 'low' },
         players
-    } as WebHockeyState;
+    } as unknown as WebHockeyState;
 
     return {
         gameId: 'old',
@@ -64,7 +64,7 @@ describe('createRematchRecord', () => {
         expect(rematch.pendingConfiguration?.playerSlots).toEqual(
             expect.arrayContaining([
                 expect.objectContaining({ slotIndex: 0, type: 'Set', name: 'P0' }),
-                expect.objectContaining({ slotIndex: 1, type: 'Open' })
+                expect.objectContaining({ slotIndex: 1, type: 'Open', reservedFor: 'P1' })
             ])
         );
     });
