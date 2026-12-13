@@ -23,7 +23,7 @@ async function setWebHockeyCreatorStorage(
 ): Promise<void> {
     await page.evaluate(
         ({ storageKey, gameId, player, isCreator }) => {
-            localStorage.setItem(
+            sessionStorage.setItem(
                 storageKey,
                 JSON.stringify({
                     gameId,
@@ -228,7 +228,7 @@ export async function startWebHockeyFromWaitingRoom(page: Page): Promise<void> {
     }
 
     const creator = await page.evaluate(id => {
-        const raw = localStorage.getItem('wh_creator');
+        const raw = sessionStorage.getItem('wh_creator');
         if (!raw) return null;
         const parsed = JSON.parse(raw) as { gameId?: string; playerSlotIndex?: number };
         return parsed.gameId === id ? parsed : null;

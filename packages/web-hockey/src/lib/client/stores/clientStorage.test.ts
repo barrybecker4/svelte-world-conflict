@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     clearGameCreator,
     clearLocalGameCheckpoint,
+    loadGameCreator,
     loadLocalGameCheckpoint,
     normalizeGameConfiguration,
     resolveLocalSlotIndex,
@@ -13,15 +14,87 @@ import {
 import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
 import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 
+function makeStorageMock() {
+    const store = new Map<string, string>();
+    return {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, v),
+        removeItem: (k: string) => store.delete(k),
+        clear: () => store.clear()
+    };
+}
+
+describe('seat storage in a shared browser (#482)', () => {
+    beforeEach(() => {
+        vi.stubGlobal('localStorage', makeStorageMock());
+        vi.stubGlobal('sessionStorage', makeStorageMock());
+    });
+
+    it('keeps the seat per tab in sessionStorage, not shared localStorage', () => {
+        saveGameCreator('g1', {
+            playerId: '0',
+            playerSlotIndex: 0,
+            playerName: 'Chief',
+            isCreator: true
+        });
+        expect(localStorage.getItem('wh_creator')).toBeNull();
+        expect(loadGameCreator('g1')?.playerName).toBe('Chief');
+
+        // A second tab gets a fresh sessionStorage but the same localStorage.
+        vi.stubGlobal('sessionStorage', makeStorageMock());
+        expect(loadGameCreator('g1')).toBeNull();
+    });
+
+    it('does not reclaim another tab seat via the shared display name', () => {
+        savePlayerName('Chief');
+        expect(
+            resolveLocalSlotIndex('g-shared-name', [
+                { slotIndex: 0, name: 'Chief', isAI: false },
+                { slotIndex: 1, name: 'Friend', isAI: false }
+            ])
+        ).toBeNull();
+    });
+
+    it('still restores this tab seat after reload (sessionStorage survives)', () => {
+        saveGameCreator('g-reload', {
+            playerId: '0',
+            playerSlotIndex: 0,
+            playerName: 'Chief',
+            isCreator: true
+        });
+        expect(
+            resolveLocalSlotIndex('g-reload', [
+                { slotIndex: 0, name: 'Chief', isAI: false },
+                { slotIndex: 1, name: 'Friend', isAI: false }
+            ])
+        ).toBe(0);
+    });
+
+    it('migrates a legacy localStorage seat into this tab session once', () => {
+        localStorage.setItem(
+            'wh_creator',
+            JSON.stringify({
+                gameId: 'g-legacy',
+                playerId: '1',
+                playerSlotIndex: 1,
+                playerName: 'Legacy',
+                isCreator: false
+            })
+        );
+        expect(loadGameCreator('g-legacy')?.playerSlotIndex).toBe(1);
+        expect(localStorage.getItem('wh_creator')).toBeNull();
+        expect(sessionStorage.getItem('wh_creator')).toBeTruthy();
+
+        vi.stubGlobal('sessionStorage', makeStorageMock());
+        expect(loadGameCreator('g-legacy')).toBeNull();
+    });
+});
+
 describe('resolveLocalSlotIndex', () => {
     beforeEach(() => {
+        vi.stubGlobal('localStorage', makeStorageMock());
+        vi.stubGlobal('sessionStorage', makeStorageMock());
         clearGameCreator();
-        const store = new Map<string, string>();
-        vi.stubGlobal('localStorage', {
-            getItem: (k: string) => store.get(k) ?? null,
-            setItem: (k: string, v: string) => store.set(k, v),
-            removeItem: (k: string) => store.delete(k)
-        });
     });
 
     it('uses saved creator slot when present', () => {
@@ -39,16 +112,6 @@ describe('resolveLocalSlotIndex', () => {
         ).toBe(0);
     });
 
-    it('falls back to matching player name', () => {
-        savePlayerName('Barry');
-        expect(
-            resolveLocalSlotIndex('g2', [
-                { slotIndex: 0, name: 'Other', isAI: false },
-                { slotIndex: 1, name: 'Barry', isAI: false }
-            ])
-        ).toBe(1);
-    });
-
     it('ignores a stale creator slot that is not in players', () => {
         saveGameCreator('g-stale', {
             playerId: '9',
@@ -56,13 +119,12 @@ describe('resolveLocalSlotIndex', () => {
             playerName: 'Gone',
             isCreator: true
         });
-        savePlayerName('Barry');
         expect(
             resolveLocalSlotIndex('g-stale', [
                 { slotIndex: 0, name: 'Other', isAI: false },
                 { slotIndex: 1, name: 'Barry', isAI: false }
             ])
-        ).toBe(1);
+        ).toBeNull();
     });
 
     it('falls back to the sole human player', () => {

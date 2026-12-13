@@ -40,6 +40,9 @@
     const adapter: WaitingRoomAdapter<PendingGameData> = {
         maxPlayers: SNAKE_CONSTANTS.MAX_PLAYERS,
         wsConfig: WEBSOCKET_CONFIG,
+        // Prefill name only — do not auto-join with the shared browser name, or a second
+        // tab reuses the first tab's guest and can knock that seat offline (#482).
+        autoJoinWithStoredName: false,
         storage: {
             loadGameCreator,
             saveGameCreator,
@@ -48,8 +51,7 @@
             savePlayerName
         },
         game: {
-            getGame: gameIdArg =>
-                GameApiClient.getGame(gameIdArg) as Promise<{ status: string } & PendingGameData>,
+            getGame: gameIdArg => GameApiClient.getGame(gameIdArg) as Promise<{ status: string } & PendingGameData>,
             joinGame: (gameIdArg, name) => GameApiClient.joinGame(gameIdArg, name),
             startGame: async gameIdArg => {
                 const creator = loadGameCreator(gameIdArg);
