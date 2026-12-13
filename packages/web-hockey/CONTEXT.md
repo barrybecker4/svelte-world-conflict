@@ -21,9 +21,9 @@
 
 ## Language
 
-| Term | Meaning |
-| ---- | ------- |
-| **Rematch** | Sibling game from a COMPLETED match copying seats and settings. Initiator stays seated; other humans become Open so the lobby lists the game. Idempotent via `rematchGameId`. Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start. |
+| Term        | Meaning                                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Rematch** | Sibling game from a COMPLETED match copying seats and settings. Initiator stays seated; other humans become Open (`reservedFor` keeps names) so the lobby lists the game. Idempotent via `rematchGameId`. Room peers get `rematchCreated` over WebSocket (no poll). Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start. |
 
 ## Technical
 
