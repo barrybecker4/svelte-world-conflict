@@ -77,11 +77,13 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
                     isCurrentPlayer: isCurrentPlayer(slotIndex, player.name, options)
                 };
             }
+            // Rematch Open seats keep reservedFor so the roster shows who is still deciding.
+            const reserved = typeof slot.reservedFor === 'string' ? slot.reservedFor.trim() : '';
             return {
                 type: 'open',
-                name: 'Join',
+                name: reserved || 'Join',
                 canJoin: true,
-                color: '#10b981'
+                color: getPlayerColor?.(slotIndex) || '#10b981'
             };
         }
 
