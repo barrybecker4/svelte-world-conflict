@@ -1,9 +1,4 @@
-import type {
-    BoardPreset,
-    FoodKind,
-    GamePhase,
-    HeadOnMode
-} from '#lib/game/constants/gameConstants.js';
+import type { BoardPreset, FoodKind, GamePhase, HeadOnMode } from '#lib/game/constants/gameConstants.js';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
@@ -22,6 +17,8 @@ export interface PlayerSlot {
     type: 'Set' | 'AI' | 'Open' | 'Disabled';
     name?: string;
     difficulty?: AiDifficulty;
+    /** Rematch: prior seat holder still deciding whether to rejoin. */
+    reservedFor?: string;
 }
 
 export interface GameSettings {
