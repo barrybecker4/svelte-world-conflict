@@ -71,6 +71,7 @@ export async function removeFromOpenGamesCache(gameId: string, storage: KVStorag
     try {
         const currentList = await storage.get<OpenGamesList>(OPEN_GAMES_KEY);
         if (!currentList) return;
+        if (!currentList.games.some(g => g.gameId === gameId)) return;
         currentList.games = currentList.games.filter(g => g.gameId !== gameId);
         currentList.lastUpdated = Date.now();
         await storage.put(OPEN_GAMES_KEY, currentList);

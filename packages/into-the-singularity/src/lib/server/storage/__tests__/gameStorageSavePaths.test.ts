@@ -62,5 +62,35 @@ describe('gameStorageSavePaths', () => {
             ).rejects.toBe(err);
             expect(storage.put).not.toHaveBeenCalled();
         });
+
+        it('does not fail the save when the KV mirror is rate limited (429)', async () => {
+            const remoteStore = {
+                saveGame: vi.fn().mockResolvedValue({ lastUpdateAt: 11 }),
+                removeFromLobbyRegistry: vi.fn()
+            };
+            const storage = {
+                put: vi.fn().mockRejectedValue(new Error('KV PUT failed: 429 Too Many Requests')),
+                delete: vi.fn()
+            };
+            const game = { ...activeGame(), gameId: 'g-rate-limited' };
+            await expect(
+                saveActiveGame(baseDeps({ storage, remoteStore: remoteStore as never }), game, 10)
+            ).resolves.toBeUndefined();
+            expect(game.lastUpdateAt).toBe(11);
+        });
+
+        it('throttles the KV mirror write per game', async () => {
+            const remoteStore = {
+                saveGame: vi.fn().mockResolvedValue({ lastUpdateAt: 11 }),
+                removeFromLobbyRegistry: vi.fn()
+            };
+            const storage = { put: vi.fn(), delete: vi.fn() };
+            const deps = baseDeps({ storage, remoteStore: remoteStore as never });
+            const game = { ...activeGame(), gameId: 'g-throttled' };
+            await saveActiveGame(deps, game, 10);
+            await saveActiveGame(deps, game, 11);
+            expect(remoteStore.saveGame).toHaveBeenCalledTimes(2);
+            expect(storage.put).toHaveBeenCalledTimes(1);
+        });
     });
 });
