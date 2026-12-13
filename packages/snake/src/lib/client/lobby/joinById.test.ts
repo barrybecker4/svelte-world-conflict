@@ -13,11 +13,7 @@ describe('join by game id (#481)', () => {
     });
 
     it('surfaces other failures instead of failing silently', () => {
-        expect(describeJoinFailure('sn-x', new Error('Network error'))).toBe(
-            'Could not join "sn-x": Network error'
-        );
-        expect(describeJoinFailure('sn-x', 'boom')).toBe(
-            'Could not join "sn-x". Please try again.'
-        );
+        expect(describeJoinFailure('sn-x', new Error('Network error'))).toBe('Could not join "sn-x": Network error');
+        expect(describeJoinFailure('sn-x', 'boom')).toBe('Could not join "sn-x". Please try again.');
     });
 });

@@ -8,7 +8,5 @@ export function describeJoinFailure(gameId: string, error: unknown): string {
     if (/not found/i.test(message)) {
         return `No game found with ID "${gameId}". Check the ID and try again.`;
     }
-    return message
-        ? `Could not join "${gameId}": ${message}`
-        : `Could not join "${gameId}". Please try again.`;
+    return message ? `Could not join "${gameId}": ${message}` : `Could not join "${gameId}". Please try again.`;
 }

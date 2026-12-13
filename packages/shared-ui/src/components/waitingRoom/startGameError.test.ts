@@ -3,9 +3,7 @@ import { formatStartGameError } from './startGameError';
 
 describe('formatStartGameError', () => {
     it('uses the Error message when present', () => {
-        expect(formatStartGameError(new Error('Room worker unavailable'))).toBe(
-            'Room worker unavailable'
-        );
+        expect(formatStartGameError(new Error('Room worker unavailable'))).toBe('Room worker unavailable');
     });
 
     it('falls back when the failure is not an Error', () => {
