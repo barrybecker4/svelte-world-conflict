@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCoopState } from './createGame';
+import { createCoopState, minExposureForPace } from './createGame';
 import { earliestFullMigrationEpoch, getDifficultyPreset } from './difficulty';
 import { reduce } from './reducer';
 import { computeRunScore } from './score';
@@ -77,6 +77,27 @@ describe('difficulty presets', () => {
 
     it('Standard earliest full migration is epoch 4 with five wallets', () => {
         expect(earliestFullMigrationEpoch(5, 1)).toBe(4);
+    });
+
+    it('floors Standard wallet exposure so an on-pace full migration beats Shor loss', () => {
+        expect(minExposureForPace(5, 1, 1)).toBe(5);
+        const state = createCoopState({
+            seed: 42,
+            difficulty: 'standard',
+            seats: [{ slotIndex: 0, name: 'You', isAI: false }]
+        });
+        const earliest = earliestFullMigrationEpoch(state.wallets.length, state.migrationsPerEpoch);
+        expect(state.wallets.every(wallet => wallet.exposure > earliest)).toBe(true);
+    });
+
+    it('keeps Easy exposure at the preset base when migrations are uncapped', () => {
+        expect(minExposureForPace(5, null, 3)).toBe(3);
+        const state = createCoopState({
+            seed: 42,
+            difficulty: 'easy',
+            seats: [{ slotIndex: 0, name: 'You', isAI: false }]
+        });
+        expect(state.wallets.every(wallet => wallet.exposure >= 3 && wallet.exposure <= 6)).toBe(true);
     });
 
     it('Easy still allows a first-epoch full migration when bytes allow', () => {
