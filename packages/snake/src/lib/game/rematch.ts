@@ -4,6 +4,7 @@ import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
 import { defaultGameSettings } from '#lib/game/settings/resolveSettings.js';
 import { resolvePlayMode } from '#lib/game/playMode.js';
 import {
+    getHostSlotIndex,
     isSeatedPlayer,
     markRematchArrival as markSharedRematchArrival,
     openAbsentHumanRematchSlots,
@@ -18,8 +19,7 @@ function settingsFromSource(source: GameRecord): GameSettings {
     const gs = source.gameState?.gameplaySettings;
     const pending = source.pendingConfiguration?.settings;
     if (gs) {
-        const speed =
-            gs.snakeThickness > 0 ? gs.speedUnitsPerSec / gs.snakeThickness : (pending?.speed ?? 5);
+        const speed = gs.snakeThickness > 0 ? gs.speedUnitsPerSec / gs.snakeThickness : (pending?.speed ?? 5);
         return {
             boardPreset: gs.boardPreset,
             boardWidth: gs.boardPreset === 'custom' ? gs.arenaWidth : pending?.boardWidth,
@@ -61,20 +61,15 @@ export function createRematchRecord(
     initiatorSlotIndex = 0
 ): GameRecord {
     const settings = settingsFromSource(source);
-    const playerSlots = openAbsentHumanRematchSlots(
-        playerSlotsFromSource(source),
-        initiatorSlotIndex
-    );
-    const players: Player[] = seatedPlayersForRematchCreate(source.players, initiatorSlotIndex).map(
-        p => ({
-            slotIndex: p.slotIndex,
-            name: p.name,
-            color: p.color,
-            isAI: p.isAI,
-            difficulty: p.difficulty,
-            userId: p.userId
-        })
-    );
+    const playerSlots = openAbsentHumanRematchSlots(playerSlotsFromSource(source), initiatorSlotIndex);
+    const players: Player[] = seatedPlayersForRematchCreate(source.players, initiatorSlotIndex).map(p => ({
+        slotIndex: p.slotIndex,
+        name: p.name,
+        color: p.color,
+        isAI: p.isAI,
+        difficulty: p.difficulty,
+        userId: p.userId
+    }));
 
     const game: GameRecord = {
         gameId: newGameId,
@@ -107,4 +102,21 @@ export function markRematchArrival(
 ): { started: boolean; alreadyArrived: boolean } {
     const result: MarkRematchArrivalResult = markSharedRematchArrival(game, slotIndex, now);
     return { started: result.allArrived, alreadyArrived: result.alreadyArrived };
+}
+
+type StartableGame = {
+    players: Array<{ slotIndex: number; isAI?: boolean }>;
+    rematchArrivedSlots?: number[];
+};
+
+/**
+ * Who may start a pending game: the host (lowest-index seated human), or in a rematch any seated
+ * human, so peers are not stuck waiting. Used by the start route and waiting room.
+ */
+export function canStartSnakeGame(game: StartableGame | null, slotIndex: number | null): boolean {
+    if (!game || slotIndex === null) return false;
+    const seatedHuman = game.players.some(p => !p.isAI && p.slotIndex === slotIndex);
+    if (!seatedHuman) return false;
+    if (game.rematchArrivedSlots !== undefined) return true;
+    return getHostSlotIndex(game.players) === slotIndex;
 }

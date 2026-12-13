@@ -28,4 +28,19 @@ describe('createPendingSlotInfoBuilder', () => {
         const info = build(pendingGame, 1, { currentPlayerId: 0, currentPlayerName: null });
         expect(info.color).toBeTruthy();
     });
+
+    it('surfaces rematch reservedFor on open seats (#480)', () => {
+        const rematchGame = {
+            ...pendingGame,
+            pendingConfiguration: {
+                playerSlots: [
+                    { slotIndex: 0, type: 'Set', name: 'Host' },
+                    { slotIndex: 1, type: 'Open', reservedFor: 'Alex' }
+                ],
+                settings: pendingGame.pendingConfiguration.settings
+            }
+        };
+        const info = build(rematchGame, 1, { currentPlayerId: 0, currentPlayerName: null });
+        expect(info).toMatchObject({ type: 'open', name: 'Alex', color: '#color-1' });
+    });
 });

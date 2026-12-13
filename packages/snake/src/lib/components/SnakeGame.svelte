@@ -50,7 +50,6 @@
     let rematchBusy = $state(false);
     let rematchError = $state<string | null>(null);
     let rematchGameId = $state<string | undefined>(undefined);
-    let rematchPollTimer: ReturnType<typeof setInterval> | null = null;
     let showInstructionsModal = $state(false);
     let showResignConfirmModal = $state(false);
     let hasResigned = $state(false);
@@ -171,6 +170,9 @@
                 localSession.start();
             }
         } else {
+            roomClient.onRematchCreated(id => {
+                rematchGameId = id;
+            });
             matchSession = createTickRoomMatchSession({
                 room: roomClient,
                 sync: syncClient,
@@ -270,7 +272,6 @@
     }
 
     async function enterRematchGame(rematchId: string) {
-        const creator = loadGameCreator(gameId);
         const seat =
             localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex) : undefined;
         if (seat && !seat.isAI) {
@@ -278,7 +279,8 @@
                 playerId: String(seat.slotIndex),
                 playerSlotIndex: seat.slotIndex,
                 playerName: seat.name,
-                isCreator: creator?.isCreator ?? seat.slotIndex === 0
+                // Rematch initiator (or returning host) can start early; canStartSnakeGame also gates the button.
+                isCreator: true
             });
         }
         if (!isLocal) {
@@ -329,32 +331,6 @@
             rematchBusy = false;
         }
     }
-
-    $effect(() => {
-        if (!showResultOverlay || latestState.phase !== 'finished') {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-            return;
-        }
-        const poll = async () => {
-            try {
-                const data = (await GameApiClient.getGame(gameId)) as { rematchGameId?: string };
-                if (data.rematchGameId) rematchGameId = data.rematchGameId;
-            } catch {
-                /* ignore poll errors */
-            }
-        };
-        void poll();
-        rematchPollTimer = setInterval(() => void poll(), 2000);
-        return () => {
-            if (rematchPollTimer) {
-                clearInterval(rematchPollTimer);
-                rematchPollTimer = null;
-            }
-        };
-    });
 
     function handleResignClick() {
         sidePanelOpen = false;

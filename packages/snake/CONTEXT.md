@@ -4,24 +4,24 @@ Real-time multiplayer Snake for 1–6 players (human or AI). Continuous heading,
 
 ## Core terms
 
-| Term | Meaning |
-| ---- | ------- |
-| **Game** | A lobby or active match identified by `gameId` (`sn-` prefix). |
-| **Snake** | A player's body: head-first polyline with heading, length, and thickness. |
-| **Heading** | Direction of travel in radians; always moves forward each tick. |
-| **TurnAngle** | Degrees rotated per Left/Right (or A/D) keydown (10–90, step 10). |
-| **Thickness** | Render width and collision diameter; unit for growth, speed, and food size. |
-| **Speed** | Movement rate in body-widths per second (0.1–10, step 0.1; default 5). World speed = speed × thickness. |
-| **GrowthPerFood** | Length gained per food, in thicknesses (0.1–10; default 1.0). |
-| **Food** | All apples or all rats per arena (`foodKind`); diameter equals thickness. |
-| **Wrap** | Toroidal board when enabled; otherwise walls kill and are drawn. |
-| **HeadOnMode** | `mutual` (default) or `longerWins` for head–head collisions. |
-| **Round** | Until one snake remains (or solo death). Last alive wins the round. |
-| **Match** | 1–10 rounds; most round wins wins; tie-break peak length. |
-| **Seat / AI** | Lobby slots: Set, AI (easy/medium/hard), Open, Disabled. |
-| **playMode** | `local` = browser sim (≤1 human); `room` = Tick Room DO. Uses framework `resolveTickRoomPlayMode` / **Local Tick Session**. |
-| **SnakeRoom** | Durable Object action relay for `playMode: room` (`tickDrive: client`). |
-| **Rematch** | Sibling game from a COMPLETED match. Initiator stays seated; other humans become Open so the lobby lists the game. Idempotent via `rematchGameId`. Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start. |
+| Term              | Meaning                                                                                                                                                                                                                                                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Game**          | A lobby or active match identified by `gameId` (`sn-` prefix).                                                                                                                                                                                                                                                                          |
+| **Snake**         | A player's body: head-first polyline with heading, length, and thickness.                                                                                                                                                                                                                                                               |
+| **Heading**       | Direction of travel in radians; always moves forward each tick.                                                                                                                                                                                                                                                                         |
+| **TurnAngle**     | Degrees rotated per Left/Right (or A/D) keydown (10–90, step 10).                                                                                                                                                                                                                                                                       |
+| **Thickness**     | Render width and collision diameter; unit for growth, speed, and food size.                                                                                                                                                                                                                                                             |
+| **Speed**         | Movement rate in body-widths per second (0.1–10, step 0.1; default 5). World speed = speed × thickness.                                                                                                                                                                                                                                 |
+| **GrowthPerFood** | Length gained per food, in thicknesses (0.1–10; default 1.0).                                                                                                                                                                                                                                                                           |
+| **Food**          | All apples or all rats per arena (`foodKind`); diameter equals thickness.                                                                                                                                                                                                                                                               |
+| **Wrap**          | Toroidal board when enabled; otherwise walls kill and are drawn.                                                                                                                                                                                                                                                                        |
+| **HeadOnMode**    | `mutual` (default) or `longerWins` for head–head collisions.                                                                                                                                                                                                                                                                            |
+| **Round**         | Until one snake remains (or solo death). Last alive wins the round.                                                                                                                                                                                                                                                                     |
+| **Match**         | 1–10 rounds; most round wins wins; tie-break peak length.                                                                                                                                                                                                                                                                               |
+| **Seat / AI**     | Lobby slots: Set, AI (easy/medium/hard), Open, Disabled.                                                                                                                                                                                                                                                                                |
+| **playMode**      | `local` = browser sim (≤1 human); `room` = Tick Room DO. Uses framework `resolveTickRoomPlayMode` / **Local Tick Session**.                                                                                                                                                                                                             |
+| **SnakeRoom**     | Durable Object action relay for `playMode: room` (`tickDrive: client`).                                                                                                                                                                                                                                                                 |
+| **Rematch**       | Sibling game from a COMPLETED match. Initiator stays seated; other humans become Open (`reservedFor` keeps names) so the lobby lists the game. Idempotent via `rematchGameId`. Room peers get `rematchCreated` over WebSocket (no poll). Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start. |
 
 ## Rules (v1)
 
