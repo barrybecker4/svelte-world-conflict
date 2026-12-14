@@ -14,8 +14,8 @@ if (typeof global.window === 'undefined') {
 }
 
 // Node vitest environment has no DOM CloseEvent.
-if (typeof globalThis.CloseEvent === 'undefined') {
-    class CloseEventPolyfill extends Event {
+if (typeof (global as any).CloseEvent === 'undefined') {
+    (global as any).CloseEvent = class CloseEvent extends Event {
         code: number;
         reason: string;
         wasClean: boolean;
@@ -25,8 +25,7 @@ if (typeof globalThis.CloseEvent === 'undefined') {
             this.reason = init?.reason ?? '';
             this.wasClean = init?.wasClean ?? false;
         }
-    }
-    (globalThis as { CloseEvent: typeof CloseEventPolyfill }).CloseEvent = CloseEventPolyfill;
+    };
 }
 
 // Mock WebSocket
@@ -719,7 +718,8 @@ describe('WebSocketClient', () => {
 
     describe('auto-reconnect', () => {
         it('should auto-reconnect on unexpected close', async () => {
-            const client = new WebSocketClient(mockConfig);
+            // Deterministic full-jitter: always pick the max of the range.
+            const client = new WebSocketClient(mockConfig, undefined, true, () => 0.999);
 
             const connectPromise = client.connect('test-game');
             vi.advanceTimersByTime(20);
@@ -733,10 +733,80 @@ describe('WebSocketClient', () => {
 
             expect(client.isConnected()).toBe(false);
 
-            // Advance past the 2s reconnect delay + MockWebSocket open delay
-            vi.advanceTimersByTime(2020);
+            // First attempt: delay ∈ [0, 500]; with random≈1 → ~499ms + MockWebSocket open
+            vi.advanceTimersByTime(520);
 
             expect(client.isConnected()).toBe(true);
+        });
+
+        it('should keep retrying beyond five failed attempts', async () => {
+            const client = new WebSocketClient(mockConfig, undefined, true, () => 0);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const originalWebSocket = global.WebSocket;
+            class FailWebSocket {
+                static CONNECTING = 0;
+                static OPEN = 1;
+                static CLOSING = 2;
+                static CLOSED = 3;
+                readyState = FailWebSocket.CONNECTING;
+                url: string;
+                onopen: ((event: Event) => void) | null = null;
+                onclose: ((event: CloseEvent) => void) | null = null;
+                onerror: ((event: Event) => void) | null = null;
+                onmessage: ((event: MessageEvent) => void) | null = null;
+                sentMessages: string[] = [];
+                constructor(url: string) {
+                    this.url = url;
+                    setTimeout(() => {
+                        this.onerror?.(new Event('error'));
+                    }, 5);
+                }
+                send(): void {}
+                close(): void {
+                    this.readyState = FailWebSocket.CLOSED;
+                }
+            }
+            global.WebSocket = FailWebSocket as any;
+
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateClose(1006);
+
+            // Drive more than the old max of 5 attempts (immediate-ish with random=0).
+            // Flush microtasks between timer advances so failed connects can reschedule.
+            for (let i = 0; i < 12; i++) {
+                vi.advanceTimersByTime(50);
+                await Promise.resolve();
+                await Promise.resolve();
+            }
+
+            expect(client.getReconnectStatus().attempt).toBeGreaterThanOrEqual(6);
+            expect(client.getReconnectStatus().reconnecting).toBe(true);
+
+            global.WebSocket = originalWebSocket;
+            client.disconnect();
+        });
+
+        it('should preserve subscribe extras across auto-reconnect', async () => {
+            const client = new WebSocketClient(mockConfig, undefined, true, () => 0);
+
+            const connectPromise = client.connect('test-game', { slotIndex: '2' });
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateClose(1006);
+
+            vi.advanceTimersByTime(50);
+            await Promise.resolve();
+            vi.advanceTimersByTime(20);
+
+            const newWs = (client as any).ws as MockWebSocket;
+            const subscribeMsg = JSON.parse(newWs.sentMessages[0]);
+            expect(subscribeMsg.slotIndex).toBe('2');
         });
 
         it('should not auto-reconnect after intentional disconnect', async () => {
@@ -772,6 +842,32 @@ describe('WebSocketClient', () => {
             vi.advanceTimersByTime(5000);
 
             expect(client.isConnected()).toBe(false);
+        });
+
+        it('should reconnect immediately on requestReconnect', async () => {
+            const client = new WebSocketClient(mockConfig, undefined, true, () => 0.999);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateClose(1006);
+            expect(client.isConnected()).toBe(false);
+
+            client.requestReconnect();
+            vi.advanceTimersByTime(20);
+            expect(client.isConnected()).toBe(true);
+        });
+    });
+
+    describe('computeReconnectDelayMs', () => {
+        it('uses full jitter within the exponential cap', async () => {
+            const { computeReconnectDelayMs, RECONNECT_BASE_DELAY_MS, RECONNECT_MAX_DELAY_MS } =
+                await import('./WebSocketClient');
+            expect(computeReconnectDelayMs(0, () => 0)).toBe(0);
+            expect(computeReconnectDelayMs(0, () => 0.999)).toBe(Math.floor(0.999 * RECONNECT_BASE_DELAY_MS));
+            expect(computeReconnectDelayMs(10, () => 0.999)).toBe(Math.floor(0.999 * RECONNECT_MAX_DELAY_MS));
         });
     });
 
@@ -930,14 +1026,38 @@ describe('WebSocketClient', () => {
             expect(client.isConnected()).toBe(false);
         });
 
-        it('should not set up visibility handler if enableVisibilityDisconnect is false', async () => {
+        it('should still listen for visibility when soft-disconnect is disabled (tick rooms)', async () => {
             const client = new WebSocketClient(mockConfig, undefined, false);
 
             const connectPromise = client.connect('test-game');
             vi.advanceTimersByTime(20);
             await connectPromise;
 
-            expect(mockDocument.addEventListener).not.toHaveBeenCalled();
+            expect(mockDocument.addEventListener).toHaveBeenCalledWith('visibilitychange', expect.any(Function));
+
+            // Soft-disconnect disabled: hiding the tab must not close the socket.
+            mockDocument.hidden = true;
+            visibilityChangeListeners.forEach(handler => handler());
+            vi.advanceTimersByTime(10);
+            expect(client.isConnected()).toBe(true);
+        });
+
+        it('should reconnect immediately when tab becomes visible after unexpected close', async () => {
+            const client = new WebSocketClient(mockConfig, undefined, false, () => 0.999);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateClose(1006);
+            expect(client.isConnected()).toBe(false);
+
+            mockDocument.hidden = false;
+            visibilityChangeListeners.forEach(handler => handler());
+            vi.advanceTimersByTime(20);
+
+            expect(client.isConnected()).toBe(true);
         });
 
         it('should not set up visibility handler in non-browser environment', async () => {

@@ -13,6 +13,8 @@
         isSpectating: boolean;
         hasResigned?: boolean;
         isConnected?: boolean;
+        reconnecting?: boolean;
+        connecting?: boolean;
         countdownText?: string;
         onNewGame?: () => void;
         onResign?: () => void;
@@ -26,6 +28,8 @@
         isSpectating,
         hasResigned = false,
         isConnected = false,
+        reconnecting = false,
+        connecting = false,
         countdownText = '',
         onNewGame = undefined,
         onResign = undefined,
@@ -104,7 +108,7 @@
     </div>
 
     <div class="connection-status-bottom" data-testid="connection-status">
-        <ConnectionStatus {isConnected} size="sm" />
+        <ConnectionStatus {isConnected} {reconnecting} {connecting} finished={isFinished} size="sm" />
     </div>
 </div>
 
