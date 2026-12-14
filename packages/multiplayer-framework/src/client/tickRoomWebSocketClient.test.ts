@@ -80,6 +80,22 @@ describe('TickRoomWebSocketClient ping/pong', () => {
     });
 });
 
+describe('TickRoomWebSocketClient presence away', () => {
+    it('forwards playerAway and playerBack', () => {
+        const { client, inner } = createClient();
+        const onAway = vi.fn();
+        const onBack = vi.fn();
+        client.onPlayerAway(onAway);
+        client.onPlayerBack(onBack);
+
+        inner.messageHandler.handleMessage({ type: 'playerAway', slotIndex: 2, resignInMs: 12_000 });
+        inner.messageHandler.handleMessage({ type: 'playerBack', slotIndex: 2 });
+
+        expect(onAway).toHaveBeenCalledWith(2, 12_000);
+        expect(onBack).toHaveBeenCalledWith(2);
+    });
+});
+
 describe('TickRoomWebSocketClient offline action queue', () => {
     it('queues actions while offline and returns false', () => {
         const { client, inner } = createClient();

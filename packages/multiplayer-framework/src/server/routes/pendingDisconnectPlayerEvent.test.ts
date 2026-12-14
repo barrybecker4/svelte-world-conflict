@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createPendingDisconnectPlayerEventHandler } from './pendingDisconnectPlayerEvent';
+import {
+    createArenaPendingDisconnectPlayerEventHandler,
+    createPendingDisconnectPlayerEventHandler
+} from './pendingDisconnectPlayerEvent';
 
 type TestGame = {
     status: string;
@@ -105,5 +108,59 @@ describe('createPendingDisconnectPlayerEventHandler', () => {
 
         expect(response.status).toBe(400);
         expect(await response.json()).toEqual({ error: 'Game ID is required' });
+    });
+});
+
+describe('createArenaPendingDisconnectPlayerEventHandler', () => {
+    it('removes the pending seat via removePlayerFromGame and notifies', async () => {
+        const game = { status: 'PENDING', players: [{ slotIndex: 1, name: 'Bob' }] };
+        const removePlayerFromGame = vi.fn(async () => true);
+        const loadGame = vi.fn().mockResolvedValueOnce(game).mockResolvedValueOnce({ status: 'PENDING', players: [] });
+        const notifyLobbyRosterChange = vi.fn(async () => undefined);
+        const playerLeft = vi.fn(async () => undefined);
+
+        const handler = createArenaPendingDisconnectPlayerEventHandler({
+            createStorage: () => ({ loadGame, removePlayerFromGame }),
+            notifyLobbyRosterChange,
+            playerLeft
+        });
+
+        const response = await handler({
+            params: { gameId: 'sn-1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ type: 'disconnect', playerId: '1', timestamp: 1 })
+            }),
+            platform: {}
+        });
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ ok: true });
+        expect(removePlayerFromGame).toHaveBeenCalledWith('sn-1', 1);
+        expect(playerLeft).toHaveBeenCalledWith('sn-1', '1', { status: 'PENDING', players: [] });
+        expect(notifyLobbyRosterChange).toHaveBeenCalledWith({ status: 'PENDING', players: [] }, false);
+    });
+
+    it('no-ops when the game is not PENDING', async () => {
+        const removePlayerFromGame = vi.fn(async () => true);
+        const handler = createArenaPendingDisconnectPlayerEventHandler({
+            createStorage: () => ({
+                loadGame: async () => ({ status: 'ACTIVE' }),
+                removePlayerFromGame
+            }),
+            notifyLobbyRosterChange: async () => undefined
+        });
+
+        const response = await handler({
+            params: { gameId: 'sn-1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ type: 'disconnect', playerId: '0', timestamp: 1 })
+            }),
+            platform: {}
+        });
+
+        expect(await response.json()).toEqual({ ok: true });
+        expect(removePlayerFromGame).not.toHaveBeenCalled();
     });
 });
