@@ -1,6 +1,6 @@
 /**
- * Shared in-game waiting room sync: WebSocket push only, with a refetch on every (re)connect.
- * No interval polling: a dropped socket is surfaced via onConnectionChange, not hidden by a fallback.
+ * Shared in-game waiting room sync: WebSocket push only, with a refetch on every (re)connect
+ * and when the tab becomes visible again. No interval polling.
  * See ADR 0011 (waiting-room-notify-contract).
  */
 
@@ -49,6 +49,7 @@ export function useWaitingRoomSync<TGameState = unknown>(
     let wsClient: WebSocketClient | null = null;
     let checkIntervalId: ReturnType<typeof setInterval> | null = null;
     let connectedGameId: string | null = null;
+    let visibilityHandler: (() => void) | null = null;
 
     function setConnected(connected: boolean) {
         wsConnected.set(connected);
@@ -67,11 +68,13 @@ export function useWaitingRoomSync<TGameState = unknown>(
 
         if (wsClient && connectedGameId === currentGameId) return;
 
-        disconnect();
+        disconnectClientOnly();
 
         try {
             const pid = playerId?.();
-            wsClient = new WebSocketClient(wsConfig, pid);
+            // Keep the socket alive across tab hide (phones lock often in lobbies).
+            // Reconnect + one snapshot still run via onConnected / visibility handler.
+            wsClient = new WebSocketClient(wsConfig, pid, false);
             connectedGameId = currentGameId;
 
             wsClient.onConnectionChange(connected => {
@@ -109,12 +112,16 @@ export function useWaitingRoomSync<TGameState = unknown>(
         }
     }
 
-    function disconnect() {
+    function disconnectClientOnly() {
         if (wsClient) {
             wsClient.disconnect();
             wsClient = null;
         }
         connectedGameId = null;
+    }
+
+    function disconnect() {
+        disconnectClientOnly();
         setConnected(false);
     }
 
@@ -126,6 +133,18 @@ export function useWaitingRoomSync<TGameState = unknown>(
         disconnect();
     }
 
+    async function onBecameVisible() {
+        if (!enabled()) return;
+        if (!wsClient || !wsClient.connected) {
+            // Force a fresh subscribe when the prior client dropped while backgrounded.
+            disconnectClientOnly();
+            await connect();
+            return;
+        }
+        // Socket stayed up: still take one snapshot in case a push was missed.
+        refreshState();
+    }
+
     // Prefer onMount cleanup over onDestroy (SSR-safe across duplicate svelte copies).
     onMount(() => {
         void syncConnectionState();
@@ -133,12 +152,23 @@ export function useWaitingRoomSync<TGameState = unknown>(
             checkIntervalId = setInterval(() => {
                 void syncConnectionState();
             }, 500);
+
+            visibilityHandler = () => {
+                if (typeof document !== 'undefined' && !document.hidden) {
+                    void onBecameVisible();
+                }
+            };
+            document.addEventListener('visibilitychange', visibilityHandler);
         }
 
         return () => {
             if (checkIntervalId) {
                 clearInterval(checkIntervalId);
                 checkIntervalId = null;
+            }
+            if (visibilityHandler && typeof document !== 'undefined') {
+                document.removeEventListener('visibilitychange', visibilityHandler);
+                visibilityHandler = null;
             }
             disconnect();
         };
