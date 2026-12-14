@@ -59,6 +59,11 @@ export type CreateJoinPendingGameHandlerOptions<
      * still goes through `notifyRosterChange`. Called only when the seat stays claimed.
      */
     playerJoined?: (gameId: string, player: TPlayer) => Promise<void>;
+    /**
+     * When true (default), filling the last open seat auto-starts the match.
+     * Party lobbies (Web Hockey / Snake group start) set false so only the host Start begins play.
+     */
+    autoStartWhenFull?: boolean;
     handleError?: (error: unknown) => Response;
     maxAttempts?: number;
 };
@@ -78,13 +83,16 @@ type JoinSuccessResult<TPlayer> = {
 
 /**
  * Join a pending configured-slot arena game (tank / space / warfront).
- * Auto-starts when the lobby is full; hard-fails and rolls back the seat if start fails.
+ * Auto-starts when the lobby is full unless `autoStartWhenFull` is false;
+ * hard-fails and rolls back the seat if start fails.
  */
 export function createJoinPendingGameHandler<
     TPlatform,
     TGame extends JoinPendingGameLike,
     TPlayer extends JoinPendingPlayerLike
 >(options: CreateJoinPendingGameHandlerOptions<TPlatform, TGame, TPlayer>) {
+    const autoStartWhenFull = options.autoStartWhenFull !== false;
+
     return async ({ params, request, platform }: JoinPendingRequest): Promise<Response> => {
         try {
             const { gameId } = params;
@@ -169,7 +177,7 @@ export function createJoinPendingGameHandler<
 
                     const canStart = await storage.canGameStart(gameId!);
 
-                    if (canStart) {
+                    if (canStart && autoStartWhenFull) {
                         const startResult = await options.startGame(gameId!, storage);
                         if (startResult.success) {
                             if (options.playerJoined) {

@@ -39,14 +39,16 @@ describe('filterValidatedOpenGame', () => {
         expect(filterValidatedOpenGame(openPending(50), 100)).toEqual({ stale: 'sn-open' });
     });
 
-    it('drops non-pending or full games', () => {
+    it('drops non-pending games', () => {
         const active = { ...openPending(), status: 'ACTIVE' as const };
         expect(filterValidatedOpenGame(active, 0)).toEqual({ drop: true });
+    });
 
+    it('keeps full pending lobbies waiting for host Start', () => {
         const full = openPending();
-        full.pendingConfiguration!.playerSlots[1].type = 'Set';
+        full.pendingConfiguration!.playerSlots[1]!.type = 'Set';
         full.players.push({ slotIndex: 1, name: 'Guest', color: '#000', isAI: false });
-        expect(filterValidatedOpenGame(full, 0)).toEqual({ drop: true });
+        expect(filterValidatedOpenGame(full, 0)).toEqual({ keep: full });
     });
 
     it('keeps pending games with open slots', () => {

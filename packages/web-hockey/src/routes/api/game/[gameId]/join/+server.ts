@@ -8,8 +8,8 @@ export const POST: RequestHandler = createJoinPendingGameHandler({
     createStorage: platform => GameStorage.create(platform as App.Platform),
     createPlayer: (playerName, slotIndex) => createPlayer(playerName, slotIndex, false),
     startGame: (gameId, storage) => startGame(gameId, storage as GameStorage),
-    notifyRosterChange: (game, started) =>
-        WebSocketNotifications.notifyLobbyRosterChange(game, started),
+    notifyRosterChange: (game, started) => WebSocketNotifications.notifyLobbyRosterChange(game, started),
     playerJoined: (gameId, player) => WebSocketNotifications.playerJoined(gameId, player),
+    autoStartWhenFull: false,
     handleError: error => handleApiError(error, 'joining game')
 });

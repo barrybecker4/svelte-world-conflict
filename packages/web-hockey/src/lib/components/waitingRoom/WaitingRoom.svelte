@@ -88,9 +88,11 @@
             joinTitle: 'Join this game',
             namePlaceholder: 'Player name...',
             startLabel: 'Start Match',
-            startAnywayLabel: 'Start Anyway',
-            startAnywayHint: 'Empty seats will be filled with medium AI',
-            leaveLabel: 'Leave'
+            startAnywayLabel: 'Start with AI for empty seats',
+            startAnywayHint: 'Open seats become medium AI when you start',
+            leaveLabel: 'Leave',
+            waitingForHostText: 'Waiting for the host to start',
+            inviteShareTitle: 'Join my Web Hockey game'
         }
     };
 </script>

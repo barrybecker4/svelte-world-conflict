@@ -10,6 +10,7 @@ export type GetGamePayload =
           pendingConfiguration: GameRecord['pendingConfiguration'];
           createdAt: number;
           rematchArrivedSlots?: number[];
+          roomCode?: string;
       }
     | {
           status: GameRecord['status'];
@@ -21,10 +22,7 @@ export type GetGamePayload =
 
 export type GetGameResult = { kind: 'not_found' } | { kind: 'ok'; payload: GetGamePayload };
 
-export async function getGamePayload(
-    gameId: string,
-    gameStorage: GameStorage
-): Promise<GetGameResult> {
+export async function getGamePayload(gameId: string, gameStorage: GameStorage): Promise<GetGameResult> {
     let gameRecord = await gameStorage.loadGame(gameId);
 
     if (!gameRecord) {
@@ -40,7 +38,8 @@ export async function getGamePayload(
                 players: gameRecord.players,
                 pendingConfiguration: gameRecord.pendingConfiguration,
                 createdAt: gameRecord.createdAt,
-                rematchArrivedSlots: gameRecord.rematchArrivedSlots
+                rematchArrivedSlots: gameRecord.rematchArrivedSlots,
+                roomCode: gameRecord.roomCode
             }
         };
     }

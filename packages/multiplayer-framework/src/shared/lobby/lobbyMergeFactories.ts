@@ -64,7 +64,7 @@ export function mergeFetchedNamedSeatOpenGamesWithExisting<
     });
 }
 
-/** Realtime games with pending slot-config (tank-battle / space-war). */
+/** Realtime games with pending slot-config (tank-battle / space-war / web-hockey / snake). */
 export type SlotConfigLobbyGame = {
     gameId: string;
     status: string;
@@ -77,6 +77,8 @@ export type SlotConfigLobbyGame = {
         playerSlots?: Array<{ slotIndex: number; type: string; name?: string }>;
         settings?: { mapId?: string };
     };
+    /** Short party room code when present. */
+    roomCode?: string;
 };
 
 export function maxPlayersFromSlotConfig(playerSlots: SlotConfigLobbyGame['playerSlots'], playerCount: number): number {
@@ -111,7 +113,8 @@ export function summaryToSlotConfigLobbyGame(summary: LobbyGameSummary): SlotCon
         maxPlayers: summary.maxPlayers,
         players,
         playerSlots,
-        pendingConfiguration
+        pendingConfiguration,
+        roomCode: summary.roomCode
     };
 }
 
@@ -128,7 +131,8 @@ export function apiRowToSlotConfigLobbyGame(row: Record<string, unknown>): SlotC
         maxPlayers: maxPlayersFromSlotConfig(playerSlots, players.length),
         players,
         playerSlots,
-        pendingConfiguration
+        pendingConfiguration,
+        roomCode: typeof row.roomCode === 'string' ? row.roomCode : undefined
     };
 }
 

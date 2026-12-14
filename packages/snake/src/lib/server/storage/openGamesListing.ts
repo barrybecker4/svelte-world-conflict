@@ -8,7 +8,6 @@ import {
     createGameInfo,
     type OpenGamesList
 } from './OpenGamesCache';
-import { hasOpenSlots } from './gameSlots';
 import type { GameRecord } from './types';
 import type { KVStorage } from './KVStorage';
 
@@ -32,7 +31,8 @@ export function filterValidatedOpenGame(
     if (isGameStale(actualGame.createdAt, staleThreshold)) {
         return { stale: actualGame.gameId };
     }
-    if (actualGame.status !== 'PENDING' || !hasOpenSlots(actualGame)) {
+    // Keep full PENDING lobbies visible while waiting for host Start.
+    if (actualGame.status !== 'PENDING' || !actualGame.pendingConfiguration?.playerSlots?.length) {
         return { drop: true };
     }
     return { keep: actualGame };
@@ -89,18 +89,13 @@ async function getOpenGamesFromCache(
     return validGames;
 }
 
-async function getOpenGamesFromFullScan(
-    deps: OpenGamesStorageDeps,
-    staleThreshold: number
-): Promise<GameRecord[]> {
+async function getOpenGamesFromFullScan(deps: OpenGamesStorageDeps, staleThreshold: number): Promise<GameRecord[]> {
     const result = await deps.storage.list(GAME_KEY_PREFIX);
     const openGames: GameRecord[] = [];
     const staleGameIds: string[] = [];
 
     for (const key of result.keys) {
-        const gameId = key.name.startsWith(GAME_KEY_PREFIX)
-            ? key.name.substring(GAME_KEY_PREFIX.length)
-            : key.name;
+        const gameId = key.name.startsWith(GAME_KEY_PREFIX) ? key.name.substring(GAME_KEY_PREFIX.length) : key.name;
 
         const game = await deps.loadFromKv(gameId);
         const filtered = filterValidatedOpenGame(game, staleThreshold);

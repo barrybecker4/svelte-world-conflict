@@ -18,6 +18,8 @@ export type PendingGameLike = {
     };
     /** Present on rematch lobbies — WaitingRoomShell shows rematch waiting copy. */
     rematchArrivedSlots?: number[];
+    /** Short party room code shown with QR / share invite. */
+    roomCode?: string;
 };
 
 export type WaitingRoomCreatorRecord = {
@@ -80,6 +82,10 @@ export type WaitingRoomCopy = {
     leaveLabel: string;
     /** Shown under the invite link when the server starts the match as soon as every seat is filled. */
     autoStartHint?: string;
+    /** Non-hosts when the roster is full (or ready) and only the host can begin. */
+    waitingForHostText?: string;
+    /** Share sheet title for invite / QR. */
+    inviteShareTitle?: string;
 };
 
 /** Game Adapter at the Waiting Room Shell Seam. */

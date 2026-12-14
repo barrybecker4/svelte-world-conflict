@@ -14,6 +14,7 @@ export interface OpenGamesList {
         gameType: 'MULTIPLAYER' | 'AI';
         players?: Player[];
         pendingConfiguration?: PendingGameConfiguration;
+        roomCode?: string;
     }>;
     lastUpdated: number;
 }
@@ -34,16 +35,14 @@ export function createGameInfo(game: GameRecord): OpenGamesList['games'][0] {
         maxPlayers,
         gameType: game.gameType,
         players: game.players,
-        pendingConfiguration: game.pendingConfiguration
+        pendingConfiguration: game.pendingConfiguration,
+        roomCode: game.roomCode
     };
 }
 
+/** Keep PENDING lobbies listed until the host starts (including full rooms waiting on Start). */
 function shouldKeepInOpenCache(game: GameRecord): boolean {
-    if (game.status !== 'PENDING' || !game.pendingConfiguration?.playerSlots) return false;
-    return game.pendingConfiguration.playerSlots.some(slot => {
-        if (slot.type !== 'Open') return false;
-        return !game.players.some(p => p.slotIndex === slot.slotIndex);
-    });
+    return game.status === 'PENDING' && !!game.pendingConfiguration?.playerSlots;
 }
 
 const helpers = createOpenGamesCacheHelpers<GameRecord, OpenGamesList['games'][0]>({

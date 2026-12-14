@@ -7,6 +7,7 @@
     import GameInfoHeader from './GameInfoHeader.svelte';
     import PlayerSlotCard from './PlayerSlotCard.svelte';
     import WaitingRoomStatusMessage from './WaitingRoomStatusMessage.svelte';
+    import RoomInvitePanel from './RoomInvitePanel.svelte';
     import PlayWindowBanner from '../playWindows/PlayWindowBanner.svelte';
     import ConfirmationModal from '../modals/ConfirmationModal.svelte';
     import { countOpenSlots, countActivePlayers, countTotalActiveSlots } from '../../utils/slotUtils';
@@ -243,6 +244,14 @@
 
                 <p class="settings-line">{settingsLine.prefix}: {settingsLine.text}</p>
 
+                {#if game.roomCode}
+                    <RoomInvitePanel
+                        {gameId}
+                        roomCode={game.roomCode}
+                        shareTitle={adapter.copy.inviteShareTitle ?? 'Join my game'}
+                    />
+                {/if}
+
                 <div class="players-section">
                     <h2>Players</h2>
                     <div class="player-slots">
@@ -263,6 +272,9 @@
                         ? (adapter.rematchWaitingText?.(game) ?? REMATCH_WAITING_TEXT)
                         : undefined}
                     autoStartHint={adapter.copy.autoStartHint}
+                    waitingForHostText={adapter.copy.waitingForHostText}
+                    {canStart}
+                    showInviteLinkRow={!game.roomCode}
                 />
 
                 {#if playWindowSchedule && activePlayersCount === 1}

@@ -88,6 +88,7 @@ export { useAudio, type AudioState } from './composables/useAudio';
 
 // Home Components
 export { default as HomeQuickJoin } from './components/home/HomeQuickJoin.svelte';
+export { default as HomeRoomCodeJoin } from './components/home/HomeRoomCodeJoin.svelte';
 export { default as Home } from './components/home/Home.svelte';
 export { default as NameGateScreen } from './components/home/NameGateScreen.svelte';
 
@@ -104,6 +105,8 @@ export { default as PlayerSlotCard } from './components/waitingRoom/PlayerSlotCa
 export { default as WaitingRoomStatusMessage } from './components/waitingRoom/WaitingRoomStatusMessage.svelte';
 export { default as GameInfoHeader } from './components/waitingRoom/GameInfoHeader.svelte';
 export { default as InviteLinkButton } from './components/waitingRoom/InviteLinkButton.svelte';
+export { default as RoomInvitePanel } from './components/waitingRoom/RoomInvitePanel.svelte';
+export { default as QrCode } from './components/waitingRoom/QrCode.svelte';
 export { default as WaitingRoomShell } from './components/waitingRoom/WaitingRoomShell.svelte';
 export { createPendingSlotInfoBuilder } from './waitingRoom/createPendingSlotInfoBuilder';
 export type {
@@ -132,6 +135,7 @@ export * from './utils/captureGameScreenshot';
 export * from './utils/connectionLabel';
 export * from './utils/gameInfo';
 export * from './utils/gameId';
+export * from './utils/roomCode';
 export * from './utils/inviteLink';
 export * from './utils/playerHistory';
 export {

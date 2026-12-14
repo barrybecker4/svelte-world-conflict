@@ -54,6 +54,31 @@ export class GameApiClient {
         return this.makeApiRequest<{ games: Record<string, unknown>[] }>('/api/games/open');
     }
 
+    static async resolveRoomCode(code: string): Promise<{ gameId: string; roomCode: string }> {
+        return this.makeApiRequest(
+            `/api/games/code/${encodeURIComponent(code)}`,
+            undefined,
+            'Failed to look up room code'
+        );
+    }
+
+    static async quickPlay(playerName: string): Promise<{
+        action: 'join' | 'create';
+        gameId: string;
+        player?: { slotIndex: number; name: string };
+        roomCode?: string;
+    }> {
+        return this.makeApiRequest(
+            '/api/game/quick-play',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerName })
+            },
+            'Failed to start quick play'
+        );
+    }
+
     static async leaveGame(gameId: string, slotIndex: number): Promise<unknown> {
         return this.makeApiRequest(
             `/api/game/${gameId}/leave`,
@@ -108,10 +133,7 @@ export class GameApiClient {
         );
     }
 
-    static async arrive(
-        gameId: string,
-        playerSlotIndex: number
-    ): Promise<{ started: boolean }> {
+    static async arrive(gameId: string, playerSlotIndex: number): Promise<{ started: boolean }> {
         return this.makeApiRequest(
             `/api/game/${gameId}/arrive`,
             {

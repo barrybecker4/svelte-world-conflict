@@ -10,6 +10,7 @@
         playerCount: number;
         maxPlayers: number;
         createdAt: number;
+        roomCode?: string;
     }
 
     interface OpenGamesManager {
@@ -85,6 +86,9 @@
     <div class="game-header">
         <div class="header-primary">
             <span class="game-title">
+                {#if game.roomCode}
+                    <code class="room-code-chip" data-testid="lobby-room-code">{game.roomCode}</code>
+                {/if}
                 <code class="game-id-chip">{game.gameId}</code>
                 <CopyToClipboardButton
                     size="sm"
@@ -139,22 +143,14 @@
                     <div class="slot-label">{slotLabel(slotIndex)}</div>
                     <Button
                         variant={getSlotButtonVariant(slotInfo) as
-                            | 'primary'
-                            | 'secondary'
-                            | 'danger'
-                            | 'success'
-                            | 'ghost'}
+                            'primary' | 'secondary' | 'danger' | 'success' | 'ghost'}
                         size="sm"
                         disabled={!slotInfo.canJoin || joining}
                         loading={joining && slotInfo.canJoin}
                         onclick={() => handleSlotClick(slotIndex, slotInfo)}
                         customClass="slot-button {slotInfo.type}"
                     >
-                        {slotInfo.type === 'open'
-                            ? joining
-                                ? joiningLabel
-                                : 'Join'
-                            : getSlotLabel(slotInfo)}
+                        {slotInfo.type === 'open' ? (joining ? joiningLabel : 'Join') : getSlotLabel(slotInfo)}
                     </Button>
                 </div>
             {/each}
@@ -205,6 +201,18 @@
         align-items: center;
         gap: 0.35rem;
         min-width: 0;
+    }
+
+    .room-code-chip {
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        color: var(--text-primary);
+        background: rgba(45, 212, 191, 0.12);
+        border: 1px solid rgba(45, 212, 191, 0.35);
+        padding: 0.15rem 0.5rem;
+        border-radius: 4px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     .game-id-chip {

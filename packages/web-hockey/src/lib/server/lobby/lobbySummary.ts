@@ -19,6 +19,7 @@ export function gameRecordToLobbySummary(game: GameRecord): LobbyGameSummary {
         maxPlayers: configuredMax ?? game.players.length,
         createdAt: game.createdAt,
         players: game.players.map(p => ({ slotIndex: p.slotIndex, name: p.name })),
-        pendingConfiguration: game.pendingConfiguration
+        pendingConfiguration: game.pendingConfiguration,
+        roomCode: game.roomCode
     };
 }

@@ -20,7 +20,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 players: gameRecord.players,
                 pendingConfiguration: gameRecord.pendingConfiguration,
                 createdAt: gameRecord.createdAt,
-                rematchArrivedSlots: gameRecord.rematchArrivedSlots
+                rematchArrivedSlots: gameRecord.rematchArrivedSlots,
+                roomCode: gameRecord.roomCode
             });
         }
 

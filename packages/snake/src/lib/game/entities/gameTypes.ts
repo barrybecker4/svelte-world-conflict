@@ -148,4 +148,5 @@ export interface PendingGameData {
     pendingConfiguration?: PendingGameConfiguration;
     createdAt?: number;
     rematchArrivedSlots?: number[];
+    roomCode?: string;
 }

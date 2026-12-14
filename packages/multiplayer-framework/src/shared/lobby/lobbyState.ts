@@ -68,6 +68,9 @@ export function defaultPreserveLobbySummaryFields<
     if (updated.maxPlayers === undefined) {
         next.maxPlayers = prev.maxPlayers;
     }
+    if (updated.roomCode === undefined) {
+        next.roomCode = prev.roomCode;
+    }
     return next;
 }
 

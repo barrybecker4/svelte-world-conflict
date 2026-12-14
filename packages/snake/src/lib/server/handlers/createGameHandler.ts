@@ -25,6 +25,9 @@ export async function createGameFromRequest(
     }
     const plat = requirePlatform(platform);
     const gameStorage = GameStorage.create(plat);
+    if (gameRecord.status === 'PENDING') {
+        await gameStorage.assignRoomCode(gameRecord);
+    }
     await gameStorage.saveGame(gameRecord);
 
     void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'snake', 'started');
@@ -48,6 +51,7 @@ export async function createGameFromRequest(
         playMode: gameRecord.playMode,
         player: creatorPlayer,
         playerSlotIndex: creatorPlayer.slotIndex,
+        roomCode: gameRecord.roomCode,
         message: `Game created successfully as ${gameRecord.status}`
     });
 }
