@@ -60,6 +60,7 @@
                 onPlayLobby={page.goLobby}
                 onConfigureNewGame={page.goConfigure}
                 onHowToPlay={page.openInstructions}
+                onJoin={page.handleJoinByGameId}
                 playWindowSchedule={playWindows}
             />
         {:else if page.currentView === 'configure'}

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { WebSocketClient } from './WebSocketClient';
 import type { WebSocketConfig, BaseMessage } from '../shared';
+import { logger } from '../shared';
 
 // Mock window for buildWebSocketUrl (must be set before imports that use it)
 if (typeof global.window === 'undefined') {
@@ -12,6 +13,7 @@ if (typeof global.window === 'undefined') {
     } as any;
 }
 
+// Node vitest environment has no DOM CloseEvent.
 if (typeof (global as any).CloseEvent === 'undefined') {
     (global as any).CloseEvent = class CloseEvent extends Event {
         code: number;
@@ -1123,6 +1125,54 @@ describe('WebSocketClient', () => {
             // Should still be connected with same WebSocket
             expect(client.isConnected()).toBe(true);
             expect((client as any).ws).toBe(wsBefore);
+        });
+    });
+
+    describe('gameId diagnostics', () => {
+        it('includes gameId when dropping a stale connection', async () => {
+            const warnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('sn-current-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            client.dropStaleConnection('No pong for 4 pings');
+
+            expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('gameId=sn-current-game'));
+            warnSpy.mockRestore();
+        });
+
+        it('includes gameId on operational close', async () => {
+            const debugSpy = vi.spyOn(logger, 'debug').mockImplementation(() => {});
+            const client = new WebSocketClient(mockConfig);
+
+            const connectPromise = client.connect('sn-close-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+            debugSpy.mockClear();
+
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateClose(1000, 'bye');
+
+            expect(debugSpy).toHaveBeenCalledWith(expect.stringContaining('gameId=sn-close-game'));
+            debugSpy.mockRestore();
+        });
+
+        it('connects to a newer gameId when a different connect is requested mid-flight', async () => {
+            const client = new WebSocketClient(mockConfig);
+
+            const first = client.connect('sn-old-game');
+            const second = client.connect('sn-new-game');
+            await vi.advanceTimersByTimeAsync(40);
+            await first;
+            await vi.advanceTimersByTimeAsync(40);
+            await second;
+
+            expect(client.isConnected()).toBe(true);
+            expect((client as any).gameId).toBe('sn-new-game');
+            const ws = (client as any).ws as MockWebSocket;
+            expect(ws.url).toContain('sn-new-game');
         });
     });
 });

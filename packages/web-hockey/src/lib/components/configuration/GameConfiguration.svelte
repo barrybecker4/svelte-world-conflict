@@ -25,7 +25,7 @@
         onGameCreated?: (detail: {
             playerSlots: PlayerSlot[];
             settings: { tableSize: number; scoreTo: ScoreToOption; puckFriction: FrictionOption };
-        }) => void;
+        }) => void | Promise<void>;
     }
 
     let { onBackHome, onEditName, onGameCreated }: Props = $props();
@@ -36,6 +36,8 @@
     let playerSlots: PlayerSlot[] = $state([]);
     let isInitialLoad = $state(true);
     let playerName = $state('');
+    let creating = $state(false);
+    let createError = $state<string | null>(null);
 
     const canCreate = $derived(playerSlots.length >= WEB_HOCKEY_CONSTANTS.MIN_PLAYERS);
 
@@ -82,13 +84,22 @@
         playerSlots = setSlotType(playerSlots, slotIndex, 'Open');
     }
 
-    function createGame() {
-        if (!canCreate) return;
+    /** Single-flight: spinner stays until the waiting room opens or creation fails. */
+    async function createGame() {
+        if (!canCreate || creating) return;
+        creating = true;
+        createError = null;
         // Unlock while this click is still an activating gesture — arena drag alone
         // cannot unlock touch Web Audio until finger-up (HTML activation rules).
         audioSystem.unlockFromUserGesture();
         void audioSystem.enable();
-        onGameCreated?.({ playerSlots, settings: { tableSize, scoreTo, puckFriction } });
+        try {
+            await onGameCreated?.({ playerSlots, settings: { tableSize, scoreTo, puckFriction } });
+        } catch (err) {
+            createError = err instanceof Error ? err.message : 'Failed to create game';
+        } finally {
+            creating = false;
+        }
     }
 </script>
 
@@ -134,9 +145,22 @@
         </Section>
 
         <Section title="" borderBottom={false}>
-            <Button variant="primary" size="md" onclick={createGame} disabled={!canCreate} customClass="create-btn">
-                Create Game
-            </Button>
+            <div class="create-row">
+                <Button
+                    variant="primary"
+                    size="md"
+                    onclick={createGame}
+                    disabled={!canCreate || creating}
+                    loading={creating}
+                    customClass="create-btn"
+                    data-testid="create-game-btn"
+                >
+                    {creating ? 'Creating…' : 'Create Game'}
+                </Button>
+                {#if createError}
+                    <p class="create-error" role="alert">{createError}</p>
+                {/if}
+            </div>
         </Section>
     </Panel>
 </div>
@@ -176,6 +200,19 @@
         font-size: 0.8rem;
         color: #94a3b8;
         margin: 0 0 0.75rem;
+    }
+    .create-row {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+    }
+    .create-error {
+        margin: 0;
+        color: var(--text-error, #f87171);
+        font-size: 0.875rem;
+        text-align: center;
     }
     :global(.create-btn) {
         width: 100%;

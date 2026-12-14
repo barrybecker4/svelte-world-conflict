@@ -21,10 +21,12 @@
     interface Props {
         onBackHome?: () => void;
         onEditName?: () => void;
-        onGameCreated?: (detail: { playerSlots: PlayerSlot[]; settings: GameSettings }) => void;
+        onGameCreated?: (detail: { playerSlots: PlayerSlot[]; settings: GameSettings }) => void | Promise<void>;
     }
 
     let { onBackHome, onEditName, onGameCreated }: Props = $props();
+    let creating = $state(false);
+    let createError = $state<string | null>(null);
 
     const defaults = defaultGameSettings();
     let playerSlots: PlayerSlot[] = $state([]);
@@ -119,8 +121,17 @@
         playerSlots = setSlotDifficulty(playerSlots, slotIndex, difficulty);
     }
 
-    function createGame() {
-        onGameCreated?.({ playerSlots, settings: currentSettings() });
+    async function createGame() {
+        if (creating) return;
+        creating = true;
+        createError = null;
+        try {
+            await onGameCreated?.({ playerSlots, settings: currentSettings() });
+        } catch (err) {
+            createError = err instanceof Error ? err.message : 'Failed to create game';
+        } finally {
+            creating = false;
+        }
     }
 </script>
 
@@ -186,13 +197,22 @@
         </Section>
 
         <Section title="" borderBottom={false}>
-            <Button
-                variant="primary"
-                size="md"
-                onclick={createGame}
-                customClass="create-btn"
-                data-testid="create-game-button">Create Game</Button
-            >
+            <div class="create-row">
+                <Button
+                    variant="primary"
+                    size="md"
+                    onclick={createGame}
+                    loading={creating}
+                    disabled={creating}
+                    customClass="create-btn"
+                    data-testid="create-game-button"
+                >
+                    {creating ? 'Creating…' : 'Create Game'}
+                </Button>
+                {#if createError}
+                    <p class="create-error" role="alert">{createError}</p>
+                {/if}
+            </div>
         </Section>
     </Panel>
 </div>
@@ -283,6 +303,19 @@
     }
     .arena-settings-panel {
         padding-top: 0.25rem;
+    }
+    .create-row {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+    }
+    .create-error {
+        margin: 0;
+        color: var(--text-error, #f87171);
+        font-size: 0.875rem;
+        text-align: center;
     }
     :global(.create-btn) {
         width: 100%;

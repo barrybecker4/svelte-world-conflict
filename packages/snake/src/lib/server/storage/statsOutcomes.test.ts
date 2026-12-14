@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { recordWinnerOutcome, recordCompletedGameStats } from './statsOutcomes';
 import type { GameRecord } from './types';
 
-function completedGame(matchWinnerIds: number[]): GameRecord {
+function completedGame(matchWinnerIds: number[], endReason?: 'idle_timeout'): GameRecord {
     return {
         gameId: 'sn-test',
         status: 'COMPLETED',
@@ -13,7 +13,7 @@ function completedGame(matchWinnerIds: number[]): GameRecord {
             { slotIndex: 0, name: 'Alice', color: '#fff', isAI: false },
             { slotIndex: 1, name: 'Bot', color: '#000', isAI: true }
         ],
-        gameState: { matchWinnerIds } as GameRecord['gameState']
+        gameState: { matchWinnerIds, endReason } as GameRecord['gameState']
     };
 }
 
@@ -46,6 +46,14 @@ describe('recordWinnerOutcome', () => {
         const stats = emptyStats();
         recordWinnerOutcome(stats, completedGame([99]));
         expect(stats.draws).toBe(1);
+    });
+
+    it('does not credit win or draw for idle_timeout no-result', () => {
+        const stats = emptyStats();
+        recordWinnerOutcome(stats, completedGame([], 'idle_timeout'));
+        expect(stats.humanWins).toBe(0);
+        expect(stats.aiWins).toBe(0);
+        expect(stats.draws).toBe(0);
     });
 });
 

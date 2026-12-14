@@ -9,6 +9,11 @@ export type WinnerOutcomeStats = {
 };
 
 export function recordWinnerOutcome(stats: WinnerOutcomeStats, game: GameRecord): void {
+    // Idle timeout is a no-result — do not credit a win or a draw.
+    if (game.gameState?.endReason === 'idle_timeout') {
+        return;
+    }
+
     const winnerIds = game.gameState?.matchWinnerIds ?? [];
     if (winnerIds.length === 0) {
         stats.draws++;
