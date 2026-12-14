@@ -138,12 +138,17 @@ export function apiRowToSlotConfigLobbyGame(row: Record<string, unknown>): SlotC
 
 export function createSlotConfigLobbyMergeOptions<T extends SlotConfigLobbyGame>(options?: {
     summaryToGame?: (summary: LobbyGameSummary) => T;
+    /**
+     * When the HTTP open-list lags a WebSocket create, callers may keep recent optimistic
+     * rows. Default is false: trust the server fetch so vanished PENDING games disappear.
+     */
+    shouldKeepFetchedExtra?: (game: T) => boolean;
 }): LobbyMergeOptions<T> {
     return {
         isStillInLobby: defaultIsPendingLobby,
         sortGames: sortLobbyGamesByCreatedAtDesc,
         summaryToGame: (options?.summaryToGame ?? summaryToSlotConfigLobbyGame) as (summary: LobbyGameSummary) => T,
-        shouldKeepFetchedExtra: game => game.status === 'PENDING',
+        shouldKeepFetchedExtra: options?.shouldKeepFetchedExtra ?? (() => false),
         preserveOnUpdate: (prev, updated) =>
             defaultPreserveLobbySummaryFields(prev as T & LobbyGameSummary, updated as T & LobbyGameSummary) as T
     };

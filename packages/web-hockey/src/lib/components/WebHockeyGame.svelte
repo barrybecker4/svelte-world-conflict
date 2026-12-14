@@ -6,14 +6,22 @@
         Button,
         ConfirmationModal,
         ConnectionError,
+        ConnectionLabelTracker,
+        ConnectionStatus,
         FeedbackButton,
         FeedbackDialog,
         GameInstructionsModal,
         IconButton,
-        RematchActions
+        RematchActions,
+        type ConnectionLabel
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
-    import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
+    import {
+        createScreenWakeLock,
+        createTickRoomMatchSession,
+        type ScreenWakeLockController,
+        type TickRoomMatchSession
+    } from 'multiplayer-framework/client';
     import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
     import type { WebHockeyAction } from '#lib/game/actions/types.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
@@ -96,7 +104,11 @@
     let hasResigned = $state(false);
     let showFeedbackDialog = $state(false);
     let isConnected = $state(false);
+    let connectionLabel = $state<ConnectionLabel>('connecting');
+    const connectionTracker = new ConnectionLabelTracker(label => (connectionLabel = label));
+    let reconnectAttempt = $state(0);
     let roomError = $state<string | null>(null);
+    let inputDroppedWhileOffline = $state(false);
     let localMallet = $state<{ x: number; y: number } | null>(null);
     let speculativePuck = $state<{ x: number; y: number; vx: number; vy: number } | null>(null);
     let speculativeMalletFrom = $state<{ x: number; y: number } | null>(null);
@@ -104,12 +116,27 @@
     let goalFlash = $state<{ slotIndex: number; startedAt: number; durationMs: number } | null>(null);
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     let sampleThrottle = 0;
+    /** slotIndex → resignInMs from host `playerAway` (cleared on `playerBack`). */
+    let awayBySlot = $state<Record<number, number>>({});
+    let tabHidden = $state(false);
 
     const roomClient = new WebHockeyRoomWebSocketClient();
     const syncClient = new WebHockeySyncClient();
+    const wakeLock: ScreenWakeLockController = createScreenWakeLock();
     let matchSession: TickRoomMatchSession<WebHockeyAction> | null = null;
     let localSession: LocalWebHockeySession | null = null;
     let completeInFlight = false;
+    let inputDroppedClearTimer: ReturnType<typeof setTimeout> | null = null;
+    let removeVisibilityListener: (() => void) | null = null;
+
+    const showReconnectBanner = $derived(
+        playMode === 'room' &&
+            latestState.phase !== 'finished' &&
+            (connectionLabel === 'connecting' ||
+                connectionLabel === 'reconnecting' ||
+                connectionLabel === 'offline' ||
+                inputDroppedWhileOffline)
+    );
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.mallets));
     const countdownText = $derived(
@@ -121,6 +148,27 @@
             latestState.mallets[localSlotIndex]?.active &&
             !hasResigned
     );
+
+    const awayBanner = $derived.by(() => {
+        const entries = Object.entries(awayBySlot);
+        if (entries.length === 0 && !(tabHidden && playMode === 'room' && latestState.phase !== 'finished')) {
+            return null;
+        }
+        if (tabHidden && playMode === 'room' && localSlotIndex !== null && latestState.phase !== 'finished') {
+            const mine = awayBySlot[localSlotIndex];
+            if (mine !== undefined) {
+                const secs = Math.max(1, Math.ceil(mine / 1000));
+                return `You are away — return in ${secs}s or you will be dropped from the match.`;
+            }
+            return 'Keep this tab open — backgrounding pauses presence and you may be dropped.';
+        }
+        const names = entries
+            .map(([slot]) => latestState.players.find(p => p.slotIndex === Number(slot))?.name ?? `Player ${slot}`)
+            .filter(Boolean);
+        if (names.length === 0) return null;
+        return names.length === 1 ? `${names[0]} reconnecting…` : `${names.join(', ')} reconnecting…`;
+    });
+
     const viewSlot = $derived(localSlotIndex ?? latestState.players[0]?.slotIndex ?? 0);
     const renderOverrides = $derived({
         localMallet:
@@ -131,12 +179,23 @@
         goalFlash: goalFlash ?? undefined
     });
 
+    function noteInputDropped() {
+        inputDroppedWhileOffline = true;
+        if (inputDroppedClearTimer) clearTimeout(inputDroppedClearTimer);
+        inputDroppedClearTimer = setTimeout(() => {
+            inputDroppedWhileOffline = false;
+            inputDroppedClearTimer = null;
+        }, 2000);
+    }
+
     function submitAction(action: WebHockeyAction) {
         if (localSession) {
             localSession.submit(action);
             return;
         }
-        roomClient.submitAction(action);
+        if (!roomClient.submitAction(action)) {
+            noteInputDropped();
+        }
     }
 
     function applySpeculativeHit(x: number, y: number, vx: number, vy: number) {
@@ -273,18 +332,43 @@
 
         if (playMode === 'local') {
             isConnected = true;
+            connectionTracker.setConnected(true);
             localSession = createLocalWebHockeySession({
                 sync: syncClient,
                 onFinished: state => {
                     clearLocalGameCheckpoint();
                     void persistLocalComplete(state);
                     scheduleResultOverlay();
+                    void wakeLock.disable();
                 }
             });
+            if (bootState.phase !== 'finished') {
+                void wakeLock.enable();
+            }
             localSession.start();
             return;
         }
 
+        const onVisibility = () => {
+            tabHidden = document.hidden;
+        };
+        tabHidden = document.hidden;
+        document.addEventListener('visibilitychange', onVisibility);
+        removeVisibilityListener = () => {
+            document.removeEventListener('visibilitychange', onVisibility);
+        };
+
+        roomClient.onPlayerAway((slotIndex, resignInMs) => {
+            awayBySlot = { ...awayBySlot, [slotIndex]: resignInMs };
+        });
+        roomClient.onPlayerBack(slotIndex => {
+            const next = { ...awayBySlot };
+            delete next[slotIndex];
+            awayBySlot = next;
+        });
+        roomClient.onReconnectStatus(status => {
+            reconnectAttempt = status.attempt;
+        });
         roomClient.onRematchCreated(id => {
             rematchGameId = id;
         });
@@ -295,20 +379,42 @@
             gapLostMessage: OFFLINE_MESSAGE,
             onConnected: connected => {
                 isConnected = connected;
-                if (connected) roomError = null;
+                connectionTracker.setConnected(connected);
+                if (connected) {
+                    roomError = null;
+                    inputDroppedWhileOffline = false;
+                    if (latestState.phase !== 'finished') {
+                        void wakeLock.enable();
+                    }
+                }
             },
             onRoomError: error => {
                 roomError = error;
+                if (error) connectionTracker.setFailed();
             }
         });
         await matchSession.start(gameId, localSlotIndex);
+        if (bootState.phase !== 'finished') {
+            void wakeLock.enable();
+        }
     });
 
     onDestroy(() => {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (inputDroppedClearTimer) clearTimeout(inputDroppedClearTimer);
+        connectionTracker.destroy();
+        void wakeLock.disable();
         localSession?.destroy();
         matchSession?.destroy();
         roomClient.disconnect();
+        removeVisibilityListener?.();
+        removeVisibilityListener = null;
+    });
+
+    $effect(() => {
+        if (latestState.phase === 'finished') {
+            void wakeLock.disable();
+        }
     });
 
     async function enterRematchGame(rematchId: string) {
@@ -422,14 +528,26 @@
                 <Button variant="primary" size="sm" onclick={() => goto('/')} data-testid="leave-button">Leave</Button>
             {/if}
             <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
+            {#if playMode === 'room'}
+                <ConnectionStatus
+                    isConnected={connectionLabel === 'live'}
+                    reconnecting={connectionLabel === 'reconnecting'}
+                    connecting={connectionLabel === 'connecting'}
+                    finished={latestState.phase === 'finished'}
+                    size="sm"
+                />
+            {/if}
         </div>
     </div>
 
-    {#if roomError && playMode === 'room'}
+    {#if roomError && playMode === 'room' && connectionLabel === 'offline'}
         <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
     {/if}
 
     <div class="arena-area">
+        {#if awayBanner}
+            <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
+        {/if}
         <ArenaCanvas
             gameState={latestState}
             {viewSlot}
@@ -440,8 +558,26 @@
             onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
             onLocalMallet={pos => (localMallet = pos)}
         />
-        {#if !isConnected && playMode === 'room'}
-            <div class="connecting">Connecting to room…</div>
+        {#if showReconnectBanner}
+            <div class="connecting" data-testid="reconnect-banner" role="status">
+                {#if connectionLabel === 'connecting'}
+                    Connecting to room…
+                {:else if connectionLabel === 'reconnecting'}
+                    Reconnecting…{reconnectAttempt > 0 ? ` (attempt ${reconnectAttempt})` : ''}
+                {:else if inputDroppedWhileOffline && connectionLabel === 'live'}
+                    Input not sent — connection blip
+                {:else}
+                    Connection lost
+                    <button
+                        type="button"
+                        class="reconnect-btn"
+                        data-testid="tap-reconnect"
+                        onclick={() => roomClient.requestReconnect()}
+                    >
+                        Tap to reconnect
+                    </button>
+                {/if}
+            </div>
         {/if}
     </div>
 
@@ -562,6 +698,22 @@
         background: #0d9488;
         border-color: #2dd4bf;
     }
+    .away-banner {
+        position: absolute;
+        top: 0.5rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 5;
+        max-width: min(92%, 28rem);
+        padding: 0.45rem 0.75rem;
+        border-radius: 0.4rem;
+        background: color-mix(in srgb, #2dd4bf 18%, #0f172a);
+        border: 1px solid color-mix(in srgb, #2dd4bf 45%, transparent);
+        color: #ecfeff;
+        font-size: 0.85rem;
+        text-align: center;
+        pointer-events: none;
+    }
     .arena-area {
         flex: 1 1 auto;
         min-height: 0;
@@ -575,10 +727,25 @@
         position: absolute;
         inset: auto;
         bottom: 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
         padding: 0.5rem 0.75rem;
-        background: rgba(15, 23, 42, 0.8);
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid rgba(251, 191, 36, 0.35);
         border-radius: 0.375rem;
         font-size: 0.85rem;
+        z-index: 5;
+    }
+    .reconnect-btn {
+        border: 1px solid rgba(45, 212, 191, 0.5);
+        background: #0d9488;
+        color: #ecfeff;
+        border-radius: 0.375rem;
+        padding: 0.25rem 0.6rem;
+        cursor: pointer;
+        font-size: 0.8rem;
     }
     .result-overlay {
         position: fixed;

@@ -212,10 +212,6 @@ export class GameStorage {
             }
 
             const now = Date.now();
-            // Grace period for recently cached games to handle KV eventual consistency
-            // Cloudflare KV can take up to 60 seconds for global consistency, but typically 10-30 seconds
-            // We use 30 seconds to account for production edge cases
-            const KV_CONSISTENCY_GRACE_PERIOD_MS = 30 * 1000; // 30 seconds
             const validGames: GameRecord[] = [];
             const gamesStillOpen: typeof cachedList.games = [];
             const staleGameIds: string[] = [];
@@ -228,32 +224,22 @@ export class GameStorage {
                     continue;
                 }
 
-                // Handle KV eventual consistency: trust cache for recently added games
-                // Skip KV validation entirely for games added to cache within grace period
-                const cacheLastUpdated = cachedList.lastUpdated || 0;
-                const timeSinceCacheUpdate = now - cacheLastUpdated;
-                const wasRecentlyAddedToCache = timeSinceCacheUpdate < KV_CONSISTENCY_GRACE_PERIOD_MS;
-
-                // For recently cached games, trust the cache without KV validation
-                // This avoids KV eventual consistency issues where the game might not be readable yet
-                if (wasRecentlyAddedToCache) {
-                    logger.debug(
-                        `Game ${gameInfo.gameId} recently added to cache (${timeSinceCacheUpdate}ms ago), trusting cache without KV validation`
-                    );
-                    const cachedGameRecord = this.createGameRecordFromCache(gameInfo);
-                    // Keep full PENDING lobbies visible while waiting for host Start.
-                    if (cachedGameRecord.status === 'PENDING' && cachedGameRecord.pendingConfiguration?.playerSlots) {
-                        validGames.push(cachedGameRecord);
-                        gamesStillOpen.push(gameInfo);
-                    }
-                    continue;
-                }
-
-                // Open-list prune: KV is enough for list UX; waiting rooms use DO-authoritative loadGame
+                // Always validate each cached row against KV so vanished / started games
+                // do not linger after a recent cache write (see issue #478).
                 const actualGame = await this.loadGameFromKVOnly(gameInfo.gameId);
 
                 if (!actualGame) {
-                    logger.debug(`Game ${gameInfo.gameId} no longer exists in KV`);
+                    // Brief eventual-consistency grace for this row only (not the whole list).
+                    const rowAgeMs = now - (gameInfo.createdAt || 0);
+                    if (rowAgeMs < 5_000) {
+                        const cachedGameRecord = this.createGameRecordFromCache(gameInfo);
+                        if (this.hasOpenSlots(cachedGameRecord)) {
+                            validGames.push(cachedGameRecord);
+                            gamesStillOpen.push(gameInfo);
+                        }
+                    } else {
+                        logger.debug(`Game ${gameInfo.gameId} no longer exists in KV`);
+                    }
                     continue;
                 }
 

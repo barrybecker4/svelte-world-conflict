@@ -7,11 +7,7 @@ import { requirePlatform } from 'multiplayer-framework/server';
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {
         const gameStorage = GameStorage.create(requirePlatform(platform));
-        // Prefer KV first so a hung room/worker probe cannot block document load.
-        let gameRecord = await gameStorage.loadGame(params.gameId, { preferKv: true });
-        if (!gameRecord) {
-            gameRecord = await gameStorage.loadGame(params.gameId);
-        }
+        let gameRecord = await gameStorage.loadGame(params.gameId);
 
         if (!gameRecord) {
             return json({ error: 'Game not found' }, { status: 404 });
@@ -29,9 +25,14 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             });
         }
 
+        // Prefer live room state so a mid-match reload restores the true score/phase
+        // instead of a stale KV checkpoint (which looks like a frozen arena).
         if (gameRecord.status === 'ACTIVE' && gameRecord.playMode !== 'local') {
-            // Fire-and-forget room wake — never block the page on room latency.
-            void gameStorage.ensureRoomStarted(params.gameId).catch(() => {});
+            await gameStorage.ensureRoomStarted(params.gameId);
+            const refreshed = await gameStorage.loadGame(params.gameId, { preferRoom: true });
+            if (refreshed?.gameState) {
+                gameRecord = refreshed;
+            }
         }
 
         return json({

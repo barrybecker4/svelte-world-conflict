@@ -7,7 +7,6 @@
         NameInput,
         PlatformAuthChip,
         resolveLobbyPlayerName,
-        useLobbyPolling,
         useLobbyWebSocket
     } from 'shared-ui';
     import Home from '#lib/components/home/Home.svelte';
@@ -87,15 +86,6 @@
         enabled: () => (currentView === 'home' || currentView === 'lobby') && !showNameInput && !!gamesManager,
         onConnectionChange: connected => {
             gamesManager?.wsConnected.set(connected);
-        }
-    });
-
-    useLobbyPolling({
-        pollInterval: 4000,
-        onPoll: () => {
-            if ((currentView === 'home' || currentView === 'lobby') && gamesManager) {
-                void gamesManager.loadOpenGames();
-            }
         }
     });
 
