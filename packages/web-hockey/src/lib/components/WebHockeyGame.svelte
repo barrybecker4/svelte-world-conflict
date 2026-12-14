@@ -6,14 +6,22 @@
         Button,
         ConfirmationModal,
         ConnectionError,
+        ConnectionLabelTracker,
+        ConnectionStatus,
         FeedbackButton,
         FeedbackDialog,
         GameInstructionsModal,
         IconButton,
-        RematchActions
+        RematchActions,
+        type ConnectionLabel
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
-    import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
+    import {
+        createScreenWakeLock,
+        createTickRoomMatchSession,
+        type ScreenWakeLockController,
+        type TickRoomMatchSession
+    } from 'multiplayer-framework/client';
     import type { WebHockeyState } from '#lib/game/entities/gameTypes.js';
     import type { WebHockeyAction } from '#lib/game/actions/types.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
@@ -97,11 +105,15 @@
     let hasResigned = $state(false);
     let showFeedbackDialog = $state(false);
     let isConnected = $state(false);
+    let connectionLabel = $state<ConnectionLabel>('connecting');
+    const connectionTracker = new ConnectionLabelTracker(label => (connectionLabel = label));
+    let reconnectAttempt = $state(0);
     let roomError = $state<string | null>(null);
     let countdownStalled = $state(false);
     let lastCountdownTicks = $state(untrack(() => initialState.countdownTicksRemaining));
     let lastCountdownProgressAt = $state(Date.now());
     let countdownStallTimer: ReturnType<typeof setInterval> | null = null;
+    let inputDroppedWhileOffline = $state(false);
     let localMallet = $state<{ x: number; y: number } | null>(null);
     let speculativePuck = $state<{ x: number; y: number; vx: number; vy: number } | null>(null);
     let speculativeMalletFrom = $state<{ x: number; y: number } | null>(null);
@@ -112,9 +124,20 @@
 
     const roomClient = new WebHockeyRoomWebSocketClient();
     const syncClient = new WebHockeySyncClient();
+    const wakeLock: ScreenWakeLockController = createScreenWakeLock();
     let matchSession: TickRoomMatchSession<WebHockeyAction> | null = null;
     let localSession: LocalWebHockeySession | null = null;
     let completeInFlight = false;
+    let inputDroppedClearTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const showReconnectBanner = $derived(
+        playMode === 'room' &&
+            latestState.phase !== 'finished' &&
+            (connectionLabel === 'connecting' ||
+                connectionLabel === 'reconnecting' ||
+                connectionLabel === 'offline' ||
+                inputDroppedWhileOffline)
+    );
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.mallets));
     const countdownText = $derived(
@@ -136,12 +159,23 @@
         goalFlash: goalFlash ?? undefined
     });
 
+    function noteInputDropped() {
+        inputDroppedWhileOffline = true;
+        if (inputDroppedClearTimer) clearTimeout(inputDroppedClearTimer);
+        inputDroppedClearTimer = setTimeout(() => {
+            inputDroppedWhileOffline = false;
+            inputDroppedClearTimer = null;
+        }, 2000);
+    }
+
     function submitAction(action: WebHockeyAction) {
         if (localSession) {
             localSession.submit(action);
             return;
         }
-        roomClient.submitAction(action);
+        if (!roomClient.submitAction(action)) {
+            noteInputDropped();
+        }
     }
 
     function applySpeculativeHit(x: number, y: number, vx: number, vy: number) {
@@ -285,18 +319,26 @@
 
         if (playMode === 'local') {
             isConnected = true;
+            connectionTracker.setConnected(true);
             localSession = createLocalWebHockeySession({
                 sync: syncClient,
                 onFinished: state => {
                     clearLocalGameCheckpoint();
                     void persistLocalComplete(state);
                     scheduleResultOverlay();
+                    void wakeLock.disable();
                 }
             });
+            if (bootState.phase !== 'finished') {
+                void wakeLock.enable();
+            }
             localSession.start();
             return;
         }
 
+        roomClient.onReconnectStatus(status => {
+            reconnectAttempt = status.attempt;
+        });
         roomClient.onRematchCreated(id => {
             rematchGameId = id;
         });
@@ -307,15 +349,21 @@
             gapLostMessage: OFFLINE_MESSAGE,
             onConnected: connected => {
                 isConnected = connected;
+                connectionTracker.setConnected(connected);
                 if (connected) {
                     roomError = null;
                     // Start the stall clock from first successful connect, not page mount.
                     lastCountdownProgressAt = Date.now();
                     countdownStalled = false;
+                    inputDroppedWhileOffline = false;
+                    if (latestState.phase !== 'finished') {
+                        void wakeLock.enable();
+                    }
                 }
             },
             onRoomError: error => {
                 roomError = error;
+                if (error) connectionTracker.setFailed();
             }
         });
         await matchSession.start(gameId, localSlotIndex);
@@ -328,6 +376,9 @@
                 stallAfterMs: COUNTDOWN_STALL_MS
             });
         }, 1000);
+        if (bootState.phase !== 'finished') {
+            void wakeLock.enable();
+        }
     });
 
     function retryCountdownSync() {
@@ -347,9 +398,18 @@
             clearInterval(countdownStallTimer);
             countdownStallTimer = null;
         }
+        if (inputDroppedClearTimer) clearTimeout(inputDroppedClearTimer);
+        connectionTracker.destroy();
+        void wakeLock.disable();
         localSession?.destroy();
         matchSession?.destroy();
         roomClient.disconnect();
+    });
+
+    $effect(() => {
+        if (latestState.phase === 'finished') {
+            void wakeLock.disable();
+        }
     });
 
     async function enterRematchGame(rematchId: string) {
@@ -463,10 +523,19 @@
                 <Button variant="primary" size="sm" onclick={() => goto('/')} data-testid="leave-button">Leave</Button>
             {/if}
             <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
+            {#if playMode === 'room'}
+                <ConnectionStatus
+                    isConnected={connectionLabel === 'live'}
+                    reconnecting={connectionLabel === 'reconnecting'}
+                    connecting={connectionLabel === 'connecting'}
+                    finished={latestState.phase === 'finished'}
+                    size="sm"
+                />
+            {/if}
         </div>
     </div>
 
-    {#if roomError && playMode === 'room'}
+    {#if roomError && playMode === 'room' && connectionLabel === 'offline'}
         <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
     {/if}
 
@@ -481,8 +550,26 @@
             onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
             onLocalMallet={pos => (localMallet = pos)}
         />
-        {#if !isConnected && playMode === 'room'}
-            <div class="connecting">Connecting to room…</div>
+        {#if showReconnectBanner}
+            <div class="connecting" data-testid="reconnect-banner" role="status">
+                {#if connectionLabel === 'connecting'}
+                    Connecting to room…
+                {:else if connectionLabel === 'reconnecting'}
+                    Reconnecting…{reconnectAttempt > 0 ? ` (attempt ${reconnectAttempt})` : ''}
+                {:else if inputDroppedWhileOffline && connectionLabel === 'live'}
+                    Input not sent — connection blip
+                {:else}
+                    Connection lost
+                    <button
+                        type="button"
+                        class="reconnect-btn"
+                        data-testid="tap-reconnect"
+                        onclick={() => roomClient.requestReconnect()}
+                    >
+                        Tap to reconnect
+                    </button>
+                {/if}
+            </div>
         {:else if countdownStalled && playMode === 'room'}
             <div class="connecting countdown-stall" role="alert" data-testid="countdown-stall">
                 <p>Match countdown is stuck. The room may not be advancing ticks.</p>
@@ -622,10 +709,25 @@
         position: absolute;
         inset: auto;
         bottom: 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
         padding: 0.5rem 0.75rem;
-        background: rgba(15, 23, 42, 0.8);
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid rgba(251, 191, 36, 0.35);
         border-radius: 0.375rem;
         font-size: 0.85rem;
+        z-index: 5;
+    }
+    .reconnect-btn {
+        border: 1px solid rgba(45, 212, 191, 0.5);
+        background: #0d9488;
+        color: #ecfeff;
+        border-radius: 0.375rem;
+        padding: 0.25rem 0.6rem;
+        cursor: pointer;
+        font-size: 0.8rem;
     }
     .countdown-stall {
         display: flex;
