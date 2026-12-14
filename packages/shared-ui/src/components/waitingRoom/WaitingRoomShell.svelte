@@ -15,6 +15,7 @@
     import type { PendingGameLike, WaitingRoomAdapter } from '../../waitingRoom/types';
     import { REMATCH_WAITING_TEXT } from '../../composables/useRematchNavigation.svelte';
     import { decideRefreshActions } from './waitingRoomRefreshLogic';
+    import { formatStartGameError } from './startGameError';
 
     interface Props {
         gameId: string;
@@ -39,6 +40,7 @@
     let isCreator = $state(false);
     const canStart = $derived(adapter.canStartGame ? adapter.canStartGame(game, currentPlayerId) : isCreator);
     let starting = $state(false);
+    let startError = $state<string | null>(null);
     let loadError = $state<string | null>(null);
     let hasStarted = $state(false);
     let playerName = $state('');
@@ -186,10 +188,14 @@
     }
 
     async function startGame() {
+        if (starting) return;
         starting = true;
+        startError = null;
         try {
             await adapter.game.startGame(gameId);
             triggerGameStartedOnce(false);
+        } catch (err) {
+            startError = formatStartGameError(err);
         } finally {
             starting = false;
         }
@@ -275,10 +281,21 @@
                     <PlayWindowBanner schedule={playWindowSchedule} variant="waiting" />
                 {/if}
 
+                {#if startError}
+                    <p class="start-error" role="alert" data-testid="start-game-error">{startError}</p>
+                {/if}
+
                 <div class="action-buttons">
                     {#if canStart && openSlotsCount === 0}
-                        <Button variant="primary" size="lg" disabled={starting} loading={starting} onclick={startGame}>
-                            {adapter.copy.startLabel}
+                        <Button
+                            variant="primary"
+                            size="lg"
+                            disabled={starting}
+                            loading={starting}
+                            onclick={startGame}
+                            data-testid="start-game-btn"
+                        >
+                            {startError ? 'Retry start' : adapter.copy.startLabel}
                         </Button>
                     {/if}
                     {#if canStart && openSlotsCount > 0 && hostCanStartWithOpenSlots}
@@ -291,7 +308,7 @@
                                 onclick={requestStartAnyway}
                                 data-testid="start-game-btn"
                             >
-                                {adapter.copy.startAnywayLabel}
+                                {startError ? 'Retry start' : adapter.copy.startAnywayLabel}
                             </Button>
                             <p class="start-anyway-hint">{adapter.copy.startAnywayHint}</p>
                         </div>
@@ -350,10 +367,12 @@
         box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
     }
 
-    .load-error {
+    .load-error,
+    .start-error {
         color: var(--text-error);
         font-size: 0.875rem;
         margin: 0 0 1rem 0;
+        text-align: center;
     }
 
     .join-container {

@@ -9,6 +9,7 @@
         onHowToPlay?: () => void;
         onPlayWithFriends?: () => void | Promise<void>;
         onJoinRoomCode?: (roomCode: string) => Promise<void>;
+        onJoin?: (gameId: string) => Promise<void>;
         playWindowSchedule?: PlayWindowSchedule;
     }
 
@@ -19,6 +20,7 @@
         onHowToPlay,
         onPlayWithFriends,
         onJoinRoomCode,
+        onJoin,
         playWindowSchedule
     }: Props = $props();
 </script>
@@ -35,5 +37,6 @@
     {onHowToPlay}
     {onPlayWithFriends}
     {onJoinRoomCode}
+    {onJoin}
     {playWindowSchedule}
 />

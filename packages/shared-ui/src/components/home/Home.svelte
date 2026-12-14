@@ -75,15 +75,18 @@
         }
         if (joining) return;
 
-        if (onJoin) {
-            joining = true;
-            try {
-                await onJoin(id);
-            } catch (err) {
-                joinError = err instanceof Error ? err.message : 'Failed to join game';
-            } finally {
-                joining = false;
-            }
+        if (!onJoin) {
+            joinError = 'Join by game ID is not available.';
+            return;
+        }
+
+        joining = true;
+        try {
+            await onJoin(id);
+        } catch (err) {
+            joinError = err instanceof Error ? err.message : 'Failed to join game';
+        } finally {
+            joining = false;
         }
     }
 

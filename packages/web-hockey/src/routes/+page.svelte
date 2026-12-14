@@ -17,6 +17,7 @@
     import { saveGameCreator, loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import { joinByRoomCode, playWithFriends } from '#lib/client/partyStart.js';
+    import { describeJoinFailure, normalizeJoinGameId } from '#lib/client/lobby/joinById.js';
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
@@ -117,6 +118,16 @@
         currentView = 'home';
     }
 
+    async function handleJoinByGameId(rawId: string) {
+        const gameId = normalizeJoinGameId(rawId);
+        try {
+            await GameApiClient.getGame(gameId);
+        } catch (err) {
+            throw new Error(describeJoinFailure(gameId, err));
+        }
+        await goto(`/game/${gameId}`);
+    }
+
     async function handleGameCreated(detail: {
         playerSlots: unknown[];
         settings: { tableSize: number; scoreTo: number; puckFriction?: string };
@@ -142,8 +153,8 @@
 
             await goto(`/game/${result.gameId}`);
         } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to create game';
-            logger.error(error);
+            logger.error('Failed to create game', err);
+            throw err instanceof Error ? err : new Error('Failed to create game');
         }
     }
 </script>
@@ -167,6 +178,7 @@
                 onHowToPlay={() => (showInstructionsModal = true)}
                 onPlayWithFriends={() => playWithFriends(playerName)}
                 onJoinRoomCode={code => joinByRoomCode(code)}
+                onJoin={handleJoinByGameId}
                 playWindowSchedule={playWindows}
             />
         {:else if currentView === 'configure'}
