@@ -39,6 +39,8 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
     /** Preserved across auto-reconnect so seat/slot extras survive without a second connect. */
     private lastSubscribeExtras: Record<string, unknown> = {};
     private connectPromise: Promise<void> | null = null;
+    /** gameId of the in-flight `connect` (set before `doConnect` mutates `this.gameId`). */
+    private pendingConnectGameId: string | null = null;
     private reconnectAttempt = 0;
     private reconnecting = false;
     /** Injectable RNG for deterministic reconnect-delay tests. */
@@ -118,11 +120,29 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
      * Connect to WebSocket server for a specific game
      */
     async connect(gameId: string, subscribeExtras?: Record<string, unknown>): Promise<void> {
-        if (this.connectPromise) {
-            return this.connectPromise;
+        while (this.connectPromise) {
+            // Same target: coalesce concurrent callers onto the in-flight connect.
+            if (this.pendingConnectGameId === gameId || this.gameId === gameId) {
+                return this.connectPromise;
+            }
+            // Different gameId: wait for the in-flight connect to settle, then
+            // reconnect to the requested id (do not stay on the stale socket).
+            try {
+                await this.connectPromise;
+            } catch {
+                // Prior connect failed; proceed to the new gameId.
+            }
         }
+        if (this.isConnected() && this.gameId === gameId) {
+            if (subscribeExtras !== undefined) {
+                this.subscribeExtras = subscribeExtras;
+            }
+            return;
+        }
+        this.pendingConnectGameId = gameId;
         this.connectPromise = this.doConnect(gameId, subscribeExtras).finally(() => {
             this.connectPromise = null;
+            this.pendingConnectGameId = null;
         });
         return this.connectPromise;
     }
@@ -215,7 +235,10 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         this.setupMessageHandler();
 
         this.ws.onclose = event => {
-            logger.debug(`WebSocket closed: code=${event.code}, reason=${event.reason || 'none'}`);
+            const closedGameId = this.gameId ?? 'none';
+            logger.debug(
+                `WebSocket closed: gameId=${closedGameId}, code=${event.code}, reason=${event.reason || 'none'}`
+            );
             this.setConnected(false);
             this.stopKeepAlive();
             this.messageHandler.triggerDisconnected();
@@ -282,7 +305,8 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
             };
 
             this.ws.onclose = event => {
-                logger.debug(`WebSocket closed: code=${event.code}`);
+                const closedGameId = this.gameId ?? 'none';
+                logger.debug(`WebSocket closed: gameId=${closedGameId}, code=${event.code}`);
                 this.clearConnectionTimeout();
                 this.setConnected(false);
                 this.messageHandler.triggerDisconnected();
@@ -360,7 +384,8 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
      */
     dropStaleConnection(reason = 'Stale connection'): void {
         if (!this.ws || !this.gameId) return;
-        logger.warn(`Dropping stale WebSocket: ${reason}`);
+        const closedGameId = this.gameId;
+        logger.warn(`Dropping stale WebSocket: gameId=${closedGameId}, reason=${reason}`);
         const ws = this.ws;
         ws.onopen = null;
         ws.onclose = null;

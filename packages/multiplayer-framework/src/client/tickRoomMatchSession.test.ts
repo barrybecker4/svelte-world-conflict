@@ -8,9 +8,7 @@ import type { ActionSyncApplyResult } from '../shared/sync';
 import type { GameActionMessage, GameSnapshotMessage } from '../shared/sync';
 
 type TestState = { phase: string; actionSeq: number; tick?: number; score?: number };
-type TestAction =
-    | { type: 'tickFrame' }
-    | { type: 'bump'; atTick?: number; scoreDelta?: number };
+type TestAction = { type: 'tickFrame' } | { type: 'bump'; atTick?: number; scoreDelta?: number };
 
 function createFakeRoom(): TickRoomMatchRoomPort<TestState, TestAction> & {
     emitSnapshot: (msg: GameSnapshotMessage<TestState>) => void;
@@ -93,10 +91,7 @@ function createFakeSync(initial?: TestState): TickRoomMatchSyncPort<TestState, T
     return sync;
 }
 
-function clientDriveConfig(overrides?: {
-    defaultChecksumIntervalTicks?: number;
-    maxCatchUpTicks?: number;
-}) {
+function clientDriveConfig(overrides?: { defaultChecksumIntervalTicks?: number; maxCatchUpTicks?: number }) {
     return {
         getSimTick: (s: TestState) => s.tick ?? 0,
         createTickAction: (): TestAction => ({ type: 'tickFrame' }),
@@ -389,6 +384,64 @@ describe('createTickRoomMatchSession', () => {
         await session.start('game-1', 0);
 
         await expect(session.start('game-1', 0)).rejects.toThrow(/start called twice/);
+    });
+
+    it('does not reportFinished on server-drive when an action finishes the match', async () => {
+        const room = createFakeRoom();
+        const sync = createFakeSync({ phase: 'playing', actionSeq: 0 });
+        sync.applyAction = vi.fn(() => {
+            sync.state = { phase: 'finished', actionSeq: 1 };
+            return 'ok';
+        });
+        const session = createTickRoomMatchSession({
+            room,
+            sync,
+            offlineMessage,
+            gapLostMessage,
+            onConnected: vi.fn(),
+            onRoomError: vi.fn()
+        });
+        await session.start('game-1', 0);
+
+        room.emitAction({
+            type: 'gameAction',
+            seq: 1,
+            action: { type: 'tickFrame' },
+            timestamp: 0
+        });
+
+        expect(room.reportFinished).not.toHaveBeenCalled();
+        session.destroy();
+    });
+
+    it('calls reportFinished on client-drive when an action finishes the match', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(1_000_000);
+        const { room, sync, session } = await startClientDriveSession({
+            tick: 0,
+            matchStartAt: 1_000_000,
+            now: 1_000_000
+        });
+        vi.mocked(sync.applyLocalAction).mockImplementation(() => {
+            sync.state = { phase: 'finished', actionSeq: 1, tick: 0, score: 0 };
+        });
+        vi.mocked(room.reportFinished!).mockClear();
+
+        room.emitAction({
+            type: 'gameAction',
+            gameId: 'game-1',
+            seq: 1,
+            action: { type: 'bump', atTick: 0 },
+            timestamp: 0
+        });
+
+        expect(room.reportFinished).toHaveBeenCalledOnce();
+        expect(room.reportFinished).toHaveBeenCalledWith(
+            expect.objectContaining({ phase: 'finished' }),
+            expect.any(String)
+        );
+        session.destroy();
+        vi.useRealTimers();
     });
 
     it('sends periodic checksums in client-drive mode', async () => {
