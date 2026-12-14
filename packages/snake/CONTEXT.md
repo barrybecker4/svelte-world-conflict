@@ -27,7 +27,7 @@ Real-time multiplayer Snake for 1–6 players (human or AI). Continuous heading,
 
 - Start length = 2× thickness; grow by `growthPerFood × thickness` per food.
 - Die on wall (if no wrap), own body (neck grace ~1.5 widths), or other bodies.
-- Disconnect = resign/death. Dead bodies clear collision immediately and fade for 1s.
+- Room disconnect: seat kept ~45s with snake going straight and peers shown "reconnecting…". Same seat resubscribe (reload / second tab) cancels resign; grace expiry or explicit quit = resign/death. Dead bodies clear collision immediately and fade for 1s.
 - Between rounds: ~3s interstitial, then countdown.
 
 ## Realtime architecture

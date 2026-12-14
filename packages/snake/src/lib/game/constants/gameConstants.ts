@@ -47,7 +47,13 @@ export const SNAKE_CONSTANTS = {
      */
     IDLE_PRESENCE_WARN_MS: 45_000,
     /** Resign an absent living human after this many ms without room WS presence (pings). */
-    IDLE_PRESENCE_TIMEOUT_MS: 90_000
+    IDLE_PRESENCE_TIMEOUT_MS: 90_000,
+
+    /**
+     * After the last room WebSocket for a seat closes, wait this long before resigning.
+     * Covers cellular blips, app switch, reload, and brief offline toggles.
+     */
+    DISCONNECT_RESIGN_GRACE_MS: 45_000
 } as const;
 
 export type GamePhase = 'countdown' | 'playing' | 'interstitial' | 'finished';
