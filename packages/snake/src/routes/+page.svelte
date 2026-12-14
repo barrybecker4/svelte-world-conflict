@@ -60,7 +60,6 @@
                 onPlayLobby={page.goLobby}
                 onConfigureNewGame={page.goConfigure}
                 onHowToPlay={page.openInstructions}
-                onPlayWithFriends={page.playWithFriends}
                 onJoinRoomCode={page.joinByRoomCode}
                 onJoin={page.handleJoinByGameId}
                 playWindowSchedule={playWindows}

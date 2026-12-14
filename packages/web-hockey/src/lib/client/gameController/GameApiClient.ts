@@ -62,23 +62,6 @@ export class GameApiClient {
         );
     }
 
-    static async quickPlay(playerName: string): Promise<{
-        action: 'join' | 'create';
-        gameId: string;
-        player?: { slotIndex: number; name: string };
-        roomCode?: string;
-    }> {
-        return this.makeApiRequest(
-            '/api/game/quick-play',
-            {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ playerName })
-            },
-            'Failed to start quick play'
-        );
-    }
-
     static async leaveGame(gameId: string, slotIndex: number): Promise<unknown> {
         return this.makeApiRequest(
             `/api/game/${gameId}/leave`,

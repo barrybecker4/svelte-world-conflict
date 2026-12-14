@@ -16,7 +16,7 @@
     import { VERSION } from '#lib/version.js';
     import { saveGameCreator, loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
-    import { joinByRoomCode, playWithFriends } from '#lib/client/partyStart.js';
+    import { joinByRoomCode } from '#lib/client/partyStart.js';
     import { describeJoinFailure, normalizeJoinGameId } from '#lib/client/lobby/joinById.js';
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
@@ -212,7 +212,6 @@
                 onPlayLobby={() => (currentView = 'lobby')}
                 onConfigureNewGame={() => (currentView = 'configure')}
                 onHowToPlay={() => (showInstructionsModal = true)}
-                onPlayWithFriends={() => playWithFriends(playerName)}
                 onJoinRoomCode={code => joinByRoomCode(code)}
                 onJoin={handleJoinByGameId}
                 playWindowSchedule={playWindows}
