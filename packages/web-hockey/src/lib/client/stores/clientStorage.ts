@@ -38,22 +38,43 @@ export function savePlayerName(name: string): void {
     storage.savePlayerName(name);
 }
 
+/**
+ * The seat this tab holds lives in sessionStorage (per tab), not localStorage, so a second
+ * tab in the same browser is not treated as the same guest (#482). Same-tab reload still
+ * restores the seat because sessionStorage survives reload.
+ */
 export function saveGameCreator(gameId: string, info: GameCreatorInfo): void {
     try {
-        localStorage.setItem(CREATOR_KEY, JSON.stringify({ gameId, ...info }));
+        sessionStorage.setItem(CREATOR_KEY, JSON.stringify({ gameId, ...info }));
+        // Drop legacy shared-browser seat so other tabs cannot reclaim it.
+        localStorage.removeItem(CREATOR_KEY);
     } catch (error) {
         logger.error('Error saving game creator:', error);
     }
 }
 
-export function loadGameCreator(gameId: string): GameCreatorInfo | null {
+function parseCreatorRaw(raw: string | null, gameId: string): GameCreatorInfo | null {
+    if (!raw) return null;
     try {
-        const raw = localStorage.getItem(CREATOR_KEY);
-        if (!raw) return null;
         const stored = JSON.parse(raw) as { gameId: string } & GameCreatorInfo;
         if (stored.gameId !== gameId) return null;
         const { gameId: _g, ...data } = stored;
         return data;
+    } catch {
+        return null;
+    }
+}
+
+export function loadGameCreator(gameId: string): GameCreatorInfo | null {
+    try {
+        const fromSession = parseCreatorRaw(sessionStorage.getItem(CREATOR_KEY), gameId);
+        if (fromSession) return fromSession;
+
+        // One-time migrate of pre-#482 localStorage seats into this tab only.
+        const fromLegacy = parseCreatorRaw(localStorage.getItem(CREATOR_KEY), gameId);
+        if (!fromLegacy) return null;
+        saveGameCreator(gameId, fromLegacy);
+        return fromLegacy;
     } catch {
         return null;
     }
@@ -69,22 +90,14 @@ function persistLocalSlot(gameId: string, player: SlotPlayer, isCreator: boolean
 }
 
 /**
- * Resolve which slot this browser controls. Prefers a valid saved creator record, then
- * matching player name, then the sole human in a skirmish.
+ * Resolve which slot this tab controls. Prefers a valid per-tab creator record, then the
+ * sole human in a skirmish. Does not reclaim seats via the shared localStorage display name
+ * — that would let a second tab take over the first (#482).
  */
 export function resolveLocalSlotIndex(gameId: string, players: SlotPlayer[]): number | null {
     const creator = loadGameCreator(gameId);
     if (creator && players.some(p => p.slotIndex === creator.playerSlotIndex)) {
         return creator.playerSlotIndex;
-    }
-
-    const name = loadPlayerName();
-    if (name) {
-        const byName = players.find(p => !p.isAI && p.name === name);
-        if (byName) {
-            persistLocalSlot(gameId, byName, false);
-            return byName.slotIndex;
-        }
     }
 
     const humans = players.filter(p => !p.isAI);
@@ -197,6 +210,7 @@ export function normalizeGameConfiguration(raw: unknown): WebHockeyGameConfigura
 
 export function clearGameCreator(): void {
     try {
+        sessionStorage.removeItem(CREATOR_KEY);
         localStorage.removeItem(CREATOR_KEY);
     } catch {
         // ignore

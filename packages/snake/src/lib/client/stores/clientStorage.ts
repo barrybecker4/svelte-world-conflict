@@ -13,7 +13,7 @@ export interface SnakeGameConfiguration {
     settings?: GameSettings;
 }
 
-/** Per-tab seat identity so two local browsers/tabs do not overwrite each other. */
+/** Per-tab seat identity (#482): sessionStorage so a second tab does not reuse this seat. */
 const CREATOR_PREFIX = 'sn_creator:';
 const creatorKey = (gameId: string) => `${CREATOR_PREFIX}${gameId}`;
 const GAME_CONFIG_KEY = 'sn_game_config';
