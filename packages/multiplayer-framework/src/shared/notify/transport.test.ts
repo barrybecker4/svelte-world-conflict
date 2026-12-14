@@ -70,7 +70,13 @@ describe('postNotification', () => {
         it('does not throw on non-ok HTTP response', async () => {
             fetchMock.mockResolvedValue(mockErrorResponse(500, 'Internal Server Error'));
             await expect(
-                postNotification({ config, gameId: 'game-1', message, onFailure: 'swallow' })
+                postNotification({
+                    config,
+                    gameId: 'game-1',
+                    message,
+                    onFailure: 'swallow',
+                    retries: 0
+                })
             ).resolves.toBeUndefined();
             expect(consoleErrorSpy).toHaveBeenCalledWith('[ERROR]', expect.stringContaining('500'));
         });
@@ -79,19 +85,39 @@ describe('postNotification', () => {
             const err = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
             fetchMock.mockRejectedValue(err);
             await expect(
-                postNotification({ config, gameId: 'game-1', message, onFailure: 'swallow' })
+                postNotification({
+                    config,
+                    gameId: 'game-1',
+                    message,
+                    onFailure: 'swallow',
+                    retries: 0
+                })
             ).resolves.toBeUndefined();
             expect(consoleErrorSpy).not.toHaveBeenCalled();
         });
 
         it('logs unexpected errors without throwing', async () => {
             fetchMock.mockRejectedValue(new Error('something unexpected'));
-            await postNotification({ config, gameId: 'game-1', message, onFailure: 'swallow' });
+            await postNotification({
+                config,
+                gameId: 'game-1',
+                message,
+                onFailure: 'swallow',
+                retries: 0
+            });
             expect(consoleErrorSpy).toHaveBeenCalledWith(
                 '[ERROR]',
                 expect.stringContaining('game-1'),
                 expect.any(Error)
             );
+        });
+
+        it('retries transient HTTP failures then succeeds', async () => {
+            fetchMock.mockResolvedValueOnce(mockErrorResponse(503, 'busy')).mockResolvedValueOnce(mockOkResponse(1));
+            await expect(
+                postNotification({ config, gameId: 'game-1', message, onFailure: 'swallow', retries: 2 })
+            ).resolves.toBeUndefined();
+            expect(fetchMock).toHaveBeenCalledTimes(2);
         });
     });
 
@@ -99,7 +125,13 @@ describe('postNotification', () => {
         it('throws on non-ok HTTP response with status and body', async () => {
             fetchMock.mockResolvedValue(mockErrorResponse(503, 'Service Unavailable'));
             await expect(
-                postNotification({ workerUrl: 'http://room:8792', gameId: 'game-1', message, onFailure: 'throw' })
+                postNotification({
+                    workerUrl: 'http://room:8792',
+                    gameId: 'game-1',
+                    message,
+                    onFailure: 'throw',
+                    retries: 0
+                })
             ).rejects.toThrow('Notify failed (503): Service Unavailable');
             expect(fetchMock).toHaveBeenCalledWith('http://room:8792/notify', expect.any(Object));
         });
@@ -108,7 +140,13 @@ describe('postNotification', () => {
             const err = new Error('network down');
             fetchMock.mockRejectedValue(err);
             await expect(
-                postNotification({ workerUrl: 'http://room:8792', gameId: 'game-1', message, onFailure: 'throw' })
+                postNotification({
+                    workerUrl: 'http://room:8792',
+                    gameId: 'game-1',
+                    message,
+                    onFailure: 'throw',
+                    retries: 0
+                })
             ).rejects.toThrow('network down');
         });
     });

@@ -11,6 +11,8 @@ export type OpenGamesCacheOptions<TGame extends { gameId: string }, TInfo extend
     createGameInfo: (game: TGame) => TInfo;
     /** Return true if the game should remain listed as open; false to remove. */
     shouldKeepInOpenCache: (game: TGame) => boolean;
+    /** Max compare-and-swap style merge retries on concurrent writers. */
+    maxCasAttempts?: number;
 };
 
 export type OpenGamesCacheHelpers<TGame extends { gameId: string }, TInfo extends { gameId: string }> = {
@@ -21,6 +23,48 @@ export type OpenGamesCacheHelpers<TGame extends { gameId: string }, TInfo extend
     saveOpenGamesCache: (games: TGame[], storage: CacheStorage) => Promise<void>;
 };
 
+const DEFAULT_CAS_ATTEMPTS = 8;
+
+function emptyList<TInfo>(): OpenGamesListLike<TInfo> {
+    return { games: [], lastUpdated: Date.now() };
+}
+
+function cloneList<TInfo extends { gameId: string }>(list: OpenGamesListLike<TInfo>): OpenGamesListLike<TInfo> {
+    return {
+        games: list.games.map(game => ({ ...game })),
+        lastUpdated: list.lastUpdated
+    };
+}
+
+/**
+ * Merge-retry open-list mutation. Cloudflare KV has no true CAS; we re-read after
+ * put and retry if our intended gameId presence/absence was lost to a concurrent write.
+ */
+export async function mutateOpenGamesListWithCas<TInfo extends { gameId: string }>(options: {
+    storage: CacheStorage;
+    cacheKey: string;
+    mutate: (list: OpenGamesListLike<TInfo>) => void;
+    isSatisfied: (list: OpenGamesListLike<TInfo>) => boolean;
+    maxAttempts?: number;
+}): Promise<void> {
+    const maxAttempts = options.maxAttempts ?? DEFAULT_CAS_ATTEMPTS;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const current = (await options.storage.get<OpenGamesListLike<TInfo>>(options.cacheKey)) || emptyList<TInfo>();
+        const next = cloneList(current);
+        options.mutate(next);
+        next.lastUpdated = Date.now();
+        await options.storage.put(options.cacheKey, next);
+
+        const after = (await options.storage.get<OpenGamesListLike<TInfo>>(options.cacheKey)) || emptyList<TInfo>();
+        if (options.isSatisfied(after)) {
+            return;
+        }
+    }
+
+    logger.warn(`Open games cache CAS exhausted after ${maxAttempts} attempts for key ${options.cacheKey}`);
+}
+
 /**
  * Helpers for a KV-backed open-games list. Games supply createGameInfo / shouldKeepInOpenCache.
  */
@@ -28,16 +72,21 @@ export function createOpenGamesCacheHelpers<TGame extends { gameId: string }, TI
     options: OpenGamesCacheOptions<TGame, TInfo>
 ): OpenGamesCacheHelpers<TGame, TInfo> {
     const { cacheKey, createGameInfo, shouldKeepInOpenCache } = options;
+    const maxCasAttempts = options.maxCasAttempts ?? DEFAULT_CAS_ATTEMPTS;
 
     async function removeFromOpenGamesCache(gameId: string, storage: CacheStorage): Promise<void> {
         try {
-            const currentList = await storage.get<OpenGamesListLike<TInfo>>(cacheKey);
-            if (!currentList) return;
-
-            currentList.games = currentList.games.filter(g => g.gameId !== gameId);
-            currentList.lastUpdated = Date.now();
-
-            await storage.put(cacheKey, currentList);
+            await mutateOpenGamesListWithCas<TInfo>({
+                storage,
+                cacheKey,
+                maxAttempts: maxCasAttempts,
+                mutate(list) {
+                    list.games = list.games.filter(g => g.gameId !== gameId);
+                },
+                isSatisfied(list) {
+                    return !list.games.some(g => g.gameId === gameId);
+                }
+            });
         } catch (error) {
             logger.warn(`Error removing game ${gameId} from open games cache:`, error);
         }
@@ -53,22 +102,23 @@ export function createOpenGamesCacheHelpers<TGame extends { gameId: string }, TI
             }
 
             try {
-                const currentList = (await storage.get<OpenGamesListLike<TInfo>>(cacheKey)) || {
-                    games: [],
-                    lastUpdated: Date.now()
-                };
-
                 const gameInfo = createGameInfo(game);
-
-                const existingIndex = currentList.games.findIndex(g => g.gameId === game.gameId);
-                if (existingIndex >= 0) {
-                    currentList.games[existingIndex] = gameInfo;
-                } else {
-                    currentList.games.push(gameInfo);
-                }
-
-                currentList.lastUpdated = Date.now();
-                await storage.put(cacheKey, currentList);
+                await mutateOpenGamesListWithCas<TInfo>({
+                    storage,
+                    cacheKey,
+                    maxAttempts: maxCasAttempts,
+                    mutate(list) {
+                        const existingIndex = list.games.findIndex(g => g.gameId === game.gameId);
+                        if (existingIndex >= 0) {
+                            list.games[existingIndex] = gameInfo;
+                        } else {
+                            list.games.push(gameInfo);
+                        }
+                    },
+                    isSatisfied(list) {
+                        return list.games.some(g => g.gameId === game.gameId);
+                    }
+                });
             } catch (error) {
                 logger.warn(`Error updating open games cache for game ${game.gameId}:`, error);
             }

@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TickRoomWebSocketClient } from './tickRoomWebSocketClient';
+import { MAX_PENDING_ACTIONS, TickRoomWebSocketClient } from './tickRoomWebSocketClient';
 
 type Inner = {
     isConnected: () => boolean;
     send: ReturnType<typeof vi.fn>;
     dropStaleConnection: ReturnType<typeof vi.fn>;
     messageHandler: { handleMessage: (message: unknown) => void };
+    getReconnectStatus: () => { reconnecting: boolean; attempt: number };
+    requestReconnect: ReturnType<typeof vi.fn>;
+    onReconnectStatus: (cb: (status: { reconnecting: boolean; attempt: number }) => void) => () => void;
+    onConnectionChange: (cb: (connected: boolean) => void) => () => void;
 };
 
 function createClient() {
@@ -14,6 +18,8 @@ function createClient() {
     inner.isConnected = () => true;
     inner.send = vi.fn();
     inner.dropStaleConnection = vi.fn();
+    inner.getReconnectStatus = () => ({ reconnecting: false, attempt: 0 });
+    inner.requestReconnect = vi.fn();
     return { client, inner };
 }
 
@@ -71,5 +77,61 @@ describe('TickRoomWebSocketClient ping/pong', () => {
 
         expect(inner.dropStaleConnection).not.toHaveBeenCalled();
         client.stopPingInterval();
+    });
+});
+
+describe('TickRoomWebSocketClient presence away', () => {
+    it('forwards playerAway and playerBack', () => {
+        const { client, inner } = createClient();
+        const onAway = vi.fn();
+        const onBack = vi.fn();
+        client.onPlayerAway(onAway);
+        client.onPlayerBack(onBack);
+
+        inner.messageHandler.handleMessage({ type: 'playerAway', slotIndex: 2, resignInMs: 12_000 });
+        inner.messageHandler.handleMessage({ type: 'playerBack', slotIndex: 2 });
+
+        expect(onAway).toHaveBeenCalledWith(2, 12_000);
+        expect(onBack).toHaveBeenCalledWith(2);
+    });
+});
+
+describe('TickRoomWebSocketClient offline action queue', () => {
+    it('queues actions while offline and returns false', () => {
+        const { client, inner } = createClient();
+        inner.isConnected = () => false;
+
+        expect(client.submitAction({ type: 'turn' })).toBe(false);
+        expect(client.getPendingActionCount()).toBe(1);
+        expect(inner.send).not.toHaveBeenCalled();
+    });
+
+    it('drops oldest queued actions beyond the cap', () => {
+        const { client, inner } = createClient();
+        inner.isConnected = () => false;
+
+        for (let i = 0; i < MAX_PENDING_ACTIONS + 3; i++) {
+            client.submitAction({ i });
+        }
+        expect(client.getPendingActionCount()).toBe(MAX_PENDING_ACTIONS);
+    });
+
+    it('flushes the queue when the connection returns', () => {
+        const { client, inner } = createClient();
+        inner.isConnected = () => false;
+        expect(client.submitAction({ type: 'a' })).toBe(false);
+        expect(client.submitAction({ type: 'b' })).toBe(false);
+
+        inner.isConnected = () => true;
+        (client as unknown as { flushPendingActions: () => void }).flushPendingActions();
+
+        expect(inner.send).toHaveBeenCalledTimes(2);
+        expect(client.getPendingActionCount()).toBe(0);
+    });
+
+    it('sends immediately when connected', () => {
+        const { client, inner } = createClient();
+        expect(client.submitAction({ type: 'turn' })).toBe(true);
+        expect(inner.send).toHaveBeenCalledWith({ type: 'submitAction', action: { type: 'turn' } });
     });
 });

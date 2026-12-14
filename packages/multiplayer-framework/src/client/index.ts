@@ -2,7 +2,13 @@
  * Client-side WebSocket utilities for multiplayer games
  */
 
-export { WebSocketClient } from './WebSocketClient';
+export {
+    WebSocketClient,
+    computeReconnectDelayMs,
+    RECONNECT_BASE_DELAY_MS,
+    RECONNECT_MAX_DELAY_MS,
+    type ReconnectStatus
+} from './WebSocketClient';
 export {
     createTickRoomMatchSession,
     type TickRoomMatchPhaseState,
@@ -22,9 +28,11 @@ export {
 export {
     TickRoomWebSocketClient,
     createTickRoomWebSocketClient,
+    MAX_PENDING_ACTIONS,
     type TickRoomOutgoingMessage,
     type TickRoomSubmitActionMessage
 } from './tickRoomWebSocketClient';
+export { createScreenWakeLock, type ScreenWakeLockController } from './screenWakeLock';
 export { NetworkDiagnostics, type DiagSnapshot, type UpdateRecord } from './diagnostics/NetworkDiagnostics';
 export {
     advanceRenderSnapshots,

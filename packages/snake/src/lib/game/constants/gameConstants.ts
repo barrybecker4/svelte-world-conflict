@@ -41,10 +41,13 @@ export const SNAKE_CONSTANTS = {
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
     ERROR_MESSAGE_TIMEOUT_MS: 3000,
 
-    /** Force-finish when all living humans miss room WebSocket presence (pings). */
-    IDLE_PRESENCE_TIMEOUT_MS: 10_000,
-    /** Force-finish when no human turn actions while playing. */
-    IDLE_ACTION_TIMEOUT_MS: 30_000
+    /**
+     * Soft warn (`playerAway`) after this many ms without room WS presence.
+     * Resign that seat only after IDLE_PRESENCE_TIMEOUT_MS — not the whole match.
+     */
+    IDLE_PRESENCE_WARN_MS: 45_000,
+    /** Resign an absent living human after this many ms without room WS presence (pings). */
+    IDLE_PRESENCE_TIMEOUT_MS: 90_000
 } as const;
 
 export type GamePhase = 'countdown' | 'playing' | 'interstitial' | 'finished';

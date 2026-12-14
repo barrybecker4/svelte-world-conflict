@@ -1,4 +1,4 @@
-import { WebSocketClient } from './WebSocketClient';
+import { WebSocketClient, type ReconnectStatus } from './WebSocketClient';
 import type { BaseMessage, WebSocketConfig } from '../shared';
 import type { GameActionMessage, GameSnapshotMessage } from '../shared/sync';
 
@@ -32,6 +32,8 @@ export type TickRoomOutgoingMessage<TAction, TGameState = unknown> =
 
 const MAX_PLAUSIBLE_RTT_MS = 60_000;
 const STALE_AFTER_UNANSWERED_PINGS = 4;
+/** Bound offline input queue so high-rate samples (mallets) cannot grow without limit. */
+export const MAX_PENDING_ACTIONS = 16;
 
 /**
  * Client shell for a Tick Room Host WebSocket (subscribe, ping/RTT, submitAction, requestSnapshot).
@@ -40,15 +42,18 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
     private client: WebSocketClient<TGameState, TickRoomOutgoingMessage<TAction, TGameState>>;
     private gameId: string | null = null;
     private slotIndex: number | null = null;
-    private wasDisconnected = false;
     private snapshotCallback: ((msg: GameSnapshotMessage<TGameState>) => void) | null = null;
     private actionCallback: ((msg: GameActionMessage<TAction>) => void) | null = null;
     private connectionCallback: ((connected: boolean) => void) | null = null;
+    private reconnectStatusCallback: ((status: ReconnectStatus) => void) | null = null;
     private errorCallback: ((error: string) => void) | null = null;
     private rttCallback: ((rttMs: number) => void) | null = null;
     private rematchCallback: ((rematchGameId: string) => void) | null = null;
+    private playerAwayCallback: ((slotIndex: number, resignInMs: number) => void) | null = null;
+    private playerBackCallback: ((slotIndex: number) => void) | null = null;
     private pingIntervalId: ReturnType<typeof setInterval> | null = null;
     private unansweredPings = 0;
+    private pendingActions: TAction[] = [];
 
     constructor(config: WebSocketConfig) {
         this.client = new WebSocketClient<TGameState, TickRoomOutgoingMessage<TAction, TGameState>>(
@@ -74,6 +79,18 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
             }
         });
 
+        // Always register so MessageHandler does not treat these as unknown errors.
+        this.client.on('playerAway', (message: { slotIndex?: unknown; resignInMs?: unknown }) => {
+            if (typeof message.slotIndex !== 'number') return;
+            const resignInMs = typeof message.resignInMs === 'number' ? message.resignInMs : 0;
+            this.playerAwayCallback?.(message.slotIndex, resignInMs);
+        });
+
+        this.client.on('playerBack', (message: { slotIndex?: unknown }) => {
+            if (typeof message.slotIndex !== 'number') return;
+            this.playerBackCallback?.(message.slotIndex);
+        });
+
         this.client.on('pong', (message: { timestamp?: number }) => {
             this.unansweredPings = 0;
             if (typeof message.timestamp !== 'number') return;
@@ -87,14 +104,14 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
         this.client.onConnectionChange(connected => {
             this.unansweredPings = 0;
             if (connected) {
-                if (this.wasDisconnected && this.gameId !== null && this.slotIndex !== null) {
-                    void this.connect(this.gameId, this.slotIndex);
-                }
-                this.wasDisconnected = false;
-            } else {
-                this.wasDisconnected = true;
+                // Seat extras are preserved on auto-reconnect via WebSocketClient.lastSubscribeExtras.
+                this.flushPendingActions();
             }
             this.connectionCallback?.(connected);
+        });
+
+        this.client.onReconnectStatus(status => {
+            this.reconnectStatusCallback?.(status);
         });
 
         this.client.onError(error => {
@@ -113,13 +130,16 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
         this.stopPingInterval();
         this.gameId = null;
         this.slotIndex = null;
-        this.wasDisconnected = false;
+        this.pendingActions = [];
         this.snapshotCallback = null;
         this.actionCallback = null;
         this.connectionCallback = null;
+        this.reconnectStatusCallback = null;
         this.errorCallback = null;
         this.rttCallback = null;
         this.rematchCallback = null;
+        this.playerAwayCallback = null;
+        this.playerBackCallback = null;
         this.client.disconnect();
     }
 
@@ -156,12 +176,24 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
         this.rttCallback = callback;
     }
 
-    submitAction(action: TAction): void {
-        if (!this.isConnected()) return;
+    /**
+     * Submit a gameplay action. Returns true if sent immediately.
+     * When offline, queues up to {@link MAX_PENDING_ACTIONS} (dropping oldest) and returns false
+     * so the UI can show a reconnecting / not-sent state instead of a silent no-op.
+     */
+    submitAction(action: TAction): boolean {
+        if (!this.isConnected()) {
+            if (this.pendingActions.length >= MAX_PENDING_ACTIONS) {
+                this.pendingActions.shift();
+            }
+            this.pendingActions.push(action);
+            return false;
+        }
         this.client.send({
             type: 'submitAction',
             action
         });
+        return true;
     }
 
     /** Tell the room the local sim reached finished (client-driven tick rooms). */
@@ -203,9 +235,24 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
         this.rematchCallback = callback;
     }
 
+    /** Soft presence warning: seat has gone silent and will be resigned soon. */
+    onPlayerAway(callback: (slotIndex: number, resignInMs: number) => void): void {
+        this.playerAwayCallback = callback;
+    }
+
+    /** Seat presence restored after a `playerAway` warning. */
+    onPlayerBack(callback: (slotIndex: number) => void): void {
+        this.playerBackCallback = callback;
+    }
+
     onConnectionChange(callback: (connected: boolean) => void): void {
         this.connectionCallback = callback;
         callback(this.isConnected());
+    }
+
+    onReconnectStatus(callback: (status: ReconnectStatus) => void): void {
+        this.reconnectStatusCallback = callback;
+        callback(this.client.getReconnectStatus());
     }
 
     onError(callback: (error: string) => void): void {
@@ -214,6 +261,30 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
 
     isConnected(): boolean {
         return this.client.isConnected();
+    }
+
+    getReconnectStatus(): ReconnectStatus {
+        return this.client.getReconnectStatus();
+    }
+
+    /** Immediate reconnect attempt (visibility / online / tap-to-reconnect). */
+    requestReconnect(): void {
+        this.client.requestReconnect();
+    }
+
+    /** Test helper / diagnostics: actions waiting for the socket to return. */
+    getPendingActionCount(): number {
+        return this.pendingActions.length;
+    }
+
+    private flushPendingActions(): void {
+        while (this.pendingActions.length > 0 && this.isConnected()) {
+            const action = this.pendingActions.shift()!;
+            this.client.send({
+                type: 'submitAction',
+                action
+            });
+        }
     }
 }
 

@@ -8,7 +8,8 @@ const {
     mockOnGameUpdate,
     mockOnGameStarted,
     mockOnPlayerJoined,
-    mockOn
+    mockOn,
+    mockCtorArgs
 } = vi.hoisted(() => ({
     mockConnect: vi.fn().mockResolvedValue(undefined),
     mockDisconnect: vi.fn(),
@@ -17,11 +18,16 @@ const {
     mockOnGameUpdate: vi.fn(),
     mockOnGameStarted: vi.fn(),
     mockOnPlayerJoined: vi.fn(),
-    mockOn: vi.fn()
+    mockOn: vi.fn(),
+    mockCtorArgs: [] as unknown[][]
 }));
 
 vi.mock('multiplayer-framework/client', () => ({
     WebSocketClient: class MockWebSocketClient {
+        connected = true;
+        constructor(...args: unknown[]) {
+            mockCtorArgs.push(args);
+        }
         connect = mockConnect;
         disconnect = mockDisconnect;
         onConnectionChange = mockOnConnectionChange;
@@ -54,6 +60,7 @@ describe('useWaitingRoomSync', () => {
         mockOnGameStarted.mockClear();
         mockOnPlayerJoined.mockClear();
         mockOn.mockClear();
+        mockCtorArgs.length = 0;
     });
 
     it('connects and wires roster-related handlers when enabled', async () => {
@@ -69,10 +76,31 @@ describe('useWaitingRoomSync', () => {
         await flushPromises();
 
         expect(mockConnect).toHaveBeenCalledWith('game-1');
+        expect(mockCtorArgs[0]?.[2]).toBe(false);
         expect(mockOnGameUpdate).toHaveBeenCalled();
         expect(mockOnGameStarted).toHaveBeenCalled();
         expect(mockOnPlayerJoined).toHaveBeenCalled();
         expect(mockOn).toHaveBeenCalledWith('playerLeft', expect.any(Function));
+    });
+
+    it('refetches once when the tab becomes visible again while connected', async () => {
+        const fetchState = vi.fn();
+        useWaitingRoomSync({
+            gameId: () => 'game-1',
+            wsConfig: { workerUrl: 'https://worker.example' } as never,
+            enabled: () => true,
+            pollMode: () => 'waiting',
+            fetchState
+        });
+
+        await flushPromises();
+        fetchState.mockClear();
+
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+        document.dispatchEvent(new Event('visibilitychange'));
+        await flushPromises();
+
+        expect(fetchState).toHaveBeenCalled();
     });
 
     it('refetches on gameUpdate while waiting even when onGameUpdate is provided', async () => {
