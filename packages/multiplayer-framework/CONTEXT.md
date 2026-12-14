@@ -132,8 +132,8 @@ Server request-handler factories in `server/routes/` for common lobby shells: op
 _Avoid_: copying start/player-event/leave HTTP shells across party games; putting game-action endpoints in the framework; passing fragmented `gameStarted`/`lobbyGameUpdated` notify bags into those factories; fragmented `getLobbyGame`/`getGame`/`loadGame` load names across factories
 
 **Tick Room pending join**:
-HTTP factory `createJoinPendingGameHandler` for configured-slot arena lobbies (Tank Battle / Space War / Warfront): claim first Open slot with retry, optional additive `playerJoined`, auto-start when full, **hard-fail** if seat claim succeeded but start fails, and **Waiting room notify** via `notifyRosterChange`. **Game packages** supply storage, `createPlayer`, activate-only `startGame` (no inline notify), and notify adapters — not twin fat `join/+server.ts` files.
-_Avoid_: copying tank/space join route bodies; notifying inside `startGame` when the join/start route owns the Seam; soft-success when auto-start fails after join
+HTTP factory `createJoinPendingGameHandler` for configured-slot arena lobbies (Tank Battle / Space War / Warfront): claim first Open slot with retry, optional additive `playerJoined`, auto-start when full, **hard-fail with seat rollback** if seat claim succeeded but start fails, and **Waiting room notify** via `notifyRosterChange`. **Game packages** supply storage (including `removePlayerFromGame`), `createPlayer`, activate-only `startGame` (no inline notify), and notify adapters — not twin fat `join/+server.ts` files.
+_Avoid_: copying tank/space join route bodies; notifying inside `startGame` when the join/start route owns the Seam; soft-success when auto-start fails after join; leaving a claimed seat after a failed auto-start
 
 **Tick Room host start**:
 HTTP factory `createArenaHostStartHandler` for the same arena lobbies: require `playerSlotIndex`, Host = lowest non-AI seat (`getHostSlotIndex`), activate-only `startGame`, then **Waiting room notify** via `notifyRosterChange(started=true)`. Distinct from party `createHostStartHandler` (named-seat `hostSlotIndex` + in-memory activate).

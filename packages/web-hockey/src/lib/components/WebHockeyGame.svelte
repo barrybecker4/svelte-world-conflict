@@ -45,6 +45,7 @@
         isStaleStateUpdate,
         reconcileSpeculativePuck
     } from '#lib/client/gameSession/webHockeySession.js';
+    import { COUNTDOWN_STALL_MS, shouldFlagCountdownStall } from '#lib/client/gameSession/countdownStall.js';
     import {
         createLocalWebHockeySession,
         type LocalWebHockeySession
@@ -108,6 +109,10 @@
     const connectionTracker = new ConnectionLabelTracker(label => (connectionLabel = label));
     let reconnectAttempt = $state(0);
     let roomError = $state<string | null>(null);
+    let countdownStalled = $state(false);
+    let lastCountdownTicks = $state(untrack(() => initialState.countdownTicksRemaining));
+    let lastCountdownProgressAt = $state(Date.now());
+    let countdownStallTimer: ReturnType<typeof setInterval> | null = null;
     let inputDroppedWhileOffline = $state(false);
     let localMallet = $state<{ x: number; y: number } | null>(null);
     let speculativePuck = $state<{ x: number; y: number; vx: number; vy: number } | null>(null);
@@ -285,6 +290,13 @@
             if (effects.justFinished) scheduleResultOverlay();
         }
         latestState = state;
+        if (state.phase === 'countdown' && state.countdownTicksRemaining !== lastCountdownTicks) {
+            lastCountdownTicks = state.countdownTicksRemaining;
+            lastCountdownProgressAt = Date.now();
+            countdownStalled = false;
+        } else if (state.phase !== 'countdown') {
+            countdownStalled = false;
+        }
         const nextHud = buildHudView(state);
         if (hudViewChanged(hudView, nextHud)) {
             hudView = nextHud;
@@ -382,6 +394,9 @@
                 connectionTracker.setConnected(connected);
                 if (connected) {
                     roomError = null;
+                    // Start the stall clock from first successful connect, not page mount.
+                    lastCountdownProgressAt = Date.now();
+                    countdownStalled = false;
                     inputDroppedWhileOffline = false;
                     if (latestState.phase !== 'finished') {
                         void wakeLock.enable();
@@ -394,13 +409,37 @@
             }
         });
         await matchSession.start(gameId, localSlotIndex);
+
+        countdownStallTimer = setInterval(() => {
+            countdownStalled = shouldFlagCountdownStall({
+                phase: latestState.phase,
+                connected: isConnected,
+                ticksUnchangedForMs: Date.now() - lastCountdownProgressAt,
+                stallAfterMs: COUNTDOWN_STALL_MS
+            });
+        }, 1000);
         if (bootState.phase !== 'finished') {
             void wakeLock.enable();
         }
     });
 
+    function retryCountdownSync() {
+        countdownStalled = false;
+        lastCountdownProgressAt = Date.now();
+        try {
+            roomClient.requestSnapshot();
+        } catch (err) {
+            logger.error('Failed to request countdown snapshot', err);
+            location.reload();
+        }
+    }
+
     onDestroy(() => {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (countdownStallTimer) {
+            clearInterval(countdownStallTimer);
+            countdownStallTimer = null;
+        }
         if (inputDroppedClearTimer) clearTimeout(inputDroppedClearTimer);
         connectionTracker.destroy();
         void wakeLock.disable();
@@ -578,6 +617,12 @@
                     </button>
                 {/if}
             </div>
+        {:else if countdownStalled && playMode === 'room'}
+            <div class="connecting countdown-stall" role="alert" data-testid="countdown-stall">
+                <p>Match countdown is stuck. The room may not be advancing ticks.</p>
+                <button type="button" class="btn primary" onclick={retryCountdownSync}> Retry sync </button>
+                <button type="button" class="btn" onclick={() => location.reload()}>Reload</button>
+            </div>
         {/if}
     </div>
 
@@ -746,6 +791,19 @@
         padding: 0.25rem 0.6rem;
         cursor: pointer;
         font-size: 0.8rem;
+    }
+    .countdown-stall {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        max-width: min(28rem, 92vw);
+        text-align: center;
+    }
+    .countdown-stall p {
+        margin: 0;
+        width: 100%;
     }
     .result-overlay {
         position: fixed;

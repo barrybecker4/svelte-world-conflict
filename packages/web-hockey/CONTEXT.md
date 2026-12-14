@@ -15,7 +15,7 @@
 - **3+ players:** last-touch into own goal → every other active player +1; into another's goal → scorer +1, victim −1 (negatives allowed).
 - Resign / disconnect eliminates the seat and **seals** that goal as a wall.
 - When the **last human** leaves (resign or disconnect), the match ends immediately — AI does not keep playing alone.
-- Idle: **10s** with no human mallet movement ends the match (AI/puck motion do not reset). Presence idle is **15s**; refresh does **not** resign (room WS drop is temporary).
+- Idle: presence soft-warn at **45s**; after **90s** without room WS presence an absent human seat is **resigned** (not the whole match). Action idle is not used (defending without a held pointer sends no mallet samples). Refresh does **not** resign (room WS drop is temporary).
 - Local (`playMode: local`) progress is checkpointed in the tab (`sessionStorage`) so refresh resumes the same match.
 - Scoring and elimination live in `match/` (`goalScoring`, `elimination`) — not under physics.
 

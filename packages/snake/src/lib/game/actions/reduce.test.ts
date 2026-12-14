@@ -43,16 +43,22 @@ describe('reduceSnake', () => {
         expect(playing.phase).toBe('finished');
     });
 
-    it('idleTimeout finishes without winners', () => {
+    it('idleTimeout finishes without winners or round credit', () => {
         const state = createInitialState('sn-idle', players, {
             boardPreset: 'small',
-            totalRounds: 1
+            totalRounds: 3
         });
         state.matchWinnerIds = [0];
+        state.roundWinnerId = 0;
+        state.roundWins[0] = 1;
+        state.roundWins[1] = 0;
         reduceSnake(state, { type: 'idleTimeout' });
         expect(state.phase).toBe('finished');
         expect(state.endReason).toBe('idle_timeout');
         expect(state.matchWinnerIds).toBeUndefined();
+        expect(state.roundWinnerId).toBeUndefined();
+        expect(state.roundWins[0]).toBe(0);
+        expect(state.roundWins[1]).toBe(0);
     });
 
     it('tickFrame advances tick without bumping actionSeq', () => {

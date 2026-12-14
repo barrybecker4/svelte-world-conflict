@@ -80,8 +80,7 @@ export function createTickRoomMatchSession<
     TState extends TickRoomMatchPhaseState,
     TAction extends { type: string; atTick?: number }
 >(config: TickRoomMatchSessionConfig<TState, TAction>): TickRoomMatchSession<TAction> {
-    const { room, sync, offlineMessage, gapLostMessage, onConnected, onRoomError, clientDrive } =
-        config;
+    const { room, sync, offlineMessage, gapLostMessage, onConnected, onRoomError, clientDrive } = config;
 
     let started = false;
     let snapshotResyncInFlight = false;
@@ -127,6 +126,9 @@ export function createTickRoomMatchSession<
         if (!state || state.phase !== 'finished' || finishedReported) return;
         finishedReported = true;
         stopLocalTicks();
+        // Server-drive hosts finish the match themselves; only client-drive
+        // rooms expect the client to call reportFinished.
+        if (!clientDriveActive) return;
         const hash = clientDrive?.hashState?.(state);
         room.reportFinished?.(state, hash);
     }
@@ -300,18 +302,11 @@ export function createTickRoomMatchSession<
                 if (clientDrive && msg.tickDrive === 'client') {
                     clientDriveActive = true;
                     const ms =
-                        typeof msg.tickMs === 'number' && msg.tickMs > 0
-                            ? msg.tickMs
-                            : clientDrive.defaultTickMs;
+                        typeof msg.tickMs === 'number' && msg.tickMs > 0 ? msg.tickMs : clientDrive.defaultTickMs;
                     tickMs = ms;
                     matchStartAt =
-                        typeof msg.matchStartAt === 'number' && msg.matchStartAt > 0
-                            ? msg.matchStartAt
-                            : null;
-                    if (
-                        typeof msg.checksumIntervalTicks === 'number' &&
-                        msg.checksumIntervalTicks > 0
-                    ) {
+                        typeof msg.matchStartAt === 'number' && msg.matchStartAt > 0 ? msg.matchStartAt : null;
+                    if (typeof msg.checksumIntervalTicks === 'number' && msg.checksumIntervalTicks > 0) {
                         checksumIntervalTicks = msg.checksumIntervalTicks;
                     } else if (clientDrive.defaultChecksumIntervalTicks) {
                         checksumIntervalTicks = clientDrive.defaultChecksumIntervalTicks;
