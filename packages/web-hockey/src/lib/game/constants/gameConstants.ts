@@ -45,10 +45,13 @@ export const WEB_HOCKEY_CONSTANTS = {
     SCORE_TO_OPTIONS: [3, 5, 7, 9, 11] as const,
     DEFAULT_SCORE_TO: 7,
 
-    /** Presence: humans must keep room WS alive. */
-    IDLE_PRESENCE_TIMEOUT_MS: 15_000,
-    /** No human mallet movement for 60s → end match. Allows defenders to wait. */
-    IDLE_ACTION_TIMEOUT_MS: 60_000,
+    /**
+     * Soft warn (`playerAway`) after this many ms without room WS presence.
+     * Resign that seat only after IDLE_PRESENCE_TIMEOUT_MS — not the whole match.
+     */
+    IDLE_PRESENCE_WARN_MS: 45_000,
+    /** Resign an absent human after this many ms without room WS presence (pings). */
+    IDLE_PRESENCE_TIMEOUT_MS: 90_000,
 
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
     ERROR_MESSAGE_TIMEOUT_MS: 3000

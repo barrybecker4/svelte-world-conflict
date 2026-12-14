@@ -31,6 +31,7 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
     let wsClient: WebSocketClient | null = null;
     let isConnected = false;
     let checkInterval: ReturnType<typeof setInterval> | null = null;
+    let visibilityHandler: (() => void) | null = null;
 
     function updateConnectionStatus(connected: boolean) {
         if (isConnected !== connected) {
@@ -124,12 +125,28 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
         // Poll for enabled state changes (since we can't use $effect in .ts files)
         if (typeof window !== 'undefined') {
             checkInterval = setInterval(checkAndUpdateConnection, 500);
+
+            // One snapshot when returning to the tab (reconnect path already calls onUpdate).
+            visibilityHandler = () => {
+                if (typeof document !== 'undefined' && !document.hidden && isEnabled()) {
+                    if (!wsClient) {
+                        void connect();
+                    } else {
+                        onUpdate(undefined);
+                    }
+                }
+            };
+            document.addEventListener('visibilitychange', visibilityHandler);
         }
 
         return () => {
             if (checkInterval) {
                 clearInterval(checkInterval);
                 checkInterval = null;
+            }
+            if (visibilityHandler && typeof document !== 'undefined') {
+                document.removeEventListener('visibilitychange', visibilityHandler);
+                visibilityHandler = null;
             }
             disconnect();
         };
