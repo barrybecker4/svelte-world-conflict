@@ -41,7 +41,21 @@
     let unsubError: (() => void) | undefined;
     let unsubWsConnected: (() => void) | undefined;
 
+    function destroyGamesManager() {
+        unsubGames?.();
+        unsubLoading?.();
+        unsubError?.();
+        unsubWsConnected?.();
+        unsubGames = undefined;
+        unsubLoading = undefined;
+        unsubError = undefined;
+        unsubWsConnected = undefined;
+        gamesManager?.destroy();
+        gamesManager = undefined;
+    }
+
     function initializeGamesManager() {
+        destroyGamesManager();
         gamesManager = new OpenGamesManager();
         void gamesManager.loadOpenGames();
 
@@ -90,18 +104,23 @@
     });
 
     onDestroy(() => {
-        unsubGames?.();
-        unsubLoading?.();
-        unsubError?.();
-        unsubWsConnected?.();
-        gamesManager?.destroy();
+        destroyGamesManager();
     });
 
     function handleNameSubmitFromInput({ name }: { name: string }) {
+        const firstEntry = !gamesManager;
         playerName = name;
         savePlayerName(name);
         showNameInput = false;
-        initializeGamesManager();
+        if (firstEntry) initializeGamesManager();
+    }
+
+    function editName() {
+        showNameInput = true;
+    }
+
+    function cancelEditName() {
+        if (playerName) showNameInput = false;
     }
 
     function handleNameSubmit(name: string) {
@@ -164,12 +183,29 @@
 
 {#if showNameInput}
     <div class="name-entry-screen">
-        <NameInput onsubmit={handleNameSubmitFromInput} title="Enter Your Callsign" showBackToGames={true} />
+        <NameInput
+            initialName={playerName}
+            onsubmit={handleNameSubmitFromInput}
+            title={playerName ? 'Change Your Callsign' : 'Enter Your Callsign'}
+            showBackToGames={!playerName}
+            autofocus={true}
+        />
+        {#if playerName}
+            <button type="button" class="link-button" onclick={cancelEditName} data-testid="cancel-name-change">
+                Keep “{playerName}”
+            </button>
+        {/if}
     </div>
 {:else}
     <div class="page">
         {#if currentView === 'home'}
             <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
+            <p class="callsign-row" data-testid="callsign-row">
+                Playing as <strong>{playerName}</strong>
+                <button type="button" class="link-button" onclick={editName} data-testid="change-name-button">
+                    Change
+                </button>
+            </p>
             <Home
                 openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}
@@ -179,7 +215,7 @@
                 playWindowSchedule={playWindows}
             />
         {:else if currentView === 'configure'}
-            <GameConfiguration onBackHome={goHome} onGameCreated={handleGameCreated} />
+            <GameConfiguration onBackHome={goHome} onEditName={editName} onGameCreated={handleGameCreated} />
         {:else if currentView === 'lobby'}
             <Lobby
                 gameTitle="Web Hockey"
@@ -223,6 +259,8 @@
     .name-entry-screen {
         min-height: 100vh;
         display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
         align-items: center;
         justify-content: center;
         padding: 1rem;
@@ -232,6 +270,31 @@
     .page {
         min-height: 100vh;
         padding-bottom: 2rem;
+    }
+
+    .callsign-row {
+        margin: 0 auto 1rem;
+        padding: 0 1rem;
+        text-align: center;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+    }
+
+    .link-button {
+        background: none;
+        border: none;
+        padding: 0.25rem 0.5rem;
+        color: var(--game-accent-soft, var(--game-accent));
+        font: inherit;
+        text-decoration: underline;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+
+    .link-button:focus-visible {
+        outline: 2px solid var(--game-accent);
+        outline-offset: 2px;
+        border-radius: 4px;
     }
 
     .version {

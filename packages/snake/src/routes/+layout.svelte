@@ -1,12 +1,18 @@
 <script lang="ts">
     import '../app.css';
+    import { page } from '$app/state';
     import { AppRootLayout, InstallBanner } from 'shared-ui';
 
     let { children } = $props();
+
+    // Hide during a match so the compact bar never covers arena chrome (same as Web Hockey).
+    const showInstallBanner = $derived(!page.url.pathname.startsWith('/game/'));
 </script>
 
 <div class="app-shell">
-    <InstallBanner />
+    {#if showInstallBanner}
+        <InstallBanner />
+    {/if}
     <AppRootLayout class="app-main">{@render children()}</AppRootLayout>
 </div>
 

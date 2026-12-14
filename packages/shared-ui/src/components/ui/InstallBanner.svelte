@@ -63,9 +63,10 @@
 
 {#if showInstallBanner}
     <aside class="install-banner" role="status" aria-live="polite" data-testid="install-banner">
-        <p>
+        <p class="install-banner-copy">
             {#if isIosManualInstall}
-                Install for full screen: tap Share, then Add to Home Screen
+                <span class="install-banner-short">Add to Home Screen for full screen</span>
+                <span class="install-banner-long">Install for full screen: tap Share, then Add to Home Screen</span>
             {:else}
                 Install for full screen
             {/if}
@@ -99,29 +100,42 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 0.75rem;
-        padding: 0.65rem 0.85rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+        gap: 0.5rem 0.75rem;
+        flex-wrap: wrap;
+        padding: 0.4rem 0.65rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         background: color-mix(in srgb, var(--bg-page, #0f172a) 96%, black);
-        color: var(--text-primary, #f8fafc);
-        font-size: var(--text-sm, 0.875rem);
+        color: var(--text-secondary, #cbd5e1);
+        font-size: 0.8rem;
+        line-height: 1.3;
     }
 
-    .install-banner p {
+    .install-banner-copy {
         margin: 0;
-        font-weight: 600;
+        flex: 1 1 10rem;
+        min-width: 0;
+        font-weight: 500;
+    }
+
+    .install-banner-short {
+        display: none;
+    }
+
+    .install-banner-long {
+        display: inline;
     }
 
     .install-banner-actions {
         display: flex;
-        gap: 0.5rem;
+        gap: 0.4rem;
         flex-shrink: 0;
+        margin-left: auto;
     }
 
     .banner-btn {
-        padding: 0.35rem 0.65rem;
+        padding: 0.28rem 0.55rem;
         border-radius: var(--radius-md, 0.45rem);
-        font-size: 0.82rem;
+        font-size: 0.75rem;
         font-weight: 600;
         border: 1px solid transparent;
         cursor: pointer;
@@ -140,7 +154,27 @@
 
     .dismiss-btn {
         background: transparent;
-        border-color: rgba(255, 255, 255, 0.24);
-        color: var(--text-primary, #f8fafc);
+        border-color: rgba(255, 255, 255, 0.2);
+        color: var(--text-secondary, #cbd5e1);
+    }
+
+    @media (max-width: 420px) {
+        .install-banner {
+            padding: 0.3rem 0.5rem;
+            font-size: 0.72rem;
+        }
+
+        .install-banner-short {
+            display: inline;
+        }
+
+        .install-banner-long {
+            display: none;
+        }
+
+        .banner-btn {
+            padding: 0.22rem 0.45rem;
+            font-size: 0.7rem;
+        }
     }
 </style>

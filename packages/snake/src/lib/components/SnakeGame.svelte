@@ -35,6 +35,7 @@
     } from '#lib/client/gameSession/snakeSession.js';
     import { COUNTDOWN_STALL_MS, shouldFlagCountdownStall } from '#lib/client/gameSession/countdownStall.js';
     import { createLocalSnakeSession, type LocalSnakeSession } from '#lib/client/gameSession/localSnakeSession.js';
+    import { createResultOverlayController } from '#lib/client/gameSession/resultOverlay.js';
     import type { SnakePlayMode } from '#lib/game/playMode.js';
     import type { ImpactSpawn } from '#lib/game/rendering/index.js';
     import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
@@ -43,6 +44,7 @@
     import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
+    const resultOverlay = createResultOverlayController();
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the snake room worker, run from the repo root:\nnpm run dev -w snake\nThen refresh this page.';
     const OFFLINE_MESSAGE =
@@ -178,10 +180,27 @@
         return state.matchWinnerIds?.includes(localSlotIndex) ?? false;
     }
 
+    function clearResultDelayTimer() {
+        if (resultDelayTimer) {
+            clearTimeout(resultDelayTimer);
+            resultDelayTimer = null;
+        }
+    }
+
+    function handleDismissResult() {
+        resultOverlay.dismiss(clearResultDelayTimer);
+        showResultOverlay = false;
+    }
+
     function scheduleResultOverlay(won: boolean) {
-        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (!resultOverlay.shouldShow()) return;
+        clearResultDelayTimer();
         showResultOverlay = false;
         resultDelayTimer = setTimeout(() => {
+            if (!resultOverlay.shouldShow()) {
+                resultDelayTimer = null;
+                return;
+            }
             showResultOverlay = true;
             playSoundSafe(audioSystem, won ? SOUNDS.VICTORY : SOUNDS.DEFEAT);
             resultDelayTimer = null;
@@ -216,7 +235,7 @@
 
         await audioSystem.enable();
 
-        if (initialState.phase === 'finished') {
+        if (initialState.phase === 'finished' && resultOverlay.shouldShow()) {
             showResultOverlay = true;
         }
 
@@ -325,7 +344,7 @@
     }
 
     onDestroy(() => {
-        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        clearResultDelayTimer();
         if (countdownStallTimer) {
             clearInterval(countdownStallTimer);
             countdownStallTimer = null;
@@ -403,6 +422,7 @@
             playSoundSafe(audioSystem, SOUNDS.ROUND_END);
         }
         if (effects.justFinished) {
+            resultOverlay.resetForNewFinish();
             scheduleResultOverlay(localPlayerWon(newState));
         }
     }
@@ -565,6 +585,7 @@
                     onRematch={localSlotIndex !== null ? handleRematch : undefined}
                     onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
                     onHome={handleNewGame}
+                    onDismissResult={handleDismissResult}
                 />
                 {#if awayBanner}
                     <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>

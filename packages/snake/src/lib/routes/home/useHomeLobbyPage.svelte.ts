@@ -79,9 +79,20 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
     });
 
     function handleNameSubmitFromInput({ name }: { name: string }) {
+        const firstEntry = !gamesManager;
         persistPlayerName(name);
         showNameInput = false;
-        initializeGamesManager();
+        if (firstEntry) initializeGamesManager();
+    }
+
+    /** Reopen the callsign screen to change a saved name. */
+    function editName() {
+        showNameInput = true;
+    }
+
+    /** Leave the callsign screen without changing an existing name. */
+    function cancelEditName() {
+        if (playerName) showNameInput = false;
     }
 
     function handleNameSubmit(name: string) {
@@ -174,6 +185,8 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
             return wsConnected;
         },
         handleNameSubmitFromInput,
+        editName,
+        cancelEditName,
         handleNameSubmit,
         handleNameChange,
         handleRetry,

@@ -29,8 +29,8 @@
     const remainingLabel = $derived(formatPlayWindowRemaining(windowState.countdownMs));
     const message = $derived(
         windowState.phase === 'active'
-            ? `Peak play now (for ${remainingLabel})`
-            : `Next peak play: ${nextLabel} (in ${countdownLabel})`
+            ? `Suggested group window is open (${remainingLabel} left) — you can still play anytime`
+            : `Optional: more people often join around ${nextLabel} (in ${countdownLabel})`
     );
 </script>
 
@@ -48,31 +48,32 @@
 
 <style>
     .play-window-banner {
-        border: 1px solid rgba(34, 211, 238, 0.28);
-        background: rgba(8, 47, 73, 0.35);
-        color: var(--text-secondary);
-        border-radius: 10px;
-        padding: 0.65rem 0.85rem;
-        font-size: 0.875rem;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background: transparent;
+        color: var(--text-tertiary, #94a3b8);
+        border-radius: 8px;
+        padding: 0.4rem 0.65rem;
+        font-size: 0.75rem;
         line-height: 1.35;
         text-align: center;
+        font-weight: 400;
     }
 
     .play-window-banner--active {
-        border-color: rgba(34, 211, 238, 0.55);
-        background: rgba(8, 145, 178, 0.22);
-        color: var(--text-primary);
+        border-color: rgba(34, 211, 238, 0.28);
+        background: rgba(8, 47, 73, 0.18);
+        color: var(--text-secondary, #cbd5e1);
     }
 
     .play-window-banner--home {
-        margin: 0 0 1.25rem;
+        margin: 0 0 0.85rem;
     }
 
     .play-window-banner--lobby {
-        margin: 0 1.5rem 1rem;
+        margin: 0 1.5rem 0.75rem;
     }
 
     .play-window-banner--waiting {
-        margin: 0 0 1rem;
+        margin: 0 0 0.75rem;
     }
 </style>

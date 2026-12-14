@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
     INSTALL_BANNER_DISMISSED_KEY,
+    buildInstallBannerDismissCookie,
     dismissInstallBannerStorage,
+    installBannerCookieDomain,
+    readInstallBannerDismissedCookie,
     resetInstallBannerDismissalForTests,
     wasInstallBannerDismissed
 } from './installBanner';
@@ -36,11 +39,31 @@ function installStorages(local: unknown, session: unknown) {
 describe('install banner dismissal', () => {
     let local: MemoryStorage;
     let session: MemoryStorage;
+    let cookieJar: string;
 
     beforeEach(() => {
         local = new MemoryStorage();
         session = new MemoryStorage();
+        cookieJar = '';
         installStorages(local, session);
+        Object.defineProperty(document, 'cookie', {
+            configurable: true,
+            get: () => cookieJar,
+            set: (value: string) => {
+                const [pair] = value.split(';');
+                const [key] = pair.split('=');
+                const others = cookieJar
+                    .split(';')
+                    .map(p => p.trim())
+                    .filter(Boolean)
+                    .filter(p => !p.startsWith(`${key}=`));
+                cookieJar = [...others, pair.trim()].join('; ');
+            }
+        });
+        Object.defineProperty(window, 'location', {
+            configurable: true,
+            value: { hostname: 'snake.barrybecker4.org', protocol: 'https:' }
+        });
     });
 
     afterEach(() => {
@@ -69,6 +92,24 @@ describe('install banner dismissal', () => {
         local.clear();
         resetInstallBannerDismissalForTests();
 
+        expect(wasInstallBannerDismissed()).toBe(true);
+    });
+
+    it('writes a parent-domain cookie for hub + game subdomains', () => {
+        expect(installBannerCookieDomain('snake.barrybecker4.org')).toBe('.barrybecker4.org');
+        expect(installBannerCookieDomain('barrybecker4.org')).toBe('.barrybecker4.org');
+        expect(installBannerCookieDomain('localhost')).toBeNull();
+
+        const cookie = buildInstallBannerDismissCookie('web-hockey.barrybecker4.org', true);
+        expect(cookie).toContain(`${INSTALL_BANNER_DISMISSED_KEY}=1`);
+        expect(cookie).toContain('domain=.barrybecker4.org');
+        expect(cookie).toContain('Secure');
+
+        dismissInstallBannerStorage();
+        resetInstallBannerDismissalForTests();
+        local.clear();
+        session.clear();
+        expect(readInstallBannerDismissedCookie(cookieJar)).toBe(true);
         expect(wasInstallBannerDismissed()).toBe(true);
     });
 });
