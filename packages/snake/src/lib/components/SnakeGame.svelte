@@ -79,6 +79,7 @@
     let inputDroppedWhileOffline = $state(false);
     let impactSpawns = $state<ImpactSpawn[]>([]);
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
+    let reconnectingSlots = $state<Set<number>>(new Set());
     /** slotIndex → resignInMs from host `playerAway` (cleared on `playerBack`). */
     let awayBySlot = $state<Record<number, number>>({});
     let tabHidden = $state(false);
@@ -93,6 +94,13 @@
     let completeInFlight = false;
     let inputDroppedClearTimer: ReturnType<typeof setTimeout> | null = null;
     let removeVisibilityListener: (() => void) | null = null;
+
+    roomClient.onPlayerConnection(({ slotIndex, status }) => {
+        const next = new Set(reconnectingSlots);
+        if (status === 'reconnecting') next.add(slotIndex);
+        else next.delete(slotIndex);
+        reconnectingSlots = next;
+    });
 
     const isLocal = $derived(playMode === 'local');
 
@@ -354,6 +362,14 @@
             countdownStalled = false;
         }
 
+        if (reconnectingSlots.size > 0) {
+            const still = new Set<number>();
+            for (const slot of reconnectingSlots) {
+                if (newState.snakes[slot]?.alive) still.add(slot);
+            }
+            if (still.size !== reconnectingSlots.size) reconnectingSlots = still;
+        }
+
         if (!prev) {
             if (newState.phase === 'finished') {
                 scheduleResultOverlay(localPlayerWon(newState));
@@ -505,6 +521,7 @@
                 isConnected={connectionLabel === 'live'}
                 reconnecting={connectionLabel === 'reconnecting'}
                 connecting={connectionLabel === 'connecting'}
+                {reconnectingSlots}
                 {countdownText}
                 onNewGame={handleNewGame}
                 onResign={localSlotIndex !== null ? handleResignClick : undefined}

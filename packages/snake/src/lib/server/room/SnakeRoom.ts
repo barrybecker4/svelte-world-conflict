@@ -27,7 +27,10 @@ export const SnakeRoom = defineTickRoomDurableObject<SnakeRoomEnv, GameRecord, S
     isQuiescent: isSnakeQuiescent,
     createTickAction: () => ({ type: 'tickFrame' }),
     parseClientAction,
+    // Brief WS closes (reload, cellular blip, app switch) must not kill the snake.
+    // Resign only after grace if the seat never resubscribes; explicit quit still resigns.
     resignOnDisconnect: true,
+    disconnectResignGraceMs: SNAKE_CONSTANTS.DISCONNECT_RESIGN_GRACE_MS,
     idleTimeout: {
         // Presence only: straight-line play sends no turn actions, so action idle
         // false-positives as AFK. Absent seats resign individually (not whole match).
