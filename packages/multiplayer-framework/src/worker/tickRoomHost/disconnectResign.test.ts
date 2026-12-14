@@ -65,7 +65,12 @@ function createFakeWebSocketPair(): {
 }
 
 describe('tick room disconnect resign grace', () => {
-    function setup(opts: { resignOnDisconnect?: boolean; graceMs?: number; idlePresenceMs?: number }) {
+    function setup(opts: {
+        resignOnDisconnect?: boolean;
+        graceMs?: number;
+        idlePresenceMs?: number;
+        absentHumanPolicy?: 'finishMatch' | 'resignAbsent';
+    }) {
         const doStorage = createFakeDoStorage();
         const pairs: ReturnType<typeof createFakeWebSocketPair>[] = [];
         let clock = 10_000;
@@ -103,6 +108,7 @@ describe('tick room disconnect resign grace', () => {
                 opts.idlePresenceMs !== undefined
                     ? {
                           presenceMs: opts.idlePresenceMs,
+                          absentHumanPolicy: opts.absentHumanPolicy,
                           getPlayerSlots: () => [0, 1],
                           isPresenceHuman: (state, slot) => !!state.aliveBySlot[slot],
                           isActionableHuman: () => false,
@@ -304,5 +310,42 @@ describe('tick room disconnect resign grace', () => {
         const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
         expect(stored?.gameState?.phase).toBe('playing');
         expect(stored?.gameState?.aliveBySlot[0]).toBe(true);
+    });
+
+    it('does not per-seat idle-resign a seat that is still in disconnect grace', async () => {
+        const { host, doStorage, openSession, fireAlarm, advance, notifier } = setup({
+            graceMs: 45_000,
+            idlePresenceMs: 10_000,
+            absentHumanPolicy: 'resignAbsent'
+        });
+
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        const peer = await openSession(1);
+        const leaving = await openSession(0);
+        leaving.closeServer();
+
+        // Past presenceMs but still inside disconnect grace — resignAbsent must wait.
+        // Refresh peer presence so only the disconnected seat looks stale.
+        advance(15_000);
+        await peer.sendToServer({ type: 'ping', timestamp: 1 });
+        await fireAlarm();
+
+        const mid = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        expect(mid?.gameState?.aliveBySlot[0]).toBe(true);
+        expect(mid?.gameState?.aliveBySlot[1]).toBe(true);
+
+        // After grace expires, disconnect resign (not idle) removes the seat.
+        advance(40_000);
+        await peer.sendToServer({ type: 'ping', timestamp: 1 });
+        await fireAlarm();
+
+        const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        expect(stored?.gameState?.aliveBySlot[0]).toBe(false);
+        expect(notifier.gameAction).toHaveBeenCalled();
     });
 });

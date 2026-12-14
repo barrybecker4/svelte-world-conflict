@@ -67,6 +67,8 @@ export function createTickRoomHost<
     let startGateDeadline: number | null = null;
     let lastHumanActionAt: number | null = null;
     const lastPresenceBySlot = new Map<number, number>();
+    /** Slots that have already received a soft `playerAway` warning this absence. */
+    const warnedAwaySlots = new Set<number>();
     let actionIdlePhaseActive = false;
     const sessions = new Map<string, RoomSession>();
     /** Slot → wall-clock deadline for resignOnDisconnect after last session closed. */
@@ -233,6 +235,7 @@ export function createTickRoomHost<
         const t = now();
         lastHumanActionAt = t;
         lastPresenceBySlot.clear();
+        warnedAwaySlots.clear();
         const policy = adapter.idleTimeout;
         actionIdlePhaseActive = policy ? (policy.isActionIdlePhase?.(state) ?? state.phase === 'playing') : false;
         if (!policy) return;
@@ -244,6 +247,7 @@ export function createTickRoomHost<
     function clearIdleClocks(): void {
         lastHumanActionAt = null;
         lastPresenceBySlot.clear();
+        warnedAwaySlots.clear();
         actionIdlePhaseActive = false;
     }
 
@@ -260,6 +264,20 @@ export function createTickRoomHost<
     function notePresence(slotIndex: number | null): void {
         if (slotIndex === null) return;
         lastPresenceBySlot.set(slotIndex, now());
+        if (warnedAwaySlots.has(slotIndex)) {
+            warnedAwaySlots.delete(slotIndex);
+            broadcastToSessions({ type: 'playerBack', slotIndex });
+        }
+    }
+
+    function presenceAgeMs(slot: number, t: number): number {
+        const last = lastPresenceBySlot.get(slot);
+        if (last === undefined) return Number.POSITIVE_INFINITY;
+        return t - last;
+    }
+
+    function isSlotPresenceStale(slot: number, t: number, presenceMs: number): boolean {
+        return presenceAgeMs(slot, t) >= presenceMs;
     }
 
     function slotHasLiveSession(slotIndex: number): boolean {
@@ -330,9 +348,7 @@ export function createTickRoomHost<
         return tracked.every(slot => {
             // Seat in disconnect grace is still "present" until resign fires.
             if (disconnectResignAtBySlot.has(slot)) return false;
-            const last = lastPresenceBySlot.get(slot);
-            if (last === undefined) return true;
-            return t - last >= policy.presenceMs!;
+            return isSlotPresenceStale(slot, t, policy.presenceMs!);
         });
     }
 
@@ -351,6 +367,104 @@ export function createTickRoomHost<
         return t - lastHumanActionAt >= policy.actionMs;
     }
 
+    function emitPresenceWarnings(state: TState, t: number): void {
+        const policy = adapter.idleTimeout;
+        if (!policy?.presenceMs || !policy.presenceWarnMs) return;
+        if (policy.presenceWarnMs >= policy.presenceMs) return;
+
+        const tracked = policy.getPlayerSlots(state).filter(slot => policy.isPresenceHuman(state, slot));
+        for (const slot of tracked) {
+            // Disconnect-grace seats already broadcast `playerConnection: reconnecting`.
+            if (disconnectResignAtBySlot.has(slot)) continue;
+            const age = presenceAgeMs(slot, t);
+            if (age >= policy.presenceWarnMs && age < policy.presenceMs) {
+                if (!warnedAwaySlots.has(slot)) {
+                    warnedAwaySlots.add(slot);
+                    broadcastToSessions({
+                        type: 'playerAway',
+                        slotIndex: slot,
+                        resignInMs: Math.max(0, policy.presenceMs - age)
+                    });
+                }
+            }
+        }
+    }
+
+    async function applyIdleFinishAction(): Promise<boolean> {
+        const policy = adapter.idleTimeout;
+        if (!policy || !gameRecord?.gameState) return false;
+
+        const action = policy.createIdleTimeoutAction();
+        if (isClientDrive) {
+            await commitClientDriveAction(action);
+            return true;
+        }
+
+        const state = gameRecord.gameState;
+        const t = now();
+        adapter.reduce(state, action);
+        gameRecord.lastUpdateAt = t;
+        await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+        lastDoPersistAt = t;
+        broadcastGameAction(action, state.actionSeq);
+
+        if (state.phase === 'finished') {
+            await broadcastSnapshot();
+            await finishGame();
+        }
+        return true;
+    }
+
+    async function applyValidatedResign(action: TAction): Promise<boolean> {
+        if (!gameRecord?.gameState) return false;
+
+        if (isClientDrive) {
+            await commitClientDriveAction(action);
+            return true;
+        }
+
+        const state = gameRecord.gameState;
+        adapter.reduce(state, action);
+        gameRecord.lastUpdateAt = now();
+
+        if (state.phase === 'finished') {
+            await broadcastSnapshot();
+            await finishGame();
+        } else {
+            await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+            lastDoPersistAt = now();
+            await persistToKv(gameRecord);
+            broadcastGameAction(action, state.actionSeq);
+            await scheduleNextTickIfActive();
+        }
+        return true;
+    }
+
+    /** Resign each presence-stale human seat; returns true if any resign applied. */
+    async function resignStalePresenceHumans(state: TState, t: number): Promise<boolean> {
+        const policy = adapter.idleTimeout;
+        if (!policy?.presenceMs || !gameRecord) return false;
+
+        const tracked = policy.getPlayerSlots(state).filter(slot => policy.isPresenceHuman(state, slot));
+        let applied = false;
+
+        for (const slot of tracked) {
+            if (!gameRecord.gameState || gameRecord.gameState.phase === 'finished') break;
+            // Disconnect grace owns this seat until it expires or the seat resubscribes.
+            if (disconnectResignAtBySlot.has(slot)) continue;
+            if (!isSlotPresenceStale(slot, t, policy.presenceMs)) continue;
+
+            const validated = adapter.validateResign(gameRecord, slot);
+            if (!validated.ok) continue;
+
+            warnedAwaySlots.delete(slot);
+            await applyValidatedResign(validated.action);
+            applied = true;
+        }
+
+        return applied;
+    }
+
     async function applyIdleTimeoutIfNeeded(): Promise<boolean> {
         const policy = adapter.idleTimeout;
         if (!policy || !gameRecord?.gameState) return false;
@@ -365,25 +479,28 @@ export function createTickRoomHost<
         syncActionIdlePhaseClock(state);
 
         const t = now();
-        if (!isPresenceExpired(state, t) && !isActionExpired(state, t)) return false;
+        emitPresenceWarnings(state, t);
 
-        const action = policy.createIdleTimeoutAction();
-        if (isClientDrive) {
-            await commitClientDriveAction(action);
-            return true;
+        if (policy.absentHumanPolicy === 'resignAbsent' && policy.presenceMs) {
+            const resigned = await resignStalePresenceHumans(state, t);
+            if (resigned) {
+                // Match may already be finished via elimination / no_humans.
+                if (!gameRecord?.gameState || gameRecord.gameState.phase === 'finished') {
+                    return true;
+                }
+                // Remaining humans still present — keep playing.
+                if (!isPresenceExpired(gameRecord.gameState, t) && !isActionExpired(gameRecord.gameState, t)) {
+                    return true;
+                }
+            }
         }
 
-        adapter.reduce(state, action);
-        gameRecord.lastUpdateAt = t;
-        await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
-        lastDoPersistAt = t;
-        broadcastGameAction(action, state.actionSeq);
-
-        if (state.phase === 'finished') {
-            await broadcastSnapshot();
-            await finishGame();
+        if (!gameRecord?.gameState || gameRecord.gameState.phase === 'finished') return false;
+        if (!isPresenceExpired(gameRecord.gameState, t) && !isActionExpired(gameRecord.gameState, t)) {
+            return false;
         }
-        return true;
+
+        return applyIdleFinishAction();
     }
 
     async function scheduleNextTickIfActive(): Promise<void> {
@@ -725,27 +842,7 @@ export function createTickRoomHost<
             return json({ error: validated.error }, validated.status);
         }
 
-        if (isClientDrive) {
-            await commitClientDriveAction(validated.action);
-            return json({ success: true });
-        }
-
-        const state = gameRecord.gameState;
-        const action = validated.action;
-        adapter.reduce(state, action);
-        gameRecord.lastUpdateAt = now();
-
-        if (state.phase === 'finished') {
-            await broadcastSnapshot();
-            await finishGame();
-        } else {
-            await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
-            lastDoPersistAt = now();
-            await persistToKv(gameRecord);
-            broadcastGameAction(action, state.actionSeq);
-            await scheduleNextTickIfActive();
-        }
-
+        await applyValidatedResign(validated.action);
         return json({ success: true });
     }
 

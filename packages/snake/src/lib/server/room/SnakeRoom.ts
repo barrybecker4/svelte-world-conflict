@@ -32,8 +32,11 @@ export const SnakeRoom = defineTickRoomDurableObject<SnakeRoomEnv, GameRecord, S
     resignOnDisconnect: true,
     disconnectResignGraceMs: SNAKE_CONSTANTS.DISCONNECT_RESIGN_GRACE_MS,
     idleTimeout: {
+        // Presence only: straight-line play sends no turn actions, so action idle
+        // false-positives as AFK. Absent seats resign individually (not whole match).
         presenceMs: SNAKE_CONSTANTS.IDLE_PRESENCE_TIMEOUT_MS,
-        actionMs: SNAKE_CONSTANTS.IDLE_ACTION_TIMEOUT_MS,
+        presenceWarnMs: SNAKE_CONSTANTS.IDLE_PRESENCE_WARN_MS,
+        absentHumanPolicy: 'resignAbsent',
         getPlayerSlots: state => state.players.map(p => p.slotIndex),
         isPresenceHuman(state, slotIndex) {
             const player = state.players.find(p => p.slotIndex === slotIndex);

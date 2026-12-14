@@ -51,6 +51,8 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
     private rematchCallback: ((rematchGameId: string) => void) | null = null;
     private playerConnectionCallback:
         ((msg: { slotIndex: number; status: 'reconnecting' | 'connected' }) => void) | null = null;
+    private playerAwayCallback: ((slotIndex: number, resignInMs: number) => void) | null = null;
+    private playerBackCallback: ((slotIndex: number) => void) | null = null;
     private pingIntervalId: ReturnType<typeof setInterval> | null = null;
     private unansweredPings = 0;
     private pendingActions: TAction[] = [];
@@ -86,6 +88,18 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
                 slotIndex: message.slotIndex,
                 status: message.status
             });
+        });
+
+        // Always register so MessageHandler does not treat these as unknown errors.
+        this.client.on('playerAway', (message: { slotIndex?: unknown; resignInMs?: unknown }) => {
+            if (typeof message.slotIndex !== 'number') return;
+            const resignInMs = typeof message.resignInMs === 'number' ? message.resignInMs : 0;
+            this.playerAwayCallback?.(message.slotIndex, resignInMs);
+        });
+
+        this.client.on('playerBack', (message: { slotIndex?: unknown }) => {
+            if (typeof message.slotIndex !== 'number') return;
+            this.playerBackCallback?.(message.slotIndex);
         });
 
         this.client.on('pong', (message: { timestamp?: number }) => {
@@ -136,6 +150,8 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
         this.rttCallback = null;
         this.rematchCallback = null;
         this.playerConnectionCallback = null;
+        this.playerAwayCallback = null;
+        this.playerBackCallback = null;
         this.client.disconnect();
     }
 
@@ -234,6 +250,16 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
     /** Peer seat lost/regained the room socket (disconnect resign grace). */
     onPlayerConnection(callback: (msg: { slotIndex: number; status: 'reconnecting' | 'connected' }) => void): void {
         this.playerConnectionCallback = callback;
+    }
+
+    /** Soft presence warning: seat has gone silent and will be resigned soon. */
+    onPlayerAway(callback: (slotIndex: number, resignInMs: number) => void): void {
+        this.playerAwayCallback = callback;
+    }
+
+    /** Seat presence restored after a `playerAway` warning. */
+    onPlayerBack(callback: (slotIndex: number) => void): void {
+        this.playerBackCallback = callback;
     }
 
     onConnectionChange(callback: (connected: boolean) => void): void {
