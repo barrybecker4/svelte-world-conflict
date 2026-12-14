@@ -8,6 +8,17 @@ import type { BaseMessage, SubscribeMessage, PingMessage, StandardMessage } from
  * @template TGameState - The type of the game state received from the server
  * @template TOutgoingMessage - The type of messages that can be sent to the server
  */
+/** Full-jitter reconnect: random delay in [0, min(base*2^attempt, cap)]. */
+export const RECONNECT_BASE_DELAY_MS = 500;
+export const RECONNECT_MAX_DELAY_MS = 8000;
+
+export type ReconnectStatus = {
+    /** True while a reconnect timer is pending or a reconnect connect() is in flight. */
+    reconnecting: boolean;
+    /** 1-based count of reconnect attempts since the last successful open (0 when live). */
+    attempt: number;
+};
+
 export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends BaseMessage = BaseMessage> {
     private ws: WebSocket | null = null;
     private gameId: string | null = null;
@@ -17,20 +28,33 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
     private readonly config: WebSocketConfig;
     private _connected: boolean = false;
     private connectionChangeCallbacks: Set<(connected: boolean) => void> = new Set();
+    private reconnectStatusCallbacks: Set<(status: ReconnectStatus) => void> = new Set();
     private visibilityChangeHandler: (() => void) | null = null;
+    private onlineHandler: (() => void) | null = null;
+    private pageshowHandler: ((event: PageTransitionEvent) => void) | null = null;
     private enableVisibilityDisconnect: boolean = true;
     private intentionalClose: boolean = false;
     private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
     private subscribeExtras: Record<string, unknown> = {};
+    /** Preserved across auto-reconnect so seat/slot extras survive without a second connect. */
+    private lastSubscribeExtras: Record<string, unknown> = {};
     private connectPromise: Promise<void> | null = null;
     private reconnectAttempt = 0;
-    private readonly maxReconnectAttempts = 5;
+    private reconnecting = false;
+    /** Injectable RNG for deterministic reconnect-delay tests. */
+    private readonly random: () => number;
 
-    constructor(config: WebSocketConfig, playerId?: string, enableVisibilityDisconnect: boolean = true) {
+    constructor(
+        config: WebSocketConfig,
+        playerId?: string,
+        enableVisibilityDisconnect: boolean = true,
+        random: () => number = Math.random
+    ) {
         this.config = config;
         this.playerId = playerId || null;
         this.messageHandler = new MessageHandler<TGameState>();
         this.enableVisibilityDisconnect = enableVisibilityDisconnect;
+        this.random = random;
     }
 
     /**
@@ -53,11 +77,41 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         };
     }
 
+    /**
+     * Subscribe to reconnect progress (attempt count / whether a retry is in flight).
+     * Useful for "Reconnecting… (attempt N)" / "Tap to reconnect" UI.
+     */
+    onReconnectStatus(callback: (status: ReconnectStatus) => void): () => void {
+        this.reconnectStatusCallbacks.add(callback);
+        callback(this.getReconnectStatus());
+        return () => {
+            this.reconnectStatusCallbacks.delete(callback);
+        };
+    }
+
+    getReconnectStatus(): ReconnectStatus {
+        return {
+            reconnecting: this.reconnecting,
+            attempt: this.reconnectAttempt
+        };
+    }
+
     private setConnected(value: boolean): void {
         if (this._connected !== value) {
             this._connected = value;
             this.connectionChangeCallbacks.forEach(cb => cb(value));
         }
+    }
+
+    private setReconnecting(value: boolean): void {
+        if (this.reconnecting === value) return;
+        this.reconnecting = value;
+        this.emitReconnectStatus();
+    }
+
+    private emitReconnectStatus(): void {
+        const status = this.getReconnectStatus();
+        this.reconnectStatusCallbacks.forEach(cb => cb(status));
     }
 
     /**
@@ -74,7 +128,12 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
     }
 
     private async doConnect(gameId: string, subscribeExtras?: Record<string, unknown>): Promise<void> {
-        this.subscribeExtras = subscribeExtras ?? {};
+        if (subscribeExtras !== undefined) {
+            this.lastSubscribeExtras = { ...subscribeExtras };
+            this.subscribeExtras = { ...subscribeExtras };
+        } else {
+            this.subscribeExtras = { ...this.lastSubscribeExtras };
+        }
         this.clearReconnectTimeout();
         this.intentionalClose = false;
 
@@ -102,10 +161,25 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
             this.setupMessageHandler();
             await this.waitForConnection();
             this.reconnectAttempt = 0;
+            this.setReconnecting(false);
+            this.emitReconnectStatus();
             this.startKeepAlive();
-            this.setupVisibilityHandler();
+            this.setupLifecycleHandlers();
         } catch (error) {
             this.clearConnectionTimeout();
+            if (!this.intentionalClose && this.gameId) {
+                // cleanup() from timeout may have removed listeners; restore so
+                // visibility / online / pageshow can still kick an immediate retry.
+                this.setupLifecycleHandlers();
+                // Defer until connect()'s finally clears connectPromise, otherwise
+                // scheduleReconnect would no-op and retries would stop after one failure.
+                const gameId = this.gameId;
+                queueMicrotask(() => {
+                    if (!this.intentionalClose && this.gameId === gameId && !this.isConnected()) {
+                        this.scheduleReconnect();
+                    }
+                });
+            }
             throw error;
         }
     }
@@ -240,7 +314,7 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         this.clearConnectionTimeout();
         this.clearReconnectTimeout();
         this.stopKeepAlive();
-        this.removeVisibilityHandler();
+        this.removeLifecycleHandlers();
         this.setConnected(false);
         if (this.ws) {
             this.ws.onopen = null;
@@ -259,11 +333,25 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         logger.debug('Disconnecting WebSocket');
         this.intentionalClose = true;
         this.reconnectAttempt = 0;
+        this.setReconnecting(false);
         this.stopKeepAlive();
         this.setConnected(false);
         this.cleanup();
         this.gameId = null;
+        this.lastSubscribeExtras = {};
+        this.subscribeExtras = {};
         this.messageHandler.clearCallbacks();
+    }
+
+    /**
+     * Immediately attempt to reconnect (e.g. "Tap to reconnect", tab visible, network online).
+     * No-op when already connected, intentionally closed, or no gameId.
+     */
+    requestReconnect(): void {
+        if (!this.gameId || this.isConnected()) return;
+        // Clear soft-close / prior intentional flag so lifecycle and tap-to-reconnect work.
+        this.intentionalClose = false;
+        this.scheduleReconnect({ immediate: true });
     }
 
     /**
@@ -344,30 +432,38 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         }
     }
 
-    private scheduleReconnect(): void {
-        if (this.reconnectTimeout) return;
+    /**
+     * Schedule the next reconnect with full-jitter exponential backoff.
+     * Keeps retrying indefinitely until connected or disconnect() is called.
+     */
+    private scheduleReconnect(options?: { immediate?: boolean }): void {
         const gameId = this.gameId;
-        if (!gameId) return;
+        if (!gameId || this.intentionalClose) return;
+        if (this.isConnected()) return;
 
-        if (this.reconnectAttempt >= this.maxReconnectAttempts) {
-            logger.warn('Max auto-reconnect attempts reached');
+        if (options?.immediate) {
+            this.clearReconnectTimeout();
+        } else if (this.reconnectTimeout) {
             return;
         }
 
-        const delay = Math.min(2000 * Math.pow(2, this.reconnectAttempt), 30000);
+        const delay = options?.immediate ? 0 : computeReconnectDelayMs(this.reconnectAttempt, this.random);
         this.reconnectAttempt++;
-        logger.debug(
-            `Scheduling reconnect attempt ${this.reconnectAttempt}/${this.maxReconnectAttempts} in ${delay}ms`
-        );
+        this.setReconnecting(true);
+        this.emitReconnectStatus();
+        logger.debug(`Scheduling reconnect attempt ${this.reconnectAttempt} in ${delay}ms`);
 
         this.reconnectTimeout = setTimeout(() => {
             this.reconnectTimeout = null;
-            if (!this.isConnected() && this.gameId === gameId) {
-                logger.debug('Attempting auto-reconnect');
-                this.connect(gameId).catch(error => {
-                    logger.error('Auto-reconnect failed:', error);
-                });
+            if (this.intentionalClose || this.isConnected() || this.gameId !== gameId) {
+                if (this.isConnected()) this.setReconnecting(false);
+                return;
             }
+            logger.debug('Attempting auto-reconnect');
+            this.connect(gameId).catch(error => {
+                logger.error('Auto-reconnect failed:', error);
+                // Next attempt is scheduled from doConnect's failure path (microtask).
+            });
         }, delay);
     }
 
@@ -376,38 +472,6 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
             clearTimeout(this.reconnectTimeout);
             this.reconnectTimeout = null;
         }
-    }
-
-    private tryReconnectWithRetries(): void {
-        const gameId = this.gameId;
-        if (!gameId || this.isConnected()) return;
-
-        const delays = [0, 2000, 6000];
-        let attempt = 0;
-
-        const tryOnce = (): void => {
-            if (this.gameId !== gameId || this.isConnected()) return;
-
-            logger.debug(
-                attempt === 0
-                    ? 'Tab visible - reconnecting WebSocket'
-                    : `Reconnect retry ${attempt + 1}/${delays.length}`
-            );
-            this.connect(gameId)
-                .then(() => {
-                    if (this.isConnected()) logger.debug('Reconnected after tab visible');
-                })
-                .catch(error => {
-                    logger.error('Reconnect attempt failed:', error);
-                    attempt++;
-                    if (attempt < delays.length) {
-                        this.clearReconnectTimeout();
-                        this.reconnectTimeout = setTimeout(tryOnce, delays[attempt]);
-                    }
-                });
-        };
-
-        tryOnce();
     }
 
     onGameUpdate(callback: (data: TGameState, message?: StandardMessage<TGameState>) => void): void {
@@ -442,35 +506,80 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         this.messageHandler.on<TPayload>(messageType, callback);
     }
 
-    private setupVisibilityHandler(): void {
-        if (typeof document === 'undefined' || !this.enableVisibilityDisconnect) {
-            return;
+    /**
+     * Always listen for visibility / pageshow / online so room clients can recover after
+     * phone lock or network blips. Soft-disconnect on hide only when enableVisibilityDisconnect.
+     */
+    private setupLifecycleHandlers(): void {
+        this.removeLifecycleHandlers();
+
+        if (typeof document !== 'undefined') {
+            this.visibilityChangeHandler = () => {
+                if (document.hidden) {
+                    if (this.enableVisibilityDisconnect && this.isConnected()) {
+                        logger.debug('Tab hidden - disconnecting WebSocket to save resources');
+                        // Soft-close: skip auto-reconnect in onclose; keep gameId for later.
+                        this.intentionalClose = true;
+                        this.stopKeepAlive();
+                        if (this.ws) {
+                            this.ws.close(1000, 'Tab hidden');
+                        }
+                    }
+                } else if (!this.isConnected() && this.gameId) {
+                    logger.debug('Tab visible - reconnecting WebSocket');
+                    this.intentionalClose = false;
+                    this.scheduleReconnect({ immediate: true });
+                }
+            };
+            document.addEventListener('visibilitychange', this.visibilityChangeHandler);
         }
 
-        this.removeVisibilityHandler();
-
-        this.visibilityChangeHandler = () => {
-            if (document.hidden) {
-                if (this.isConnected()) {
-                    logger.debug('Tab hidden - disconnecting WebSocket to save resources');
-                    this.intentionalClose = true;
-                    this.stopKeepAlive();
-                    if (this.ws) {
-                        this.ws.close(1000, 'Tab hidden');
-                    }
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+            this.pageshowHandler = () => {
+                if (!this.isConnected() && this.gameId) {
+                    logger.debug('pageshow - reconnecting WebSocket');
+                    this.intentionalClose = false;
+                    this.scheduleReconnect({ immediate: true });
                 }
-            } else if (!this.isConnected() && this.gameId) {
-                this.tryReconnectWithRetries();
-            }
-        };
+            };
+            window.addEventListener('pageshow', this.pageshowHandler as EventListener);
 
-        document.addEventListener('visibilitychange', this.visibilityChangeHandler);
+            this.onlineHandler = () => {
+                if (!this.isConnected() && this.gameId) {
+                    logger.debug('Network online - reconnecting WebSocket');
+                    this.intentionalClose = false;
+                    this.scheduleReconnect({ immediate: true });
+                }
+            };
+            window.addEventListener('online', this.onlineHandler);
+        }
     }
 
-    private removeVisibilityHandler(): void {
+    private removeLifecycleHandlers(): void {
         if (this.visibilityChangeHandler && typeof document !== 'undefined') {
             document.removeEventListener('visibilitychange', this.visibilityChangeHandler);
             this.visibilityChangeHandler = null;
         }
+        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+            if (this.pageshowHandler) {
+                window.removeEventListener('pageshow', this.pageshowHandler as EventListener);
+                this.pageshowHandler = null;
+            }
+            if (this.onlineHandler) {
+                window.removeEventListener('online', this.onlineHandler);
+                this.onlineHandler = null;
+            }
+        }
     }
+}
+
+/** Full jitter: delay ∈ [0, min(base·2^attempt, cap)]. */
+export function computeReconnectDelayMs(
+    attempt: number,
+    random: () => number = Math.random,
+    baseMs = RECONNECT_BASE_DELAY_MS,
+    capMs = RECONNECT_MAX_DELAY_MS
+): number {
+    const exp = Math.min(baseMs * Math.pow(2, Math.max(0, attempt)), capMs);
+    return Math.floor(random() * exp);
 }

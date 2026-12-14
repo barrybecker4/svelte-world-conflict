@@ -1,9 +1,21 @@
 <script lang="ts">
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
+    import {
+        ConfirmationModal,
+        ConnectionError,
+        ConnectionLabelTracker,
+        CollapsibleSidePanel,
+        GameInstructionsModal,
+        type ConnectionLabel
+    } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
-    import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
+    import {
+        createScreenWakeLock,
+        createTickRoomMatchSession,
+        type ScreenWakeLockController,
+        type TickRoomMatchSession
+    } from 'multiplayer-framework/client';
     import type { SnakeState } from '#lib/game/entities/gameTypes.js';
     import type { SnakeAction } from '#lib/game/actions/types.js';
     import { GameApiClient } from '#lib/client/api/GameApiClient.js';
@@ -24,7 +36,6 @@
     import { createLocalSnakeSession, type LocalSnakeSession } from '#lib/client/gameSession/localSnakeSession.js';
     import type { SnakePlayMode } from '#lib/game/playMode.js';
     import type { ImpactSpawn } from '#lib/game/rendering/index.js';
-    import { acquireWakeLock } from '#lib/client/wakeLock.js';
     import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '#lib/components/arena/GameHUD.svelte';
     import MobileTurnControls from '#lib/components/arena/MobileTurnControls.svelte';
@@ -56,7 +67,11 @@
     let hasResigned = $state(false);
     let sidePanelOpen = $state(false);
     let isConnected = $state(false);
+    let connectionLabel = $state<ConnectionLabel>('connecting');
+    const connectionTracker = new ConnectionLabelTracker(label => (connectionLabel = label));
+    let reconnectAttempt = $state(0);
     let roomError = $state<string | null>(null);
+    let inputDroppedWhileOffline = $state(false);
     let impactSpawns = $state<ImpactSpawn[]>([]);
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     /** slotIndex → resignInMs from host `playerAway` (cleared on `playerBack`). */
@@ -67,13 +82,23 @@
     const roomClient = new SnakeRoomWebSocketClient();
     const syncClient = new SnakeSyncClient();
     const inputHandler = new InputHandler();
+    const wakeLock: ScreenWakeLockController = createScreenWakeLock();
     let matchSession: TickRoomMatchSession<SnakeAction> | null = null;
     let localSession: LocalSnakeSession | null = null;
     let completeInFlight = false;
-    let releaseWakeLock: (() => void) | null = null;
+    let inputDroppedClearTimer: ReturnType<typeof setTimeout> | null = null;
     let removeVisibilityListener: (() => void) | null = null;
 
     const isLocal = $derived(playMode === 'local');
+
+    const showReconnectBanner = $derived(
+        !isLocal &&
+            latestState.phase !== 'finished' &&
+            (connectionLabel === 'connecting' ||
+                connectionLabel === 'reconnecting' ||
+                connectionLabel === 'offline' ||
+                inputDroppedWhileOffline)
+    );
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.snakes));
 
@@ -113,6 +138,15 @@
     /** Mutable ref so key handlers always see the latest slot/enabled (no stale closure). */
     const controlRef = { slotIndex: null as number | null, enabled: false };
 
+    function noteInputDropped() {
+        inputDroppedWhileOffline = true;
+        if (inputDroppedClearTimer) clearTimeout(inputDroppedClearTimer);
+        inputDroppedClearTimer = setTimeout(() => {
+            inputDroppedWhileOffline = false;
+            inputDroppedClearTimer = null;
+        }, 2000);
+    }
+
     function submitTurn(direction: -1 | 1) {
         const slot = controlRef.slotIndex;
         if (slot === null || !controlRef.enabled) return;
@@ -121,7 +155,9 @@
             localSession.submit(action);
             return;
         }
-        matchSession?.submit(action);
+        if (!roomClient.submitAction(action)) {
+            noteInputDropped();
+        }
     }
 
     function localPlayerWon(state: SnakeState): boolean {
@@ -178,17 +214,19 @@
 
         if (playMode === 'local') {
             isConnected = true;
+            connectionTracker.setConnected(true);
             localSession = createLocalSnakeSession({
                 sync: syncClient,
                 onFinished: state => {
                     void persistLocalComplete(state);
+                    void wakeLock.disable();
                 }
             });
             if (initialState.phase !== 'finished') {
+                void wakeLock.enable();
                 localSession.start();
             }
         } else {
-            releaseWakeLock = acquireWakeLock();
             const onVisibility = () => {
                 tabHidden = document.hidden;
             };
@@ -206,7 +244,9 @@
                 delete next[slotIndex];
                 awayBySlot = next;
             });
-
+            roomClient.onReconnectStatus(status => {
+                reconnectAttempt = status.attempt;
+            });
             roomClient.onRematchCreated(id => {
                 rematchGameId = id;
             });
@@ -224,15 +264,26 @@
                 },
                 onConnected: connected => {
                     isConnected = connected;
+                    connectionTracker.setConnected(connected);
+                    if (connected) {
+                        inputDroppedWhileOffline = false;
+                        if (latestState.phase !== 'finished') {
+                            void wakeLock.enable();
+                        }
+                    }
                 },
                 onRoomError: error => {
                     roomError = error;
                     if (error) {
+                        connectionTracker.setFailed();
                         logger.error('[SnakeGame]', error);
                     }
                 }
             });
             await matchSession.start(gameId, localSlotIndex);
+            if (initialState.phase !== 'finished') {
+                void wakeLock.enable();
+            }
         }
 
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
@@ -241,13 +292,20 @@
 
     onDestroy(() => {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (inputDroppedClearTimer) clearTimeout(inputDroppedClearTimer);
+        connectionTracker.destroy();
+        void wakeLock.disable();
         inputHandler.stop();
         localSession?.destroy();
         matchSession?.destroy();
-        releaseWakeLock?.();
-        releaseWakeLock = null;
         removeVisibilityListener?.();
         removeVisibilityListener = null;
+    });
+
+    $effect(() => {
+        if (latestState.phase === 'finished') {
+            void wakeLock.disable();
+        }
     });
 
     $effect(() => {
@@ -390,75 +448,97 @@
     }
 </script>
 
-{#if roomError}
+{#if roomError && connectionLabel === 'offline'}
     <div class="room-error-container" data-testid="room-error">
         <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
     </div>
-{:else}
-    <div
-        class="game-container"
-        data-testid="game-interface"
-        data-wrap-board={latestState.gameplaySettings.wrapBoard ? 'true' : 'false'}
-    >
-        <CollapsibleSidePanel bind:open={sidePanelOpen}>
-            {#snippet panel()}
-                <GameInfoPanel
-                    gameState={latestState}
-                    {localSlotIndex}
-                    {isSpectating}
-                    {hasResigned}
-                    {isConnected}
-                    {countdownText}
-                    onNewGame={handleNewGame}
-                    onResign={localSlotIndex !== null ? handleResignClick : undefined}
-                    onLeave={handleNewGame}
-                    onShowInstructions={() => {
-                        sidePanelOpen = false;
-                        showInstructionsModal = true;
-                    }}
-                />
-            {/snippet}
-            {#snippet main()}
-                <div class="arena-area">
-                    <GameHUD
-                        state={latestState}
-                        {localSlotIndex}
-                        bind:showResultOverlay
-                        {rematchBusy}
-                        {rematchError}
-                        hasRematch={!!rematchGameId}
-                        onRematch={localSlotIndex !== null ? handleRematch : undefined}
-                        onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
-                        onHome={handleNewGame}
-                    />
-                    {#if awayBanner}
-                        <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
-                    {/if}
-                    <div class="arena-canvas-wrap">
-                        <ArenaCanvas
-                            gameState={latestState}
-                            overlayText={countdownText}
-                            {impactSpawns}
-                            onImpactsConsumed={() => {
-                                impactSpawns = [];
-                            }}
-                            {localSlotIndex}
-                            onTurn={submitTurn}
-                            turnEnabled={canControl}
-                            onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
-                        />
+{/if}
+<div
+    class="game-container"
+    data-testid="game-interface"
+    data-wrap-board={latestState.gameplaySettings.wrapBoard ? 'true' : 'false'}
+>
+    <CollapsibleSidePanel bind:open={sidePanelOpen}>
+        {#snippet panel()}
+            <GameInfoPanel
+                gameState={latestState}
+                {localSlotIndex}
+                {isSpectating}
+                {hasResigned}
+                isConnected={connectionLabel === 'live'}
+                reconnecting={connectionLabel === 'reconnecting'}
+                connecting={connectionLabel === 'connecting'}
+                {countdownText}
+                onNewGame={handleNewGame}
+                onResign={localSlotIndex !== null ? handleResignClick : undefined}
+                onLeave={handleNewGame}
+                onShowInstructions={() => {
+                    sidePanelOpen = false;
+                    showInstructionsModal = true;
+                }}
+            />
+        {/snippet}
+        {#snippet main()}
+            <div class="arena-area">
+                {#if showReconnectBanner}
+                    <div class="reconnect-banner" data-testid="reconnect-banner" role="status">
+                        {#if connectionLabel === 'connecting'}
+                            Connecting to room…
+                        {:else if connectionLabel === 'reconnecting'}
+                            Reconnecting…{reconnectAttempt > 0 ? ` (attempt ${reconnectAttempt})` : ''}
+                        {:else if inputDroppedWhileOffline && connectionLabel === 'live'}
+                            Turn not sent — connection blip
+                        {:else}
+                            Connection lost
+                            <button
+                                type="button"
+                                class="reconnect-btn"
+                                data-testid="tap-reconnect"
+                                onclick={() => roomClient.requestReconnect()}
+                            >
+                                Tap to reconnect
+                            </button>
+                        {/if}
                     </div>
-                    <MobileTurnControls
-                        enabled={canControl}
-                        turnAngleDegrees={latestState.gameplaySettings.turnAngleDegrees}
+                {/if}
+                <GameHUD
+                    state={latestState}
+                    {localSlotIndex}
+                    bind:showResultOverlay
+                    {rematchBusy}
+                    {rematchError}
+                    hasRematch={!!rematchGameId}
+                    onRematch={localSlotIndex !== null ? handleRematch : undefined}
+                    onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
+                    onHome={handleNewGame}
+                />
+                {#if awayBanner}
+                    <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
+                {/if}
+                <div class="arena-canvas-wrap">
+                    <ArenaCanvas
+                        gameState={latestState}
+                        overlayText={countdownText}
+                        {impactSpawns}
+                        onImpactsConsumed={() => {
+                            impactSpawns = [];
+                        }}
+                        {localSlotIndex}
                         onTurn={submitTurn}
+                        turnEnabled={canControl}
                         onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
                     />
                 </div>
-            {/snippet}
-        </CollapsibleSidePanel>
-    </div>
-{/if}
+                <MobileTurnControls
+                    enabled={canControl}
+                    turnAngleDegrees={latestState.gameplaySettings.turnAngleDegrees}
+                    onTurn={submitTurn}
+                    onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
+                />
+            </div>
+        {/snippet}
+    </CollapsibleSidePanel>
+</div>
 
 {#if showInstructionsModal}
     <GameInstructionsModal
@@ -526,6 +606,34 @@
         color: #e8fff8;
         font-size: 0.85rem;
         text-align: center;
+    }
+
+    .reconnect-banner {
+        position: absolute;
+        top: 0.75rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 6;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        padding: 0.5rem 0.75rem;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(251, 191, 36, 0.4);
+        border-radius: 0.375rem;
+        color: #fde68a;
+        font-size: 0.85rem;
+    }
+
+    .reconnect-btn {
+        border: 1px solid rgba(52, 211, 153, 0.5);
+        background: #059669;
+        color: #ecfdf5;
+        border-radius: 0.375rem;
+        padding: 0.25rem 0.6rem;
+        cursor: pointer;
+        font-size: 0.8rem;
     }
 
     .arena-canvas-wrap {
