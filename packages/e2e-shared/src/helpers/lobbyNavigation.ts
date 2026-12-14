@@ -4,11 +4,9 @@ import { TIMEOUTS } from '../constants/test-players.js';
 import { skipInstructions } from './instructions.js';
 
 export function gameCardLocator(page: Page, gameId: string) {
-    const withIdChip = page.locator('.game-card').filter({
-        has: page.locator('code.game-id-chip', { hasText: gameId })
-    });
+    const byDataAttr = page.locator(`.game-card[data-game-id="${gameId}"]`);
     const withPlainId = page.locator('.game-card').filter({ hasText: gameId });
-    return withIdChip.or(withPlainId);
+    return byDataAttr.or(withPlainId);
 }
 
 async function waitForClientReady(page: Page): Promise<void> {

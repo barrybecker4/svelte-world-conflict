@@ -240,7 +240,13 @@
             {/if}
 
             {#if game}
-                <GameInfoHeader {gameId} playerCount={activePlayersCount} maxPlayers={totalActiveSlots} {isConnected} />
+                <GameInfoHeader
+                    {gameId}
+                    playerCount={activePlayersCount}
+                    maxPlayers={totalActiveSlots}
+                    {isConnected}
+                    showGameId={!game.roomCode}
+                />
 
                 <p class="settings-line">{settingsLine.prefix}: {settingsLine.text}</p>
 

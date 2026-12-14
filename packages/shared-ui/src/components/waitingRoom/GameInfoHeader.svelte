@@ -10,6 +10,8 @@
         /** First connection attempt still in flight (neutral badge instead of "Offline"). */
         wsConnecting?: boolean;
         showConnectionStatus?: boolean;
+        /** Hide the game id chip when a friendlier identifier (room code) is shown elsewhere. */
+        showGameId?: boolean;
         /** Shown as the heading; default "Waiting Room". */
         headline?: string;
         /** When set, replaces the default "Game: … • n/m players" row. */
@@ -23,6 +25,7 @@
         isConnected = false,
         wsConnecting = false,
         showConnectionStatus = true,
+        showGameId = true,
         headline = 'Waiting Room',
         subtitle
     }: Props = $props();
@@ -35,8 +38,10 @@
             <div class="subtitle-wrap">{@render subtitle()}</div>
         {:else}
             <div class="game-info">
-                <code class="game-id-chip">{gameId}</code>
-                <span class="separator">·</span>
+                {#if showGameId}
+                    <code class="game-id-chip">{gameId}</code>
+                    <span class="separator">·</span>
+                {/if}
                 <span class="player-status">{playerCount}/{maxPlayers} players</span>
             </div>
         {/if}

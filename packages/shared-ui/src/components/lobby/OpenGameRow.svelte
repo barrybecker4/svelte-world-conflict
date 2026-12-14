@@ -82,14 +82,15 @@
     }
 </script>
 
-<div class="game-card">
+<div class="game-card" data-game-id={game.gameId}>
     <div class="game-header">
         <div class="header-primary">
             <span class="game-title">
                 {#if game.roomCode}
                     <code class="room-code-chip" data-testid="lobby-room-code">{game.roomCode}</code>
+                {:else}
+                    <code class="game-id-chip">{game.gameId}</code>
                 {/if}
-                <code class="game-id-chip">{game.gameId}</code>
                 <CopyToClipboardButton
                     size="sm"
                     variant="default"
