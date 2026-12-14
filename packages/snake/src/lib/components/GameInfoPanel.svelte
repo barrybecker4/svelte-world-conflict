@@ -13,6 +13,8 @@
         isSpectating: boolean;
         hasResigned?: boolean;
         isConnected?: boolean;
+        reconnecting?: boolean;
+        connecting?: boolean;
         reconnectingSlots?: ReadonlySet<number>;
         countdownText?: string;
         onNewGame?: () => void;
@@ -27,6 +29,8 @@
         isSpectating,
         hasResigned = false,
         isConnected = false,
+        reconnecting = false,
+        connecting = false,
         reconnectingSlots = new Set(),
         countdownText = '',
         onNewGame = undefined,
@@ -106,7 +110,7 @@
     </div>
 
     <div class="connection-status-bottom" data-testid="connection-status">
-        <ConnectionStatus {isConnected} size="sm" />
+        <ConnectionStatus {isConnected} {reconnecting} {connecting} finished={isFinished} size="sm" />
     </div>
 </div>
 
