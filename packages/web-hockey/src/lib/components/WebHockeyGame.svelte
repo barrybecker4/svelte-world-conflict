@@ -116,6 +116,9 @@
     let goalFlash = $state<{ slotIndex: number; startedAt: number; durationMs: number } | null>(null);
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     let sampleThrottle = 0;
+    /** slotIndex → resignInMs from host `playerAway` (cleared on `playerBack`). */
+    let awayBySlot = $state<Record<number, number>>({});
+    let tabHidden = $state(false);
 
     const roomClient = new WebHockeyRoomWebSocketClient();
     const syncClient = new WebHockeySyncClient();
@@ -124,6 +127,7 @@
     let localSession: LocalWebHockeySession | null = null;
     let completeInFlight = false;
     let inputDroppedClearTimer: ReturnType<typeof setTimeout> | null = null;
+    let removeVisibilityListener: (() => void) | null = null;
 
     const showReconnectBanner = $derived(
         playMode === 'room' &&
@@ -144,6 +148,27 @@
             latestState.mallets[localSlotIndex]?.active &&
             !hasResigned
     );
+
+    const awayBanner = $derived.by(() => {
+        const entries = Object.entries(awayBySlot);
+        if (entries.length === 0 && !(tabHidden && playMode === 'room' && latestState.phase !== 'finished')) {
+            return null;
+        }
+        if (tabHidden && playMode === 'room' && localSlotIndex !== null && latestState.phase !== 'finished') {
+            const mine = awayBySlot[localSlotIndex];
+            if (mine !== undefined) {
+                const secs = Math.max(1, Math.ceil(mine / 1000));
+                return `You are away — return in ${secs}s or you will be dropped from the match.`;
+            }
+            return 'Keep this tab open — backgrounding pauses presence and you may be dropped.';
+        }
+        const names = entries
+            .map(([slot]) => latestState.players.find(p => p.slotIndex === Number(slot))?.name ?? `Player ${slot}`)
+            .filter(Boolean);
+        if (names.length === 0) return null;
+        return names.length === 1 ? `${names[0]} reconnecting…` : `${names.join(', ')} reconnecting…`;
+    });
+
     const viewSlot = $derived(localSlotIndex ?? latestState.players[0]?.slotIndex ?? 0);
     const renderOverrides = $derived({
         localMallet:
@@ -324,6 +349,23 @@
             return;
         }
 
+        const onVisibility = () => {
+            tabHidden = document.hidden;
+        };
+        tabHidden = document.hidden;
+        document.addEventListener('visibilitychange', onVisibility);
+        removeVisibilityListener = () => {
+            document.removeEventListener('visibilitychange', onVisibility);
+        };
+
+        roomClient.onPlayerAway((slotIndex, resignInMs) => {
+            awayBySlot = { ...awayBySlot, [slotIndex]: resignInMs };
+        });
+        roomClient.onPlayerBack(slotIndex => {
+            const next = { ...awayBySlot };
+            delete next[slotIndex];
+            awayBySlot = next;
+        });
         roomClient.onReconnectStatus(status => {
             reconnectAttempt = status.attempt;
         });
@@ -365,6 +407,8 @@
         localSession?.destroy();
         matchSession?.destroy();
         roomClient.disconnect();
+        removeVisibilityListener?.();
+        removeVisibilityListener = null;
     });
 
     $effect(() => {
@@ -501,6 +545,9 @@
     {/if}
 
     <div class="arena-area">
+        {#if awayBanner}
+            <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
+        {/if}
         <ArenaCanvas
             gameState={latestState}
             {viewSlot}
@@ -650,6 +697,22 @@
     .btn.primary {
         background: #0d9488;
         border-color: #2dd4bf;
+    }
+    .away-banner {
+        position: absolute;
+        top: 0.5rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 5;
+        max-width: min(92%, 28rem);
+        padding: 0.45rem 0.75rem;
+        border-radius: 0.4rem;
+        background: color-mix(in srgb, #2dd4bf 18%, #0f172a);
+        border: 1px solid color-mix(in srgb, #2dd4bf 45%, transparent);
+        color: #ecfeff;
+        font-size: 0.85rem;
+        text-align: center;
+        pointer-events: none;
     }
     .arena-area {
         flex: 1 1 auto;

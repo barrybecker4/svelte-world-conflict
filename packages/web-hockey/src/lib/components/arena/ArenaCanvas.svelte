@@ -116,13 +116,7 @@
     function pointerToClamped(clientX: number, clientY: number) {
         if (!canvasEl) return null;
         const world = canvasToWorld(canvasEl, clientX, clientY, gameState, viewSlot);
-        return clampToVoronoiZone(
-            world.x,
-            world.y,
-            viewSlot,
-            gameState.table,
-            WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
-        );
+        return clampToVoronoiZone(world.x, world.y, viewSlot, gameState.table, WEB_HOCKEY_CONSTANTS.MALLET_RADIUS);
     }
 
     function onPointerDown(e: PointerEvent) {
@@ -140,14 +134,13 @@
         onLocalMallet?.(pos);
         onMalletSample?.({ x: pos.x, y: pos.y, vx: 0, vy: 0 });
 
-        // Send periodic heartbeat while pointer is held, even if not moving.
-        // Prevents idle timeout when holding mallet still (secondary to 60s timeout).
+        // Periodic pose while held (keeps host action clocks fresh if a game enables them).
         if (heartbeatInterval) clearInterval(heartbeatInterval);
         heartbeatInterval = setInterval(() => {
             if (dragging && lastPos) {
                 onMalletSample?.({ x: lastPos.x, y: lastPos.y, vx: 0, vy: 0 });
             }
-        }, 15000); // Every 15 seconds, well under the 60s action timeout
+        }, 15000);
     }
 
     function onPointerMove(e: PointerEvent) {
@@ -202,11 +195,7 @@
     ondragstart={e => e.preventDefault()}
 >
     <div class="arena-wrapper" bind:this={wrapperEl} style="--arena-aspect: {aspect}">
-        <canvas
-            bind:this={canvasEl}
-            class="arena-canvas"
-            data-testid="arena-canvas"
-            aria-label="Web Hockey table"
+        <canvas bind:this={canvasEl} class="arena-canvas" data-testid="arena-canvas" aria-label="Web Hockey table"
         ></canvas>
     </div>
 </div>
