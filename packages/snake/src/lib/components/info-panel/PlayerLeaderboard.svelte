@@ -3,9 +3,10 @@
 
     interface Props {
         rows: LeaderboardRow[];
+        reconnectingSlots?: ReadonlySet<number>;
     }
 
-    let { rows }: Props = $props();
+    let { rows, reconnectingSlots = new Set() }: Props = $props();
 </script>
 
 <div class="board" data-testid="player-leaderboard">
@@ -18,9 +19,15 @@
     </div>
     <ul>
         {#each rows as row (row.slotIndex)}
-            <li class:dead={!row.alive}>
+            <li class:dead={!row.alive} class:reconnecting={reconnectingSlots.has(row.slotIndex)}>
                 <span class="dot" style="background: {row.color}"></span>
-                <span class="name">{row.name}</span>
+                <span class="name">
+                    {row.name}
+                    {#if reconnectingSlots.has(row.slotIndex) && row.alive}
+                        <span class="reconnect-hint" data-testid="reconnecting-slot-{row.slotIndex}">reconnecting…</span
+                        >
+                    {/if}
+                </span>
                 <span class="stat length-col">{Math.round(row.lengthWidths * 10) / 10}</span>
                 <span class="stat wins-col">{row.roundWins}</span>
             </li>
@@ -76,6 +83,16 @@
     }
     li.dead {
         opacity: 0.5;
+    }
+    li.reconnecting .name {
+        color: #fbbf24;
+    }
+    .reconnect-hint {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 400;
+        color: #fbbf24;
+        opacity: 0.9;
     }
     .dot {
         width: 0.55rem;

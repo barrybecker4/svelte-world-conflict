@@ -15,6 +15,7 @@
         isConnected?: boolean;
         reconnecting?: boolean;
         connecting?: boolean;
+        reconnectingSlots?: ReadonlySet<number>;
         countdownText?: string;
         onNewGame?: () => void;
         onResign?: () => void;
@@ -30,6 +31,7 @@
         isConnected = false,
         reconnecting = false,
         connecting = false,
+        reconnectingSlots = new Set(),
         countdownText = '',
         onNewGame = undefined,
         onResign = undefined,
@@ -84,7 +86,7 @@
         </div>
     {/if}
 
-    <PlayerLeaderboard {rows} />
+    <PlayerLeaderboard {rows} {reconnectingSlots} />
 
     {#if isFinished && onNewGame}
         <div class="action-section">
