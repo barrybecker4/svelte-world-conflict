@@ -1,5 +1,8 @@
 import { onDestroy, onMount } from 'svelte';
+import { goto } from '$app/navigation';
 import { OpenGamesManager, type OpenGame } from '#lib/components/lobby/OpenGamesManager.js';
+import { GameApiClient } from '#lib/client/api/GameApiClient.js';
+import { describeJoinFailure, normalizeJoinGameId } from '#lib/client/lobby/joinById.js';
 import { loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
 import { createAndEnterGame, type CreateGameDetail } from '#lib/routes/home/createGameFlow.js';
 import { bindOpenGamesManager, type OpenGamesBindings } from '#lib/routes/home/bindOpenGamesManager.js';
@@ -113,11 +116,20 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
         showInstructionsModal = false;
     }
 
+    async function handleJoinByGameId(rawId: string) {
+        const gameId = normalizeJoinGameId(rawId);
+        try {
+            await GameApiClient.getGame(gameId);
+        } catch (err) {
+            throw new Error(describeJoinFailure(gameId, err));
+        }
+        await goto(`/game/${gameId}`);
+    }
+
     async function handleGameCreated(detail: CreateGameDetail) {
         const outcome = await createAndEnterGame(playerName, detail);
         if (!outcome.ok) {
-            error = outcome.error;
-            currentView = 'lobby';
+            throw new Error(outcome.error);
         }
     }
 
@@ -170,6 +182,7 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
         goConfigure,
         openInstructions,
         closeInstructions,
+        handleJoinByGameId,
         handleGameCreated,
         handleLobbyUpdate,
         setWsConnected,

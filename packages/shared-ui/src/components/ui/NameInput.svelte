@@ -58,15 +58,21 @@
         }
     });
 
+    let localError = $state<string | null>(null);
+    const displayError = $derived(error ?? localError);
+
     /**
      * Read the field itself, not only bound state: autofill, password managers and some
      * IMEs/automation set the value without an `input` event, which left the first click dead.
+     * Use type="button" (not submit) so a pre-hydration click cannot native-GET navigate away.
      */
-    function handleSubmit(event?: SubmitEvent) {
+    function handleSubmit(event?: Event) {
         event?.preventDefault();
         if (loading) return;
+        localError = null;
         if (inputElement) playerName = inputElement.value;
         if (!playerName.trim()) {
+            localError = 'Enter a name to continue.';
             inputElement?.focus();
             return;
         }
@@ -89,7 +95,7 @@
         <h2>{title}</h2>
     {/if}
 
-    <form onsubmit={handleSubmit} novalidate>
+    <form action="#" onsubmit={handleSubmit} novalidate>
         <input
             type="text"
             bind:this={inputElement}
@@ -105,20 +111,21 @@
         />
 
         <Button
-            type="submit"
+            type="button"
             variant="primary"
             size="lg"
             disabled={loading}
             {loading}
             data-testid="player-name-submit"
             customClass="submit-button"
+            onclick={() => handleSubmit()}
         >
             {buttonText}
         </Button>
     </form>
 
-    {#if error}
-        <p class="error">{error}</p>
+    {#if displayError}
+        <p class="error" role="alert">{displayError}</p>
     {/if}
 </div>
 

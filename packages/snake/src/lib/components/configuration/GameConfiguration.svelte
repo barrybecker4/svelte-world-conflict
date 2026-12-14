@@ -20,10 +20,12 @@
 
     interface Props {
         onBackHome?: () => void;
-        onGameCreated?: (detail: { playerSlots: PlayerSlot[]; settings: GameSettings }) => void;
+        onGameCreated?: (detail: { playerSlots: PlayerSlot[]; settings: GameSettings }) => void | Promise<void>;
     }
 
     let { onBackHome, onGameCreated }: Props = $props();
+    let creating = $state(false);
+    let createError = $state<string | null>(null);
 
     const defaults = defaultGameSettings();
     let playerSlots: PlayerSlot[] = $state([]);
@@ -116,8 +118,17 @@
         playerSlots = setSlotDifficulty(playerSlots, slotIndex, difficulty);
     }
 
-    function createGame() {
-        onGameCreated?.({ playerSlots, settings: currentSettings() });
+    async function createGame() {
+        if (creating) return;
+        creating = true;
+        createError = null;
+        try {
+            await onGameCreated?.({ playerSlots, settings: currentSettings() });
+        } catch (err) {
+            createError = err instanceof Error ? err.message : 'Failed to create game';
+        } finally {
+            creating = false;
+        }
     }
 </script>
 
@@ -134,9 +145,7 @@
             <details class="arena-settings-details" data-testid="arena-settings">
                 <summary class="arena-settings-summary">
                     Arena Settings
-                    <span class="arena-settings-meta"
-                        >{boardPreset} · {wrapBoard ? 'wrap' : 'walls'}</span
-                    >
+                    <span class="arena-settings-meta">{boardPreset} · {wrapBoard ? 'wrap' : 'walls'}</span>
                 </summary>
                 <div class="arena-settings-panel">
                     <GameSettingsPanel
@@ -169,11 +178,7 @@
         </Section>
 
         <Section title="Players ({playerSlots.length}/{SNAKE_CONSTANTS.MAX_PLAYERS})" borderBottom={true}>
-            <PlayerSlotsManager
-                {playerSlots}
-                onRemove={handleRemoveSlot}
-                onDifficultyChange={handleDifficultyChange}
-            />
+            <PlayerSlotsManager {playerSlots} onRemove={handleRemoveSlot} onDifficultyChange={handleDifficultyChange} />
             <div class="slot-actions">
                 <Button variant="secondary" size="sm" onclick={handleAddOpenSlot}>+ Open Slot</Button>
                 <Button variant="secondary" size="sm" onclick={handleAddAIPlayer}>+ AI Snake</Button>
@@ -181,13 +186,22 @@
         </Section>
 
         <Section title="" borderBottom={false}>
-            <Button
-                variant="primary"
-                size="md"
-                onclick={createGame}
-                customClass="create-btn"
-                data-testid="create-game-button">Create Game</Button
-            >
+            <div class="create-row">
+                <Button
+                    variant="primary"
+                    size="md"
+                    onclick={createGame}
+                    loading={creating}
+                    disabled={creating}
+                    customClass="create-btn"
+                    data-testid="create-game-button"
+                >
+                    {creating ? 'Creating…' : 'Create Game'}
+                </Button>
+                {#if createError}
+                    <p class="create-error" role="alert">{createError}</p>
+                {/if}
+            </div>
         </Section>
     </Panel>
 </div>
@@ -268,6 +282,19 @@
     }
     .arena-settings-panel {
         padding-top: 0.25rem;
+    }
+    .create-row {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+    }
+    .create-error {
+        margin: 0;
+        color: var(--text-error, #f87171);
+        font-size: 0.875rem;
+        text-align: center;
     }
     :global(.create-btn) {
         width: 100%;

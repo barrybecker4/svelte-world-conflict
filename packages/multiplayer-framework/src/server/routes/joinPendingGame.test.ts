@@ -29,6 +29,7 @@ describe('createJoinPendingGameHandler', () => {
             createStorage: () => ({
                 loadGame: async () => null,
                 addPlayerToGameFromRecord: async () => ({ ok: true as const }),
+                removePlayerFromGame: async () => true,
                 canGameStart: async () => false
             }),
             createPlayer: (name, slotIndex) => ({ name, slotIndex }),
@@ -53,10 +54,7 @@ describe('createJoinPendingGameHandler', () => {
         const game = pendingGame();
         const notifyRosterChange = vi.fn(async () => undefined);
         const playerJoined = vi.fn(async () => undefined);
-        const loadGame = vi
-            .fn()
-            .mockResolvedValueOnce(game)
-            .mockResolvedValueOnce(game);
+        const loadGame = vi.fn().mockResolvedValueOnce(game).mockResolvedValueOnce(game);
 
         const handler = createJoinPendingGameHandler({
             createStorage: () => ({
@@ -65,6 +63,7 @@ describe('createJoinPendingGameHandler', () => {
                     record.players.push(player);
                     return { ok: true as const };
                 },
+                removePlayerFromGame: async () => true,
                 canGameStart: async () => false
             }),
             createPlayer: (name, slotIndex) => ({ name, slotIndex }),
@@ -115,6 +114,7 @@ describe('createJoinPendingGameHandler', () => {
                     record.players.push(player);
                     return { ok: true as const };
                 },
+                removePlayerFromGame: async () => true,
                 canGameStart: async () => true
             }),
             createPlayer: (name, slotIndex) => ({ name, slotIndex }),
@@ -139,9 +139,14 @@ describe('createJoinPendingGameHandler', () => {
         expect(notifyRosterChange).toHaveBeenCalledWith(startedGame, true);
     });
 
-    it('hard-fails when auto-start fails after seat claim', async () => {
+    it('hard-fails and rolls back the seat when auto-start fails after seat claim', async () => {
         const game = pendingGame();
         const notifyRosterChange = vi.fn(async () => undefined);
+        const playerJoined = vi.fn(async () => undefined);
+        const removePlayerFromGame = vi.fn(async (_gameId: string, slotIndex: number) => {
+            game.players = game.players.filter(p => p.slotIndex !== slotIndex);
+            return true;
+        });
 
         const handler = createJoinPendingGameHandler({
             createStorage: () => ({
@@ -150,11 +155,13 @@ describe('createJoinPendingGameHandler', () => {
                     record.players.push(player);
                     return { ok: true as const };
                 },
+                removePlayerFromGame,
                 canGameStart: async () => true
             }),
             createPlayer: (name, slotIndex) => ({ name, slotIndex }),
             startGame: async () => ({ success: false }),
-            notifyRosterChange
+            notifyRosterChange,
+            playerJoined
         });
 
         const response = await handler({
@@ -168,8 +175,11 @@ describe('createJoinPendingGameHandler', () => {
 
         expect(response.status).toBe(400);
         expect(await response.json()).toEqual({
-            error: 'Joined but failed to start the full game'
+            error: 'Joined but failed to start the full game. The seat was released — try again.'
         });
+        expect(removePlayerFromGame).toHaveBeenCalledWith('g1', 1);
+        expect(playerJoined).not.toHaveBeenCalled();
         expect(notifyRosterChange).not.toHaveBeenCalled();
+        expect(game.players).toEqual([{ slotIndex: 0, name: 'Host' }]);
     });
 });
