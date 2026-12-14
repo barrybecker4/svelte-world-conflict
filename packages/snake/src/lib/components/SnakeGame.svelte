@@ -525,9 +525,7 @@
                             <button type="button" class="stall-btn primary" onclick={retryCountdownSync}>
                                 Retry sync
                             </button>
-                            <button type="button" class="stall-btn" onclick={() => location.reload()}>
-                                Reload
-                            </button>
+                            <button type="button" class="stall-btn" onclick={() => location.reload()}> Reload </button>
                         </div>
                     {/if}
                 </div>
