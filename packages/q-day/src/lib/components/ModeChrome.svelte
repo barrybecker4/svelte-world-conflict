@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import { AudioButton, FeedbackButton, FeedbackDialog, GameInstructionsModal, IconButton } from 'shared-ui';
     import type { TutorialCard } from 'shared-ui';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
@@ -22,9 +23,15 @@
 
     let showInstructions = $state(false);
     let showFeedback = $state(false);
+    // SSR markup is clickable before client handlers attach; e2e waits on this.
+    let hydrated = $state(false);
+
+    onMount(() => {
+        hydrated = true;
+    });
 </script>
 
-<div class="chrome" data-testid={testid}>
+<div class="chrome" data-testid={testid} data-hydrated={hydrated ? 'true' : 'false'}>
     <AudioButton {audioSystem} testSound={SOUNDS.READY} />
     <IconButton
         title="How to Play"

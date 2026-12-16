@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import { CollapsibleSidePanel, Panel } from 'shared-ui';
     import {
         campaignProgress,
@@ -55,6 +56,12 @@
     });
     let earnedStars = $state(0);
     let sidePanelOpen = $state(false);
+    // SSR markup is clickable before client handlers attach; e2e waits on this.
+    let hydrated = $state(false);
+
+    onMount(() => {
+        hydrated = true;
+    });
 
     const currentPhaseIndex = $derived(PHASES.findIndex(item => item.id === phase));
 
@@ -90,7 +97,7 @@
     }
 </script>
 
-<div class="shell" data-testid={`level-shell-${levelId}`}>
+<div class="shell" data-testid={`level-shell-${levelId}`} data-hydrated={hydrated ? 'true' : 'false'}>
     <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="qday-campaign-level-main">
         {#snippet panel()}
             <nav class="level-nav" data-testid="campaign-level-nav" aria-label="Campaign level">

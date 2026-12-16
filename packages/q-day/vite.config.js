@@ -75,6 +75,21 @@ export default defineConfig({
     define: {
         __APP_VERSION__: JSON.stringify(pkg.version)
     },
+    server: {
+        ...(process.env.PW_E2E === '1'
+            ? { hmr: false }
+            : {
+                  watch: {
+                      ignored: [
+                          '**/playwright-report/**',
+                          '**/test-results/**',
+                          '**/.wrangler/**',
+                          '**/blob-report/**',
+                          '**/tests/**'
+                      ]
+                  }
+              })
+    },
     resolve: {
         // shared-ui is source-aliased; without dedupe, its imports can resolve a
         // nested svelte copy and SSR onDestroy crashes (ssr_context is null).

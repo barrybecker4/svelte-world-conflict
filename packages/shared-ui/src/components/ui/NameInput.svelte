@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import Button from './Button.svelte';
     import BackToGamesLink from './BackToGamesLink.svelte';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
@@ -39,6 +40,12 @@
     let playerName = $state(value !== undefined ? value : getInitialName());
 
     let inputElement: HTMLInputElement;
+    // SSR markup is clickable before client handlers attach; e2e waits on this.
+    let hydrated = $state(false);
+
+    onMount(() => {
+        hydrated = true;
+    });
 
     $effect(() => {
         if (value !== undefined) {
@@ -85,7 +92,7 @@
     }
 </script>
 
-<div class="name-input-container">
+<div class="name-input-container" data-testid="name-input" data-hydrated={hydrated ? 'true' : 'false'}>
     {#if showBackToGames}
         <div class="name-input-back">
             <BackToGamesLink />
