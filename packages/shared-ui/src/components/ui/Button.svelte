@@ -50,7 +50,7 @@
     );
 </script>
 
-<button class={classes} {disabled} {type} {title} onclick={handleClick} {...rest}>
+<button class={classes} {disabled} {type} {title} {...rest} onclick={handleClick}>
     {#if loading}
         <div class="btn-spinner"></div>
     {/if}

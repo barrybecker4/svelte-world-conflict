@@ -29,7 +29,8 @@ test.describe('Smoke @smoke', () => {
     test('lab how-to-play opens mode tutorial', async ({ page }) => {
         await page.goto('/lab');
         await expect(page.getByTestId('lab-page')).toBeVisible({ timeout: 30000 });
-        await expect(page.getByTestId('lab-mode-chrome')).toBeVisible();
+        const chrome = page.getByTestId('lab-mode-chrome');
+        await expect(chrome).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
         await page.getByTestId('how-to-play-btn').click();
         await expect(page.getByTestId('instructions-modal')).toBeVisible();
         await expect(page.getByText('What the Lab is')).toBeVisible();

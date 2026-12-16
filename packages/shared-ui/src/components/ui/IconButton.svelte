@@ -45,11 +45,11 @@
 </script>
 
 {#if href && !disabled}
-    <a class={classes} {href} {title} {rel} {target} onclick={handleClick} {...rest}>
+    <a class={classes} {href} {title} {rel} {target} {...rest} onclick={handleClick}>
         {@render children?.()}
     </a>
 {:else}
-    <button class={classes} {disabled} {title} onclick={handleClick} {...rest}>
+    <button class={classes} {disabled} {title} {...rest} onclick={handleClick}>
         {@render children?.()}
     </button>
 {/if}

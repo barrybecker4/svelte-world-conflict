@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
 import { expectWaitingRoomOrGameInterface } from 'e2e-shared/helpers/concurrentJoin';
 import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
@@ -98,6 +99,9 @@ export async function createTankBattleGame(page: Page, playerName: string): Prom
 
     const nameInput = page.getByTestId('player-name-input');
     if (await nameInput.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await expect(page.getByTestId('name-input')).toHaveAttribute('data-hydrated', 'true', {
+            timeout: 30000
+        });
         await nameInput.fill(playerName);
         await page.getByTestId('player-name-submit').click();
         await page.getByTestId('home-screen').waitFor({ state: 'visible', timeout: 10000 });

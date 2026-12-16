@@ -12,8 +12,10 @@ async function completeLevelThroughQuiz(
     runTask: () => Promise<void>
 ) {
     await page.goto(`/campaign/${levelId}`);
-    await expect(page.getByTestId(`level-shell-${levelId}`)).toBeVisible({ timeout: 30000 });
+    const shell = page.getByTestId(`level-shell-${levelId}`);
+    await expect(shell).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
     await page.getByTestId('level-intro-continue').click();
+    await expect(page.getByTestId('level-task-hint')).toBeVisible({ timeout: 15000 });
     await runTask();
     await page.getByTestId('level-to-attacker').click();
     await page.getByTestId('level-skip-attacker').click();
@@ -25,12 +27,14 @@ async function completeLevelThroughQuiz(
 }
 
 test.describe('Campaign smoke', () => {
-    test.setTimeout(120000);
+    // Levels 0–2 plus tutorial/nav; hydration waits make the full path longer than 2m in CI.
+    test.setTimeout(180000);
 
     test('levels 0–2 are completable and unlock sequentially', async ({ page }) => {
         await page.goto('/campaign');
         await expect(page.getByTestId('campaign-hub')).toBeVisible({ timeout: 30000 });
-        await expect(page.getByTestId('campaign-mode-chrome')).toBeVisible();
+        const chrome = page.getByTestId('campaign-mode-chrome');
+        await expect(chrome).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
         await page.getByTestId('how-to-play-btn').click();
         await expect(page.getByTestId('instructions-modal')).toBeVisible();
         await expect(page.getByText('What the campaign is')).toBeVisible();

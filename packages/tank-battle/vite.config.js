@@ -76,6 +76,21 @@ export default defineConfig({
     define: {
         __APP_VERSION__: JSON.stringify(pkg.version)
     },
+    server: {
+        ...(process.env.PW_E2E === '1'
+            ? { hmr: false }
+            : {
+                  watch: {
+                      ignored: [
+                          '**/playwright-report/**',
+                          '**/test-results/**',
+                          '**/.wrangler/**',
+                          '**/blob-report/**',
+                          '**/tests/**'
+                      ]
+                  }
+              })
+    },
     resolve: {
         alias: {
             'multiplayer-framework/shared': resolve(__dirname, '../multiplayer-framework/dist/shared/index.js'),

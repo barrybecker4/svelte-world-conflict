@@ -18,6 +18,13 @@ async function submitPlayerNameIfVisible(page: Page, playerName: string): Promis
     if (!(await nameInput.isVisible({ timeout: 3000 }).catch(() => false))) {
         return false;
     }
+    const nameGate = page.getByTestId('name-gate-screen');
+    const nameForm = page.getByTestId('name-input');
+    if (await nameGate.isVisible({ timeout: 500 }).catch(() => false)) {
+        await expect(nameGate).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
+    } else if (await nameForm.isVisible({ timeout: 500 }).catch(() => false)) {
+        await expect(nameForm).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
+    }
     await nameInput.fill(playerName);
     await page.getByTestId('player-name-submit').click();
     await waitForClientReady(page);
