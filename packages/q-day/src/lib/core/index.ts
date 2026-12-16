@@ -10,7 +10,14 @@ export {
     type ToySignatureScheme
 } from './types';
 export { REAL_SIZES, SHRINCS_FALLBACK_BYTES, type RealSizeEntry } from './sizes/realSizes';
-export { SCHEME_DISPLAY_NAMES, ARCHETYPE_DISPLAY_NAMES, schemeDisplayName, archetypeDisplayName } from './displayNames';
+export {
+    SCHEME_DISPLAY_NAMES,
+    SCHEME_ALIASES,
+    ARCHETYPE_DISPLAY_NAMES,
+    schemeAlias,
+    schemeDisplayName,
+    archetypeDisplayName
+} from './displayNames';
 export * from './wots';
 export * from './merkle';
 export { schnorrScheme, schnorrPublicFromSecret } from './schemes/schnorr';

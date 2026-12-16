@@ -92,7 +92,7 @@
 <div class="plot" data-testid="z-cloud-plot">
     <header class="head">
         <ToyBadge />
-        <h3>z-cloud (ML-DSA)</h3>
+        <h3>z-cloud (ML-DSA / Dilithium)</h3>
         <ExplainTip
             text="Without rejection sampling, averaging c·z recovers the secret. With rejection on, accepted z look random inside the safe box."
             testid="z-cloud-tip"
@@ -133,7 +133,7 @@
         />
     </div>
 
-    <svg viewBox="0 0 {size} {size}" role="img" aria-label="ML-DSA response cloud">
+    <svg viewBox="0 0 {size} {size}" role="img" aria-label="ML-DSA (Dilithium) response cloud">
         <text x="8" y="16" class="axis">z₁</text>
         <text x={size - 24} y={size - 8} class="axis">z₀</text>
         <line x1="0" y1={origin} x2={size} y2={origin} class="axis-line" />

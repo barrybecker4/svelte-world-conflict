@@ -1,4 +1,4 @@
-import type { SchemeId } from '../core/index.js';
+import { schemeDisplayName, type SchemeId } from '../core/index.js';
 
 export interface WalletScenario {
     id: string;
@@ -15,7 +15,7 @@ export const WALLET_SCENARIOS: WalletScenario[] = [
         title: 'Cold storage vault',
         prompt: 'Rarely signs; wants the most conservative hash-only story and can tolerate huge signatures.',
         correctSchemeId: 'slh-dsa',
-        rationale: 'SLH-DSA is hash-based and stateless; size is the cost.'
+        rationale: `${schemeDisplayName('slh-dsa')} is hash-based and stateless; size is the cost.`
     },
     {
         id: 'mobile-wallet',
@@ -29,14 +29,14 @@ export const WALLET_SCENARIOS: WalletScenario[] = [
         title: 'Exchange hot wallet',
         prompt: 'High volume, no appetite for lost-state drama; medium-size lattice signatures are fine.',
         correctSchemeId: 'ml-dsa',
-        rationale: 'ML-DSA is stateless with solid NIST standardization.'
+        rationale: `${schemeDisplayName('ml-dsa')} is stateless with solid NIST standardization.`
     },
     {
         id: 'bandwidth',
         title: 'Bandwidth-tight link',
         prompt: 'Needs the smallest lattice-style signatures and can run a careful sampler.',
         correctSchemeId: 'falcon',
-        rationale: 'Falcon targets compact signatures when implementation quality is high.'
+        rationale: `${schemeDisplayName('falcon')} targets compact signatures when implementation quality is high.`
     },
     {
         id: 'legacy',

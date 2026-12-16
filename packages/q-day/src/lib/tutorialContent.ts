@@ -1,4 +1,5 @@
 import type { TutorialCard } from 'shared-ui';
+import { schemeDisplayName } from './core/displayNames.js';
 
 /** Short overview for home + lobby How to Play. */
 export const HOME_OVERVIEW_CARDS: TutorialCard[] = [
@@ -47,7 +48,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         icon: '⚛️',
         content: [
             '<strong>Shor’s algorithm</strong> solves the elliptic-curve discrete log problem, so it breaks Schnorr/ECDSA once a public key is exposed on-chain (P2PK outputs, reused addresses, Taproot key path). Roughly 6–7M BTC is estimated to be exposed today.',
-            'Schnorr (BIP-340) is tiny: <strong>64 B</strong> signature / <strong>32 B</strong> public key. SLH-DSA-128s signatures are about <strong>123×</strong> larger — that size-vs-security trade-off is the core lesson.',
+            `Schnorr (BIP-340) is tiny: <strong>64 B</strong> signature / <strong>32 B</strong> public key. ${schemeDisplayName('slh-dsa')} signatures (set SLH-DSA-128s) are about <strong>123×</strong> larger — that size-vs-security trade-off is the core lesson.`,
             'Per-wallet “Exposed at Q≥n” badges are a <strong>toy model</strong> of when quantum pressure starts draining unmigrated value — not a calendar date.',
             'Draft BIP-360 is <strong>P2MR</strong> (Pay-to-Merkle-Root): a SegWit v2 output with the key path removed. It is still Draft and does <strong>not</strong> itself add a post-quantum signature scheme.'
         ]
@@ -88,10 +89,10 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         icon: '🔏',
         content: [
             '<strong>Schnorr</strong> — today’s 64 B / 32 B baseline (BIP-340); Shor-broken once the public key is exposed. Migrate away.',
-            '<strong>SLH-DSA</strong> (FIPS 205, SLH-DSA-128s) — hash-based, conservative, 7,856 B signatures (good for cold vaults).',
+            `<strong>${schemeDisplayName('slh-dsa')}</strong> — FIPS 205, set SLH-DSA-128s. Hash-based, conservative, 7,856 B signatures (good for cold vaults). SPHINCS+ is the earlier name.`,
             '<strong>SHRINCS</strong> (draft BIP) — stateful 548–4,619 B; ~5,777 B fallback after a bad restore (figures may change).',
-            '<strong>ML-DSA</strong> (FIPS 204, ML-DSA-44) — lattice standard path; 2,420 / 1,312 B; solid all-rounder.',
-            '<strong>Falcon</strong> (FN-DSA, FIPS 206 pending, Falcon-512) — 666 / 897 B; smallest NIST lattice option here.',
+            `<strong>${schemeDisplayName('ml-dsa')}</strong> — FIPS 204, set ML-DSA-44. Lattice standard path; 2,420 / 1,312 B; solid all-rounder. Dilithium is the earlier name.`,
+            `<strong>${schemeDisplayName('falcon')}</strong> — FIPS 206 still unpublished, set Falcon-512. 666 / 897 B; smallest NIST lattice option here. Falcon is the common name.`,
             'The number under each scheme is <strong>scheme health</strong> (0–100). Only the Security Researcher spends the shared pool to raise health.'
         ]
     },
@@ -129,7 +130,7 @@ export const CAMPAIGN_TUTORIAL_CARDS: TutorialCard[] = [
         title: 'What the campaign is',
         icon: '🗺️',
         content: [
-            'Eight solo levels walk from <strong>Schnorr’s quantum problem</strong> through hash ladders, Merkle trees, SHRINCS tickets, ML-DSA rejection, Falcon lattices, and choosing a fit.',
+            `Eight solo levels walk from <strong>Schnorr’s quantum problem</strong> through hash ladders, Merkle trees, SHRINCS tickets, ${schemeDisplayName('ml-dsa')} rejection, ${schemeDisplayName('falcon')} lattices, and choosing a fit.`,
             'Progress and stars are stored in <strong>this browser only</strong> — no account required. Everything remains TOY.'
         ]
     },
@@ -175,15 +176,15 @@ export const LAB_TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             '<strong>Schnorr baseline</strong> — sign a message, run toy Shor to recover the secret scalar, and forge a payment.',
             '<strong>Hash ladder</strong> &amp; <strong>Merkle tree</strong> — one-time WOTS chains folded under a single public root.',
-            '<strong>SLH-DSA hypertree</strong> &amp; <strong>Ticket book</strong> — stateless leaf collisions vs SHRINCS stateful restore discipline.'
+            `<strong>${schemeDisplayName('slh-dsa')} hypertree</strong> &amp; <strong>Ticket book</strong> — stateless leaf collisions vs SHRINCS stateful restore discipline.`
         ]
     },
     {
         title: 'Lattice family',
         icon: '📐',
         content: [
-            '<strong>Lattice plot</strong> — Falcon-style good basis vs public basis and short signature vectors.',
-            '<strong>z-cloud</strong> — ML-DSA-style responses; rejection sampling hides the secret (turn it off to see leakage).'
+            `<strong>Lattice plot</strong> — ${schemeDisplayName('falcon')}-style good basis vs public basis and short signature vectors.`,
+            `<strong>z-cloud</strong> — ${schemeDisplayName('ml-dsa')}-style responses; rejection sampling hides the secret (turn it off to see leakage).`
         ]
     },
     {

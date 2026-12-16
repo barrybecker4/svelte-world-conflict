@@ -2,6 +2,8 @@
     import {
         DEFAULT_TOY_DIAL,
         REAL_SIZES,
+        schemeDisplayName,
+        type SchemeId,
         SeededRandom,
         SHRINCS_FALLBACK_BYTES,
         falconScheme,
@@ -26,9 +28,9 @@
         note?: string;
     }
 
-    function toyRow(label: string, measure: () => { signatureUnits: number; publicKeyUnits: number }): SizeRow {
+    function toyRow(id: SchemeId, measure: () => { signatureUnits: number; publicKeyUnits: number }): SizeRow {
         const sizes = measure();
-        return { label, signature: sizes.signatureUnits, publicKey: sizes.publicKeyUnits };
+        return { label: schemeDisplayName(id), signature: sizes.signatureUnits, publicKey: sizes.publicKeyUnits };
     }
 
     const toyRows: SizeRow[] = [
@@ -141,7 +143,7 @@
                     Real
                 </button>
                 <ExplainTip
-                    text="Display-only figures: BIP-340 Schnorr, SLH-DSA-128s (FIPS 205), ML-DSA-44 (FIPS 204), Falcon-512 (FIPS 206 pending), SHRINCS draft (incl. 5,777 B fallback)."
+                    text="Display-only figures: BIP-340 Schnorr, SLH-DSA-128s / SPHINCS+ (FIPS 205), ML-DSA-44 / Dilithium (FIPS 204), Falcon-512 / FN-DSA (FIPS 206 pending), SHRINCS draft (incl. 5,777 B fallback)."
                     testid="size-bars-real-tip"
                 />
             </span>

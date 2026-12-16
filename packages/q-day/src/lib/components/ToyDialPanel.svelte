@@ -23,8 +23,16 @@
         })
     }: Props = $props();
 
-    const PRESETS: Array<{ id: string; label: string; values: Pick<ToyDial, 'hashBits' | 'treeHeight' | 'challengeBits'> & { dimension: number } }> = [
-        { id: 'tiny', label: 'Tiny toy (default)', values: { hashBits: 4, treeHeight: 3, dimension: 2, challengeBits: 1 } },
+    const PRESETS: Array<{
+        id: string;
+        label: string;
+        values: Pick<ToyDial, 'hashBits' | 'treeHeight' | 'challengeBits'> & { dimension: number };
+    }> = [
+        {
+            id: 'tiny',
+            label: 'Tiny toy (default)',
+            values: { hashBits: 4, treeHeight: 3, dimension: 2, challengeBits: 1 }
+        },
         { id: 'medium', label: 'Medium toy', values: { hashBits: 6, treeHeight: 4, dimension: 6, challengeBits: 3 } },
         { id: 'hard', label: 'Hard toy', values: { hashBits: 8, treeHeight: 4, dimension: 12, challengeBits: 4 } }
     ];
@@ -138,7 +146,7 @@
             <div class="scale-track" role="presentation">
                 <div class="scale-fill lattice" style="width: {barPct(costs.lattice)}%"></div>
             </div>
-            <span class="real-note">Real ML-DSA / Falcon: dim 512–1024</span>
+            <span class="real-note">Real ML-DSA (Dilithium) / Falcon (FN-DSA): dim 512–1024</span>
         </div>
         <div>
             <dt>Guesser cost (2^{dial.challengeBits})</dt>
@@ -151,13 +159,15 @@
         <div class="wide" data-testid="toy-dial-tree-capacity">
             <dt>Merkle capacity (height {dial.treeHeight})</dt>
             <dd>{treeCapacity} leaves · ~{birthdayBound} sigs to 50% stateless collision</dd>
-            <span class="real-note">Real SLH-DSA hypertree: ~2^64 leaves so random leaf reuse stays negligible</span>
+            <span class="real-note"
+                >Real SLH-DSA (SPHINCS+) hypertree: ~2^64 leaves so random leaf reuse stays negligible</span
+            >
         </div>
     </dl>
 
     <p class="status" data-testid="toy-dial-status">
-        Live estimatedCost() readouts for hashBits={dial.hashBits}, height={dial.treeHeight}, dim={dial.lattice.dimension},
-        challengeBits={dial.challengeBits}.
+        Live estimatedCost() readouts for hashBits={dial.hashBits}, height={dial.treeHeight}, dim={dial.lattice
+            .dimension}, challengeBits={dial.challengeBits}.
     </p>
 </div>
 

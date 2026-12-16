@@ -50,7 +50,7 @@
             id: 'lattice',
             label: 'Lattice',
             blurb: 'Instant in 2D; cost grows with dimension.',
-            tip: 'Toy lattice reduction: easy in 2D (recovers a short basis), but estimated cost explodes as dimension grows. Real ML-DSA/Falcon use high dimension so this stays hard.'
+            tip: 'Toy lattice reduction: easy in 2D (recovers a short basis), but estimated cost explodes as dimension grows. Real ML-DSA (Dilithium) and Falcon (FN-DSA) use high dimension so this stays hard.'
         },
         {
             id: 'brute',
@@ -61,8 +61,8 @@
         {
             id: 'averaging',
             label: 'Averaging',
-            blurb: 'Averages ML-DSA responses when rejection is off.',
-            tip: 'Averaging attack on toy ML-DSA: if rejection sampling is off, responses leak the secret vector and averaging many signatures recovers it.'
+            blurb: 'Averages ML-DSA (Dilithium) responses when rejection is off.',
+            tip: 'Averaging attack on toy ML-DSA (Dilithium): if rejection sampling is off, responses leak the secret vector and averaging many signatures recovers it.'
         }
     ];
 

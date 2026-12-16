@@ -86,7 +86,7 @@
 <div class="plot" data-testid="lattice-plot">
     <header class="head">
         <ToyBadge />
-        <h3>Lattice plot (Falcon toy)</h3>
+        <h3>Lattice plot (Falcon / FN-DSA toy)</h3>
         <ExplainTip
             text="A good secret basis finds short signature vectors inside the bound circle. The skewed public basis produces long vectors that fail verification."
             testid="lattice-plot-tip"

@@ -1,4 +1,4 @@
-import type { SchemeId } from '../core/index.js';
+import { schemeDisplayName, type SchemeId } from '../core/index.js';
 import type { AttackerId } from '../core/attackers/types.js';
 
 export type LevelId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -51,7 +51,7 @@ export const LEVELS: LevelDefinition[] = [
         schemeId: 'slh-dsa',
         attackers: ['reuse'],
         takeaway: 'Stateless, big signatures, tiny keys.',
-        intro: 'SLH-DSA picks leaves from the message — no ticket counter. Toy capacity is tiny, so collisions appear fast.',
+        intro: `${schemeDisplayName('slh-dsa')} picks leaves from the message — no ticket counter. Toy capacity is tiny, so collisions appear fast.`,
         taskHint: 'Sign several messages and watch the collision meter.',
         tradeOff: 'No state to lose; signatures are large and capacity is finite in the toy.'
     },
@@ -71,7 +71,7 @@ export const LEVELS: LevelDefinition[] = [
         schemeId: 'ml-dsa',
         attackers: ['averaging'],
         takeaway: 'Why rejection sampling exists; medium size, fast.',
-        intro: 'ML-DSA hides the secret by rejecting leaky responses. Toggle rejection and watch averaging.',
+        intro: `${schemeDisplayName('ml-dsa')} hides the secret by rejecting leaky responses. Toggle rejection and watch averaging.`,
         taskHint: 'Compare averaging with rejection on vs off.',
         tradeOff: 'Rejection sampling costs retries but stops the averaging leak.'
     },
@@ -81,7 +81,7 @@ export const LEVELS: LevelDefinition[] = [
         schemeId: 'falcon',
         attackers: ['lattice-reduction'],
         takeaway: 'Smallest lattice signatures, delicate sampler.',
-        intro: 'Falcon signs with short lattice vectors from a good secret basis. The public basis is weak on purpose in the toy.',
+        intro: `${schemeDisplayName('falcon')} signs with short lattice vectors from a good secret basis. The public basis is weak on purpose in the toy.`,
         taskHint: 'Compare good vs public basis clouds; note Gaussian sampling.',
         tradeOff: 'Compact signatures; implementation and sampling quality matter.'
     },

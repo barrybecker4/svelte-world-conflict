@@ -2,6 +2,7 @@
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
     import { effectiveMigrationCostBytes, migrationCostBytes } from '#lib/core/coop/fit.js';
     import { REAL_SIZES, SHRINCS_FALLBACK_BYTES } from '#lib/core/sizes/realSizes.js';
+    import { schemeDisplayName } from '#lib/core/displayNames.js';
     import type { SchemeId } from '#lib/core/types.js';
 
     interface Props {
@@ -24,7 +25,7 @@
     const GUIDE_ROWS: GuideRow[] = [
         {
             id: 'slh-dsa',
-            name: 'SLH-DSA',
+            name: schemeDisplayName('slh-dsa'),
             family: 'Hash-based (FIPS 205)',
             stateModel: 'Stateless',
             bestFor: 'Cold vaults — conservative security, tiny 32 B public key.',
@@ -40,7 +41,7 @@
         },
         {
             id: 'ml-dsa',
-            name: 'ML-DSA',
+            name: schemeDisplayName('ml-dsa'),
             family: 'Lattice (FIPS 204)',
             stateModel: 'Stateless',
             bestFor: 'Exchange hot wallets & multisig treasuries — balanced speed and size.',
@@ -48,8 +49,8 @@
         },
         {
             id: 'falcon',
-            name: 'Falcon',
-            family: 'Lattice (FN-DSA, FIPS 206 pending)',
+            name: schemeDisplayName('falcon'),
+            family: 'Lattice (FIPS 206 pending)',
             stateModel: 'Stateless',
             bestFor: 'Lightning-style wallets — smallest of the NIST lattice signatures here.',
             watchOut: 'Delicate Gaussian sampler raises implementation risk.'
@@ -87,8 +88,8 @@
     {#if schnorrSize}
         <p class="baseline" data-testid="scheme-guide-schnorr-baseline">
             Baseline contrast: <strong>{schnorrSize.label}</strong> is {schnorrSize.signatureBytes} B sig /
-            {schnorrSize.publicKeyBytes} B pk. SLH-DSA-128s signatures are about 123× larger — the core migration lesson.
-            Shor’s algorithm breaks Schnorr/ECDSA once a public key is exposed on-chain.
+            {schnorrSize.publicKeyBytes} B pk. SLH-DSA-128s (SPHINCS+) signatures are about 123× larger — the core migration
+            lesson. Shor’s algorithm breaks Schnorr/ECDSA once a public key is exposed on-chain.
         </p>
     {/if}
 

@@ -25,24 +25,24 @@ export const REAL_SIZES: RealSizeEntry[] = [
     },
     {
         schemeId: 'ml-dsa',
-        label: 'ML-DSA-44',
+        label: 'ML-DSA-44 (Dilithium)',
         signatureBytes: 2420,
         publicKeyBytes: 1312,
-        note: 'FIPS 204 Table 2 (NIST Category 2)'
+        note: 'FIPS 204 Table 2 (NIST Category 2). Dilithium is the earlier name for ML-DSA.'
     },
     {
         schemeId: 'falcon',
-        label: 'Falcon-512',
+        label: 'Falcon-512 (FN-DSA)',
         signatureBytes: 666,
         publicKeyBytes: 897,
-        note: 'Padded; FN-DSA / FIPS 206 unpublished'
+        note: 'Padded. Falcon is the common name; FN-DSA / FIPS 206 is unpublished.'
     },
     {
         schemeId: 'slh-dsa',
-        label: 'SLH-DSA-128s',
+        label: 'SLH-DSA-128s (SPHINCS+)',
         signatureBytes: 7856,
         publicKeyBytes: 32,
-        note: 'FIPS 205 Table 2'
+        note: 'FIPS 205 Table 2. SPHINCS+ is the earlier name for SLH-DSA.'
     },
     {
         schemeId: 'shrincs',

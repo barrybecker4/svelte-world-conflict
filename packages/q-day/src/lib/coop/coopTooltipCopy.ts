@@ -1,4 +1,5 @@
 import type { Archetype, CoopRole } from '#lib/core/coop/types.js';
+import { schemeDisplayName } from '#lib/core/displayNames.js';
 import type { SchemeId } from '#lib/core/types.js';
 
 export const METER_TIPS = {
@@ -41,13 +42,11 @@ export const EVENT_LOG_TIP =
 export const SCHEME_TIPS: Record<SchemeId, string> = {
     schnorr:
         'Today’s BIP-340 baseline (64 B sig / 32 B pk). Shor breaks Schnorr/ECDSA once a public key is exposed. Migrate away before Q-Day.',
-    'slh-dsa':
-        'SLH-DSA-128s (FIPS 205): 7,856 B sig / 32 B pk. Conservative hash-based and stateless. Strong cold-vault fit.',
+    'slh-dsa': `${schemeDisplayName('slh-dsa')} — set SLH-DSA-128s (FIPS 205): 7,856 B sig / 32 B pk. Same scheme as SPHINCS+. Conservative hash-based and stateless. Strong cold-vault fit.`,
     shrincs:
         'Draft BIP: stateful 548–4,619 B; fallback ~5,777 B after a bad restore (figures may change). Track tickets carefully.',
-    'ml-dsa':
-        'ML-DSA-44 (FIPS 204): 2,420 B sig / 1,312 B pk. Solid all-rounder for hot wallets and treasuries. No ticket state.',
-    falcon: 'Falcon-512 (FN-DSA, FIPS 206 pending): 666 B sig / 897 B pk. Smallest NIST lattice option here; harder to implement correctly.'
+    'ml-dsa': `${schemeDisplayName('ml-dsa')} — set ML-DSA-44 (FIPS 204): 2,420 B sig / 1,312 B pk. Same scheme as Dilithium. Solid all-rounder for hot wallets and treasuries. No ticket state.`,
+    falcon: `${schemeDisplayName('falcon')} — set Falcon-512 (FIPS 206 pending): 666 B sig / 897 B pk. Same scheme; Falcon is the common name. Smallest NIST lattice option here; harder to implement correctly.`
 };
 
 export const SCHEME_HEALTH_TIP =
@@ -58,11 +57,11 @@ export const EXPOSURE_BADGE_TIP =
     'In real Bitcoin, exposure means a revealed public key (P2PK, reused addresses, Taproot key path) that Shor can attack. Roughly 6–7M BTC is estimated exposed. This badge’s Q≥n threshold is a toy model only.';
 
 export const ARCHETYPE_TIPS: Record<Archetype, string> = {
-    'cold-vault': 'Offline long-term storage. Prefers conservative, large hash signatures (SLH-DSA).',
+    'cold-vault': `Offline long-term storage. Prefers conservative, large hash signatures (${schemeDisplayName('slh-dsa')}).`,
     'hardware-wallet': 'Device-held keys. Likes smaller stateful hash signatures when tickets are tracked (SHRINCS).',
-    'exchange-hot': 'Online high-throughput wallet. Prefers lattice standards with no state (ML-DSA).',
-    lightning: 'Payment-channel style: wants compact NIST lattice signatures (Falcon).',
-    'multisig-treasury': 'Shared control treasury. Prefers robust lattice schemes (ML-DSA).'
+    'exchange-hot': `Online high-throughput wallet. Prefers lattice standards with no state (${schemeDisplayName('ml-dsa')}).`,
+    lightning: `Payment-channel style: wants compact NIST lattice signatures (${schemeDisplayName('falcon')}).`,
+    'multisig-treasury': `Shared control treasury. Prefers robust lattice schemes (${schemeDisplayName('ml-dsa')}).`
 };
 
 export const ROLE_TIPS: Record<CoopRole, string> = {

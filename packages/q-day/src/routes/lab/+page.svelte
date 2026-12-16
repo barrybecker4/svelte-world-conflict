@@ -39,7 +39,7 @@
         { id: 'schnorr-demo', title: 'Schnorr baseline', category: 'baseline' },
         { id: 'hash-ladder', title: 'Hash ladder', category: 'hash' },
         { id: 'merkle-tree', title: 'Merkle tree', category: 'hash' },
-        { id: 'hypertree', title: 'SLH-DSA hypertree', category: 'hash' },
+        { id: 'hypertree', title: 'SLH-DSA (SPHINCS+) hypertree', category: 'hash' },
         { id: 'ticket-book', title: 'Ticket book', category: 'hash' },
         { id: 'lattice-plot', title: 'Lattice plot', category: 'lattice' },
         { id: 'z-cloud', title: 'z-cloud', category: 'lattice' },
@@ -77,10 +77,10 @@
         { topic: 'Schnorr & Shor', question: LEVEL_QUIZZES[0] },
         { topic: 'Hash ladders (WOTS)', question: LEVEL_QUIZZES[1] },
         { topic: 'Merkle trees', question: LEVEL_QUIZZES[2] },
-        { topic: 'SLH-DSA statelessness', question: LEVEL_QUIZZES[3] },
+        { topic: 'SLH-DSA (SPHINCS+) statelessness', question: LEVEL_QUIZZES[3] },
         { topic: 'SHRINCS backup state', question: LEVEL_QUIZZES[4] },
-        { topic: 'ML-DSA rejection sampling', question: LEVEL_QUIZZES[5] },
-        { topic: 'Falcon good vs weak basis', question: LEVEL_QUIZZES[6] },
+        { topic: 'ML-DSA (Dilithium) rejection sampling', question: LEVEL_QUIZZES[5] },
+        { topic: 'Falcon (FN-DSA) good vs weak basis', question: LEVEL_QUIZZES[6] },
         { topic: 'Choosing a wallet fit', question: LEVEL_QUIZZES[7] }
     ];
 
@@ -197,8 +197,8 @@
                     <section id="hypertree">
                         <Panel>
                             <p class="caption">
-                                Stateless SLH-DSA leaf selection: sign messages and watch birthday collisions appear in
-                                a tiny toy tree.
+                                Stateless SLH-DSA (SPHINCS+) leaf selection: sign messages and watch birthday collisions
+                                appear in a tiny toy tree.
                             </p>
                             <HypertreeView />
                         </Panel>
@@ -215,14 +215,18 @@
                 {#if show('lattice')}
                     <section id="lattice-plot">
                         <Panel>
-                            <p class="caption">Falcon toy: good basis vs public basis and short signature vectors.</p>
+                            <p class="caption">
+                                Falcon (FN-DSA) toy: good basis vs public basis and short signature vectors.
+                            </p>
                             <LatticePlot />
                         </Panel>
                     </section>
 
                     <section id="z-cloud">
                         <Panel>
-                            <p class="caption">ML-DSA responses: toggle rejection and watch the averaging estimate.</p>
+                            <p class="caption">
+                                ML-DSA (Dilithium) responses: toggle rejection and watch the averaging estimate.
+                            </p>
                             <ZCloudPlot />
                         </Panel>
                     </section>

@@ -21,6 +21,7 @@ Signatures, not encryption: the attacker's goal is a **forgery** (spending coins
 - **Claim / Ping**: epoch claim lock on a wallet, and preset coordination signals (no free-text chat).
 - **Run review**: end-of-run credit ledger and per-wallet verdicts showing where the team kept or lost score.
 - **Scheme card**: the one-page summary of a scheme (picture, sizes, strengths, risks).
+- **Scheme names**: SLH-DSA and SPHINCS+ are two names for one scheme (FIPS 205 vs the earlier competition name). ML-DSA and Dilithium likewise (FIPS 204). Falcon is the common name; FN-DSA is the forthcoming FIPS 206 name. Pre-standard SPHINCS+ and Dilithium bytes are not a drop-in match for the FIPS versions. Player-facing copy leads with the name newer specs use, except Falcon.
 
 ## Player copy
 

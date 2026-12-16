@@ -58,7 +58,7 @@
 <div class="view" data-testid="hypertree-view">
     <header class="head">
         <ToyBadge />
-        <h3>SLH-DSA toy hypertree</h3>
+        <h3>SLH-DSA (SPHINCS+) toy hypertree</h3>
         <ExplainTip
             text="Leaves are chosen from the message hash — there is no ticket counter. Toy trees are tiny so collisions show up quickly."
             testid="hypertree-tip"

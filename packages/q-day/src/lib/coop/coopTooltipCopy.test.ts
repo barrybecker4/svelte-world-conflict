@@ -24,9 +24,12 @@ describe('coopTooltipCopy', () => {
         expect(EXPOSURE_BADGE_TIP).toMatch(/public key/i);
         expect(EXPOSURE_BADGE_TIP).toMatch(/toy model/i);
         expect(SCHEME_TIPS.falcon).toMatch(/FIPS 206 pending/);
+        expect(SCHEME_TIPS.falcon).toMatch(/FN-DSA/);
         expect(SCHEME_TIPS.shrincs).toMatch(/5,777/);
         expect(SCHEME_TIPS['slh-dsa']).toMatch(/SLH-DSA-128s/);
+        expect(SCHEME_TIPS['slh-dsa']).toMatch(/SPHINCS\+/);
         expect(SCHEME_TIPS['ml-dsa']).toMatch(/ML-DSA-44/);
+        expect(SCHEME_TIPS['ml-dsa']).toMatch(/Dilithium/);
     });
 
     it('walletTip mentions migrate state', () => {

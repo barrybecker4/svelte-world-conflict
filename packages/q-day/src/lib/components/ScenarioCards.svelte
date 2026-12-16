@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { SchemeId } from '#lib/core/index.js';
+    import { schemeDisplayName, type SchemeId } from '#lib/core/index.js';
     import { WALLET_SCENARIOS } from '#lib/campaign/scenarios.js';
     import ExplainTip from './lab/ExplainTip.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
@@ -12,10 +12,10 @@
 
     const schemeOptions: Array<{ id: SchemeId; label: string }> = [
         { id: 'schnorr', label: 'Schnorr (today’s baseline)' },
-        { id: 'slh-dsa', label: 'SLH-DSA (stateless hash)' },
+        { id: 'slh-dsa', label: `${schemeDisplayName('slh-dsa')} — stateless hash` },
         { id: 'shrincs', label: 'SHRINCS (stateful hash + fallback)' },
-        { id: 'ml-dsa', label: 'ML-DSA (lattice standard)' },
-        { id: 'falcon', label: 'Falcon (compact lattice)' }
+        { id: 'ml-dsa', label: `${schemeDisplayName('ml-dsa')} — lattice standard` },
+        { id: 'falcon', label: `${schemeDisplayName('falcon')} — compact lattice` }
     ];
 
     let picks = $state<Record<string, SchemeId | ''>>(

@@ -8,8 +8,8 @@ const EVENT_KINDS: EpochEventKind[] = ['backup-restored', 'lattice-paper', 'hash
 
 const EVENT_DETAIL: Record<EpochEventKind, string> = {
     'backup-restored': 'A wallet restored from backup — naive restore risks reuse (SHRINCS lesson).',
-    'lattice-paper': 'A new lattice paper lands — ML-DSA/Falcon health dips slightly.',
-    'hash-speedup': 'Hash hardware got faster — SLH-DSA looks a bit more practical.',
+    'lattice-paper': `A new lattice paper lands — ${schemeDisplayName('ml-dsa')} / ${schemeDisplayName('falcon')} health dips slightly.`,
+    'hash-speedup': `Hash hardware got faster — ${schemeDisplayName('slh-dsa')} looks a bit more practical.`,
     'fee-spike': 'Fee spike — block-byte budget shrinks next epoch.'
 };
 

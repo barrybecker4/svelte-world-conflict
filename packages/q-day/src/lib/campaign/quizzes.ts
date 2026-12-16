@@ -1,3 +1,4 @@
+import { schemeDisplayName } from '../core/displayNames.js';
 import type { LevelId } from './levels';
 
 export interface QuizChoice {
@@ -41,7 +42,7 @@ export const LEVEL_QUIZZES: Record<LevelId, QuizQuestion> = {
         explanation: 'Sibling hashes along the path recompute the root without revealing other leaves’ secrets.'
     },
     3: {
-        prompt: 'Why can toy SLH-DSA collide when you sign many messages?',
+        prompt: `Why can toy ${schemeDisplayName('slh-dsa')} collide when you sign many messages?`,
         choices: [
             { id: 'a', label: 'It stores a ticket counter that wraps', correct: false },
             { id: 'b', label: 'Leaf index comes from a tiny hash of the message', correct: true },
@@ -60,7 +61,7 @@ export const LEVEL_QUIZZES: Record<LevelId, QuizQuestion> = {
         explanation: 'Naive restore makes used tickets look fresh. Careful restore refuses stateful tickets.'
     },
     5: {
-        prompt: 'When does averaging recover the ML-DSA toy secret?',
+        prompt: `When does averaging recover the ${schemeDisplayName('ml-dsa')} toy secret?`,
         choices: [
             { id: 'a', label: 'Only when hashBits are even', correct: false },
             { id: 'b', label: 'When rejection sampling is off', correct: true },
@@ -69,7 +70,7 @@ export const LEVEL_QUIZZES: Record<LevelId, QuizQuestion> = {
         explanation: 'Rejection aborts leaky responses so the accepted cloud no longer points at the secret.'
     },
     6: {
-        prompt: 'Why does Falcon prefer a good secret basis for signing?',
+        prompt: `Why does ${schemeDisplayName('falcon')} prefer a good secret basis for signing?`,
         choices: [
             { id: 'a', label: 'It finds short signature vectors inside the bound', correct: true },
             { id: 'b', label: 'It encrypts the message with the basis', correct: false },

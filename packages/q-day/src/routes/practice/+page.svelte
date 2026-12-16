@@ -409,10 +409,9 @@
                         <ToyBadge />
                     </div>
                     <p class="lead">
-                        You hold 5 wallets still using today’s Schnorr signatures (64 B / 32 B). Shor’s algorithm
-                        breaks them once a public key is exposed — migrate to post-quantum schemes
-                        before the quantum
-                        clock reaches Q-Day — Practice is solo, so every migration is yours.
+                        You hold 5 wallets still using today’s Schnorr signatures (64 B signature / 32 B public key).
+                        Shor’s algorithm breaks them once a public key is exposed — migrate to post-quantum schemes
+                        before the quantum clock reaches Q-Day — Practice is solo, so every migration is yours.
                     </p>
                     <ul class="rules">
                         <li>
@@ -420,12 +419,12 @@
                             first — triage them early. (Toy thresholds; real exposure is a revealed public key.)
                         </li>
                         <li>
-                            <strong>Match scheme to wallet:</strong> cold vaults like SLH-DSA-128s; Lightning prefers Falcon-512
-                            (FIPS 206 pending); hardware wallets can use SHRINCS with a ~5,777 B fallback.
+                            <strong>Match scheme to wallet:</strong> cold vaults like SLH-DSA-128s (SPHINCS+); Lightning prefers
+                            Falcon-512 (FN-DSA, FIPS 206 pending); hardware wallets can use SHRINCS with a ~5,777 B fallback.
                         </li>
                         <li>
-                            <strong>Budget block bytes:</strong> SLH-DSA-128s is ~123× a Schnorr signature — spend carefully;
-                            unused bytes carry over on Standard &amp; Hard.
+                            <strong>Budget block bytes:</strong> SLH-DSA-128s (SPHINCS+) is ~123× a Schnorr signature — spend
+                            carefully; unused bytes carry over on Standard &amp; Hard.
                         </li>
                     </ul>
 

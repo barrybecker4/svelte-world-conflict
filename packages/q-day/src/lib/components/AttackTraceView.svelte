@@ -122,7 +122,11 @@
         </div>
     {:else if visual.kind === 'average'}
         <div class="calc lattice-wrap">
-            <svg viewBox="0 0 {plot} {plot}" role="img" aria-label="Averaging estimate of the ML-DSA secret">
+            <svg
+                viewBox="0 0 {plot} {plot}"
+                role="img"
+                aria-label="Averaging estimate of the ML-DSA (Dilithium) secret"
+            >
                 <line x1="0" y1={origin} x2={plot} y2={origin} class="axis" />
                 <line x1={origin} y1="0" x2={origin} y2={plot} class="axis" />
                 {#each visual.points as point, index}
@@ -139,7 +143,7 @@
             </svg>
             <p class="caption">
                 {#if !visual.applicable}
-                    No ML-DSA response cloud to average.
+                    No ML-DSA (Dilithium) response cloud to average.
                 {:else}
                     {visual.samples} samples · estimate ({visual.estimate[0].toFixed(2)}, {visual.estimate[1].toFixed(
                         2

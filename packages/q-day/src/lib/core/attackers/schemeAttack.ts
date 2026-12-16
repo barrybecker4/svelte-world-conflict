@@ -1,4 +1,4 @@
-import { SCHEME_DISPLAY_NAMES } from '../displayNames';
+import { schemeDisplayName } from '../displayNames';
 import { toyHash } from '../hash/toyHash';
 import { SeededRandom } from '../random/seededRandom';
 import { SCHNORR_ORDER, schnorrPublicFromSecret, schnorrScheme } from '../schemes/schnorr';
@@ -10,7 +10,13 @@ import { forgeableMessages, generateWotsKeys, minimumRevealedPositions, signWots
 
 export type AttackBotId = 'shor' | 'grover' | 'reuse' | 'lattice' | 'brute' | 'averaging';
 
-export const ATTACK_SCHEME_LABELS: Record<SchemeId, string> = { ...SCHEME_DISPLAY_NAMES };
+export const ATTACK_SCHEME_LABELS: Record<SchemeId, string> = {
+    schnorr: schemeDisplayName('schnorr'),
+    'slh-dsa': schemeDisplayName('slh-dsa'),
+    shrincs: schemeDisplayName('shrincs'),
+    'ml-dsa': schemeDisplayName('ml-dsa'),
+    falcon: schemeDisplayName('falcon')
+};
 
 export type AttackVisual =
     | { kind: 'idle'; schemeLabel: string }
@@ -556,8 +562,8 @@ function buildAveraging(schemeId: SchemeId, rejectionEnabled: boolean): SchemeAt
     if (schemeId !== 'ml-dsa') {
         const summary =
             schemeId === 'falcon'
-                ? 'Averaging targets ML-DSA responses. Falcon uses a different sampler, so this leak does not apply.'
-                : `Averaging needs ML-DSA response samples. ${schemeLabel(schemeId)} does not publish that cloud.`;
+                ? `Averaging targets ${schemeDisplayName('ml-dsa')} responses. ${schemeDisplayName('falcon')} uses a different sampler, so this leak does not apply.`
+                : `Averaging needs ${schemeDisplayName('ml-dsa')} response samples. ${schemeLabel(schemeId)} does not publish that cloud.`;
         const frames: AttackFrame[] = [
             {
                 detail: `collect responses from ${schemeLabel(schemeId)}`,
@@ -600,7 +606,7 @@ function buildAveraging(schemeId: SchemeId, rejectionEnabled: boolean): SchemeAt
     const distance = Math.hypot(estimate[0] - secret[0], estimate[1] - secret[1]);
     const forged = !rejectionEnabled && distance < 1;
     const summary = forged
-        ? `Averaging recovered the ML-DSA secret near (${estimate[0].toFixed(2)}, ${estimate[1].toFixed(2)})`
+        ? `Averaging recovered the ${schemeDisplayName('ml-dsa')} secret near (${estimate[0].toFixed(2)}, ${estimate[1].toFixed(2)})`
         : `Averaging estimate (${estimate[0].toFixed(2)}, ${estimate[1].toFixed(2)}) stays away from the secret (distance ${distance.toFixed(2)})`;
     frames.push({
         detail: summary,

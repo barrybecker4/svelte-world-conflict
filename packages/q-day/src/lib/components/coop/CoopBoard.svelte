@@ -10,7 +10,7 @@
         NODE_RELAY_BOOST_BYTES
     } from '#lib/core/coop/roles.js';
     import { canStageWallet, isStagedWallet, stagedWallets, unreservedMigrationSlots } from '#lib/core/coop/staging.js';
-    import { schemeDisplayName } from '#lib/core/displayNames.js';
+    import { SCHEME_ALIASES, SCHEME_DISPLAY_NAMES, schemeDisplayName } from '#lib/core/displayNames.js';
     import { REAL_SIZES, SHRINCS_FALLBACK_BYTES } from '#lib/core/sizes/realSizes.js';
     import type { CoopAction, CoopState, PingKind } from '#lib/core/coop/types.js';
     import type { SchemeId } from '#lib/core/types.js';
@@ -63,11 +63,11 @@
         timerLeft = $bindable(0)
     }: Props = $props();
 
-    const PQ_SCHEMES: Array<{ id: SchemeId; label: string; trait: string }> = [
-        { id: 'slh-dsa', label: 'SLH-DSA', trait: 'Stateless hash' },
-        { id: 'shrincs', label: 'SHRINCS', trait: 'Stateful hash' },
-        { id: 'ml-dsa', label: 'ML-DSA', trait: 'Lattice std' },
-        { id: 'falcon', label: 'Falcon', trait: 'Compact lattice' }
+    const PQ_SCHEMES: Array<{ id: SchemeId; trait: string }> = [
+        { id: 'slh-dsa', trait: 'Stateless hash' },
+        { id: 'shrincs', trait: 'Stateful hash' },
+        { id: 'ml-dsa', trait: 'Lattice std' },
+        { id: 'falcon', trait: 'Compact lattice' }
     ];
 
     let selectedWalletId = $state<string | null>(null);
@@ -488,7 +488,12 @@
                                 onclick={() => chooseScheme(scheme.id)}
                             >
                                 <div class="scheme-top">
-                                    <strong>{scheme.label}</strong>
+                                    <span class="scheme-name">
+                                        <strong>{SCHEME_DISPLAY_NAMES[scheme.id]}</strong>
+                                        {#if SCHEME_ALIASES[scheme.id]}
+                                            <span class="aka">also {SCHEME_ALIASES[scheme.id]}</span>
+                                        {/if}
+                                    </span>
                                     <span class="cost" class:over={unaffordable}>
                                         {cost.toLocaleString()} B{#if isCostInflated(scheme.id)}
                                             ↑{/if}
@@ -955,9 +960,25 @@
         gap: 0.4rem;
         width: 100%;
     }
-    .scheme-top strong {
+    .scheme-top {
+        align-items: flex-start;
+    }
+    .scheme-name {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        gap: 0.05rem;
+    }
+    .scheme-name strong {
         font-size: 0.9rem;
         color: #f8fafc;
+        line-height: 1.2;
+    }
+    .scheme-name .aka {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #e2e8f0;
+        line-height: 1.2;
     }
     .cost {
         font-size: 0.76rem;

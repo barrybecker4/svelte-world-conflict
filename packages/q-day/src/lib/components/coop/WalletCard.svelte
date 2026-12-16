@@ -90,7 +90,7 @@
         {#if plannedScheme}
             <span class="pill pill-planned" data-testid={`wallet-planned-${wallet.id}`}>
                 Planned: {schemeDisplayName(plannedScheme)}{#if wallet.stagedBy}
-                    {' '}(by {wallet.stagedBy}){/if} — not yet migrated
+                    {' '}· {wallet.stagedBy}{/if} — not yet migrated
             </span>
         {:else if !wallet.migrated}
             <span class="pill pill-schnorr">On Schnorr</span>

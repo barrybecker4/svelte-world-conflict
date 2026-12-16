@@ -1,10 +1,11 @@
-import type { SchemeId } from '#lib/core/index.js';
 import {
     falconScheme,
     mlDsaScheme,
+    schemeDisplayName,
     schnorrScheme,
     shrincsScheme,
     slhDsaScheme,
+    type SchemeId,
     type ToySignatureScheme
 } from '#lib/core/index.js';
 
@@ -58,9 +59,9 @@ export const SCHEME_CATALOG: SchemeCardCopy[] = [
     },
     {
         schemeId: 'slh-dsa',
-        title: 'SLH-DSA',
-        aka: 'SPHINCS+ family — FIPS 205 (parameter set SLH-DSA-128s)',
-        tip: `SLH-DSA = Stateless Hash-Based Digital Signature Algorithm (SPHINCS+ family). ${TOY_TIP_TAIL}`,
+        title: schemeDisplayName('slh-dsa'),
+        aka: 'Same scheme. SPHINCS+ is the earlier name; standards say SLH-DSA (FIPS 205, set SLH-DSA-128s).',
+        tip: `SLH-DSA = Stateless Hash-Based Digital Signature Algorithm, NIST’s name for SPHINCS+. FIPS 205 bytes are not a drop-in match for pre-standard SPHINCS+ code. ${TOY_TIP_TAIL}`,
         summary:
             'Think of a hash ladder: you start from a secret and hash upward one rung at a time. Signing a message reveals some rungs (never the secret at the bottom). A Merkle tree of many ladders gives you lots of one-time keys under one public root — that is the SLH-DSA idea. No lattices, no discrete logs: only hashes. SLH-DSA-128s costs 7,856 B signatures with a 32 B public key (FIPS 205) — about 123× a Schnorr signature.',
         pictureCaption:
@@ -117,9 +118,9 @@ export const SCHEME_CATALOG: SchemeCardCopy[] = [
     },
     {
         schemeId: 'ml-dsa',
-        title: 'ML-DSA',
-        aka: 'Dilithium family — FIPS 204 (parameter set ML-DSA-44)',
-        tip: `ML-DSA = Module-Lattice-Based Digital Signature Algorithm (Dilithium family). ${TOY_TIP_TAIL}`,
+        title: schemeDisplayName('ml-dsa'),
+        aka: 'Same scheme. Dilithium is the earlier name; standards say ML-DSA (FIPS 204, set ML-DSA-44).',
+        tip: `ML-DSA = Module-Lattice-Based Digital Signature Algorithm, NIST’s name for Dilithium (CRYSTALS-Dilithium). FIPS 204 bytes are not a drop-in match for pre-standard Dilithium code. ${TOY_TIP_TAIL}`,
         summary:
             'Signing hides a secret lattice vector behind noisy responses. Rejection sampling throws away responses that would leak the secret. ML-DSA-44 (FIPS 204, NIST Category 2): 2,420 B signature / 1,312 B public key — solid all-rounder with no ticket state.',
         pictureCaption: 'Secret vector + noise → response. Rejection drops leaky samples before they go out.',
@@ -142,9 +143,9 @@ export const SCHEME_CATALOG: SchemeCardCopy[] = [
     },
     {
         schemeId: 'falcon',
-        title: 'Falcon',
-        aka: 'FN-DSA family — FIPS 206 pending (parameter set Falcon-512)',
-        tip: `FN-DSA = FFT-Over-NTRU-Lattice-Based Digital Signature Algorithm (Falcon family). FIPS 206 is not published yet. ${TOY_TIP_TAIL}`,
+        title: schemeDisplayName('falcon'),
+        aka: 'Same scheme. Falcon is the name people use; FN-DSA is the forthcoming FIPS 206 name (set Falcon-512, not published yet).',
+        tip: `FN-DSA = FFT-over-NTRU-Lattice-Based Digital Signature Algorithm, NIST’s name for Falcon. FIPS 206 is not published yet, so final sizes may still change. ${TOY_TIP_TAIL}`,
         summary:
             'Uses a good lattice basis to produce short lattice signatures. Falcon-512 (padded): 666 B signature / 897 B public key — smallest of the NIST lattice options here, though SHRINCS stateful sigs can be smaller. FN-DSA / FIPS 206 is still unpublished; final sizes may change.',
         pictureCaption: 'Short vectors from a good secret basis; a weak public basis is forgeable.',

@@ -1,6 +1,6 @@
 # Q-Day
 
-Toy-scale multiplayer teaching game for post-quantum **signatures** (SLH-DSA, SHRINCS, ML-DSA, Falcon), built with SvelteKit and the [multiplayer-framework](../multiplayer-framework). Pure logic lives in `src/lib/core/`. No dedicated session worker.
+Toy-scale multiplayer teaching game for post-quantum **signatures** (SLH-DSA / SPHINCS+, SHRINCS, ML-DSA / Dilithium, Falcon / FN-DSA), built with SvelteKit and the [multiplayer-framework](../multiplayer-framework). Pure logic lives in `src/lib/core/`. No dedicated session worker.
 
 ## Dev
 
