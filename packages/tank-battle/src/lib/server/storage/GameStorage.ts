@@ -18,6 +18,7 @@ import {
     saveOpenGamesCache,
     OPEN_GAMES_KEY,
     createGameInfo,
+    shouldKeepInOpenCache,
     type OpenGamesList
 } from './OpenGamesCache';
 import { getActiveGamesCache, saveActiveGamesCache, removeFromActiveGamesCache } from './ActiveGamesCache';
@@ -164,13 +165,6 @@ export class GameStorage {
         return createdAt < staleThreshold;
     }
 
-    private hasOpenSlots(game: GameRecord): boolean {
-        if (!game.pendingConfiguration?.playerSlots) return false;
-        return game.pendingConfiguration.playerSlots.some(
-            slot => slot.type === 'Open' && !(game.players ?? []).some(p => p.slotIndex === slot.slotIndex)
-        );
-    }
-
     /**
      * Create minimal GameRecord from cached game info
      */
@@ -186,6 +180,10 @@ export class GameStorage {
         };
     }
 
+    private isJoinableOpenGame(game: GameRecord): boolean {
+        return shouldKeepInOpenCache(game);
+    }
+
     /**
      * Get open games from cache
      */
@@ -198,69 +196,56 @@ export class GameStorage {
             }
 
             const now = Date.now();
-            // Grace period for recently cached games to handle KV eventual consistency
-            // Cloudflare KV can take up to 60 seconds for global consistency, but typically 10-30 seconds
-            // We use 30 seconds to account for production edge cases
-            const KV_CONSISTENCY_GRACE_PERIOD_MS = 30 * 1000; // 30 seconds
+            // Grace period only when KV has no record yet (eventual consistency on create).
+            // If KV has the game, always trust KV status so started/abandoned rooms drop immediately.
+            const KV_CONSISTENCY_GRACE_PERIOD_MS = 30 * 1000;
             const validGames: GameRecord[] = [];
             const gamesStillOpen: typeof cachedList.games = [];
             const staleGameIds: string[] = [];
 
             for (const gameInfo of cachedList.games) {
-                // Check if game is stale (created too long ago)
                 if (this.isGameStale(gameInfo.createdAt, staleThreshold)) {
                     logger.debug(`Game ${gameInfo.gameId} is stale (created ${now - gameInfo.createdAt}ms ago)`);
                     staleGameIds.push(gameInfo.gameId);
                     continue;
                 }
 
-                // Handle KV eventual consistency: trust cache for recently added games
-                // Skip KV validation entirely for games added to cache within grace period
                 const cacheLastUpdated = cachedList.lastUpdated || 0;
                 const timeSinceCacheUpdate = now - cacheLastUpdated;
-                const wasRecentlyAddedToCache = timeSinceCacheUpdate < KV_CONSISTENCY_GRACE_PERIOD_MS;
-
-                // For recently cached games, trust the cache without KV validation
-                // This avoids KV eventual consistency issues where the game might not be readable yet
-                if (wasRecentlyAddedToCache) {
-                    logger.debug(
-                        `Game ${gameInfo.gameId} recently added to cache (${timeSinceCacheUpdate}ms ago), trusting cache without KV validation`
-                    );
-                    const cachedGameRecord = this.createGameRecordFromCache(gameInfo);
-                    if (this.hasOpenSlots(cachedGameRecord)) {
-                        validGames.push(cachedGameRecord);
-                        gamesStillOpen.push(gameInfo);
-                    }
-                    continue;
-                }
+                const withinGrace = timeSinceCacheUpdate < KV_CONSISTENCY_GRACE_PERIOD_MS;
 
                 // Open-list prune: KV is enough for list UX; waiting rooms use DO-authoritative loadGame
                 const actualGame = await this.loadGameFromKVOnly(gameInfo.gameId);
 
                 if (!actualGame) {
-                    logger.debug(`Game ${gameInfo.gameId} no longer exists in KV`);
+                    if (withinGrace) {
+                        const cachedGameRecord = this.createGameRecordFromCache(gameInfo);
+                        if (this.isJoinableOpenGame(cachedGameRecord)) {
+                            logger.debug(
+                                `Game ${gameInfo.gameId} missing from KV but within grace (${timeSinceCacheUpdate}ms); trusting cache`
+                            );
+                            validGames.push(cachedGameRecord);
+                            gamesStillOpen.push(gameInfo);
+                        }
+                    } else {
+                        logger.debug(`Game ${gameInfo.gameId} no longer exists in KV`);
+                    }
                     continue;
                 }
 
-                if (actualGame.status !== 'PENDING') {
-                    logger.debug(`Game ${gameInfo.gameId} is no longer PENDING (status: ${actualGame.status})`);
+                if (!this.isJoinableOpenGame(actualGame)) {
+                    logger.debug(
+                        `Game ${gameInfo.gameId} is not joinable (status: ${actualGame.status}, humans: ${actualGame.players.filter(p => !p.isAI).length})`
+                    );
                     continue;
                 }
 
-                // Check if still has open slots that are actually available
-                if (this.hasOpenSlots(actualGame)) {
-                    validGames.push(actualGame);
-                    // Update cache entry with latest game data
-                    gamesStillOpen.push(createGameInfo(actualGame));
-                } else {
-                    logger.debug(`Game ${gameInfo.gameId} no longer has available open slots`);
-                }
+                validGames.push(actualGame);
+                gamesStillOpen.push(createGameInfo(actualGame));
             }
 
-            // Delete stale games
             await deleteStaleGames(staleGameIds, this);
 
-            // Update cache if entries changed
             if (gamesStillOpen.length !== cachedList.games.length) {
                 await this.storage.put(OPEN_GAMES_KEY, {
                     games: gamesStillOpen,
@@ -285,31 +270,25 @@ export class GameStorage {
         const staleGameIds: string[] = [];
 
         for (const key of result.keys) {
-            // Extract gameId from key name (key.name format: "tb_game:gameId")
             const gameId = key.name.startsWith(GAME_KEY_PREFIX) ? key.name.substring(GAME_KEY_PREFIX.length) : key.name;
 
             const game = await this.loadGameFromKVOnly(gameId);
-            if (game && game.status === 'PENDING' && game.pendingConfiguration?.playerSlots) {
-                // Check if game is stale
-                if (this.isGameStale(game.createdAt, staleThreshold)) {
-                    logger.debug(`Game ${game.gameId} is stale (created ${now - game.createdAt}ms ago)`);
-                    staleGameIds.push(game.gameId);
-                    continue;
-                }
+            if (!game) continue;
 
-                // Verify game has open slots that are actually available
-                if (this.hasOpenSlots(game)) {
-                    openGames.push(game);
-                } else {
-                    logger.debug(`Game ${game.gameId} does not have available open slots`);
-                }
+            if (this.isGameStale(game.createdAt, staleThreshold)) {
+                logger.debug(`Game ${game.gameId} is stale (created ${now - game.createdAt}ms ago)`);
+                staleGameIds.push(game.gameId);
+                continue;
+            }
+
+            if (this.isJoinableOpenGame(game)) {
+                openGames.push(game);
+            } else {
+                logger.debug(`Game ${game.gameId} is not joinable for open list`);
             }
         }
 
-        // Delete stale games found during full scan
         await deleteStaleGames(staleGameIds, this);
-
-        // Cache the results for next time
         await saveOpenGamesCache(openGames, this.storage);
 
         return openGames;

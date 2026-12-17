@@ -26,8 +26,20 @@ function setTemporaryError(setError: (message: string | null) => void, message: 
     }, TANK_BATTLE_CONSTANTS.ERROR_MESSAGE_TIMEOUT_MS);
 }
 
+/** Join errors that mean the open-list row is stale and should be dropped immediately. */
+export function shouldDropLobbyGameOnJoinError(message: string): boolean {
+    const lower = message.toLowerCase();
+    return (
+        lower.includes('not accepting new players') ||
+        lower.includes('game not found') ||
+        lower.includes('game is full')
+    );
+}
+
 export class OpenGamesManager extends BaseOpenGamesManager<OpenGame> {
     constructor() {
+        let manager!: OpenGamesManager;
+
         super({
             fetchGames: async () => {
                 const result = await GameApiClient.getOpenGames();
@@ -76,8 +88,15 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGame> {
                     const errorMsg = err instanceof Error ? err.message : 'Network error joining game';
                     logger.error('Error joining game:', err);
                     setTemporaryError(setError, errorMsg);
+
+                    if (shouldDropLobbyGameOnJoinError(errorMsg)) {
+                        manager.games.update(games => games.filter(g => g.gameId !== gameId));
+                        void manager.loadOpenGames();
+                    }
                 }
             }
         });
+
+        manager = this;
     }
 }

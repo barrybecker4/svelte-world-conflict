@@ -8,6 +8,8 @@ export type LeaveGameRecordLike = {
 export type LeaveGameStorageLike<TGame extends LeaveGameRecordLike> = {
     removePlayerFromGame(gameId: string, slotIndex: number): Promise<boolean>;
     loadGame(gameId: string): Promise<TGame | null>;
+    /** Optional — used when `isAbandoned` decides the waiting room should be deleted. */
+    deleteGame?(gameId: string): Promise<void>;
 };
 
 export type CreateLeavePendingGameHandlerOptions<TPlatform, TGame extends LeaveGameRecordLike> = {
@@ -19,6 +21,13 @@ export type CreateLeavePendingGameHandlerOptions<TPlatform, TGame extends LeaveG
      * goes through `notifyRosterChange` when PENDING.
      */
     playerLeft?: (gameId: string, playerId: string, game: TGame) => Promise<void>;
+    /**
+     * When true after a leave, delete the game instead of notifying a roster update.
+     * Requires `storage.deleteGame`.
+     */
+    isAbandoned?: (game: TGame) => boolean;
+    /** Called after a successful abandon delete (e.g. lobbyGameRemoved). */
+    onAbandoned?: (gameId: string) => Promise<void>;
     handleError?: (error: unknown) => Response;
 };
 
@@ -54,6 +63,12 @@ export function createLeavePendingGameHandler<TPlatform, TGame extends LeaveGame
 
             const gameRecord = await storage.loadGame(gameId);
             if (gameRecord) {
+                if (options.isAbandoned?.(gameRecord) && storage.deleteGame) {
+                    await storage.deleteGame(gameId);
+                    await options.onAbandoned?.(gameId);
+                    return jsonResponse({ success: true, gameDeleted: true });
+                }
+
                 if (options.playerLeft) {
                     await options.playerLeft(gameId, String(slotIndex), gameRecord);
                 }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { get } from 'svelte/store';
-import { OpenGamesManager } from './OpenGamesManager';
+import { OpenGamesManager, shouldDropLobbyGameOnJoinError } from './OpenGamesManager';
 
 vi.mock('$app/navigation', () => ({
     goto: vi.fn()
@@ -19,6 +19,15 @@ vi.mock('#lib/client/stores/clientStorage.js', () => ({
 }));
 
 import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+
+describe('shouldDropLobbyGameOnJoinError', () => {
+    it('drops started, missing, and full games', () => {
+        expect(shouldDropLobbyGameOnJoinError('Game is not accepting new players')).toBe(true);
+        expect(shouldDropLobbyGameOnJoinError('Game not found')).toBe(true);
+        expect(shouldDropLobbyGameOnJoinError('Game is full')).toBe(true);
+        expect(shouldDropLobbyGameOnJoinError('Network error')).toBe(false);
+    });
+});
 
 describe('OpenGamesManager', () => {
     beforeEach(() => {
@@ -53,6 +62,40 @@ describe('OpenGamesManager', () => {
 
         vi.advanceTimersByTime(3000);
         expect(get(manager.error)).toBeNull();
+
+        manager.destroy();
+    });
+
+    it('removes a lobby row when join is rejected because the game started', async () => {
+        vi.mocked(GameApiClient.getOpenGames)
+            .mockResolvedValueOnce({
+                games: [
+                    {
+                        gameId: 'tb-started',
+                        status: 'PENDING',
+                        createdAt: Date.now(),
+                        players: [{ slotIndex: 0, name: 'Host' }],
+                        pendingConfiguration: {
+                            playerSlots: [
+                                { slotIndex: 0, type: 'Set', name: 'Host' },
+                                { slotIndex: 1, type: 'Open' }
+                            ],
+                            settings: { mapId: 'arena-classic' }
+                        }
+                    }
+                ]
+            })
+            .mockResolvedValue({ games: [] });
+        vi.mocked(GameApiClient.joinGame).mockRejectedValue(new Error('Game is not accepting new players'));
+
+        const manager = new OpenGamesManager();
+        await manager.loadOpenGames();
+        expect(get(manager.games)).toHaveLength(1);
+
+        await manager.joinGame('tb-started');
+
+        expect(get(manager.games).some(g => g.gameId === 'tb-started')).toBe(false);
+        expect(GameApiClient.getOpenGames).toHaveBeenCalledTimes(2);
 
         manager.destroy();
     });

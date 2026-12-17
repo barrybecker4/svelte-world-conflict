@@ -3,6 +3,9 @@
  *
  * Always pushes to the in-game waiting room channel (`gameId`) and the open-games
  * lobby channel (`lobby-{gameIdentifier}`). See ADR 0011.
+ *
+ * Lobby list updates are sent first so open-games viewers drop or refresh a row
+ * before waiting-room posts (which may retry and delay).
  */
 
 import type { GameNotifier } from './gameNotifier';
@@ -22,12 +25,12 @@ export async function notifyLobbyRosterChange<TGameState>(
     const { gameId, gameState, started, gameNotifier, lobbyNotifier } = options;
 
     if (started) {
+        await lobbyNotifier.lobbyGameRemoved(gameId);
         await gameNotifier.gameStarted(gameId, gameState);
         await gameNotifier.gameUpdate(gameId, gameState);
-        await lobbyNotifier.lobbyGameRemoved(gameId);
         return;
     }
 
-    await gameNotifier.gameUpdate(gameId, gameState);
     await lobbyNotifier.lobbyGameUpdated(gameState);
+    await gameNotifier.gameUpdate(gameId, gameState);
 }
