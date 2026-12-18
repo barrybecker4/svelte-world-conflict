@@ -2,6 +2,7 @@
     import Button from '../ui/Button.svelte';
     import IconButton from '../ui/IconButton.svelte';
     import Modal from '../ui/Modal.svelte';
+    import { SOURCE_REPO_URL } from '../../constants/urls';
     import type { Snippet } from 'svelte';
     import type { TutorialCard } from '../../types';
 
@@ -77,6 +78,22 @@
         complete();
     }
 </script>
+
+{#snippet copyrightNotice()}
+    <div class="copyright-notice">
+        <p>
+            Copyright (C) 2025–2026 Barry G Becker. Licensed under AGPL-3.0-only.
+            <a
+                href={SOURCE_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="instructions-source-code-link"
+            >
+                Source
+            </a>
+        </p>
+    </div>
+{/snippet}
 
 <Modal {isOpen} showHeader={false} width="min(1000px, calc(100vw - 2rem))" onclose={handleClose}>
     {#snippet children()}
@@ -188,9 +205,7 @@
                         <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
                     </div>
 
-                    <div class="copyright-notice">
-                        <p>Copyright (C) 2025–2026 Barry G Becker. Licensed under AGPL-3.0-only.</p>
-                    </div>
+                    {@render copyrightNotice()}
                     {#if legalFooter}
                         <div class="instructions-legal-footer">
                             {@render legalFooter()}
@@ -212,9 +227,7 @@
                     <div class="start-button-wrapper">
                         <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
                     </div>
-                    <div class="copyright-notice">
-                        <p>Copyright (C) 2025–2026 Barry G Becker. Licensed under AGPL-3.0-only.</p>
-                    </div>
+                    {@render copyrightNotice()}
                     {#if legalFooter}
                         <div class="instructions-legal-footer">
                             {@render legalFooter()}
@@ -537,6 +550,21 @@
 
     .copyright-notice p {
         margin: 0.25rem 0;
+    }
+
+    .copyright-notice a {
+        color: var(--game-accent-soft, #60a5fa);
+        text-decoration: underline;
+        margin-left: 0.25rem;
+    }
+
+    .copyright-notice a:hover {
+        color: var(--text-primary, #f1f5f9);
+    }
+
+    .copyright-notice a:focus-visible {
+        outline: 2px solid var(--game-accent-soft, #60a5fa);
+        outline-offset: 2px;
     }
 
     .instructions-legal-footer {
