@@ -84,10 +84,7 @@
 
     function markQuiz(correct: boolean) {
         flags = { ...flags, quizCorrect: correct };
-        earnedStars = campaignProgress.recordResult(levelId, {
-            ...flags,
-            quizCorrect: correct
-        });
+        earnedStars = campaignProgress.recordResult(levelId, flags);
         phase = 'done';
     }
 
@@ -133,12 +130,13 @@
 
             <ol class="stepper" data-testid="level-stepper" aria-label="Level steps">
                 {#each PHASES as step, index (step.id)}
+                    {@const skipped = step.id === 'attacker' && index < currentPhaseIndex && !flags.attackerSeen}
                     <li
                         class:active={index === currentPhaseIndex}
-                        class:completed={index < currentPhaseIndex}
+                        class:completed={index < currentPhaseIndex && !skipped}
                         aria-current={index === currentPhaseIndex ? 'step' : undefined}
                     >
-                        <span class="step-num">{index < currentPhaseIndex ? '✓' : index + 1}</span>
+                        <span class="step-num">{skipped ? '–' : index < currentPhaseIndex ? '✓' : index + 1}</span>
                         <span>{step.label}</span>
                     </li>
                 {/each}
@@ -190,19 +188,10 @@
                     <AttackerPanel
                         initialBot={mapBot(level.attackers[0]!)}
                         schemeId={level.schemeId}
-                        oncomplete={() => {
-                            markAttacker();
-                        }}
+                        oncomplete={markAttacker}
                     />
                     <div class="actions">
-                        <button
-                            type="button"
-                            data-testid="level-skip-attacker"
-                            onclick={() => {
-                                markAttacker();
-                                phase = 'summary';
-                            }}
-                        >
+                        <button type="button" data-testid="level-skip-attacker" onclick={() => (phase = 'summary')}>
                             {flags.attackerSeen ? 'Continue to trade-off →' : 'Skip attacker →'}
                         </button>
                     </div>
@@ -228,7 +217,9 @@
                         </p>
                         <div class="star-breakdown" aria-label="Star breakdown">
                             <span class="star-pill" class:earned={flags.taskComplete}>✓ Hands-on exploration</span>
-                            <span class="star-pill" class:earned={flags.attackerSeen}>✓ Attacker demo</span>
+                            <span class="star-pill" class:earned={flags.attackerSeen}>
+                                {flags.attackerSeen ? '✓ Attacker demo' : 'Attacker demo skipped'}
+                            </span>
                             <span class="star-pill" class:earned={flags.quizCorrect || flags.bonus}>
                                 ✓ Quiz{flags.bonus ? ' + bonus discovery' : ''}
                             </span>

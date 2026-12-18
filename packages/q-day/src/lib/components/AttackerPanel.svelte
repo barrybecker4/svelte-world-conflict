@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { untrack } from 'svelte';
+    import { onDestroy, untrack } from 'svelte';
     import {
         ATTACK_SCHEME_LABELS,
         DEFAULT_TOY_DIAL,
@@ -77,6 +77,9 @@
     let playing = $state(false);
     let finished = $state(false);
     let playToken = 0;
+    onDestroy(() => {
+        playToken += 1;
+    });
 
     const trace = $derived<SchemeAttackTrace>(
         buildSchemeAttack({

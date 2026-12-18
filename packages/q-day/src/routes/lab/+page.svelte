@@ -87,6 +87,7 @@
 
     let quizIndex = $state(0);
     let solvedQuizzes = $state<number[]>([]);
+    const deckComplete = $derived(solvedQuizzes.length === labQuizDeck.length);
 
     const visibleSections = $derived(
         activeCategory === 'all' ? sections : sections.filter(section => section.category === activeCategory)
@@ -100,8 +101,12 @@
         if (!solvedQuizzes.includes(quizIndex)) {
             solvedQuizzes = [...solvedQuizzes, quizIndex];
         }
-        if (quizIndex < labQuizDeck.length - 1) {
-            quizIndex += 1;
+        for (let step = 1; step < labQuizDeck.length; step++) {
+            const next = (quizIndex + step) % labQuizDeck.length;
+            if (!solvedQuizzes.includes(next)) {
+                quizIndex = next;
+                break;
+            }
         }
     }
 
@@ -292,9 +297,13 @@
                     <section id="quiz-moment">
                         <Panel>
                             <div class="quiz-deck-head">
-                                <p class="caption">
-                                    Concept check ({quizIndex + 1}/{labQuizDeck.length} · {labQuizDeck[quizIndex]!
-                                        .topic})
+                                <p class="caption" role="status">
+                                    {#if deckComplete}
+                                        Deck complete! Reset to try again.
+                                    {:else}
+                                        Concept check ({quizIndex + 1}/{labQuizDeck.length} · {labQuizDeck[quizIndex]!
+                                            .topic})
+                                    {/if}
                                 </p>
                                 <div class="quiz-deck-controls">
                                     <span class="quiz-score" data-testid="lab-quiz-score">
@@ -304,7 +313,7 @@
                                         type="button"
                                         class="deck-btn"
                                         data-testid="lab-quiz-prev"
-                                        disabled={quizIndex <= 0}
+                                        disabled={deckComplete || quizIndex <= 0}
                                         onclick={() => (quizIndex -= 1)}
                                     >
                                         ← Prev
@@ -313,7 +322,7 @@
                                         type="button"
                                         class="deck-btn"
                                         data-testid="lab-quiz-next"
-                                        disabled={quizIndex >= labQuizDeck.length - 1}
+                                        disabled={deckComplete || quizIndex >= labQuizDeck.length - 1}
                                         onclick={() => (quizIndex += 1)}
                                     >
                                         Next →
@@ -323,9 +332,14 @@
                                     {/if}
                                 </div>
                             </div>
-                            {#key quizIndex}
-                                <QuizMoment question={labQuizDeck[quizIndex]!.question} onanswered={markQuizSolved} />
-                            {/key}
+                            {#if !deckComplete}
+                                {#key `${quizIndex}:${solvedQuizzes.length}`}
+                                    <QuizMoment
+                                        question={labQuizDeck[quizIndex]!.question}
+                                        onanswered={markQuizSolved}
+                                    />
+                                {/key}
+                            {/if}
                         </Panel>
                     </section>
 

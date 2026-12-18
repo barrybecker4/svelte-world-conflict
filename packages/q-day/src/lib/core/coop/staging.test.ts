@@ -181,6 +181,26 @@ describe('staging slot reservation', () => {
         expect(state.log.some(entry => /replaced Alice's plan/i.test(entry.detail))).toBe(true);
     });
 
+    it('locks a ready player’s plan until they return to planning', () => {
+        const initial = createCoopState({
+            seed: 42,
+            seats: [
+                { slotIndex: 0, name: 'Alice', isAI: false },
+                { slotIndex: 1, name: 'Bob', isAI: false }
+            ]
+        });
+        const plan = { type: 'chooseScheme', walletId: 'w0', seatIndex: 0, scheme: 'falcon' } as const;
+        const migrate = { type: 'migrate', walletId: 'w0', seatIndex: 0 } as const;
+        const ready = reduce(reduce(initial, plan), { type: 'markReady', seatIndex: 0 });
+        expect(reduce(ready, { ...plan, scheme: null }).wallets[0]?.chosenScheme).toBe('falcon');
+        expect(reduce(ready, migrate).totalBytesSpent).toBe(0);
+        expect(reduce(ready, { type: 'relayBoost', seatIndex: 1 }).blockBytesRemaining).toBeGreaterThan(
+            ready.blockBytesRemaining
+        );
+        const editing = reduce(ready, { type: 'unmarkReady', seatIndex: 0 });
+        expect(reduce(editing, migrate).totalBytesSpent).toBeGreaterThan(0);
+    });
+
     it('blocks Ready when a seat has more staged plans than remaining slots', () => {
         let state = createCoopState({
             seed: 26,

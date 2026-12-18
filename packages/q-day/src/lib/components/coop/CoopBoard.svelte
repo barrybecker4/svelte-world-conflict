@@ -89,7 +89,8 @@
     const isEnded = $derived(coop.phase === 'won' || coop.phase === 'lost');
     const progress = $derived(portfolio(coop));
     const lastTurn = $derived(coop.quantumLevel + 1 >= coop.qDayThreshold || coop.epoch + 1 >= coop.maxEpochs);
-    const controlsLocked = $derived(busy || pendingAction !== null || readOnly || isEnded);
+    const actionsDisabled = $derived(busy || pendingAction !== null || readOnly || isEnded);
+    const controlsLocked = $derived(actionsDisabled || mySeat?.ready === true);
     const selectedWallet = $derived(coop.wallets.find(wallet => wallet.id === selectedWalletId) ?? null);
     const activeScheme = $derived(
         selectedWallet ? (selectedWallet.migrated ? selectedWallet.scheme : selectedWallet.chosenScheme) : null
@@ -250,7 +251,7 @@
     }
 
     async function applyChooseScheme(walletId: string, scheme: SchemeId | null) {
-        if (mySlotIndex === null) return;
+        if (mySlotIndex === null || controlsLocked) return;
         await runAction('scheme', {
             type: 'chooseScheme',
             walletId,
@@ -327,7 +328,7 @@
     }
 
     async function sendPing(kind: PingKind) {
-        if (mySlotIndex === null || controlsLocked) return;
+        if (mySlotIndex === null || actionsDisabled) return;
         await onAction({
             type: 'ping',
             seatIndex: mySlotIndex,
@@ -343,13 +344,13 @@
     }
 
     async function markReady() {
-        if (mySlotIndex === null || controlsLocked || mySeat?.ready || readyBlockedReason) return;
+        if (mySlotIndex === null || controlsLocked || readyBlockedReason) return;
         playUi(SOUNDS.READY);
         await runAction('ready', { type: 'markReady', seatIndex: mySlotIndex });
     }
 
     async function unmarkReady() {
-        if (mySlotIndex === null || controlsLocked || !mySeat?.ready) return;
+        if (mySlotIndex === null || actionsDisabled || !mySeat?.ready) return;
         await runAction('unready', { type: 'unmarkReady', seatIndex: mySlotIndex });
     }
 
@@ -375,7 +376,9 @@
                 <ToyBadge />
                 {#if !isEnded && !readOnly}
                     <span class="step-cue">
-                        {#if migrationsLeft === 0}
+                        {#if mySeat?.ready}
+                            Ready — choose Edit plan to make changes.
+                        {:else if migrationsLeft === 0}
                             Migration used. Ready to {lastTurn ? 'finish the run' : 'advance the clock'}?
                         {:else if !selectedWallet}
                             1. Select a wallet → 2. Plan a scheme → 3. Migrate
@@ -617,7 +620,7 @@
                             {#if mySeat?.ready}
                                 <Button
                                     variant="success"
-                                    disabled={controlsLocked}
+                                    disabled={actionsDisabled}
                                     loading={pendingAction === 'unready'}
                                     onclick={unmarkReady}
                                     data-testid="ready-btn"
@@ -645,7 +648,7 @@
                                 type="button"
                                 class="ping-btn"
                                 data-testid="ping-focus"
-                                disabled={controlsLocked || !selectedWallet || selectedWallet.migrated}
+                                disabled={actionsDisabled || !selectedWallet || selectedWallet.migrated}
                                 onclick={() => sendPing('focus-wallet')}
                             >
                                 Focus
@@ -654,7 +657,7 @@
                                 type="button"
                                 class="ping-btn"
                                 data-testid="ping-propose"
-                                disabled={controlsLocked || !selectedWallet || selectedWallet.migrated}
+                                disabled={actionsDisabled || !selectedWallet || selectedWallet.migrated}
                                 onclick={() => sendPing('propose-scheme')}
                             >
                                 Propose scheme
@@ -663,7 +666,7 @@
                                 type="button"
                                 class="ping-btn"
                                 data-testid="ping-research"
-                                disabled={controlsLocked}
+                                disabled={actionsDisabled}
                                 onclick={() => sendPing('need-research')}
                             >
                                 Need research
@@ -672,7 +675,7 @@
                                 type="button"
                                 class="ping-btn"
                                 data-testid="ping-boost"
-                                disabled={controlsLocked}
+                                disabled={actionsDisabled}
                                 onclick={() => sendPing('need-boost')}
                             >
                                 Need boost
@@ -689,7 +692,7 @@
                                     type="button"
                                     class="unready-btn"
                                     data-testid="unready-btn"
-                                    disabled={controlsLocked}
+                                    disabled={actionsDisabled}
                                     onclick={unmarkReady}
                                 >
                                     Edit plan

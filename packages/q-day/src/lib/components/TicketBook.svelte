@@ -29,7 +29,6 @@
     let used = $state<number[]>([]);
     let reused = $state<number[]>([]);
     let lastKind = $state<'stateful' | 'fallback' | null>(null);
-    let sawNaive = $state(false);
     let sawCarefulFallback = $state(false);
     let status = $state('Spend a ticket with Sign, then test Naive vs Careful restore from backup.');
 
@@ -66,15 +65,24 @@
             status = `Stateful signature with ticket ${idx} (compact path).`;
             return;
         }
+        if (secret.device.stateTrusted) {
+            status =
+                'Tickets exhausted — the stateless fallback works even without a restore. Try Careful restore, then Sign.';
+            return;
+        }
+        if (used.length === 0) {
+            status =
+                'Careful restore used the fallback. Reset and spend a ticket before restoring to compare the paths.';
+            return;
+        }
         sawCarefulFallback = true;
-        status = 'Fallback signature (stateless path) — larger, but avoids ticket reuse!';
+        status = 'Careful restore used the larger stateless fallback to avoid ticket reuse.';
         ontaskcomplete?.(true);
     }
 
     function restore(policy: WalletPolicy) {
         secret = restoreFromBackup(secret, policy);
         if (policy === 'naive') {
-            sawNaive = true;
             status = 'Naive restore reset nextTicket to 0 — press Sign to see what happens!';
             return;
         }
@@ -86,6 +94,7 @@
         used = [];
         reused = [];
         lastKind = null;
+        sawCarefulFallback = false;
         status = 'Fresh ticket book ready. Spend a ticket, then test a backup restore.';
     }
 </script>
@@ -144,14 +153,14 @@
                 testid="ticket-careful-tip"
             />
         </span>
-        {#if used.length > 0 || sawNaive || sawCarefulFallback}
+        {#if used.length > 0 || secret.device.policy === 'naive' || !secret.device.stateTrusted}
             <button type="button" class="ghost-btn" data-testid="ticket-reset" onclick={resetBook}>Reset</button>
         {/if}
     </div>
 
     {#if reused.length > 0}
         <p class="reuse-alert" data-testid="ticket-reuse-alert">
-            Naive restore reused Ticket {reused.join(', ')} — try Reset + Careful restore to see the safe fallback path.
+            Naive restore reused Ticket {reused.join(', ')} — reset, spend a ticket, then try Careful restore and Sign.
         </p>
     {/if}
 

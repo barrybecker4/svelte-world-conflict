@@ -27,12 +27,13 @@ describe('progressModel', () => {
             quizCorrect: true,
             bonus: false
         }).state;
-        state = applyLevelResult(state, 0, {
+        const replay = applyLevelResult(state, 0, {
             taskComplete: true,
             attackerSeen: false,
-            quizCorrect: false,
+            quizCorrect: true,
             bonus: false
-        }).state;
-        expect(state.levels[0]?.stars).toBe(3);
+        });
+        expect(replay.stars).toBe(2);
+        expect(replay.state.levels[0]?.stars).toBe(3);
     });
 });

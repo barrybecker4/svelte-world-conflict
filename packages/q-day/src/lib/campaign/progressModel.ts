@@ -44,7 +44,7 @@ export function applyLevelResult(
         }
     };
     return {
-        stars: nextStars,
+        stars,
         state: { version: state.version, levels: nextLevels }
     };
 }

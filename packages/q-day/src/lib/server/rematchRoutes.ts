@@ -2,7 +2,7 @@ import { GameStorage } from '#lib/server/GameStorage.js';
 import { handleApiError, generateGameId } from '#lib/server/api-utils.js';
 import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
 import { createRematchRecord } from '#lib/game/rematch.js';
-import { activateGameFromLobby } from '#lib/game/startFromLobby.js';
+import { tryActivateWhenFull } from '#lib/game/startFromLobby.js';
 import type { GameRecord } from '#lib/game/types.js';
 import { createRematchRouteKit } from 'multiplayer-framework/server';
 import { redactGameForSlot } from '#lib/game/redact.js';
@@ -13,7 +13,8 @@ export const qDayRematchRoutes = createRematchRouteKit<App.Platform, GameRecord>
     createRematchRecord,
     redactGame: (game, slot) => redactGameForSlot(game, slot ?? null),
     activate: (game, now) => {
-        activateGameFromLobby(game, now);
+        // Arrival covers named humans only; other returning teammates may still have empty seats.
+        tryActivateWhenFull(game, now);
     },
     activateInPlace: true,
     onCreated: async ({ rematchGame }) => {

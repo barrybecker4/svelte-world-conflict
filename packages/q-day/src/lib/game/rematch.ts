@@ -1,19 +1,8 @@
-import {
-    openAbsentHumanRematchSlots,
-    openAbsentNamedSeatHumans,
-    shouldAutoStartRematch
-} from 'multiplayer-framework/shared';
-import { activateCoopGame, createInitialState } from './logic';
+import { openAbsentNamedSeatHumans } from 'multiplayer-framework/shared';
+import { createInitialState } from './logic';
+import { tryActivateWhenFull } from './startFromLobby';
 import type { GameRecord, Player } from './types';
 import { PLAYER_COLORS } from './constants';
-
-function playerSlotsFromSource(source: GameRecord) {
-    return source.players.map(player => ({
-        slotIndex: player.slotIndex,
-        type: player.isAI ? ('AI' as const) : ('Set' as const),
-        name: player.name
-    }));
-}
 
 function rosterFromSource(source: GameRecord, initiatorSlotIndex: number): Player[] {
     return openAbsentNamedSeatHumans(source.players, initiatorSlotIndex).map(player => ({
@@ -31,14 +20,13 @@ export function createRematchRecord(
     now = Date.now(),
     initiatorSlotIndex = 0
 ): GameRecord {
-    const playerSlots = openAbsentHumanRematchSlots(playerSlotsFromSource(source), initiatorSlotIndex);
     const players = rosterFromSource(source, initiatorSlotIndex);
     const seed = (source.qDayState.seed + 17) % 1_000_000;
 
-    let game: GameRecord = {
+    const game: GameRecord = {
         gameId: newGameId,
         status: 'PENDING',
-        hostSlotIndex: source.hostSlotIndex ?? 0,
+        hostSlotIndex: initiatorSlotIndex,
         players,
         qDayState: createInitialState(newGameId, seed, undefined, {
             difficulty: source.qDayState.difficulty,
@@ -52,13 +40,6 @@ export function createRematchRecord(
         rematchArrivedSlots: [initiatorSlotIndex]
     };
 
-    // Preserve AI slots from pending configuration mentally via playerSlots length
-    void playerSlots;
-
-    if (shouldAutoStartRematch(game)) {
-        game = activateCoopGame(game, now);
-        delete game.rematchArrivedSlots;
-    }
-
+    tryActivateWhenFull(game, now);
     return game;
 }

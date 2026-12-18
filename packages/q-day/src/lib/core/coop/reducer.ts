@@ -381,6 +381,13 @@ function applyUnmarkReady(state: CoopState, action: Extract<CoopAction, { type: 
 
 export function reduce(state: CoopState, action: CoopAction): CoopState {
     if (state.phase === 'won' || state.phase === 'lost') return state;
+    if (
+        'seatIndex' in action &&
+        action.type !== 'unmarkReady' &&
+        action.type !== 'ping' &&
+        seatByIndex(state.seats, action.seatIndex)?.ready
+    )
+        return state;
 
     let next = cloneState(state);
 

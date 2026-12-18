@@ -274,16 +274,22 @@
     }
 
     async function onRematch() {
-        if (mySlotIndex === null) return;
+        if (mySlotIndex === null || busy) return;
         busy = true;
         actionError = null;
         try {
             const api = new GameApiClient(gameId);
             const result = await api.rematch(mySlotIndex);
+            const seat = result.game.players.find(player => player.slotIndex === mySlotIndex);
+            const original = game?.players.find(player => player.slotIndex === mySlotIndex);
+            if (!seat || seat.isAI || seat.name !== original?.name) {
+                actionError = 'Your seat was filled before you returned. Start a new game from Home.';
+                return;
+            }
             storage.saveGameCreator(result.rematchGameId, {
                 playerId: String(mySlotIndex),
                 playerSlotIndex: mySlotIndex,
-                playerName: game?.players.find(player => player.slotIndex === mySlotIndex)?.name ?? 'Player'
+                playerName: seat.name
             });
             await goto(`/game/${result.rematchGameId}`);
         } catch (e) {
@@ -446,7 +452,7 @@
             {/if}
 
             <p class="role-flavor" data-testid="role-flavor-note">
-                Seat roles are story flavor only — every player can choose schemes and migrate wallets.
+                Every player can choose schemes and migrate wallets. Your seat gives you a special ability.
                 {#if mySlotIndex !== null}
                     Click an empty seat to switch roles before the game starts.
                 {/if}
@@ -550,7 +556,7 @@
                     coop={active}
                     {mySlotIndex}
                     {onAction}
-                    {onRematch}
+                    onRematch={isSpectator ? undefined : onRematch}
                     {busy}
                     readOnly={isSpectator}
                     planningSeconds={0}

@@ -30,8 +30,7 @@ export function fillEmptySeatsWithAi(game: GameRecord): void {
 
 export function tryActivateWhenFull(game: GameRecord, now: number): boolean {
     if (!canHostStart(game)) return false;
-    const next = activateCoopGame(game, now);
-    Object.assign(game, next);
+    activateGameFromLobby(game, now);
     return true;
 }
 

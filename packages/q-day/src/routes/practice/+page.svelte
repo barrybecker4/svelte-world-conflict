@@ -212,6 +212,9 @@
     }
 
     function rematch() {
+        if (!activeCoop) return;
+        seedInput = String(activeCoop.seed);
+        difficulty = activeCoop.difficulty;
         if (isDemoActive) {
             runAiOnlyDemo();
             return;
@@ -409,8 +412,8 @@
                         <ToyBadge />
                     </div>
                     <p class="lead">
-                        Five wallets. One quantum clock. Save at least <strong>half the starting value</strong> before
-                        Q-Day. You’re playing solo, and every migration is yours.
+                        Five wallets. One quantum clock. Save at least <strong>half the starting value</strong> before Q-Day.
+                        You’re playing solo, and every migration is yours.
                     </p>
                     <ul class="rules">
                         <li>
@@ -418,8 +421,8 @@
                             first — triage them early. (Toy thresholds; real exposure is a revealed public key.)
                         </li>
                         <li>
-                            <strong>Choose a fit:</strong> a cold vault can afford a large signature. A payment channel
-                            needs small ones. Your four TOY upgrades are not active Bitcoin signature rules.
+                            <strong>Choose a fit:</strong> a cold vault can afford a large signature. A payment channel needs
+                            small ones. Your four TOY upgrades are not active Bitcoin signature rules.
                         </li>
                         <li>
                             <strong>Budget block bytes:</strong> SLH-DSA-128s (SPHINCS+) is ~123× a Schnorr signature — spend
