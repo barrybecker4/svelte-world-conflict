@@ -60,6 +60,18 @@ export interface PlayerSeat {
     abilityUsedThisEpoch: boolean;
 }
 
+export type WarningId =
+    | 'key-breaking-records'
+    | 'logical-qubit-leaps'
+    | 'ai-curve-shortcuts'
+    | 'emergency-cert-deprecation'
+    | 'harvest-now-decrypt-later'
+    | 'canary-wallets-moving'
+    | 'exposed-key-consolidation'
+    | 'mempool-front-running'
+    | 'emergency-soft-fork'
+    | 'burn-vs-freeze';
+
 export interface EpochEvent {
     epoch: number;
     kind:
@@ -71,8 +83,11 @@ export interface EpochEvent {
         | 'ping'
         | 'claimed'
         | 'shielded'
-        | 'relay-boost';
+        | 'relay-boost'
+        | 'warning';
     detail: string;
+    /** Set when kind is `warning` — illustrative Q-Day road-sign id. */
+    warningId?: WarningId;
 }
 
 export interface FitBreakdown {

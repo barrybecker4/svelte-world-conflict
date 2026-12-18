@@ -9,7 +9,7 @@ export const METER_TIPS = {
     migrations:
         'How many wallets the team can still migrate this epoch. Planned (not yet migrated) wallets reserve a slot. The cap resets when the epoch advances.',
     quantum:
-        'Toy quantum pressure toward Q-Day. Shor breaks exposed Schnorr/ECDSA keys; unmigrated wallets lose value as this climbs.',
+        'Toy quantum pressure toward Q-Day. Shor breaks exposed Schnorr/ECDSA keys; unmigrated wallets lose value as this climbs. Warning-sign stills under this meter are illustrative scenarios — teaching only.',
     blockBytes: 'Migration budget remaining this epoch. Larger post-quantum signatures spend more bytes.',
     migrated:
         'Portfolio value already migrated to a post-quantum scheme versus total. Migrate every wallet to end the run early and raise your speed score.',
@@ -37,7 +37,7 @@ export const FIT_PART_TIPS = {
 } as const;
 
 export const EVENT_LOG_TIP =
-    'Recent epoch events: migrations, research, quantum pressure, fee spikes, and other TOY story beats.';
+    'Recent epoch events: migrations, research, quantum pressure, illustrative Q-Day warning signs, fee spikes, and other TOY story beats.';
 
 export const SCHEME_TIPS: Record<SchemeId, string> = {
     schnorr:

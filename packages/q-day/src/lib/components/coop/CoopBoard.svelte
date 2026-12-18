@@ -22,6 +22,7 @@
     import EventLog from './EventLog.svelte';
     import EndRecap from './EndRecap.svelte';
     import SchemeCheatSheet from './SchemeCheatSheet.svelte';
+    import WarningCinema from './WarningCinema.svelte';
 
     function playUi(sound: (typeof SOUNDS)[keyof typeof SOUNDS]) {
         void audioSystem.playSound(sound).catch(() => {});
@@ -423,6 +424,9 @@
     {#if isEnded && !suppressRecap}
         <EndRecap {coop} {onRematch} />
     {:else}
+        {#if !isEnded}
+            <WarningCinema {coop} />
+        {/if}
         <div class="layout">
             <div class="wallets" data-testid="wallet-list">
                 <div class="col-head">

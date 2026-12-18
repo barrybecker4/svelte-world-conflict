@@ -14,6 +14,7 @@ Signatures, not encryption: the attacker's goal is a **forgery** (spending coins
 - **Ticket**: one one-time key (hash-based schemes). Using a ticket twice is a **Reuse**.
 - **Fallback**: the stateless path in SHRINCS, used when the state is lost.
 - **Q-Day**: the epoch when a quantum computer can break today's signatures.
+- **Warning sign**: illustrative road-to-Q-Day scenario (research, infrastructure, on-chain, or protocol) dealt as the quantum clock advances in Practice / co-op; teaching copy only — does not change wallets, bytes, or score. Labeled **Illustrative scenario**.
 - **Epoch**: one round of co-op play. **Migration**: moving a wallet to a post-quantum scheme.
 - **Planned (staged) migration**: choosing a scheme on a wallet reserves a migration slot for that epoch but does **not** migrate until someone clicks Migrate; plans do not auto-resolve on Ready.
 - **Difficulty**: Easy / Standard / Hard preset for Migrate Before Q-Day (migration cap, block bytes, exposure pressure).

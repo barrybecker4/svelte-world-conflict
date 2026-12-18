@@ -16,6 +16,20 @@ export { buildRunReview } from './review';
 export { chooseSchemeByFit, collectAiActions } from './ai';
 export { resolveEpoch } from './epoch';
 export {
+    WARNING_ACTS,
+    WARNING_SIGNS,
+    drawWarning,
+    getWarningSign,
+    highestActSeen,
+    unlockedActIndex,
+    warningEvent,
+    warningLogDetail,
+    warningsSeen,
+    type WarningActId,
+    type WarningId,
+    type WarningSign
+} from './warnings';
+export {
     canStageWallet,
     isStagedWallet,
     migrationsRemaining,

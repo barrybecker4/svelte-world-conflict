@@ -6,6 +6,7 @@
     import { METER_TIPS } from '#lib/coop/coopTooltipCopy.js';
     import { getDifficultyPreset } from '#lib/core/coop/difficulty.js';
     import type { CoopState } from '#lib/core/coop/types.js';
+    import WarningFilmstrip from './WarningFilmstrip.svelte';
 
     interface Props {
         coop: CoopState;
@@ -111,6 +112,7 @@
             <div class="bar" role="presentation">
                 <div class="fill quantum-fill" style="width: {quantumPct}%"></div>
             </div>
+            <WarningFilmstrip {coop} compact />
         </div>
         <div class="meter" data-testid="meter-block-bytes" title={METER_TIPS.blockBytes}>
             <span class="k">Block bytes</span>

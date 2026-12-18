@@ -3,6 +3,7 @@ import { SeededRandom } from '../random/seededRandom';
 import { buildRunReview } from './review';
 import { computeRunScore } from './score';
 import type { CoopState, EpochEvent, EpochEventKind } from './types';
+import { drawWarning, warningEvent } from './warnings';
 
 const EVENT_KINDS: EpochEventKind[] = ['backup-restored', 'lattice-paper', 'hash-speedup', 'fee-spike'];
 
@@ -132,6 +133,10 @@ export function resolveEpoch(state: CoopState): CoopState {
         kind,
         detail: EVENT_DETAIL[kind]
     });
+    const warning = drawWarning(next, random);
+    if (warning) {
+        next.log.push(warningEvent(next, warning));
+    }
     next.log.push(...applyShorLoss(next));
     finishIfNeeded(next);
     return next;

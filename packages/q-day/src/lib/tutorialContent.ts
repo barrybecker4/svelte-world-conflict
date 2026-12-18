@@ -61,6 +61,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
             '<strong>Epoch</strong> — one planning round. When everyone is Ready, the epoch advances and events resolve.',
             '<strong>Migrations left</strong> — remaining wallet moves this epoch (Standard/Hard).',
             '<strong>Quantum</strong> — how close the toy adversary is to Q-Day. The bar fills as quantum level rises; hitting the threshold is catastrophic for unmigrated wallets.',
+            '<strong>Warning signs</strong> — as the clock advances, illustrative scenarios appear (research milestones, infrastructure panic, on-chain footprints, protocol alarms). They teach what to watch for in the real world and do not change your portfolio math. Each card is labeled <strong>Illustrative scenario</strong>; reopen past signs from the filmstrip under the quantum meter.',
             '<strong>Block bytes</strong> — migration budget this epoch. Larger schemes cost more bytes; spend carefully.',
             '<strong>Migrated</strong> — portfolio value already moved to a post-quantum scheme versus total value.'
         ]

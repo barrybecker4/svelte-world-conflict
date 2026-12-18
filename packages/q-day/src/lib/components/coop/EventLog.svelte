@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { EpochEvent } from '#lib/core/coop/types.js';
+    import { getWarningSign } from '#lib/core/coop/warnings.js';
 
     interface Props {
         log: EpochEvent[];
@@ -10,10 +11,18 @@
 
     const recent = $derived([...log].slice(-14).reverse());
 
-    function toneFor(kind: EpochEvent['kind']): 'danger' | 'good' | 'warn' | 'info' {
-        if (kind === 'shor-loss') return 'danger';
-        if (kind === 'migrated' || kind === 'researched' || kind === 'hash-speedup') return 'good';
-        if (kind === 'fee-spike' || kind === 'lattice-paper' || kind === 'backup-restored') return 'warn';
+    function toneFor(event: EpochEvent): 'danger' | 'good' | 'warn' | 'info' | 'warning' | 'alarm' {
+        if (event.kind === 'shor-loss') return 'danger';
+        if (event.kind === 'migrated' || event.kind === 'researched' || event.kind === 'hash-speedup') {
+            return 'good';
+        }
+        if (event.kind === 'warning' && event.warningId) {
+            const act = getWarningSign(event.warningId).actIndex;
+            return act >= 3 ? 'alarm' : 'warning';
+        }
+        if (event.kind === 'fee-spike' || event.kind === 'lattice-paper' || event.kind === 'backup-restored') {
+            return 'warn';
+        }
         return 'info';
     }
 </script>
@@ -25,7 +34,7 @@
     {:else}
         <ul>
             {#each recent as event, index (`${event.epoch}-${event.kind}-${index}`)}
-                <li class={`tone-${toneFor(event.kind)}`}>
+                <li class={`tone-${toneFor(event)}`}>
                     <span class="ep">E{event.epoch}</span>
                     <span>{event.detail}</span>
                 </li>
@@ -81,6 +90,16 @@
     }
     li.tone-good {
         border-left-color: #14b8a6;
+    }
+    li.tone-warning {
+        border-left-color: #f59e0b;
+        background: color-mix(in srgb, #78350f 28%, transparent);
+        color: #fde68a;
+    }
+    li.tone-alarm {
+        border-left-color: #ef4444;
+        background: color-mix(in srgb, #7f1d1d 28%, transparent);
+        color: #fecaca;
     }
     .ep {
         flex-shrink: 0;
