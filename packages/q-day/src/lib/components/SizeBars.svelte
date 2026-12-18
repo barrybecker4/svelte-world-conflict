@@ -5,7 +5,6 @@
         schemeDisplayName,
         type SchemeId,
         SeededRandom,
-        SHRINCS_FALLBACK_BYTES,
         falconScheme,
         mlDsaScheme,
         schnorrScheme,
@@ -66,10 +65,7 @@
         signature: entry.signatureBytesMax ?? entry.signatureBytes,
         signatureMin: entry.signatureBytesMax ? entry.signatureBytes : undefined,
         publicKey: entry.publicKeyBytes,
-        note:
-            entry.schemeId === 'shrincs'
-                ? `stateful 548–4,619 B · fallback ${SHRINCS_FALLBACK_BYTES.toLocaleString()} B`
-                : entry.note
+        note: entry.note
     }));
 
     const SCHNORR_REAL_TOTAL = 64 + 32;
@@ -143,7 +139,7 @@
                     Real
                 </button>
                 <ExplainTip
-                    text="Display-only figures: BIP-340 Schnorr, SLH-DSA-128s / SPHINCS+ (FIPS 205), ML-DSA-44 / Dilithium (FIPS 204), Falcon-512 / FN-DSA (FIPS 206 pending), SHRINCS draft (incl. 5,777 B fallback)."
+                    text="Signature and public key sizes, not transaction fees. Only Schnorr is active on Bitcoin among these five. The SHRINCS bar shows its stateful range."
                     testid="size-bars-real-tip"
                 />
             </span>

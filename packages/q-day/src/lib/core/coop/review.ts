@@ -1,7 +1,7 @@
 import { schemeDisplayName } from '../displayNames';
 import { earliestFullMigrationEpoch, getDifficultyPreset } from './difficulty';
 import { bestSchemeForArchetype, migrationCostBytes, scoreFit } from './fit';
-import { computeExposurePenalty, computeRunScore, computeSpeedScore } from './score';
+import { computeExposurePenalty, computeRunScore, computeSpeedScore, portfolio } from './score';
 import { COOP_SCHEMES, type CoopState, type CreditLine, type RunReview, type WalletReview } from './types';
 
 function walletVerdict(review: Omit<WalletReview, 'verdict'>): string {
@@ -189,13 +189,11 @@ function buildLessons(state: CoopState, wallets: WalletReview[], credit: CreditL
 /** Diagnostic ledger for wins and losses. Pure; does not mutate state. */
 export function buildRunReview(state: CoopState): RunReview {
     const wallets = buildWalletReviews(state);
-    const startingTotal = state.wallets.reduce((sum, w) => sum + w.value + (w.valueLostToExposure ?? 0), 0);
-    const migratedValue = state.wallets.filter(w => w.migrated).reduce((sum, w) => sum + w.value, 0);
     const credit = buildCreditLines(state, wallets);
     const lessons = buildLessons(state, wallets, credit);
     return {
         difficulty: state.difficulty ?? getDifficultyPreset(null).id,
-        migratedRatio: startingTotal === 0 ? 0 : migratedValue / startingTotal,
+        migratedRatio: portfolio(state).ratio,
         credit,
         wallets,
         lessons

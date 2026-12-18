@@ -20,7 +20,7 @@
     } from '#lib/components/index.js';
     import ModeChrome from '#lib/components/ModeChrome.svelte';
     import { DEFAULT_TOY_DIAL, type ToyDial } from '#lib/core/index.js';
-    import { LEVEL_QUIZZES, type QuizQuestion } from '#lib/campaign/quizzes.js';
+    import { BITCOIN_QUIZZES, LEVEL_QUIZZES, type QuizQuestion } from '#lib/campaign/quizzes.js';
     import { LAB_TUTORIAL_CARDS } from '#lib/tutorialContent.js';
 
     type LabCategory = 'all' | 'baseline' | 'hash' | 'lattice' | 'attack' | 'compare' | 'quiz';
@@ -75,6 +75,7 @@
             }
         },
         { topic: 'Schnorr & Shor', question: LEVEL_QUIZZES[0] },
+        ...BITCOIN_QUIZZES.map(question => ({ topic: 'Bitcoin migration', question })),
         { topic: 'Hash ladders (WOTS)', question: LEVEL_QUIZZES[1] },
         { topic: 'Merkle trees', question: LEVEL_QUIZZES[2] },
         { topic: 'SLH-DSA (SPHINCS+) statelessness', question: LEVEL_QUIZZES[3] },

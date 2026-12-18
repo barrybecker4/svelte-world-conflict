@@ -44,16 +44,11 @@ async function createShortCoop(page: import('@playwright/test').Page, hostName: 
     return { gameId: json.gameId, slot: json.player.slotIndex, name: json.player.name };
 }
 
-async function playOneEpoch(page: import('@playwright/test').Page) {
-    const wallet = page.getByTestId('wallet-w0');
-    await expect(wallet).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
-    await wallet.click();
+async function migrateWallet(page: import('@playwright/test').Page, id: string) {
+    await page.getByTestId(`wallet-${id}`).click();
     await page.getByTestId('scheme-ml-dsa').click();
-    const migrate = page.getByTestId('migrate-btn');
-    if (await migrate.isEnabled()) {
-        await migrate.click();
-    }
-    await page.getByTestId('ready-btn').click();
+    await page.getByTestId('migrate-btn').click();
+    await expect(page.getByTestId(`wallet-${id}`)).toContainText('✓ ML-DSA');
 }
 
 test.describe('Co-op smoke @smoke', () => {
@@ -89,25 +84,35 @@ test.describe('Co-op smoke @smoke', () => {
             await expect(host.getByTestId('coop-meters')).toBeVisible();
             await expect(host.getByTestId('how-to-play-btn')).toBeVisible();
 
-            // Advance epochs until end recap (maxEpochs=2 → a few ready cycles).
-            for (let i = 0; i < 4; i++) {
-                const endedHost = await host
-                    .getByTestId('end-recap')
-                    .isVisible()
-                    .catch(() => false);
-                if (endedHost) break;
-                await playOneEpoch(host);
-                await playOneEpoch(joiner);
-                await host.waitForTimeout(300);
+            await host.getByTestId('wallet-w4').click();
+            await host.getByTestId('scheme-falcon').click();
+            await expect(joiner.getByTestId('wallet-planned-w4')).toContainText('HostCoop', {
+                timeout: TIMEOUTS.GAME_LOAD
+            });
+            await host.getByTestId('clear-plan-btn').click();
+            await expect(joiner.getByTestId('wallet-planned-w4')).toHaveCount(0, { timeout: TIMEOUTS.GAME_LOAD });
+
+            // Four of five wallets always cover at least half the starting value.
+            for (let epoch = 0; epoch < 2; epoch++) {
+                for (const page of [host, joiner]) {
+                    await expect(page.getByTestId('meter-epoch')).toContainText(`${epoch}/2`, {
+                        timeout: TIMEOUTS.GAME_LOAD
+                    });
+                }
+                await migrateWallet(host, `w${epoch * 2}`);
+                await migrateWallet(joiner, `w${epoch * 2 + 1}`);
+                await host.getByTestId('ready-btn').click();
+                await expect(host.getByTestId('waiting-on-teammates')).toBeVisible();
+                await joiner.getByTestId('ready-btn').click();
             }
 
             await expect(host.getByTestId('end-recap')).toBeVisible({ timeout: 30000 });
             await expect(joiner.getByTestId('end-recap')).toBeVisible({ timeout: 30000 });
-            await expect(host.getByTestId('migrated-ratio')).toBeVisible();
-            // Graded score appears on wins; short games may win or lose.
-            const score = host.getByTestId('run-score');
-            if (await score.isVisible().catch(() => false)) {
-                await expect(score).toBeVisible();
+            for (const id of ['migrated-ratio', 'run-score', 'recap-wallet-w4']) {
+                await expect(host.getByTestId(id)).toBeVisible();
+                await expect(joiner.getByTestId(id)).toHaveText(await host.getByTestId(id).innerText(), {
+                    useInnerText: true
+                });
             }
         } finally {
             await context1.close();

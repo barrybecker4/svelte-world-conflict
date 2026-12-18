@@ -3,6 +3,9 @@
     import { Button } from 'shared-ui';
     import type { CoopState } from '#lib/core/coop/types.js';
     import { buildRunReview } from '#lib/core/coop/review.js';
+    import { portfolio } from '#lib/core/coop/score.js';
+    import { BITCOIN_QUIZZES } from '#lib/campaign/quizzes.js';
+    import QuizMoment from '../QuizMoment.svelte';
     import { getDifficultyPreset } from '#lib/core/coop/difficulty.js';
     import { archetypeDisplayName, schemeDisplayName } from '#lib/core/displayNames.js';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
@@ -16,13 +19,8 @@
     let { coop, onRematch }: Props = $props();
 
     const review = $derived(coop.runReview ?? buildRunReview(coop));
-    const migratedValue = $derived(
-        coop.wallets.filter(wallet => wallet.migrated).reduce((sum, wallet) => sum + wallet.value, 0)
-    );
-    const startingTotal = $derived(
-        coop.wallets.reduce((sum, wallet) => sum + wallet.value + (wallet.valueLostToExposure ?? 0), 0)
-    );
-    const ratio = $derived(startingTotal === 0 ? 0 : migratedValue / startingTotal);
+    const progress = $derived(portfolio(coop));
+    const question = $derived(BITCOIN_QUIZZES[(coop.seed >>> 0) % BITCOIN_QUIZZES.length]!);
     const outcome = $derived(
         coop.phase === 'lost' ? 'Q-Day hit hard' : (coop.runScore?.label ?? 'Portfolio mostly safe')
     );
@@ -42,9 +40,11 @@
     </div>
     <p>
         Difficulty <strong data-testid="recap-difficulty">{difficultyLabel}</strong>. Migrated value ratio:
-        <strong data-testid="migrated-ratio">{(ratio * 100).toFixed(0)}%</strong>
-        ({migratedValue}/{startingTotal}). Target was 50%+ before quantum {coop.qDayThreshold}; full migration ends the
-        run early.
+        <strong data-testid="migrated-ratio"
+            >{progress.total ? Math.floor((100 * progress.saved) / progress.total) : 0}%</strong
+        >
+        ({progress.saved}/{progress.total}). Target: {progress.target} (at least half the starting value).
+        {#if progress.lost > 0}Exposure cost {progress.lost} value before the run ended.{/if}
     </p>
     {#if coop.runScore}
         <p data-testid="run-score">
@@ -68,7 +68,9 @@
                         <strong>{line.label}</strong>
                         <span class="credit-nums">
                             {#if line.earned > 0}<span class="earned">+{line.earned}</span>{/if}
-                            {#if line.lost > 0}<span class="lost">−{line.lost}</span>{/if}
+                            {#if line.lost > 0}<span class="lost"
+                                    >{line.kind === 'unmigrated' ? `${line.lost} value` : `−${line.lost}`}</span
+                                >{/if}
                             {#if line.earned === 0 && line.lost === 0}<span class="neutral">—</span>{/if}
                         </span>
                     </div>
@@ -143,6 +145,9 @@
             <Button variant="primary" onclick={onRematch} data-testid="rematch-btn">Rematch</Button>
         </div>
     {/if}
+    {#key question}
+        <QuizMoment {question} />
+    {/key}
 </section>
 
 <style>

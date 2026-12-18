@@ -34,10 +34,11 @@
         {
             id: 'shrincs',
             name: 'SHRINCS',
-            family: 'Hybrid hash (draft BIP)',
-            stateModel: 'Stateful + fallback',
+            family: 'Hash-based (draft BIP 363)',
+            stateModel: 'Stateful or stateless',
             bestFor: 'Hardware wallets — compact when state is tracked cleanly.',
-            watchOut: `Naive restore risks reuse; fallback sig is ${SHRINCS_FALLBACK_BYTES.toLocaleString()} B (draft may change).`
+            watchOut:
+                'Use stateless signing if the ticket counter is uncertain. The TOY base cost is a midpoint, not a real signature size.'
         },
         {
             id: 'ml-dsa',
@@ -78,7 +79,7 @@
         <div class="sheet-title">
             <h4>Scheme guide</h4>
             <ToyBadge />
-            <span class="sub">Real-world reference sizes paired with TOY game costs &amp; fit traits.</span>
+            <span class="sub">TOY costs and fit. None of these four options is active on Bitcoin.</span>
         </div>
         {#if onClose}
             <button type="button" class="close-btn" onclick={onClose} aria-label="Close scheme guide">Hide</button>
@@ -89,7 +90,7 @@
         <p class="baseline" data-testid="scheme-guide-schnorr-baseline">
             Baseline contrast: <strong>{schnorrSize.label}</strong> is {schnorrSize.signatureBytes} B sig /
             {schnorrSize.publicKeyBytes} B pk. SLH-DSA-128s (SPHINCS+) signatures are about 123× larger — the core migration
-            lesson. Shor’s algorithm breaks Schnorr/ECDSA once a public key is exposed on-chain.
+            lesson. A powerful enough quantum computer could forge spends from exposed keys.
         </p>
     {/if}
 
@@ -107,13 +108,13 @@
                 <p class="family">{row.family}</p>
                 <div class="stats">
                     <span>
-                        Game cost: <strong>{effCost.toLocaleString()} B</strong>{#if effCost > baseCost}
+                        Before role discounts: <strong>{effCost.toLocaleString()} B</strong>{#if effCost > baseCost}
                             <em class="inflated"> (↑ health)</em>
                         {/if}
                     </span>
                     {#if size}
                         <span data-testid={`scheme-guide-size-${row.id}`}>{sizeLine(row.id)}</span>
-                        <span class="note">{size.note}</span>
+                        {#if row.id !== 'shrincs'}<span class="note">{size.note}</span>{/if}
                     {/if}
                 </div>
                 <p class="best"><strong>Strong for:</strong> {row.bestFor}</p>

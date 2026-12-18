@@ -21,9 +21,10 @@ export const LEVELS: LevelDefinition[] = [
         schemeId: 'schnorr',
         attackers: ['shor'],
         takeaway: 'Why we need new signatures.',
-        intro: 'Today’s wallets use Schnorr-style signatures. Sign a message, then watch a toy Shor attack steal the secret.',
+        intro: 'A fresh Bitcoin Taproot payment already shows a public key. Sign a TOY message, then see why that matters if a powerful enough quantum computer arrives.',
         taskHint: 'Sign a message with the toy Schnorr key, then run Shor.',
-        tradeOff: 'Tiny and fast — but a quantum adversary recovers the secret scalar.'
+        tradeOff:
+            'Schnorr is compact. The TOY imagines a machine powerful enough to forge a spend, not a prediction of when one will exist.'
     },
     {
         id: 1,
@@ -61,7 +62,7 @@ export const LEVELS: LevelDefinition[] = [
         schemeId: 'shrincs',
         attackers: ['reuse'],
         takeaway: 'Small signatures but state risk, with a graceful fallback.',
-        intro: 'SHRINCS spends one-time tickets, then falls back to a stateless path if state is lost.',
+        intro: 'Draft SHRINCS offers two paths: track one-time tickets for smaller signatures, or sign without a counter. What happens if you restore an old backup?',
         taskHint: 'Spend tickets, then compare naive vs careful restore.',
         tradeOff: 'Stateful path is compact; careful restore avoids reuse, naive restore does not.'
     },
@@ -91,7 +92,7 @@ export const LEVELS: LevelDefinition[] = [
         schemeId: 'schnorr',
         attackers: ['grover'],
         takeaway: 'No silver bullet; trade-offs.',
-        intro: 'Match wallet scenarios to schemes. There is no single winner — only defensible fits.',
+        intro: 'Match each fictional wallet to its priorities. These TOY choices are not Bitcoin upgrades you can switch on today.',
         taskHint: 'Assign each scenario to a scheme using size bars as a hint.',
         tradeOff: 'Size, state, and quantum story all compete.'
     }

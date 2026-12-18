@@ -12,12 +12,13 @@ Signatures, not encryption: the attacker's goal is a **forgery** (spending coins
 - **Signer**: the player or AI that owns a vault. **Adversary**: whoever tries to forge.
 - **Toy dial**: a difficulty setting (`hashBits`, lattice dimension, tree height) that changes how hard the toy is to break.
 - **Ticket**: one one-time key (hash-based schemes). Using a ticket twice is a **Reuse**.
-- **Fallback**: the stateless path in SHRINCS, used when the state is lost.
-- **Q-Day**: the epoch when a quantum computer can break today's signatures.
+- **Fallback**: the TOY switches to stateless SHRINCS signing when tickets run out or the counter is untrusted. The draft also allows stateless signing from the outset.
+- **Q-Day**: a fictional deadline, not a prediction or an agreed Bitcoin upgrade date.
+- **Exposure**: a public key is visible. Long exposure can affect unspent outputs; short exposure can occur while a spend awaits confirmation. In the game, Q thresholds instead mark when the TOY starts draining value.
 - **Warning sign**: illustrative road-to-Q-Day scenario (research, infrastructure, on-chain, or protocol) dealt as the quantum clock advances in Practice / co-op; teaching copy only — does not change wallets, bytes, or score. Labeled **Illustrative scenario**.
-- **Epoch**: one round of co-op play. **Migration**: moving a wallet to a post-quantum scheme.
-- **Planned (staged) migration**: choosing a scheme on a wallet reserves a migration slot for that epoch but does **not** migrate until someone clicks Migrate; plans do not auto-resolve on Ready.
-- **Difficulty**: Easy / Standard / Hard preset for Migrate Before Q-Day (migration cap, block bytes, exposure pressure).
+- **Epoch**: one round of co-op play. **Migration**: moving a wallet to a hypothetical post-quantum scheme. Save at least half the starting value to win, even if all wallets move.
+- **Planned (staged) migration**: choosing a scheme on a wallet reserves a migration slot but does **not** migrate until someone clicks Migrate. Plans persist across Ready. The planner can use **Clear plan** to release a slot.
+- **Difficulty**: Easy / Standard / Hard preset for Migrate Before Q-Day (migration cap, block bytes, exposure pressure). Hard deals one immediate deadline and staggered later risks.
 - **Role ability**: per-seat co-op power (Hardware Lead discount, Node Operator relay boost, Security Researcher research exclusive, Wallet Owner Shor shield).
 - **Claim / Ping**: epoch claim lock on a wallet, and preset coordination signals (no free-text chat).
 - **Run review**: end-of-run credit ledger and per-wallet verdicts showing where the team kept or lost score.
@@ -37,4 +38,4 @@ Every screen that shows cryptography must label it **TOY**. Never present toy cr
 3. **Practice** — offline Migrate Before Q-Day played solo; same pure reducer as multiplayer (`/practice`). Watch AI demo is a separate all-AI playback.
 4. **Co-op "Migrate Before Q-Day"** — team protects a shared portfolio before a quantum clock runs out; multiplayer via the shared WebSocket worker (no dedicated session/room worker).
 
-Honesty checklist for release copy: [HONESTY.md](./HONESTY.md).
+Honesty checklist for release copy: [HONESTY.md](./HONESTY.md). Bitcoin rules vs proposals and forum sources: [BITCOIN.md](./BITCOIN.md).

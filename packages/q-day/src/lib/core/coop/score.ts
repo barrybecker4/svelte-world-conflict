@@ -22,20 +22,32 @@ export function tierFor(total: number, fit: number, speed: number, byteEff: numb
     return 'scraped';
 }
 
+export function portfolio(state: CoopState) {
+    let saved = 0;
+    let lost = 0;
+    let total = 0;
+    for (const wallet of state.wallets) {
+        if (wallet.migrated) saved += wallet.value;
+        lost += wallet.valueLostToExposure ?? 0;
+        total += wallet.value;
+    }
+    total += lost;
+    const ratio = total ? saved / total : 0;
+    return { saved, lost, total, ratio, target: Math.ceil(total / 2) };
+}
+
 /** Score penalty (0..100) proportional to starting portfolio value lost to quantum exposure. */
 export function computeExposurePenalty(state: CoopState): number {
-    const exposureLost = state.wallets.reduce((sum, w) => sum + (w.valueLostToExposure ?? 0), 0);
-    if (exposureLost <= 0) return 0;
-    const startingTotal = state.wallets.reduce((sum, w) => sum + w.value + (w.valueLostToExposure ?? 0), 0);
-    if (startingTotal <= 0) return 0;
-    return clamp100(Math.round((exposureLost / startingTotal) * 100));
+    const { lost, total } = portfolio(state);
+    return total ? clamp100(Math.round((lost / total) * 100)) : 0;
 }
 
 /** Speed relative to the earliest epoch the difficulty's migration cap allows. */
 export function computeSpeedScore(state: CoopState): number {
     const earliest = earliestFullMigrationEpoch(state.wallets.length, state.migrationsPerEpoch);
-    const span = Math.max(1, state.maxEpochs - earliest);
-    return Math.round(clamp100(100 * ((state.maxEpochs - state.epoch) / span)));
+    const deadline = Math.min(state.maxEpochs, state.qDayThreshold);
+    const span = Math.max(1, deadline - earliest);
+    return Math.round(clamp100(100 * ((deadline - state.epoch) / span)));
 }
 
 export function computeRunScore(state: CoopState): RunScore {

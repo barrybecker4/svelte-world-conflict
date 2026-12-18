@@ -1,8 +1,7 @@
 import { schemeDisplayName } from '../displayNames';
 import { collectAiActions } from './ai';
-import { resolveEpoch } from './epoch';
+import { finishIfNeeded, resolveEpoch } from './epoch';
 import { scoreFit } from './fit';
-import { buildRunReview } from './review';
 import {
     appendPing,
     canRelayBoost,
@@ -14,9 +13,8 @@ import {
     RESEARCH_HEAL,
     seatByIndex
 } from './roles';
-import { computeRunScore } from './score';
 import { canStageWallet, isStagedWallet, migrationsRemaining } from './staging';
-import type { CoopAction, CoopState } from './types';
+import { COOP_SCHEMES, type CoopAction, type CoopState } from './types';
 
 export interface AiDemoFrame {
     state: CoopState;
@@ -37,6 +35,8 @@ function actionChanged(before: CoopState, after: CoopState): boolean {
 
 function captionForAction(before: CoopState, action: CoopAction): string {
     if (action.type === 'chooseScheme') {
+        if (!action.scheme)
+            return `${actorName(before, action.seatIndex)} clears the plan for ${walletLabel(before, action.walletId)}.`;
         return `${actorName(before, action.seatIndex)} stages ${walletLabel(before, action.walletId)} for ${schemeDisplayName(action.scheme)}.`;
     }
     if (action.type === 'migrate') {
@@ -125,7 +125,23 @@ function seatName(state: CoopState, seatIndex: number): string | null {
 
 function applyChooseScheme(state: CoopState, action: Extract<CoopAction, { type: 'chooseScheme' }>) {
     const wallet = state.wallets.find(entry => entry.id === action.walletId);
-    if (!wallet || wallet.migrated) return state;
+    const actor = seatName(state, action.seatIndex);
+    if (!wallet || wallet.migrated || !actor) return state;
+    if (action.scheme === null) {
+        if (!isStagedWallet(wallet) || wallet.stagedBy !== actor) return state;
+        wallet.chosenScheme = null;
+        wallet.stagedBy = null;
+        if (state.lastFitBreakdown?.walletId === wallet.id) state.lastFitBreakdown = null;
+        state.sequence += 1;
+        state.log.push({
+            epoch: state.epoch,
+            kind: 'epoch-start',
+            detail: `${actor} cleared the plan for ${wallet.label}.`
+        });
+        return state;
+    }
+    if (action.scheme === 'schnorr' || !COOP_SCHEMES.includes(action.scheme) || wallet.chosenScheme === action.scheme)
+        return state;
     if (!canStageWallet(state, wallet.id)) {
         state.sequence += 1;
         state.log.push({
@@ -137,7 +153,6 @@ function applyChooseScheme(state: CoopState, action: Extract<CoopAction, { type:
     }
     const previousStager = wallet.stagedBy ?? null;
     const previousScheme = wallet.chosenScheme;
-    const actor = seatName(state, action.seatIndex);
     wallet.chosenScheme = action.scheme;
     wallet.stagedBy = actor;
     const breakdown = scoreFit(wallet.archetype, action.scheme);
@@ -151,23 +166,6 @@ function applyChooseScheme(state: CoopState, action: Extract<CoopAction, { type:
             detail: `${actor} replaced ${previousStager}'s plan on ${wallet.label} (${schemeDisplayName(previousScheme)} → ${schemeDisplayName(action.scheme)}). Plans do not migrate until someone clicks Migrate.`
         });
     }
-    return state;
-}
-
-function allWalletsMigrated(state: CoopState): boolean {
-    return state.wallets.length > 0 && state.wallets.every(w => w.migrated);
-}
-
-function applyWinIfComplete(state: CoopState): CoopState {
-    if (state.phase === 'won' || !allWalletsMigrated(state)) return state;
-    state.phase = 'won';
-    state.runScore = computeRunScore(state);
-    state.runReview = buildRunReview(state);
-    state.log.push({
-        epoch: state.epoch,
-        kind: 'epoch-start',
-        detail: `Portfolio fully migrated at epoch ${state.epoch} — run complete (${state.runScore.label}).`
-    });
     return state;
 }
 
@@ -231,7 +229,7 @@ function applyMigrate(state: CoopState, action: Extract<CoopAction, { type: 'mig
         kind: 'migrated',
         detail
     });
-    return applyWinIfComplete(state);
+    return finishIfNeeded(state);
 }
 
 function applyResearch(state: CoopState, action: Extract<CoopAction, { type: 'research' }>) {
@@ -407,7 +405,7 @@ export function reduce(state: CoopState, action: CoopAction): CoopState {
         for (const aiAction of aiActions) {
             next = reduce(next, aiAction);
         }
-        return applyWinIfComplete(next);
+        return next;
     }
     if (action.type === 'advanceEpoch') {
         if (!allHumansReady(next) && next.seats.some(seat => !seat.isAI)) return state;

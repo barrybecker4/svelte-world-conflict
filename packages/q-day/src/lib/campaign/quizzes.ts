@@ -13,6 +13,50 @@ export interface QuizQuestion {
     explanation: string;
 }
 
+/** Also used for the optional post-run question. Sources: packages/q-day/BITCOIN.md. */
+export const BITCOIN_QUIZZES: QuizQuestion[] = [
+    {
+        prompt: 'Two payments arrive at one fresh P2WPKH address. You broadcast a spend of just one. When is the other payment’s public key visible?',
+        choices: [
+            { id: 'a', label: 'As soon as the second payment arrives', correct: false },
+            { id: 'b', label: 'When the spend is broadcast, even before confirmation', correct: true },
+            { id: 'c', label: 'Only when both payments are spent', correct: false }
+        ],
+        explanation:
+            'Both payments showed only a hash. The spend reveals their shared public key. Confirmation does not hide it again.'
+    },
+    {
+        prompt: 'Your team moves an old P2PK reward to a fresh Taproot address. What can an observer see right away?',
+        choices: [
+            { id: 'a', label: 'The new output public key', correct: true },
+            { id: 'b', label: 'Only a hash until the owner spends', correct: false },
+            { id: 'c', label: 'Every possible spending script', correct: false }
+        ],
+        explanation:
+            'Taproot can hide scripts, but the output key is public from the start. Visible does not mean stolen.'
+    },
+    {
+        prompt: 'A teammate says draft BIP 360 would finish the migration by itself. What would P2MR actually change?',
+        choices: [
+            { id: 'a', label: 'Automatically move existing coins', correct: false },
+            { id: 'b', label: 'Replace Schnorr with ML-DSA', correct: false },
+            { id: 'c', label: 'Commit to a script tree without a public key path', correct: true }
+        ],
+        explanation:
+            'P2MR could limit long exposure. A spend can still reveal a classical key. A post-quantum signature would require separate rules.'
+    },
+    {
+        prompt: 'Imagine draft BIP 361’s proposed restrictions are in force. An owner missed migration and has only the old key. What is the risk?',
+        choices: [
+            { id: 'a', label: 'An old signature always proves who originally owned the coins', correct: false },
+            { id: 'b', label: 'The owner might lack the extra proof required to spend', correct: true },
+            { id: 'c', label: 'The wallet automatically upgrades itself', correct: false }
+        ],
+        explanation:
+            'Blocking forged spends could also strand legitimate owners. Rescue rules are debated; Bitcoin has no such migration deadline today.'
+    }
+];
+
 export const LEVEL_QUIZZES: Record<LevelId, QuizQuestion> = {
     0: {
         prompt: 'What can a toy Shor attack recover from a Schnorr public point?',

@@ -1,5 +1,6 @@
 <script lang="ts">
     import { EXPOSURE_BADGE_TIP, walletTip } from '#lib/coop/coopTooltipCopy.js';
+    import { exposureLoss } from '#lib/core/coop/epoch.js';
     import type { Archetype, Wallet } from '#lib/core/coop/types.js';
     import { schemeDisplayName } from '#lib/core/displayNames.js';
 
@@ -7,6 +8,7 @@
         wallet: Wallet;
         selected: boolean;
         quantumLevel?: number;
+        lossFraction: number;
         disabled?: boolean;
         highlighted?: boolean;
         claimerName?: string | null;
@@ -17,6 +19,7 @@
         wallet,
         selected,
         quantumLevel = 0,
+        lossFraction,
         disabled = false,
         highlighted = false,
         claimerName = null,
@@ -35,8 +38,9 @@
         !wallet.migrated && wallet.chosenScheme && wallet.chosenScheme !== 'schnorr' ? wallet.chosenScheme : null
     );
     const tip = $derived(walletTip(wallet.archetype, wallet.value, wallet.migrated, Boolean(plannedScheme)));
+    const nextLoss = $derived(exposureLoss(wallet, quantumLevel + 1, lossFraction));
     const exposureUrgency = $derived.by<'safe' | 'draining' | 'imminent' | 'watch'>(() => {
-        if (wallet.migrated) return 'safe';
+        if (wallet.migrated || wallet.shielded || !wallet.value) return 'safe';
         if (quantumLevel >= wallet.exposure) return 'draining';
         if (quantumLevel >= wallet.exposure - 1) return 'imminent';
         return 'watch';
@@ -75,13 +79,13 @@
             <span class="pill pill-safe">✓ {schemeDisplayName(wallet.scheme)}</span>
         {:else if exposureUrgency === 'draining'}
             <span class="pill pill-draining" data-testid={`wallet-exposure-${wallet.id}`} title={exposureTitle}>
-                Draining! Q≥{wallet.exposure}
+                Draining · −{nextLoss} next tick
             </span>
         {:else if exposureUrgency === 'imminent'}
             <span class="pill pill-imminent" data-testid={`wallet-exposure-${wallet.id}`} title={exposureTitle}>
-                At risk next · Q≥{wallet.exposure}
+                At risk · −{nextLoss} at Q={wallet.exposure}
             </span>
-        {:else}
+        {:else if exposureUrgency === 'watch'}
             <span class="pill pill-watch" data-testid={`wallet-exposure-${wallet.id}`} title={exposureTitle}>
                 Exposed at Q≥{wallet.exposure}
             </span>

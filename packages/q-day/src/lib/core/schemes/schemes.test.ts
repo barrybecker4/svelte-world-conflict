@@ -84,6 +84,23 @@ describe('SHRINCS toy', () => {
         expect(signed.signature.kind).toBe('fallback');
         expect(shrincsScheme.verify(keys.publicKey, 'b', signed.signature)).toBe(true);
     });
+
+    it('never wraps a spent ticket book and keeps verifying under the same TOY public key', () => {
+        const keys = shrincsScheme.generateKeys(new SeededRandom(19), { ...DEFAULT_TOY_DIAL, ticketCount: 4 });
+        let secret = keys.secret;
+        for (let i = 0; i < 7; i++) {
+            const message = `payment-${i}`;
+            const signed = shrincsScheme.sign(secret, message, new SeededRandom(i));
+            if (i < 4) {
+                expect(signed.signature).toMatchObject({ kind: 'stateful', ticketIndex: i });
+            } else {
+                expect(signed.signature.kind).toBe('fallback');
+            }
+            expect(shrincsScheme.verify(keys.publicKey, message, signed.signature)).toBe(true);
+            secret = signed.secret;
+        }
+        expect(secret.device.nextTicket).toBe(4);
+    });
 });
 
 describe('ML-DSA toy', () => {

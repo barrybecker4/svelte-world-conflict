@@ -1,8 +1,8 @@
 import { schemeDisplayName } from '../displayNames';
 import { SeededRandom } from '../random/seededRandom';
 import { buildRunReview } from './review';
-import { computeRunScore } from './score';
-import type { CoopState, EpochEvent, EpochEventKind } from './types';
+import { computeRunScore, portfolio } from './score';
+import type { CoopState, EpochEvent, EpochEventKind, Wallet } from './types';
 import { drawWarning, warningEvent } from './warnings';
 
 const EVENT_KINDS: EpochEventKind[] = ['backup-restored', 'lattice-paper', 'hash-speedup', 'fee-spike'];
@@ -11,7 +11,7 @@ const EVENT_DETAIL: Record<EpochEventKind, string> = {
     'backup-restored': 'A wallet restored from backup — naive restore risks reuse (SHRINCS lesson).',
     'lattice-paper': `A new lattice paper lands — ${schemeDisplayName('ml-dsa')} / ${schemeDisplayName('falcon')} health dips slightly.`,
     'hash-speedup': `Hash hardware got faster — ${schemeDisplayName('slh-dsa')} looks a bit more practical.`,
-    'fee-spike': 'Fee spike — block-byte budget shrinks next epoch.'
+    'fee-spike': 'Fee spike — less room for migrations. The refill floor is 4,000 B.'
 };
 
 function cloned(state: CoopState): CoopState {
@@ -28,9 +28,13 @@ function cloned(state: CoopState): CoopState {
     };
 }
 
+export function exposureLoss(wallet: Wallet, quantumLevel: number, fraction = 0.25): number {
+    if (wallet.migrated || wallet.shielded || quantumLevel < wallet.exposure || wallet.value <= 0) return 0;
+    return Math.min(wallet.value, Math.max(1, Math.floor(wallet.value * fraction)));
+}
+
 function applyShorLoss(state: CoopState): EpochEvent[] {
     const events: EpochEvent[] = [];
-    const fraction = state.shorLossFraction ?? 0.25;
     for (const wallet of state.wallets) {
         if (wallet.migrated) continue;
         if (wallet.shielded) {
@@ -42,9 +46,9 @@ function applyShorLoss(state: CoopState): EpochEvent[] {
             });
             continue;
         }
-        if (state.quantumLevel < wallet.exposure) continue;
-        const loss = Math.max(1, Math.floor(wallet.value * fraction));
-        wallet.value = Math.max(0, wallet.value - loss);
+        const loss = exposureLoss(wallet, state.quantumLevel, state.shorLossFraction);
+        if (!loss) continue;
+        wallet.value -= loss;
         wallet.valueLostToExposure = (wallet.valueLostToExposure ?? 0) + loss;
         events.push({
             epoch: state.epoch,
@@ -82,40 +86,28 @@ function refillBlockBytes(state: CoopState): void {
     state.blockBytesRemaining = Math.min(cap, leftover + state.blockBytesPerEpoch);
 }
 
-function finishIfNeeded(state: CoopState): void {
-    if (state.epoch < state.maxEpochs && state.quantumLevel < state.qDayThreshold) {
-        state.phase = 'planning';
-        return;
-    }
-    const startingTotal = state.wallets.reduce(
-        (sum, wallet) => sum + wallet.value + (wallet.valueLostToExposure ?? 0),
-        0
-    );
-    const migrated = state.wallets.filter(wallet => wallet.migrated).reduce((sum, wallet) => sum + wallet.value, 0);
-    const ratio = startingTotal === 0 ? 0 : migrated / startingTotal;
-    if (ratio < 0.5) {
-        state.phase = 'lost';
-        state.runScore = null;
-        state.runReview = buildRunReview(state);
-        state.log.push({
-            epoch: state.epoch,
-            kind: 'epoch-start',
-            detail: `Q-Day arrived — only ${Math.round(ratio * 100)}% migrated. Loss.`
-        });
-        return;
-    }
-    state.phase = 'won';
-    state.runScore = computeRunScore(state);
+/** Called on a private copy, both after a migration and at the clock deadline. */
+export function finishIfNeeded(state: CoopState): CoopState {
+    const complete = state.wallets.length > 0 && state.wallets.every(wallet => wallet.migrated);
+    const qDay = state.quantumLevel >= state.qDayThreshold;
+    if (!complete && !qDay && state.epoch < state.maxEpochs) return state;
+
+    const { saved, target, total } = portfolio(state);
+    state.phase = total > 0 && saved >= target ? 'won' : 'lost';
+    state.runScore = state.phase === 'won' ? computeRunScore(state) : null;
     state.runReview = buildRunReview(state);
+    const reason = complete ? 'All wallets migrated' : qDay ? 'Q-Day arrived' : 'Time ran out';
     state.log.push({
         epoch: state.epoch,
         kind: 'epoch-start',
-        detail: `Q-Day arrived — team saved ${Math.round(ratio * 100)}% of value. ${state.runScore.label}.`
+        detail: `${reason} — run complete. Saved ${saved}/${total} value (target ${target}). ${state.runScore?.label ?? 'Loss'}.`
     });
+    return state;
 }
 
-/** Advance one epoch using SeededRandom from state.seed + sequence. */
+/** The same seed deals the same events each round, regardless of planning actions. */
 export function resolveEpoch(state: CoopState): CoopState {
+    if (state.phase === 'won' || state.phase === 'lost') return state;
     const next = cloned(state);
     next.phase = 'resolving';
     next.epoch += 1;
@@ -123,11 +115,11 @@ export function resolveEpoch(state: CoopState): CoopState {
     next.sequence += 1;
     next.migrationsThisEpoch = 0;
     next.migrationActorsThisEpoch = [];
-    refillBlockBytes(next);
 
-    const random = new SeededRandom(next.seed + next.sequence * 997);
+    const random = new SeededRandom(next.seed + next.epoch * 997);
     const kind = EVENT_KINDS[random.nextInt(EVENT_KINDS.length)]!;
     applyDrawnEvent(next, kind);
+    refillBlockBytes(next);
     next.log.push({
         epoch: next.epoch,
         kind,
@@ -138,6 +130,6 @@ export function resolveEpoch(state: CoopState): CoopState {
         next.log.push(warningEvent(next, warning));
     }
     next.log.push(...applyShorLoss(next));
-    finishIfNeeded(next);
-    return next;
+    next.phase = 'planning';
+    return finishIfNeeded(next);
 }

@@ -52,7 +52,36 @@ describe('warning catalog', () => {
 });
 
 describe('drawWarning', () => {
-    it('is deterministic for the same seed and sequence', () => {
+    it('can deal every story on Standard, without repeats, locked acts or rewinding', () => {
+        const dealt = new Set<string>();
+        for (let seed = 0; seed < 64; seed++) {
+            const final = advanceUntilDone(createFourAiGame(seed, 'standard'));
+            const seen = new Set<string>();
+            let lastAct = -1;
+            for (const event of final.log) {
+                if (!event.warningId) continue;
+                const sign = getWarningSign(event.warningId);
+                expect(seen.has(sign.id)).toBe(false);
+                expect(sign.actIndex).toBeGreaterThanOrEqual(lastAct);
+                expect(sign.actIndex).toBeLessThanOrEqual(unlockedActIndex(event.epoch, final.qDayThreshold));
+                lastAct = sign.actIndex;
+                seen.add(sign.id);
+                dealt.add(sign.id);
+            }
+        }
+        expect(dealt).toEqual(new Set(WARNING_SIGNS.map(sign => sign.id)));
+    });
+
+    it('goes quiet when the current act is exhausted instead of unlocking a future act', () => {
+        const state = createFourAiGame(1);
+        state.quantumLevel = 1;
+        for (const sign of WARNING_SIGNS.filter(sign => sign.act === 'academic')) {
+            state.log.push({ kind: 'warning', epoch: 1, warningId: sign.id, detail: sign.headline });
+        }
+        expect(drawWarning(state, new SeededRandom(1))).toBeNull();
+    });
+
+    it('is deterministic for the same seed and epoch', () => {
         let a = createFourAiGame(99);
         let b = createFourAiGame(99);
         for (let i = 0; i < 8; i++) {
@@ -61,6 +90,7 @@ describe('drawWarning', () => {
         }
         expect(warningsSeen(a)).toEqual(warningsSeen(b));
         expect(a.log).toEqual(b.log);
+        expect(resolveEpoch(a)).toBe(a);
     });
 
     it('keeps act order: never shows act N+1 before act N has appeared', () => {

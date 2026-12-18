@@ -1,5 +1,6 @@
 import type { TutorialCard } from 'shared-ui';
 import { schemeDisplayName } from './core/displayNames.js';
+import { SHRINCS_SIZE_NOTE } from './core/sizes/realSizes.js';
 
 /** Short overview for home + lobby How to Play. */
 export const HOME_OVERVIEW_CARDS: TutorialCard[] = [
@@ -38,19 +39,28 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         icon: '🚀',
         content: [
             'You and your teammates protect a shared portfolio of wallets. Every wallet still on <strong>Schnorr</strong> (today’s signatures) is vulnerable once quantum level reaches Q-Day.',
-            '<strong>Win</strong> by migrating enough value to post-quantum schemes before time or quantum pressure ends the run. Migrating every wallet (100%) finishes the run early. A win shows a graded score (fit / speed / bytes). <strong>Lose</strong> if unmigrated value decays too far or epochs run out with the portfolio exposed.',
-            'Pick <strong>Easy / Standard / Hard</strong> on the Practice board or when creating Lobby co-op. Standard and Hard limit how many wallets you can migrate each epoch — a random first-epoch dump will not clear the board.',
-            'Everything is TOY — sizes and “health” teach tradeoffs, not real security advice.'
+            '<strong>Win</strong> by saving at least half the starting value. Moving all five wallets ends the run early, but you cannot recover lost value. Wins earn points for fit, speed and bytes.',
+            'On <strong>Hard</strong>, one wallet starts losing value as soon as you advance. Can you save it now and still afford your preferred scheme for the next wallet?',
+            'The four migration options are <strong>TOY</strong> choices, not active Bitcoin signature rules. A NIST standard does not change Bitcoin.'
         ]
     },
     {
         title: 'The quantum threat',
         icon: '⚛️',
         content: [
-            '<strong>Shor’s algorithm</strong> solves the elliptic-curve discrete log problem, so it breaks Schnorr/ECDSA once a public key is exposed on-chain (P2PK outputs, reused addresses, Taproot key path). Roughly 6–7M BTC is estimated to be exposed today.',
+            'With a sufficiently powerful quantum computer, <strong>Shor’s algorithm</strong> could turn a visible public key into the ability to forge a spend. P2PK and Taproot (P2TR) publish a public key as soon as you receive payment.',
+            'A fresh P2WPKH address shows only a hash. Receive twice and the key can still be hidden. Broadcast one spend and both payments share a visible key. Confirmation ends the race for the first, not the exposure of the second.',
             `Schnorr (BIP-340) is tiny: <strong>64 B</strong> signature / <strong>32 B</strong> public key. ${schemeDisplayName('slh-dsa')} signatures (set SLH-DSA-128s) are about <strong>123×</strong> larger — that size-vs-security trade-off is the core lesson.`,
             'Per-wallet “Exposed at Q≥n” badges are a <strong>toy model</strong> of when quantum pressure starts draining unmigrated value — not a calendar date.',
-            'Draft BIP-360 is <strong>P2MR</strong> (Pay-to-Merkle-Root): a SegWit v2 output with the key path removed. It is still Draft and does <strong>not</strong> itself add a post-quantum signature scheme.'
+            'Draft BIP 360 proposes <strong>P2MR</strong> (Pay-to-Merkle-Root). Removing the key path can limit long exposure, but a spend can still reveal a classical key. P2MR does <strong>not</strong> add a post-quantum signature.'
+        ]
+    },
+    {
+        title: 'Who gets left behind?',
+        icon: '⚖️',
+        content: [
+            'Adding a new way to pay and restricting old spends are separate decisions. <strong>Draft BIP 361</strong> proposes first restricting new vulnerable payments, then requiring extra proof for old spends. No deadline has been adopted.',
+            'What about an owner with only the old key? A stricter rule could block a forgery but also lock out that owner. The <strong>Hourglass</strong> proposal would slow some old P2PK withdrawals without deciding who owns the coins.'
         ]
     },
     {
@@ -62,7 +72,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
             '<strong>Migrations left</strong> — remaining wallet moves this epoch (Standard/Hard).',
             '<strong>Quantum</strong> — how close the toy adversary is to Q-Day. The bar fills as quantum level rises; hitting the threshold is catastrophic for unmigrated wallets.',
             '<strong>Warning signs</strong> — as the clock advances, illustrative scenarios appear (research milestones, infrastructure panic, on-chain footprints, protocol alarms). They teach what to watch for in the real world and do not change your portfolio math. Each card is labeled <strong>Illustrative scenario</strong>; reopen past signs from the filmstrip under the quantum meter.',
-            '<strong>Block bytes</strong> — migration budget this epoch. Larger schemes cost more bytes; spend carefully.',
+            '<strong>Block bytes</strong> — TOY migration budget, not Bitcoin transaction weight or a fee estimate. SHRINCS uses a midpoint between its smallest stateful signature and the stateless path.',
             '<strong>Migrated</strong> — portfolio value already moved to a post-quantum scheme versus total value.'
         ]
     },
@@ -82,7 +92,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'Each seat has a real role ability: Hardware Lead (cheaper cold/hardware migrations), Node Operator (once/epoch byte boost), Security Researcher (only role that can Research), Wallet Owner (once/epoch Shor shield). In a 3-seat room the fourth role (Wallet Owner) appears when a fourth seat is open.',
             'Anyone can still plan schemes and <strong>Migrate</strong>. Plans reserve a slot and do not apply until Migrate. Claim a wallet for the epoch to avoid collisions, and send preset pings to coordinate. Mark <strong>Ready for next epoch</strong> when finished.',
-            'Empty seats (or Practice) are filled by AI teammates who use their role abilities when you ready up. AI leaves slots reserved by human plans alone.'
+            'Practice is solo. In co-op, AI teammates can fill empty seats. They leave slots reserved by human plans alone. Use <strong>Clear plan</strong> to free your slot without spending bytes.'
         ]
     },
     {
@@ -91,7 +101,7 @@ export const MIGRATE_TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             '<strong>Schnorr</strong> — today’s 64 B / 32 B baseline (BIP-340); Shor-broken once the public key is exposed. Migrate away.',
             `<strong>${schemeDisplayName('slh-dsa')}</strong> — FIPS 205, set SLH-DSA-128s. Hash-based, conservative, 7,856 B signatures (good for cold vaults). SPHINCS+ is the earlier name.`,
-            '<strong>SHRINCS</strong> (draft BIP) — stateful 548–4,619 B; ~5,777 B fallback after a bad restore (figures may change).',
+            `<strong>SHRINCS</strong> — ${SHRINCS_SIZE_NOTE} If the counter is uncertain after a restore, use the stateless path.`,
             `<strong>${schemeDisplayName('ml-dsa')}</strong> — FIPS 204, set ML-DSA-44. Lattice standard path; 2,420 / 1,312 B; solid all-rounder. Dilithium is the earlier name.`,
             `<strong>${schemeDisplayName('falcon')}</strong> — FIPS 206 still unpublished, set Falcon-512. 666 / 897 B; smallest NIST lattice option here. Falcon is the common name.`,
             'The number under each scheme is <strong>scheme health</strong> (0–100). Only the Security Researcher spends the shared pool to raise health.'

@@ -61,8 +61,8 @@ export const WARNING_SIGNS: readonly WarningSign[] = [
         actIndex: 0,
         order: 0,
         headline: 'Shorter key-breaking records',
-        body: 'Labs publish peer-reviewed factoring of larger RSA integers, or solve smaller elliptic-curve discrete log problems. Cracking a 128-bit or 160-bit curve — still far below Bitcoin’s 256-bit secp256k1 — would show the scaling math works in practice.',
-        watchFor: 'Peer-reviewed papers or lab announcements that raise the largest broken classical key size.',
+        body: 'A lab claims a quantum record on a tiny test curve. The headline says “Bitcoin next.” A small demonstration does not tell us when a machine could forge a Bitcoin spend.',
+        watchFor: 'Independent replication and a clear account of what the hardware actually did.',
         imagePath: '/images/warnings/key-breaking-records.jpg'
     },
     {
@@ -71,8 +71,8 @@ export const WARNING_SIGNS: readonly WarningSign[] = [
         actIndex: 0,
         order: 1,
         headline: 'Logical qubit & error-correction leaps',
-        body: 'Physical qubit counts are noisy; logical (error-corrected) qubits are the real readiness metric. Crossing from dozens of logical qubits into the hundreds or low thousands — especially with algorithm work that shrinks Shor’s overhead — signals hardware catching up.',
-        watchFor: 'Credible claims of many logical qubits plus lower qubit cost for factoring or ECDLP.',
+        body: 'A team keeps error-corrected qubits working together for longer. The count alone is not a countdown: the machine also needs to run enough operations reliably and quickly.',
+        watchFor: 'Measured error rates and sustained computations, not just a bigger qubit count.',
         imagePath: '/images/warnings/logical-qubit-leaps.jpg'
     },
     {
@@ -91,8 +91,8 @@ export const WARNING_SIGNS: readonly WarningSign[] = [
         actIndex: 1,
         order: 3,
         headline: 'Emergency certificate revocations',
-        body: 'Banks and governments move carefully, but cloud and browser vendors can ship out-of-band updates overnight. Emergency deprecation of classical TLS certificates ahead of planned 2027–2030 timelines would mean the Web2 stack is treating classical crypto as already unsafe.',
-        watchFor: 'Cloud providers or browser vendors forcing classical certificate retirement early.',
+        body: 'A browser vendor retires an old signature type early. A browser update can change which certificates it accepts. A Bitcoin wallet update alone cannot change which spends the network accepts.',
+        watchFor: 'The reason for the change. A precaution is not evidence of a quantum forgery.',
         imagePath: '/images/warnings/emergency-cert-deprecation.jpg'
     },
     {
@@ -101,8 +101,8 @@ export const WARNING_SIGNS: readonly WarningSign[] = [
         actIndex: 1,
         order: 4,
         headline: '“Harvest now, decrypt later” leaks',
-        body: 'Adversaries can store encrypted traffic for years and wait for better decryption. Public leaks of old diplomatic or corporate communications that were intercepted long ago would prove someone already holds a working decryption capability in secret.',
-        watchFor: 'Sudden publication of years-old intercepted traffic that was previously unreadable.',
+        body: 'Old private messages appear online. Were they recovered from intercepted traffic or a forgotten backup? Either way, Bitcoin payments are already public. The danger here is a forged signature, not someone reading the payment.',
+        watchFor: 'Independent evidence of how the messages leaked.',
         imagePath: '/images/warnings/harvest-now-decrypt-later.jpg'
     },
     {
@@ -111,8 +111,8 @@ export const WARNING_SIGNS: readonly WarningSign[] = [
         actIndex: 2,
         order: 5,
         headline: 'Canary wallets & forgotten dust moving',
-        body: 'Researchers keep small “canary” addresses meant to be cracked first. Even more telling: long-dormant low-value P2PK outputs or early block rewards consolidating into modern SegWit or Taproot addresses without fanfare — before anyone touches Satoshi-scale holdings.',
-        watchFor: 'Quiet movement of canary or 2009–2011 dust into fresh modern address types.',
+        body: 'An early pay-to-public-key (P2PK) reward moves after years of silence. Its public key was visible the whole time. But a valid signature alone cannot tell you whether an owner returned, a backup leaked or a forgery occurred.',
+        watchFor: 'Independent checks on who could have signed. Dormant does not mean lost.',
         imagePath: '/images/warnings/canary-wallets-moving.jpg'
     },
     {
@@ -121,8 +121,9 @@ export const WARNING_SIGNS: readonly WarningSign[] = [
         actIndex: 2,
         order: 6,
         headline: 'Spike in exposed-key consolidation',
-        body: 'Millions of BTC sit where the public key is already visible on-chain (old P2PK or reused addresses). A sudden fee surge as institutions and whales sweep into fresh unexposed P2TR addresses would mean large players believe the migration window is closing.',
-        watchFor: 'Massive fee-driven sweeps from reused or P2PK addresses into new Taproot outputs.',
+        body: 'A fund moves old P2PK coins to fresh Taproot (P2TR) addresses. Did it hide its keys? No. Even a brand-new Taproot payment publishes an output key, whether or not the owner plans to spend by script.',
+        watchFor:
+            'What the new output reveals. A fresh P2WPKH payment shows a hash instead, if the key has never been disclosed.',
         imagePath: '/images/warnings/exposed-key-consolidation.jpg'
     },
     {
@@ -131,8 +132,9 @@ export const WARNING_SIGNS: readonly WarningSign[] = [
         actIndex: 2,
         order: 7,
         headline: 'Mempool front-running & fee anomalies',
-        body: 'Spending from a standard modern address reveals the public key in the mempool for about ten minutes. An ultra-fast attacker could forge a competing higher-fee spend before confirmation. Mysterious replacements hijacking valid spends would mean Q-Day has effectively arrived for in-flight transactions.',
-        watchFor: 'High-fee replacement transactions that steal spends while they wait in the mempool.',
+        body: 'Two payments share one fresh P2WPKH address. Broadcasting a spend of the first reveals the public key before confirmation. The wait varies. Even after that spend confirms, the second payment still has a visible key.',
+        watchFor:
+            'The difference between a short wait for confirmation and long exposure of funds left behind. Fee bumps alone do not prove forgery.',
         imagePath: '/images/warnings/mempool-front-running.jpg'
     },
     {
@@ -140,9 +142,9 @@ export const WARNING_SIGNS: readonly WarningSign[] = [
         act: 'protocol',
         actIndex: 3,
         order: 8,
-        headline: 'Emergency soft-fork proposals',
-        body: 'Bitcoin upgrades are famously slow. If core developers suddenly rally around a fast-tracked BIP for post-quantum signatures (lattice-based or hash-based), the threat is no longer treated as theoretical.',
-        watchFor: 'Emergency BIPs that prioritize post-quantum signature schemes over the usual caution.',
+        headline: 'Hide the key or change the signature?',
+        body: 'Your team wants time to upgrade. Draft BIP 360 proposes P2MR: publish a script-tree root instead of a Taproot output key. That can limit long exposure, but spending can still reveal a classical key. P2MR adds no post-quantum signature by itself.',
+        watchFor: 'Separate decisions about output design and signature rules. A proposal is not activation.',
         imagePath: '/images/warnings/emergency-soft-fork.jpg'
     },
     {
@@ -150,9 +152,10 @@ export const WARNING_SIGNS: readonly WarningSign[] = [
         act: 'protocol',
         actIndex: 3,
         order: 9,
-        headline: 'The “burn vs freeze” civil war',
-        body: 'Lost coins cannot migrate. The network may face a bitter choice: let a quantum forger steal millions of coins, or invalidate old unspent outputs by freezing or burning them — breaking a core immutability principle either way.',
-        watchFor: 'Intense debate over freezing or burning Satoshi-era and lost coins to stop a quantum forger.',
+        headline: 'Who gets locked out?',
+        body: 'Two owners miss a proposed deadline. Draft BIP 361 would eventually require more than an old signature. One owner kept extra wallet evidence; the other has only the old key. A rescue rule might help one but strand the other.',
+        watchFor:
+            'Alternatives such as slowing old P2PK withdrawals. A limit buys time but cannot identify the owner. No deadline is agreed.',
         imagePath: '/images/warnings/burn-vs-freeze.jpg'
     }
 ] as const;
@@ -199,34 +202,6 @@ export function unlockedActIndex(quantumLevel: number, qDayThreshold: number): n
     return unlocked;
 }
 
-function nextInAct(seen: readonly WarningId[], actIndex: number): WarningSign | null {
-    const seenSet = new Set(seen);
-    for (const sign of WARNING_SIGNS) {
-        if (sign.actIndex !== actIndex) continue;
-        if (!seenSet.has(sign.id)) return sign;
-    }
-    return null;
-}
-
-function nextUnseenOverall(seen: readonly WarningId[]): WarningSign | null {
-    const seenSet = new Set(seen);
-    for (const sign of WARNING_SIGNS) {
-        if (!seenSet.has(sign.id)) return sign;
-    }
-    return null;
-}
-
-function isFinalApproach(quantumLevel: number, qDayThreshold: number): boolean {
-    return quantumLevel >= qDayThreshold - 1;
-}
-
-function hasProtocolAlarm(seen: readonly WarningId[]): boolean {
-    return seen.some(id => {
-        const sign = BY_ID.get(id);
-        return sign?.act === 'protocol';
-    });
-}
-
 /**
  * Pick the next illustrative Q-Day warning for this epoch, or null for a quiet tick.
  * Mutates nothing; caller appends the log entry. Deterministic given `random` + state.
@@ -236,52 +211,14 @@ export function drawWarning(state: CoopState, random: SeededRandom): WarningSign
     const seen = warningsSeen(state);
     const unlocked = unlockedActIndex(state.quantumLevel, state.qDayThreshold);
     const highestSeen = highestActSeen(seen);
-    const protocolIndex = WARNING_ACTS.protocol.index;
-    const finalApproach = isFinalApproach(state.quantumLevel, state.qDayThreshold);
-    const qDayTick = state.quantumLevel >= state.qDayThreshold;
-
-    // Catch up any missed act before unlocking further (and before a protocol force).
-    if (unlocked >= highestSeen + 2) {
-        const catchUpAct = Math.max(0, highestSeen + 1);
-        const forced = nextInAct(seen, catchUpAct);
-        if (forced) return forced;
+    const mustAdvance = unlocked > highestSeen + 1 || state.quantumLevel >= state.qDayThreshold - 1;
+    let target = Math.min(unlocked, highestSeen + 1);
+    if (!mustAdvance && random.next() < LINGER_CHANCE) {
+        if (random.next() < 0.5) return null;
+        target = Math.max(0, highestSeen);
     }
-
-    // Last steps: ensure a protocol alarm, but open missed acts first unless Q-Day itself.
-    if (!hasProtocolAlarm(seen) && (finalApproach || qDayTick)) {
-        if (!qDayTick && highestSeen + 1 < protocolIndex) {
-            const catchUp = nextInAct(seen, highestSeen + 1);
-            if (catchUp) return catchUp;
-        }
-        const protocol = nextInAct(seen, protocolIndex);
-        if (protocol) return protocol;
-        return WARNING_SIGNS.find(s => s.act === 'protocol') ?? null;
-    }
-
-    // Linger: quiet epoch or one more card in the current (already-opened) act.
-    if (!finalApproach && random.next() < LINGER_CHANCE) {
-        if (highestSeen < 0) {
-            if (unlocked >= 0 && random.next() < 0.5) {
-                return nextInAct(seen, 0);
-            }
-            return null;
-        }
-        const lingerCard = nextInAct(seen, highestSeen);
-        if (lingerCard && random.next() < 0.55) return lingerCard;
-        return null;
-    }
-
-    // Advance at most one act ahead of what has been shown.
-    const targetAct = Math.min(unlocked, Math.max(0, highestSeen + 1));
-    const fromTarget = nextInAct(seen, targetAct);
-    if (fromTarget) return fromTarget;
-
-    if (unlocked > targetAct) {
-        const nextAct = Math.min(unlocked, targetAct + 1);
-        const fromNext = nextInAct(seen, nextAct);
-        if (fromNext) return fromNext;
-    }
-    return nextUnseenOverall(seen);
+    const choices = WARNING_SIGNS.filter(sign => sign.actIndex === target && !seen.includes(sign.id));
+    return choices.length ? random.pick(choices) : null;
 }
 
 export function warningEvent(state: CoopState, sign: WarningSign): EpochEvent {

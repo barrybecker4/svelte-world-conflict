@@ -375,8 +375,8 @@
                     <span class="diff-pill">{roomPreset.label}</span>
                 </div>
                 <p class="mission-blurb">
-                    Work together to migrate 5 Schnorr wallets (Shor-broken once keys are exposed) onto post-quantum
-                    schemes before the quantum clock hits Q-Day. Empty seats can be filled by AI teammates.
+                    Save at least half the starting value across five Schnorr wallets before Q-Day. These TOY upgrades
+                    are not active Bitcoin signature rules. AI teammates can fill empty seats.
                 </p>
                 <div class="mission-stats">
                     <span>

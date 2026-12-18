@@ -1,5 +1,6 @@
 import { toyHash } from '../hash/toyHash';
 import type { SeededRandom } from '../random/seededRandom';
+import { SHRINCS_SIZE_NOTE } from '../sizes/realSizes';
 import {
     generateWotsKeys,
     messageToDigits,
@@ -80,10 +81,7 @@ export function restoreFromBackup(secret: ShrincsSecret, policy: WalletPolicy): 
 
 export const shrincsScheme: ToySignatureScheme<ShrincsPublicKey, ShrincsSecret, ShrincsSignature> = {
     id: 'shrincs',
-    simplifiedNotes: [
-        'Toy unbalanced ticket tree plus SLH-DSA fallback.',
-        'Real SHRINCS (draft BIP 2026): PK 48 B, stateful 548-4619 B, fallback 5777 B.'
-    ],
+    simplifiedNotes: ['Toy unbalanced ticket tree plus SLH-DSA fallback.', SHRINCS_SIZE_NOTE],
     generateKeys(random, dial: ToyDial = DEFAULT_TOY_DIAL) {
         return generateShrincs(random, dial);
     },

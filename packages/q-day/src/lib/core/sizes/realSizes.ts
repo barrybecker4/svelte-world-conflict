@@ -1,11 +1,6 @@
 import type { SchemeId } from '../types';
 
-/**
- * Display-only real-world size figures.
- * Verified refs (sig / pk): Schnorr 64/32 (BIP-340); SLH-DSA-128s 7856/32 (FIPS 205);
- * ML-DSA-44 2420/1312 (FIPS 204); Falcon-512 666/897 (FIPS 206 unpublished);
- * SHRINCS stateful 548–4619, fallback 5777, pk 48 (draft BIP; figures may change).
- */
+/** Reference bytes, not transaction weights. Sources and draft versions: BITCOIN.md. */
 export interface RealSizeEntry {
     schemeId: SchemeId | 'schnorr';
     label: string;
@@ -14,6 +9,10 @@ export interface RealSizeEntry {
     publicKeyBytes: number;
     note: string;
 }
+
+export const SHRINCS_FALLBACK_BYTES = 5777;
+const shrincsSizes = { signatureBytes: 548, signatureBytesMax: 4615, publicKeyBytes: 48 };
+export const SHRINCS_SIZE_NOTE = `Draft BIP 363: stateful ${shrincsSizes.signatureBytes}–${shrincsSizes.signatureBytesMax.toLocaleString('en-US')} B or stateless ${SHRINCS_FALLBACK_BYTES.toLocaleString('en-US')} B with the same ${shrincsSizes.publicKeyBytes} B public key.`;
 
 export const REAL_SIZES: RealSizeEntry[] = [
     {
@@ -46,12 +45,8 @@ export const REAL_SIZES: RealSizeEntry[] = [
     },
     {
         schemeId: 'shrincs',
-        label: 'SHRINCS (draft BIP)',
-        signatureBytes: 548,
-        signatureBytesMax: 4619,
-        publicKeyBytes: 48,
-        note: 'Stateful 548–4,619 B; fallback 5,777 B (draft may change)'
+        label: 'SHRINCS (draft BIP 363)',
+        ...shrincsSizes,
+        note: SHRINCS_SIZE_NOTE
     }
 ];
-
-export const SHRINCS_FALLBACK_BYTES = 5777;

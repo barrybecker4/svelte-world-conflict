@@ -1,5 +1,6 @@
 import type { Archetype, CoopRole } from '#lib/core/coop/types.js';
 import { schemeDisplayName } from '#lib/core/displayNames.js';
+import { SHRINCS_SIZE_NOTE } from '#lib/core/sizes/realSizes.js';
 import type { SchemeId } from '#lib/core/types.js';
 
 export const METER_TIPS = {
@@ -9,10 +10,10 @@ export const METER_TIPS = {
     migrations:
         'How many wallets the team can still migrate this epoch. Planned (not yet migrated) wallets reserve a slot. The cap resets when the epoch advances.',
     quantum:
-        'Toy quantum pressure toward Q-Day. Shor breaks exposed Schnorr/ECDSA keys; unmigrated wallets lose value as this climbs. Warning-sign stills under this meter are illustrative scenarios — teaching only.',
+        'TOY countdown, not a prediction. Advancing a round drains unmigrated wallets at or above their Q threshold. Warning cards do not affect play.',
     blockBytes: 'Migration budget remaining this epoch. Larger post-quantum signatures spend more bytes.',
     migrated:
-        'Portfolio value already migrated to a post-quantum scheme versus total. Migrate every wallet to end the run early and raise your speed score.',
+        'Save at least half the starting value to win. Moving all five wallets ends the run early but cannot restore lost value.',
     timer: 'Planning countdown. When it hits zero you are marked Ready automatically.'
 } as const;
 
@@ -41,10 +42,9 @@ export const EVENT_LOG_TIP =
 
 export const SCHEME_TIPS: Record<SchemeId, string> = {
     schnorr:
-        'Today’s BIP-340 baseline (64 B sig / 32 B pk). Shor breaks Schnorr/ECDSA once a public key is exposed. Migrate away before Q-Day.',
+        'Bitcoin’s BIP 340 baseline (64 B sig / 32 B pk). With a powerful enough quantum computer, a visible public key could allow a forged spend.',
     'slh-dsa': `${schemeDisplayName('slh-dsa')} — set SLH-DSA-128s (FIPS 205): 7,856 B sig / 32 B pk. Same scheme as SPHINCS+. Conservative hash-based and stateless. Strong cold-vault fit.`,
-    shrincs:
-        'Draft BIP: stateful 548–4,619 B; fallback ~5,777 B after a bad restore (figures may change). Track tickets carefully.',
+    shrincs: `${SHRINCS_SIZE_NOTE} If a restore leaves the counter uncertain, use the stateless path.`,
     'ml-dsa': `${schemeDisplayName('ml-dsa')} — set ML-DSA-44 (FIPS 204): 2,420 B sig / 1,312 B pk. Same scheme as Dilithium. Solid all-rounder for hot wallets and treasuries. No ticket state.`,
     falcon: `${schemeDisplayName('falcon')} — set Falcon-512 (FIPS 206 pending): 666 B sig / 897 B pk. Same scheme; Falcon is the common name. Smallest NIST lattice option here; harder to implement correctly.`
 };
@@ -54,7 +54,7 @@ export const SCHEME_HEALTH_TIP =
 
 /** Tooltip for wallet “Exposed at Q≥n” badges. */
 export const EXPOSURE_BADGE_TIP =
-    'In real Bitcoin, exposure means a revealed public key (P2PK, reused addresses, Taproot key path) that Shor can attack. Roughly 6–7M BTC is estimated exposed. This badge’s Q≥n threshold is a toy model only.';
+    'P2PK and Taproot expose a public key at payment. Fresh P2WPKH shows only a hash until a spend reveals the key. Shor would need a powerful enough quantum computer. Q≥n is a toy model of loss, not a date.';
 
 export const ARCHETYPE_TIPS: Record<Archetype, string> = {
     'cold-vault': `Offline long-term storage. Prefers conservative, large hash signatures (${schemeDisplayName('slh-dsa')}).`,

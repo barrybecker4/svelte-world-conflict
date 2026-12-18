@@ -46,7 +46,7 @@
         <ToyBadge />
         <h3>Quiz moment</h3>
         <ExplainTip
-            text="A quick check that you are thinking in forge/sign language, not encrypt/decrypt."
+            text="Choose an answer to see why. A wrong pick rules out that choice so you can try again."
             testid="quiz-moment-tip"
         />
     </header>

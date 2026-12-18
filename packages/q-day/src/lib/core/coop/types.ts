@@ -189,7 +189,7 @@ export interface CoopState {
 }
 
 export type CoopAction =
-    | { type: 'chooseScheme'; walletId: string; scheme: SchemeId; seatIndex: number }
+    | { type: 'chooseScheme'; walletId: string; scheme: SchemeId | null; seatIndex: number }
     | { type: 'migrate'; walletId: string; seatIndex: number }
     | { type: 'research'; scheme: SchemeId; seatIndex: number }
     | { type: 'claimWallet'; walletId: string; seatIndex: number }

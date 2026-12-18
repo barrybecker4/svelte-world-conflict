@@ -13,8 +13,7 @@ export interface DifficultyPreset {
     byteCarryMaxMultiple: number;
     /**
      * Base exposure offset used when building wallets (Easy uses 3).
-     * Actual wallet exposure is floored so an on-pace full migration under
-     * `migrationsPerEpoch` can finish before Shor loss starts.
+     * Easy and Standard allow any on-pace order. Hard deals earlier deadlines.
      */
     exposureBase: number;
     /** Fraction of wallet value lost each epoch after exposure (Easy 0.25). */
@@ -53,7 +52,7 @@ export const DIFFICULTY_PRESETS: Record<Difficulty, DifficultyPreset> = {
     hard: {
         id: 'hard',
         label: 'Hard',
-        blurb: 'One migration per epoch; leaner bytes and earlier Q-Day.',
+        blurb: 'Five turns, five wallets. One starts losing value on the very first tick. Which one?',
         maxEpochs: 6,
         qDayThreshold: 5,
         blockBytesPerEpoch: 5_500,

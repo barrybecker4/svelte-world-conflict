@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Button, ConfirmationModal } from 'shared-ui';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
+    import { portfolio } from '#lib/core/coop/score.js';
     import { migrationCostBytes, scoreFit } from '#lib/core/coop/fit.js';
     import {
         canRelayBoost,
@@ -66,7 +67,7 @@
 
     const PQ_SCHEMES: Array<{ id: SchemeId; trait: string }> = [
         { id: 'slh-dsa', trait: 'Stateless hash' },
-        { id: 'shrincs', trait: 'Stateful hash' },
+        { id: 'shrincs', trait: 'Hash · optional state' },
         { id: 'ml-dsa', trait: 'Lattice std' },
         { id: 'falcon', trait: 'Compact lattice' }
     ];
@@ -86,6 +87,8 @@
         coop.seats.filter(seat => !seat.isAI && !seat.ready && seat.slotIndex !== mySlotIndex)
     );
     const isEnded = $derived(coop.phase === 'won' || coop.phase === 'lost');
+    const progress = $derived(portfolio(coop));
+    const lastTurn = $derived(coop.quantumLevel + 1 >= coop.qDayThreshold || coop.epoch + 1 >= coop.maxEpochs);
     const controlsLocked = $derived(busy || pendingAction !== null || readOnly || isEnded);
     const selectedWallet = $derived(coop.wallets.find(wallet => wallet.id === selectedWalletId) ?? null);
     const activeScheme = $derived(
@@ -177,9 +180,10 @@
 
     const schemeBlockedReason = $derived.by<string | null>(() => {
         if (!selectedWallet || selectedWallet.migrated) return null;
+        if (migrationsLeft === 0) return migrateBlockedReason;
         if (isStagedWallet(selectedWallet)) return null;
         if (!canStageWallet(coop, selectedWallet.id)) {
-            return 'All migration slots this epoch are reserved by planned wallets. Migrate or change a plan before planning another.';
+            return `Slot reserved: ${plannedWallets.map(w => w.label).join(', ')}. Migrate or ask the planner to clear the plan.`;
         }
         return null;
     });
@@ -245,7 +249,7 @@
         }
     }
 
-    async function applyChooseScheme(walletId: string, scheme: SchemeId) {
+    async function applyChooseScheme(walletId: string, scheme: SchemeId | null) {
         if (mySlotIndex === null) return;
         await runAction('scheme', {
             type: 'chooseScheme',
@@ -371,7 +375,9 @@
                 <ToyBadge />
                 {#if !isEnded && !readOnly}
                     <span class="step-cue">
-                        {#if !selectedWallet}
+                        {#if migrationsLeft === 0}
+                            Migration used. Ready to {lastTurn ? 'finish the run' : 'advance the clock'}?
+                        {:else if !selectedWallet}
                             1. Select a wallet → 2. Plan a scheme → 3. Migrate
                         {:else if selectedWallet.migrated}
                             Select a wallet to plan the next migration
@@ -421,23 +427,30 @@
         />
     {/if}
 
+    <WarningCinema {coop} />
     {#if isEnded && !suppressRecap}
         <EndRecap {coop} {onRematch} />
     {:else}
-        {#if !isEnded}
-            <WarningCinema {coop} />
-        {/if}
         <div class="layout">
             <div class="wallets" data-testid="wallet-list">
                 <div class="col-head">
                     <h3>Wallets</h3>
-                    <span class="col-sub">Q={coop.quantumLevel} now</span>
+                    <span class="col-sub">Q={coop.quantumLevel} / {coop.qDayThreshold}</span>
                 </div>
+                <p class="plan-note" role="status" data-testid="rescue-target" class:urgent={lastTurn}>
+                    {#if lastTurn && !isEnded}<strong>Last turn.</strong>{/if}
+                    {#if progress.saved >= progress.target}
+                        Target met! {progress.saved} saved. Rescue the rest for a higher score.
+                    {:else}
+                        {progress.saved} saved · {progress.target - progress.saved} more to win
+                    {/if}
+                </p>
                 {#each coop.wallets as wallet (wallet.id)}
                     <WalletCard
                         {wallet}
                         selected={selectedWalletId === wallet.id}
                         quantumLevel={coop.quantumLevel}
+                        lossFraction={coop.shorLossFraction}
                         disabled={readOnly}
                         highlighted={highlightWalletId === wallet.id}
                         claimerName={claimerNameFor(wallet.id)}
@@ -529,6 +542,18 @@
                                     Migrate
                                 {/if}
                             </Button>
+
+                            {#if selectedWallet && isStagedWallet(selectedWallet) && selectedWallet.stagedBy === mySeat?.name}
+                                {@const plannedId = selectedWallet.id}
+                                <Button
+                                    variant="secondary"
+                                    disabled={controlsLocked}
+                                    onclick={() => applyChooseScheme(plannedId, null)}
+                                    data-testid="clear-plan-btn"
+                                >
+                                    Clear plan
+                                </Button>
+                            {/if}
 
                             <Button
                                 variant="secondary"
@@ -1030,6 +1055,9 @@
     }
     .plan-note strong {
         color: #e0f2fe;
+    }
+    .plan-note.urgent {
+        color: #fbbf24;
     }
     .waiting-banner {
         display: flex;

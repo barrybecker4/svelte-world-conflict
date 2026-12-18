@@ -8,6 +8,7 @@ import {
     type SchemeId,
     type ToySignatureScheme
 } from '#lib/core/index.js';
+import { SHRINCS_FALLBACK_BYTES, SHRINCS_SIZE_NOTE } from '#lib/core/sizes/realSizes.js';
 
 export interface SchemeCardCopy {
     schemeId: SchemeId;
@@ -35,17 +36,17 @@ export const SCHEME_CATALOG: SchemeCardCopy[] = [
     {
         schemeId: 'schnorr',
         title: 'Schnorr (today)',
-        aka: 'What most wallets use now (ECDSA/Schnorr family)',
+        aka: 'Taproot uses Schnorr. Earlier Bitcoin outputs often use ECDSA.',
         tip: `Schnorr is named for Claus Schnorr (not an acronym). ECDSA = Elliptic Curve Digital Signature Algorithm. ${TOY_TIP_TAIL}`,
         summary:
-            'You keep a secret number s and publish a public point g^s. Signing proves you know s without giving it away. Tiny and fast (BIP-340: 64 B sig / 32 B pk) — but once the public key is on-chain, a quantum computer running Shor can recover s and forge spends.',
+            'You keep a secret number s and publish a public point. A fresh Taproot output already shows a public key. A sufficiently powerful quantum computer running Shor’s algorithm could use it to forge a spend. The TOY skips that hardware challenge.',
         pictureCaption: 'Secret s → public point g^s. Verifiers check signatures with the public point only.',
         howItWorks: [
             'Pick a secret number s; publish g raised to s as your public key.',
             'Sign a message using s (plus a fresh random nonce in the real protocol).',
             'Anyone checks the math with the public point — they never need s.'
         ],
-        strengths: ['Tiny signatures and keys (64 / 32 B)', 'Fast to verify', 'Already deployed everywhere'],
+        strengths: ['Tiny signatures and keys (BIP 340: 64 / 32 B)', 'Fast to verify', 'Deployed in Bitcoin Taproot'],
         risks: [
             'Shor breaks ECDLP once the public key is exposed',
             'One leaked s forges forever',
@@ -79,25 +80,24 @@ export const SCHEME_CATALOG: SchemeCardCopy[] = [
         risks: [
             'SLH-DSA-128s signatures are huge vs Schnorr (7,856 B)',
             'Signing is relatively slow',
-            'Each ladder is one-time — reuse lets an attacker forge'
+            'TOY leaf collisions exaggerate the risk of reuse'
         ],
         simplified: [
             'Toy: a small Merkle tree of WOTS hash ladders (FORS omitted for teaching).',
-            'Real SLH-DSA uses a huge hypertree (~2^64 leaves) so picking the same leaf twice practically never happens.'
+            'Real SLH-DSA uses FORS and a large hypertree. A repeated leaf does not by itself imply a forgery.'
         ],
         scheme: slhDsaScheme as ToySignatureScheme<unknown, unknown, unknown>
     },
     {
         schemeId: 'shrincs',
         title: 'SHRINCS',
-        aka: 'Stateful hash signatures with a safety fallback (draft BIP)',
-        tip: `SHRINCS = Shrunken SPHINCS — stateful hash signatures with a large stateless fallback. ${TOY_TIP_TAIL}`,
-        summary:
-            'Like a ticket book of one-time hash keys: each signature uses the next ticket. Draft sizes: stateful 548–4,619 B signatures, 48 B public key; if state is lost or restored badly, a ~5,777 B stateless fallback still works (figures may change).',
+        aka: 'Two hash-based signing paths under one public key (draft BIP 363)',
+        tip: `Stateful signatures save bytes. Stateless signing needs no ticket counter. ${TOY_TIP_TAIL}`,
+        summary: `Each stateful signature uses a fresh ticket. You can also sign without tickets from the start, or use that path as a fallback after a restore. ${SHRINCS_SIZE_NOTE}`,
         pictureCaption: 'Ticket book for everyday signs; large fallback path if tickets cannot be trusted.',
         howItWorks: [
             'Keep a counter of which ticket (one-time key) comes next.',
-            'Sign with that ticket and advance the counter — never reuse a used ticket.',
+            'Save the advanced counter before signing with the reserved ticket. Never reuse a ticket.',
             'If state looks untrusted, switch to the large stateless fallback instead of risking reuse.'
         ],
         strengths: [
@@ -108,11 +108,11 @@ export const SCHEME_CATALOG: SchemeCardCopy[] = [
         risks: [
             'Must track ticket state correctly',
             'Naive restore can enable reuse forgeries',
-            'Fallback signatures are ~5,777 B (draft)'
+            `Stateless signatures are ${SHRINCS_FALLBACK_BYTES.toLocaleString('en-US')} B (draft)`
         ],
         simplified: [
             'Toy ticket book + explicit naive vs careful restore paths.',
-            'Real draft BIP figures may still change; cite the current SHRINCS.md table.'
+            'Draft parameters may change. A fallback cannot undo past reuse.'
         ],
         scheme: shrincsScheme as ToySignatureScheme<unknown, unknown, unknown>
     },

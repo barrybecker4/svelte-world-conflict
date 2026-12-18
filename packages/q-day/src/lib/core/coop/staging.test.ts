@@ -4,6 +4,26 @@ import { reduce } from './reducer';
 import { canStageWallet, isStagedWallet, migrationsRemaining, stagedCount, unreservedMigrationSlots } from './staging';
 
 describe('staging slot reservation', () => {
+    it('lets the planner release an unaffordable plan and spend the slot elsewhere', () => {
+        let state = createCoopState({
+            seed: 42,
+            difficulty: 'hard',
+            seats: [
+                { slotIndex: 0, name: 'Alice', isAI: false },
+                { slotIndex: 1, name: 'Bob', isAI: false }
+            ]
+        });
+        const plan = { type: 'chooseScheme', seatIndex: 0, walletId: 'w0' } as const;
+        state = reduce(state, { ...plan, scheme: 'slh-dsa' });
+        expect(unreservedMigrationSlots(state)).toBe(0);
+        expect(reduce(state, { ...plan, scheme: null, seatIndex: 1 })).toEqual(state);
+        state = reduce(state, { ...plan, scheme: null });
+        expect(state.wallets[0]).toMatchObject({ chosenScheme: null, stagedBy: null });
+        expect(state.lastFitBreakdown).toBeNull();
+        expect(state.totalBytesSpent).toBe(0);
+        expect(canStageWallet(state, 'w1')).toBe(true);
+    });
+
     it('counts planned PQ wallets and unreserved slots on Standard (1/epoch)', () => {
         let state = createCoopState({
             seed: 21,

@@ -1,6 +1,7 @@
 import { bestSchemeForArchetype } from './fit';
 import { canRelayBoost, canResearch, canShield, migrationCostForRole, NODE_RELAY_BOOST_BYTES } from './roles';
 import { isStagedWallet, migrationsRemaining } from './staging';
+import type { SchemeId } from '../types';
 import type { CoopAction, CoopState, PlayerSeat } from './types';
 import { COOP_SCHEMES } from './types';
 
@@ -17,19 +18,30 @@ function planMigrations(
     let migrationsUsed = 0;
     const seatIndex = seat.slotIndex;
 
-    for (const wallet of state.wallets) {
+    const wallets =
+        state.difficulty === 'hard'
+            ? [...state.wallets].sort((a, b) => a.exposure - b.exposure || b.value - a.value)
+            : state.wallets;
+    for (const wallet of wallets) {
         if (wallet.migrated) continue;
         if (alreadyQueued.has(wallet.id)) continue;
         if (wallet.claimedBySeat !== null && wallet.claimedBySeat !== seatIndex) continue;
         if (remainingMigrations <= 0) break;
-        const scheme = bestSchemeForArchetype(wallet.archetype, COOP_SCHEMES);
-        const cost = migrationCostForRole(
-            scheme,
-            state.schemeHealth[scheme] ?? 100,
-            state.healthCostThreshold,
-            seat.role,
-            wallet.archetype
-        );
+        const costFor = (scheme: SchemeId) =>
+            migrationCostForRole(
+                scheme,
+                state.schemeHealth[scheme] ?? 100,
+                state.healthCostThreshold,
+                seat.role,
+                wallet.archetype
+            );
+        const urgent = state.quantumLevel + 1 >= wallet.exposure;
+        const candidates = urgent
+            ? COOP_SCHEMES.filter(id => id !== 'schnorr' && costFor(id) <= remainingBudget)
+            : COOP_SCHEMES;
+        if (!candidates.length) continue;
+        const scheme = bestSchemeForArchetype(wallet.archetype, candidates);
+        const cost = costFor(scheme);
         if (cost > remainingBudget) continue;
         if (wallet.claimedBySeat !== seatIndex) {
             actions.push({ type: 'claimWallet', walletId: wallet.id, seatIndex });
@@ -119,8 +131,7 @@ export function chooseSchemeByFit(state: CoopState, seatIndex: number): CoopActi
 
     const remaining = migrationsRemaining(state);
     const reserved = reservedWalletIds(state);
-    const migrationsLeft =
-        remaining === null ? Number.POSITIVE_INFINITY : Math.max(0, remaining - reserved.size);
+    const migrationsLeft = remaining === null ? Number.POSITIVE_INFINITY : Math.max(0, remaining - reserved.size);
 
     return planMigrations(state, seat, state.blockBytesRemaining, migrationsLeft, new Set(reserved)).actions;
 }

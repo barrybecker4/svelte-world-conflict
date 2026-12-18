@@ -46,10 +46,17 @@ export function minExposureForPace(
     return Math.max(exposureBase, earliest + 1);
 }
 
-function buildWallets(random: SeededRandom, exposureBase: number, migrationsPerEpoch: number | null): Wallet[] {
+function buildWallets(random: SeededRandom, difficulty: Difficulty): Wallet[] {
+    const { exposureBase, migrationsPerEpoch, qDayThreshold } = getDifficultyPreset(difficulty);
     const minExposure = minExposureForPace(ARCHETYPES.length, migrationsPerEpoch, exposureBase);
+    // One immediate rescue, then a turn of slack to save bytes for a larger signature.
+    const deadlines = ARCHETYPES.map((_, i) => (i === 0 ? exposureBase : Math.min(i + 2, qDayThreshold)));
     return ARCHETYPES.map((archetype, index) => {
         const value = 20 + random.nextInt(40);
+        const exposure =
+            difficulty === 'hard'
+                ? deadlines.splice(random.nextInt(deadlines.length), 1)[0]!
+                : minExposure + random.nextInt(4);
         return {
             id: `w${index}`,
             label: LABELS[archetype],
@@ -57,7 +64,7 @@ function buildWallets(random: SeededRandom, exposureBase: number, migrationsPerE
             value,
             startingValue: value,
             valueLostToExposure: 0,
-            exposure: minExposure + random.nextInt(4),
+            exposure,
             scheme: 'schnorr' as SchemeId,
             migrated: false,
             chosenScheme: null,
@@ -88,7 +95,7 @@ export function createCoopState(options: CreateCoopOptions): CoopState {
     const preset = getDifficultyPreset(difficulty);
     const maxEpochs = options.maxEpochs ?? preset.maxEpochs;
     const qDayThreshold = options.qDayThreshold ?? preset.qDayThreshold;
-    const wallets = buildWallets(random, preset.exposureBase, preset.migrationsPerEpoch);
+    const wallets = buildWallets(random, difficulty);
     return {
         seed: options.seed,
         sequence: 0,

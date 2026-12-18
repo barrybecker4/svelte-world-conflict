@@ -5,6 +5,7 @@
     import { VERSION } from '#lib/version.js';
     import { METER_TIPS } from '#lib/coop/coopTooltipCopy.js';
     import { getDifficultyPreset } from '#lib/core/coop/difficulty.js';
+    import { portfolio } from '#lib/core/coop/score.js';
     import type { CoopState } from '#lib/core/coop/types.js';
     import WarningFilmstrip from './WarningFilmstrip.svelte';
 
@@ -45,14 +46,7 @@
     let showFeedbackDialog = $state(false);
 
     const quantumPct = $derived(Math.min(100, Math.round((coop.quantumLevel / coop.qDayThreshold) * 100)));
-    const migratedValue = $derived(
-        coop.wallets.filter(wallet => wallet.migrated).reduce((sum, wallet) => sum + wallet.value, 0)
-    );
-    const startingTotal = $derived(
-        coop.wallets.reduce((sum, wallet) => sum + wallet.value + (wallet.valueLostToExposure ?? 0), 0)
-    );
-    const lostValue = $derived(coop.wallets.reduce((sum, wallet) => sum + (wallet.valueLostToExposure ?? 0), 0));
-    const migratedPct = $derived(startingTotal === 0 ? 0 : Math.round((migratedValue / startingTotal) * 100));
+    const progress = $derived(portfolio(coop));
     const difficultyLabel = $derived(getDifficultyPreset(coop.difficulty).label);
     const migrationsLeft = $derived(
         coop.migrationsPerEpoch === null ? null : Math.max(0, coop.migrationsPerEpoch - coop.migrationsThisEpoch)
@@ -82,7 +76,7 @@
         </div>
         <div class="meter" data-testid="meter-epoch" title={METER_TIPS.epoch}>
             <span class="k">Epoch</span>
-            <strong class="v">{coop.epoch}/{coop.maxEpochs}</strong>
+            <strong class="v">{coop.epoch}/{Math.min(coop.maxEpochs, coop.qDayThreshold)}</strong>
         </div>
         {#if migrationsLeft !== null}
             <div
@@ -122,11 +116,13 @@
             <div class="meter-head">
                 <span class="k">Value saved</span>
                 <strong class="v">
-                    {migratedValue}/{startingTotal}{#if lostValue > 0}{' '}<span class="lost">(−{lostValue})</span>{/if}
+                    {progress.saved}/{progress.total}{#if progress.lost > 0}{' '}<span class="lost"
+                            >(−{progress.lost})</span
+                        >{/if}
                 </strong>
             </div>
             <div class="bar" role="presentation">
-                <div class="fill saved-fill" style="width: {migratedPct}%"></div>
+                <div class="fill saved-fill" style="width: {progress.ratio * 100}%"></div>
             </div>
         </div>
         {#if planningSeconds > 0 && !isGameOver}
