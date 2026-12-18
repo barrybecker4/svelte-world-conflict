@@ -8,6 +8,7 @@
         quizStatusText,
         type QuizInteractionState
     } from '#lib/campaign/quizInteraction.js';
+    import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import ExplainTip from './lab/ExplainTip.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
@@ -32,7 +33,10 @@
     const status = $derived(quizStatusText(state, question));
 
     function pick(id: string) {
-        state = applyQuizPick(state, question, id);
+        const next = applyQuizPick(state, question, id);
+        if (next === state) return;
+        state = next;
+        playSoundSafe(audioSystem, next.solved ? SOUNDS.QUIZ_OK : SOUNDS.QUIZ_BAD);
     }
 
     function continueAfterCorrect() {

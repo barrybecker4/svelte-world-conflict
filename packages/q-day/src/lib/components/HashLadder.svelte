@@ -12,6 +12,7 @@
         type WotsSignature
     } from '#lib/core/index.js';
     import { DEMO_SEEDS } from './catalog/demoSeeds';
+    import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
     import RangeControl from './lab/RangeControl.svelte';
@@ -54,12 +55,15 @@
         const forgeableCount = forgeableDigests(nextSignatures, bits).length;
         if (nextSignatures.length === 1) {
             status = `Signed "${text}" (1 signature: ${forgeableCount} valid digest of ${1 << bits} — safe). Sign a different message to see reuse!`;
+            playSoundSafe(audioSystem, SOUNDS.SIGN);
             ontaskcomplete?.(false);
         } else if (forgeableCount > 1) {
             status = `Reused ladder! ${nextSignatures.length} signatures leave ${forgeableCount} forgeable digests (of ${1 << bits}).`;
+            playSoundSafe(audioSystem, SOUNDS.FORGED);
             ontaskcomplete?.(true);
         } else {
             status = `Signed "${text}" — same digest as before (${forgeableCount} forgeable). Try a different message like "pay-bob".`;
+            playSoundSafe(audioSystem, SOUNDS.SIGN);
             ontaskcomplete?.(false);
         }
     }

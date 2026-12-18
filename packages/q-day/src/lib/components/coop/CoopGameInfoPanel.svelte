@@ -134,7 +134,7 @@
     </div>
 
     <div class="icon-buttons">
-        <AudioButton {audioSystem} testSound={SOUNDS.READY} />
+        <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
         {#if onShowInstructions}
             <IconButton
                 title="How to Play"

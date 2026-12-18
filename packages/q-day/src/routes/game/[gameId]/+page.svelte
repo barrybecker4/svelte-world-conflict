@@ -367,7 +367,7 @@
                     >
                         ❓
                     </IconButton>
-                    <AudioButton {audioSystem} testSound={SOUNDS.READY} />
+                    <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
                 </div>
             </header>
 

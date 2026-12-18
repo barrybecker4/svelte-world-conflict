@@ -32,7 +32,7 @@
 </script>
 
 <div class="chrome" data-testid={testid} data-hydrated={hydrated ? 'true' : 'false'}>
-    <AudioButton {audioSystem} testSound={SOUNDS.READY} />
+    <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
     <IconButton
         title="How to Play"
         aria-label="How to Play"

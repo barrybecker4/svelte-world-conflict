@@ -1,6 +1,7 @@
 <script lang="ts">
     import { DEFAULT_TOY_DIAL, SeededRandom, slhDsaScheme } from '#lib/core/index.js';
     import { DEMO_SEEDS } from './catalog/demoSeeds';
+    import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import CollisionMeter from './CollisionMeter.svelte';
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
@@ -38,6 +39,7 @@
         const ok = slhDsaScheme.verify(keys.publicKey, message, signed.signature);
         const collision = signedLeaves.includes(leaf);
         signedLeaves = [...signedLeaves, leaf];
+        playSoundSafe(audioSystem, collision ? SOUNDS.WARNING : ok ? SOUNDS.SIGN : SOUNDS.QUIZ_BAD);
         if (collision) {
             collisions += 1;
             oncollision?.();

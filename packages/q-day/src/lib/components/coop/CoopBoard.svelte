@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import { Button, ConfirmationModal } from 'shared-ui';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
     import { portfolio } from '#lib/core/coop/score.js';
@@ -15,7 +16,7 @@
     import { REAL_SIZES, SHRINCS_FALLBACK_BYTES } from '#lib/core/sizes/realSizes.js';
     import type { CoopAction, CoopState, PingKind } from '#lib/core/coop/types.js';
     import type { SchemeId } from '#lib/core/types.js';
-    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { playCueSequence, soundsForCoopTransition } from '#lib/client/audio/index.js';
     import { ACTION_TIPS, EVENT_LOG_TIP, SCHEME_TIPS } from '#lib/coop/coopTooltipCopy.js';
     import WalletCard from './WalletCard.svelte';
     import RolePanel from './RolePanel.svelte';
@@ -24,10 +25,6 @@
     import EndRecap from './EndRecap.svelte';
     import SchemeCheatSheet from './SchemeCheatSheet.svelte';
     import WarningCinema from './WarningCinema.svelte';
-
-    function playUi(sound: (typeof SOUNDS)[keyof typeof SOUNDS]) {
-        void audioSystem.playSound(sound).catch(() => {});
-    }
 
     type PendingAction = 'scheme' | 'migrate' | 'research' | 'ready' | 'unready' | null;
 
@@ -64,6 +61,21 @@
         defaultShowFitHints,
         timerLeft = $bindable(0)
     }: Props = $props();
+
+    let lastHeard: CoopState | null = null;
+
+    $effect(() => {
+        const next = coop;
+        untrack(() => {
+            if (!lastHeard || lastHeard.seed !== next.seed) {
+                lastHeard = next;
+                return;
+            }
+            const cues = soundsForCoopTransition(lastHeard, next);
+            lastHeard = next;
+            playCueSequence(cues);
+        });
+    });
 
     const PQ_SCHEMES: Array<{ id: SchemeId; trait: string }> = [
         { id: 'slh-dsa', trait: 'Stateless hash' },
@@ -292,7 +304,6 @@
     async function migrateSelected() {
         if (mySlotIndex === null || !selectedWalletId || controlsLocked || migrateBlockedReason !== null) return;
         const migratedId = selectedWalletId;
-        playUi(SOUNDS.MIGRATE);
         await runAction('migrate', {
             type: 'migrate',
             walletId: migratedId,
@@ -345,7 +356,6 @@
 
     async function markReady() {
         if (mySlotIndex === null || controlsLocked || readyBlockedReason) return;
-        playUi(SOUNDS.READY);
         await runAction('ready', { type: 'markReady', seatIndex: mySlotIndex });
     }
 

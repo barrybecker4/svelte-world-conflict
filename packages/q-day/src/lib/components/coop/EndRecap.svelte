@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
     import { Button } from 'shared-ui';
     import type { CoopState } from '#lib/core/coop/types.js';
     import { buildRunReview } from '#lib/core/coop/review.js';
@@ -8,7 +7,6 @@
     import QuizMoment from '../QuizMoment.svelte';
     import { getDifficultyPreset } from '#lib/core/coop/difficulty.js';
     import { archetypeDisplayName, schemeDisplayName } from '#lib/core/displayNames.js';
-    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
 
     interface Props {
@@ -26,11 +24,6 @@
     );
     const difficultyLabel = $derived(getDifficultyPreset(review.difficulty).label);
     const lessons = $derived(review.lessons);
-
-    onMount(() => {
-        const sound = coop.phase === 'won' ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
-        void audioSystem.playSound(sound).catch(() => {});
-    });
 </script>
 
 <section class="recap" data-testid="end-recap" aria-live="polite">

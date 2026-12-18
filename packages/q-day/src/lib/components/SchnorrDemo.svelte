@@ -1,6 +1,7 @@
 <script lang="ts">
     import { SeededRandom, createShorAttacker, schnorrScheme, schnorrPublicFromSecret } from '#lib/core/index.js';
     import { DEMO_SEEDS } from './catalog/demoSeeds';
+    import { audioSystem, playComputeTick, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import ExplainTip from './lab/ExplainTip.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
@@ -39,15 +40,18 @@
         status = ok
             ? `Signed "${message}". Public point ${keys.publicKey.point}; commitment ${result.signature.commitment}.`
             : 'Verify failed — unexpected.';
+        playSoundSafe(audioSystem, ok ? SOUNDS.SIGN : SOUNDS.QUIZ_BAD);
         if (ok) ontaskcomplete?.();
     }
 
     function runShor() {
+        playComputeTick();
         const attacker = createShorAttacker(keys.publicKey.point);
         const result = attacker.step();
         const match = /secret=(\d+)/.exec(result.detail);
         shorSecret = match ? Number(match[1]) : null;
         status = `Shor ${result.forged ? 'forged' : 'failed'}: ${result.detail}`;
+        playSoundSafe(audioSystem, result.forged ? SOUNDS.FORGED : SOUNDS.BLOCKED);
         onattackerseen?.();
     }
 
@@ -61,6 +65,7 @@
             ? `Forged "${fakeText}" using stolen secret s=${shorSecret} — verifier accepted it as genuine!`
             : 'Forgery did not verify.';
         status = forgedMessage;
+        playSoundSafe(audioSystem, verified ? SOUNDS.FORGED : SOUNDS.BLOCKED);
     }
 </script>
 

@@ -21,6 +21,7 @@
     import TicketBook from '../TicketBook.svelte';
     import ZCloudPlot from '../ZCloudPlot.svelte';
     import ToyBadge from '../lab/ToyBadge.svelte';
+    import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import ModeChrome from '../ModeChrome.svelte';
     import { CAMPAIGN_TUTORIAL_CARDS } from '#lib/tutorialContent.js';
     import LevelIntro from './LevelIntro.svelte';
@@ -85,6 +86,7 @@
     function markQuiz(correct: boolean) {
         flags = { ...flags, quizCorrect: correct };
         earnedStars = campaignProgress.recordResult(levelId, flags);
+        playSoundSafe(audioSystem, SOUNDS.LEVEL_DONE);
         phase = 'done';
     }
 

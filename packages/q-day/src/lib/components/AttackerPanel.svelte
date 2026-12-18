@@ -10,6 +10,7 @@
         type SchemeId,
         type ToyDial
     } from '#lib/core/index.js';
+    import { audioSystem, playComputeTick, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import AttackTraceView from './AttackTraceView.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
 
@@ -154,12 +155,14 @@
         if (frameIndex >= trace.frames.length - 1) {
             finished = true;
             playing = false;
+            playSoundSafe(audioSystem, trace.forged ? SOUNDS.FORGED : SOUNDS.BLOCKED);
             oncomplete?.();
         }
     }
 
     function stepOnce() {
         if (playing || finished) return;
+        playComputeTick();
         frameIndex = Math.min(trace.frames.length - 1, frameIndex + 1);
         finishIfDone();
     }
@@ -168,10 +171,12 @@
         if (playing || finished) return;
         const token = ++playToken;
         playing = true;
+        playComputeTick();
         const delayMs = prefersReducedMotion() ? 0 : 70;
         while (frameIndex < trace.frames.length - 1) {
             if (token !== playToken) return;
             frameIndex += 1;
+            playComputeTick();
             if (delayMs > 0) {
                 await new Promise(resolve => setTimeout(resolve, delayMs));
             }

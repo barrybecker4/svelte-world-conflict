@@ -8,6 +8,7 @@
         type WalletPolicy
     } from '#lib/core/index.js';
     import { DEMO_SEEDS } from './catalog/demoSeeds';
+    import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
     import ToyBadge from './lab/ToyBadge.svelte';
@@ -58,25 +59,30 @@
             if (used.includes(idx)) {
                 if (!reused.includes(idx)) reused = [...reused, idx];
                 status = `Ticket ${idx} REUSED after naive restore! Two signatures on one ticket let an attacker forge.`;
+                playSoundSafe(audioSystem, SOUNDS.FORGED);
                 ontaskcomplete?.(sawCarefulFallback);
                 return;
             }
             used = [...used, idx];
             status = `Stateful signature with ticket ${idx} (compact path).`;
+            playSoundSafe(audioSystem, SOUNDS.SIGN);
             return;
         }
         if (secret.device.stateTrusted) {
             status =
                 'Tickets exhausted — the stateless fallback works even without a restore. Try Careful restore, then Sign.';
+            playSoundSafe(audioSystem, SOUNDS.SIGN);
             return;
         }
         if (used.length === 0) {
             status =
                 'Careful restore used the fallback. Reset and spend a ticket before restoring to compare the paths.';
+            playSoundSafe(audioSystem, SOUNDS.SIGN);
             return;
         }
         sawCarefulFallback = true;
         status = 'Careful restore used the larger stateless fallback to avoid ticket reuse.';
+        playSoundSafe(audioSystem, SOUNDS.SIGN);
         ontaskcomplete?.(true);
     }
 

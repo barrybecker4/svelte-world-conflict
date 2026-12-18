@@ -118,7 +118,7 @@
 {:else if configuring}
     <div class="config-page">
         <div class="config-audio">
-            <AudioButton {audioSystem} testSound={SOUNDS.READY} />
+            <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
         </div>
         <PlayModeConfig
             busy={createBusy}
@@ -130,7 +130,7 @@
     </div>
 {:else if lobby.view === 'home'}
     <div class="home-audio">
-        <AudioButton {audioSystem} testSound={SOUNDS.READY} />
+        <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
     </div>
     <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
     <div class="home-wrap">
@@ -158,7 +158,7 @@
     <div class="lobby-page">
         <div class="lobby-header">
             <h1>Q-Day Lobby</h1>
-            <AudioButton {audioSystem} testSound={SOUNDS.READY} />
+            <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
             <Button variant="primary" onclick={openConfigure}>Create Game</Button>
             <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
         </div>
