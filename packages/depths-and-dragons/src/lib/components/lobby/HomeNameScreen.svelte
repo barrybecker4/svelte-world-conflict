@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, BackToGamesLink } from 'shared-ui';
+    import { Button, BackToGamesLink, SourceCodeLink } from 'shared-ui';
     import { GAME_TAGLINE, GAME_TITLE } from '#lib/config/gameBranding.js';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
@@ -22,8 +22,7 @@
             onsubmit={e => {
                 e.preventDefault();
                 const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as
-                    | HTMLInputElement
-                    | undefined;
+                    HTMLInputElement | undefined;
                 if (input?.value?.trim()) onsubmit(input.value.trim());
             }}
         >
@@ -36,6 +35,7 @@
             />
             <Button variant="primary" type="submit">Continue</Button>
         </form>
+        <SourceCodeLink />
     </div>
 </div>
 

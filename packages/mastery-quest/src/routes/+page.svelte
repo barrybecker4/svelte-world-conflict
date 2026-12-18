@@ -2,7 +2,7 @@
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import { onMount } from 'svelte';
-    import { Button, Panel, HostSignInPrompt, BackToGamesLink, Modal } from 'shared-ui';
+    import { Button, Panel, HostSignInPrompt, BackToGamesLink, Modal, SourceCodeLink } from 'shared-ui';
     import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
     import { GAME_TITLE } from '#lib/config/gameBranding.js';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
@@ -210,11 +210,7 @@
     <title>{GAME_TITLE}</title>
 </svelte:head>
 
-<main
-    class="home-page"
-    data-testid="home-screen"
-    style="--home-bg-src: url('/images/mastery-quest-home-bg.png')"
->
+<main class="home-page" data-testid="home-screen" style="--home-bg-src: url('/images/mastery-quest-home-bg.png')">
     <div class="home-content">
         <Panel variant="glass" size="lg" blur={true} customClass="home-panel">
             <BackToGamesLink variant="overlay" />
@@ -337,8 +333,7 @@
                                                 )}
                                                 <span class="slot {claimed ? 'taken' : 'empty'}" title={player.name}>
                                                     {claimed
-                                                        ? player.name.slice(0, 12) ||
-                                                          `Student ${player.slotIndex + 1}`
+                                                        ? player.name.slice(0, 12) || `Student ${player.slotIndex + 1}`
                                                         : 'Empty'}
                                                 </span>
                                             {/if}
@@ -362,16 +357,11 @@
                 </section>
             {/if}
         </Panel>
+        <SourceCodeLink />
     </div>
 </main>
 
-<Modal
-    isOpen={!!deleteTarget}
-    title="Delete classroom"
-    width="420px"
-    height="auto"
-    onclose={closeDeleteModal}
->
+<Modal isOpen={!!deleteTarget} title="Delete classroom" width="420px" height="auto" onclose={closeDeleteModal}>
     {#if deleteTarget}
         <p class="delete-confirm-body">
             Delete <strong>{deleteTarget.mq.topic}</strong>? This classroom has
@@ -384,12 +374,7 @@
     {/if}
     {#snippet footer()}
         <Button variant="secondary" onclick={closeDeleteModal} disabled={deleting}>Cancel</Button>
-        <Button
-            variant="danger"
-            onclick={confirmDelete}
-            disabled={deleting}
-            data-testid="confirm-delete-classroom"
-        >
+        <Button variant="danger" onclick={confirmDelete} disabled={deleting} data-testid="confirm-delete-classroom">
             {deleting ? 'Deleting…' : 'Delete'}
         </Button>
     {/snippet}
@@ -403,9 +388,7 @@
         align-items: flex-start;
         justify-content: center;
         padding: 2.5rem 1rem;
-        background-image:
-            linear-gradient(145deg, rgba(9, 9, 11, 0.48), rgba(15, 23, 42, 0.32)),
-            var(--home-bg-src);
+        background-image: linear-gradient(145deg, rgba(9, 9, 11, 0.48), rgba(15, 23, 42, 0.32)), var(--home-bg-src);
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;

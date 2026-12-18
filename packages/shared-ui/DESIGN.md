@@ -40,7 +40,8 @@ Player colors and board/map palettes are game-specific and stay in each game pac
   `IconButton`, `Panel` (default, dark, glass, error, success), `Accordion` + `AccordionItem`
   (single-expand), `Section`, `Modal`, `Spinner`,
   `LoadingState`, `Tooltip`, `MetricTooltip`, `ComparisonValueTooltip`, `StatDisplay`,
-  `CurrencyAmount`, `CashAmountSlider`, `NameInput`, `CopyToClipboardButton`, `TurnBanner`,
+  `CurrencyAmount`, `CashAmountSlider`, `NameInput`, `CopyToClipboardButton`, `BackToGamesLink`,
+  `SourceCodeLink`, `TurnBanner`,
   `ToastContainer`, `FloatingTextMessage`, `DiceDisplay`, `ConnectionStatus`, `ConnectionError`,
   `AdBanner`, `InstallBanner`, `FeedbackButton`
 - **Screens / flows**: `Home` (+ `HomeQuickJoin`), `Lobby` (+ `OpenGameRow`, `EditablePlayerName`),

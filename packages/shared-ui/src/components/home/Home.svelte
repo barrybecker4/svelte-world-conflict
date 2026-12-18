@@ -3,6 +3,7 @@
     import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import Button from '../ui/Button.svelte';
     import BackToGamesLink from '../ui/BackToGamesLink.svelte';
+    import SourceCodeLink from '../ui/SourceCodeLink.svelte';
     import Panel from '../ui/Panel.svelte';
     import HomeQuickJoin from './HomeQuickJoin.svelte';
     import HomeRoomCodeJoin from './HomeRoomCodeJoin.svelte';
@@ -163,6 +164,7 @@
                 </div>
             {/if}
         </Panel>
+        <SourceCodeLink />
     </div>
 </div>
 

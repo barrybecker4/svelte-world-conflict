@@ -53,6 +53,7 @@ See the LICENSE file for complete terms.
 ### 5.2 Trademarks
 
 The following are trademarks of Barry G Becker:
+
 - World Conflict™
 - Galactic Conflict™
 - Galactopoly™
@@ -75,6 +76,7 @@ You retain ownership of any content you create while using the Service (such as 
 **THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.**
 
 We do not warrant that:
+
 - The Service will be uninterrupted, secure, or error-free
 - The results obtained from using the Service will be accurate or reliable
 - Any defects in the Service will be corrected
@@ -141,7 +143,7 @@ GitHub: https://github.com/barrybecker4
 In accordance with AGPL-3.0, the source code for this Service is available at:
 https://github.com/barrybecker4/svelte-world-conflict
 
-If the repository is private, source code is available upon request. Contact barrybecker4@gmail.com for access.
+Contact barrybecker4@gmail.com for questions about source availability.
 
 ---
 

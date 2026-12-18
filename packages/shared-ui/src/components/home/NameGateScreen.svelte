@@ -3,6 +3,7 @@
     import type { Snippet } from 'svelte';
     import Button from '../ui/Button.svelte';
     import BackToGamesLink from '../ui/BackToGamesLink.svelte';
+    import SourceCodeLink from '../ui/SourceCodeLink.svelte';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     interface Props {
@@ -76,18 +77,14 @@
             {maxlength}
             data-testid="player-name-input"
         />
-        <Button
-            variant="primary"
-            type="button"
-            data-testid="player-name-submit"
-            onclick={() => submitName()}
-        >
+        <Button variant="primary" type="button" data-testid="player-name-submit" onclick={() => submitName()}>
             Continue
         </Button>
     </form>
     {#if footer}
         {@render footer()}
     {/if}
+    <SourceCodeLink />
 </div>
 
 <style>

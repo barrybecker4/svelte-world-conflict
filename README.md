@@ -2,7 +2,7 @@
 
 Copyright (C) 2024 Barry G Becker
 
-A collection of multiplayer games built with SvelteKit and Cloudflare infrastructure. 
+A collection of multiplayer games built with SvelteKit and Cloudflare infrastructure.
 This monorepo contains several multiplayer games backed by a reusable **Multiplayer Framework**.
 
 ## 📦 Packages
@@ -12,12 +12,14 @@ This monorepo contains several multiplayer games backed by a reusable **Multipla
 A minimal WebSocket framework for building real-time multiplayer games.
 
 **Features:**
+
 - Client WebSocket management with reconnection
 - Server storage abstraction (Cloudflare KV included)
 - Cloudflare Durable Objects worker for WebSocket sessions
 - Generic - works with any turn-based or real-time game
 
 **Games:**
+
 - [World Conflict](./packages/world-conflict)
 - [Galactic Conflict](./packages/galactic-conflict)
 - [Galactictopoly](./packages/galactopoly)
@@ -43,9 +45,10 @@ This will automatically install dependencies for all packages in the workspace.
 ### Upgrading Wrangler
 
 From the repo root:
+
 ```bash
 npm install wrangler@latest -D
-````
+```
 
 ### Development
 
@@ -68,6 +71,7 @@ npm run dev -w galactic-conflict
 The logger supports configurable log levels via environment variables. This allows you to control the verbosity of logs during development and production.
 
 **Available Log Levels:**
+
 - `DEBUG` - Shows all logs including DEBUG (only if `isDev` is also true), INFO, WARN, and ERROR
 - `INFO` - Shows INFO, WARN, and ERROR logs (default)
 - `WARN` - Shows WARN and ERROR logs only
@@ -76,12 +80,14 @@ The logger supports configurable log levels via environment variables. This allo
 **Setting Log Level:**
 
 For client-side code (browser):
+
 ```bash
 # In your .env file or environment
 VITE_LOG_LEVEL=DEBUG
 ```
 
 For server-side code (Node.js/Cloudflare Workers):
+
 ```bash
 # In your .env file or environment
 LOG_LEVEL=INFO
@@ -94,33 +100,35 @@ LOG_LEVEL=INFO
 All games support Google AdSense display advertising. To enable ads:
 
 1. **Get your AdSense Publisher ID:**
-   - Sign up at https://www.google.com/adsense
-   - Your publisher ID format: `ca-pub-XXXXXXXXXXXXXXXX`
-   - See [How to Get Your AdSense Publisher ID](#how-to-get-your-adsense-publisher-id) below for detailed steps
+    - Sign up at https://www.google.com/adsense
+    - Your publisher ID format: `ca-pub-XXXXXXXXXXXXXXXX`
+    - See [How to Get Your AdSense Publisher ID](#how-to-get-your-adsense-publisher-id) below for detailed steps
 
 2. **Create Ad Units:**
-   - Create display ad units in your AdSense account
-   - Note the ad unit IDs (numeric values)
+    - Create display ad units in your AdSense account
+    - Note the ad unit IDs (numeric values)
 
 3. **Configure Environment Variables:**
    Create a `.env` file in the root directory:
-   ```bash
-   # Required: Your AdSense publisher ID
-   VITE_ADSENSE_PUBLISHER_ID=ca-pub-XXXXXXXXXXXXXXXX
-   
-   # Required: Your ad unit ID
-   VITE_ADSENSE_AD_UNIT_ID=1234567890
-   
-   # Optional: Enable/disable ads (default: enabled if publisher ID is set)
-   VITE_ADSENSE_ENABLED=true
-   ```
+
+    ```bash
+    # Required: Your AdSense publisher ID
+    VITE_ADSENSE_PUBLISHER_ID=ca-pub-XXXXXXXXXXXXXXXX
+
+    # Required: Your ad unit ID
+    VITE_ADSENSE_AD_UNIT_ID=1234567890
+
+    # Optional: Enable/disable ads (default: enabled if publisher ID is set)
+    VITE_ADSENSE_ENABLED=true
+    ```
 
 4. **Ad Placement:**
-   - Desktop: Sidebar ads (300x250) on game pages and lobby
-   - Mobile: Bottom banner ads (728x90 horizontal, 320x50 on small screens)
-   - Waiting room: Rectangle ads (300x250)
+    - Desktop: Sidebar ads (300x250) on game pages and lobby
+    - Mobile: Bottom banner ads (728x90 horizontal, 320x50 on small screens)
+    - Waiting room: Rectangle ads (300x250)
 
 Ads are automatically hidden if:
+
 - Publisher ID is not configured
 - Ad blockers are detected (gracefully handled)
 - Game summary/end screen is displayed
@@ -129,33 +137,33 @@ Ads are automatically hidden if:
 #### How to Get Your AdSense Publisher ID
 
 1. **Sign Up for Google AdSense:**
-   - Go to https://www.google.com/adsense
-   - Sign in with your Google account
-   - Click "Get Started"
+    - Go to https://www.google.com/adsense
+    - Sign in with your Google account
+    - Click "Get Started"
 
 2. **Add Your Website:**
-   - Enter your website URL (e.g., `https://galactopoly.barrybecker4.org`)
+    - Enter your website URL (e.g., `https://galactopoly.barrybecker4.org`)
 
 3. **Complete Account Setup:**
-   - Provide payment information
-   - Verify your identity (may require ID verification)
-   - Accept the AdSense terms
+    - Provide payment information
+    - Verify your identity (may require ID verification)
+    - Accept the AdSense terms
 
 4. **Get Your Publisher ID:**
-   - After approval, go to your AdSense dashboard
-   - Click "Account" → "Account information"
-   - Your Publisher ID is shown as `ca-pub-XXXXXXXXXXXXXXXX` (16 digits)
-   - Copy this value
+    - After approval, go to your AdSense dashboard
+    - Click "Account" → "Account information"
+    - Your Publisher ID is shown as `ca-pub-XXXXXXXXXXXXXXXX` (16 digits)
+    - Copy this value
 
 5. **Create Ad Units:**
-   - Go to "Ads" → "By ad unit" → "Display ads"
-   - Click "Create ad unit"
-   - Choose "Display ads"
-   - Configure:
-     - Name (e.g., "Game Sidebar Ad")
-     - Ad size (e.g., "Responsive" or "300x250")
-   - Click "Create"
-   - Copy the Ad Unit ID (numeric value, e.g., `1234567890`)
+    - Go to "Ads" → "By ad unit" → "Display ads"
+    - Click "Create ad unit"
+    - Choose "Display ads"
+    - Configure:
+        - Name (e.g., "Game Sidebar Ad")
+        - Ad size (e.g., "Responsive" or "300x250")
+    - Click "Create"
+    - Copy the Ad Unit ID (numeric value, e.g., `1234567890`)
 
 ### Building
 
@@ -179,38 +187,39 @@ npm run build -w galactic-conflict
 
 From the root directory:
 
-| Command | Description |
-|---------|-------------|
+| Command                    | Description                                       |
+| -------------------------- | ------------------------------------------------- |
 | `npm run dev -w <package>` | Start a game dev server (requires workspace flag) |
-| `npm run dev:full` | Start WebSocket worker + default game |
-| `npm run dev:websocket` | Start WebSocket worker only |
-| `npm run build` | Build all packages |
-| `npm run deploy:worker` | Deploy WebSocket worker to Cloudflare |
-| `npm test` | Run tests in all packages |
-| `npm run format` | Format code in all packages |
-| `npm run lint` | Lint code in all packages |
-
+| `npm run dev:full`         | Start WebSocket worker + default game             |
+| `npm run dev:websocket`    | Start WebSocket worker only                       |
+| `npm run build`            | Build all packages                                |
+| `npm run deploy:worker`    | Deploy WebSocket worker to Cloudflare             |
+| `npm test`                 | Run tests in all packages                         |
+| `npm run format`           | Format code in all packages                       |
+| `npm run lint`             | Lint code in all packages                         |
 
 ## 🎯 Using the Framework in Your Own Game
 
 The framework is designed to be reusable. Here's how to use it:
 
 1. **Deploy the WebSocket worker:**
-   ```bash
-   cd packages/multiplayer-framework/src/worker
-   npx wrangler deploy
-   ```
+
+    ```bash
+    cd packages/multiplayer-framework/src/worker
+    npx wrangler deploy
+    ```
 
 2. **Add the framework to your project:**
-   ```bash
-   npm install multiplayer-framework
-   ```
+
+    ```bash
+    npm install multiplayer-framework
+    ```
 
 3. **Use in your code:**
-   ```typescript
-   import { WebSocketClient } from 'multiplayer-framework/client';
-   import { KVStorageAdapter } from 'multiplayer-framework/server';
-   ```
+    ```typescript
+    import { WebSocketClient } from 'multiplayer-framework/client';
+    import { KVStorageAdapter } from 'multiplayer-framework/server';
+    ```
 
 See the [framework README](./packages/multiplayer-framework/README.md) for detailed usage examples.
 
@@ -242,14 +251,11 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for complete deployment instructions includ
 - [Shared UI Components](./packages/shared-ui/) - Reusable UI components for games
 - [Architecture Guide](./ARCHITECTURE.md) - System architecture and design
 - [Deployment Guide](./DEPLOYMENT.md) - Complete deployment instructions
+- [Contributing](./CONTRIBUTING.md) - How to open issues and pull requests
 
 ## 🤝 Contributing
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test locally with `npm run dev:full`
-5. Submit a pull request
+See [CONTRIBUTING.md](CONTRIBUTING.md). Pull requests are welcome and are accepted under AGPL-3.0-only.
 
 ## 📝 License
 
@@ -264,15 +270,15 @@ The source code for this project is available at:
 
 In accordance with AGPL-3.0 requirements for network services:
 - The source code repository is available for inspection
-- If the repository is private, source code is available upon request
-- Contact barrybecker4@gmail.com for access or questions about source availability
+- Contact barrybecker4@gmail.com for questions about source availability
 
 See the [COPYRIGHT](COPYRIGHT) file for more information about source code access.
 
-For commercial licensing options, contact: barrybecker4@gmail.com (GitHub: [@barrybecker4](https://github.com/barrybecker4))
+You may use this software commercially under AGPL-3.0-only, including ads, paid hosting, or paid features, as long as you follow the license.
 
 ## 🙏 Credits
 
 - Original World Conflict game by Jakub Wasilewski
 - Google Apps Script version by Barry Becker
 - SvelteKit port, modernization, framework extraction, and additional games by Barry Becker (with help from AI)
+```
