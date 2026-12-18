@@ -27,8 +27,11 @@ export const SpaceWarRoom = defineTickRoomDurableObject<
     createTickAction: () => ({ type: 'tickFrame', nowMs: Date.now() }),
     parseClientAction,
     idleTimeout: {
+        // Presence only: coasting / orbiting sends no control edges, so action idle
+        // false-positives as AFK. finishMatch (default) — resign still ends the whole
+        // timed deathmatch, so per-seat resignAbsent is not used here.
         presenceMs: SPACE_WAR_CONSTANTS.IDLE_PRESENCE_TIMEOUT_MS,
-        actionMs: SPACE_WAR_CONSTANTS.IDLE_ACTION_TIMEOUT_MS,
+        presenceWarnMs: SPACE_WAR_CONSTANTS.IDLE_PRESENCE_WARN_MS,
         getPlayerSlots: state => state.players.map(p => p.slotIndex),
         isPresenceHuman(state, slotIndex) {
             const player = state.players.find(p => p.slotIndex === slotIndex);

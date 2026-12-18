@@ -68,10 +68,16 @@ export const SPACE_WAR_CONSTANTS = {
     LOW_ENERGY_WARNING_THRESHOLD: 15,
     LOW_SHIELD_WARNING_THRESHOLD: 15,
 
-    /** Force-finish when all human participants miss room WebSocket presence (pings). */
-    IDLE_PRESENCE_TIMEOUT_MS: 30_000,
-    /** Force-finish when no human control/fire actions while playing. Allows tactical waiting. */
-    IDLE_ACTION_TIMEOUT_MS: 60_000,
+    /**
+     * Soft warn before presence timeout. Background tabs / phone locks throttle pings;
+     * warn so players can return before the match can idle-finish.
+     */
+    IDLE_PRESENCE_WARN_MS: 45_000,
+    /**
+     * Force-finish only when every human seat misses room WS presence this long.
+     * Action idle is not used: coasting / orbiting under momentum sends no control edges.
+     */
+    IDLE_PRESENCE_TIMEOUT_MS: 90_000,
 
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
     ERROR_MESSAGE_TIMEOUT_MS: 3000,

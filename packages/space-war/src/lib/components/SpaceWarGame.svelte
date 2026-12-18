@@ -11,9 +11,11 @@
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import {
+        createScreenWakeLock,
         createTickRoomMatchSession,
         NetworkDiagnostics,
         type DiagSnapshot,
+        type ScreenWakeLockController,
         type TickRoomMatchSession
     } from 'multiplayer-framework/client';
     import type { SpaceWarState, ShipControl } from '#lib/game/entities/gameTypes.js';
@@ -110,6 +112,10 @@
     let connectionLabel = $state<ConnectionLabel>('connecting');
     const connectionTracker = new ConnectionLabelTracker(label => (connectionLabel = label));
     let roomError = $state<string | null>(null);
+    /** slotIndex → resignInMs from host `playerAway` (cleared on `playerBack`). */
+    let awayBySlot = $state<Record<number, number>>({});
+    let tabHidden = $state(false);
+    let removeVisibilityListener: (() => void) | null = null;
     let phaserFlashes = $state<PhaserFlashDisplay[]>([]);
     let explosionSpawns = $state<ExplosionSpawn[]>([]);
     let impactSpawns = $state<ImpactSpawn[]>([]);
@@ -131,6 +137,7 @@
     const roomClient = new SpaceWarRoomWebSocketClient();
     const syncClient = new SpaceWarSyncClient();
     const inputHandler = new InputHandler();
+    const wakeLock: ScreenWakeLockController = createScreenWakeLock();
     let matchSession: TickRoomMatchSession<SpaceWarAction> | null = null;
     let localSession: LocalSpaceWarSession | null = null;
     let completeInFlight = false;
@@ -147,6 +154,26 @@
     const myPlayerName = $derived(
         localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
+
+    const awayBanner = $derived.by(() => {
+        const entries = Object.entries(awayBySlot);
+        if (entries.length === 0 && !(tabHidden && playMode === 'room' && latestState.phase !== 'finished')) {
+            return null;
+        }
+        if (tabHidden && playMode === 'room' && localSlotIndex !== null && latestState.phase !== 'finished') {
+            const mine = awayBySlot[localSlotIndex];
+            if (mine !== undefined) {
+                const secs = Math.max(1, Math.ceil(mine / 1000));
+                return `You are away — return in ${secs}s. Match ends if all players stay silent.`;
+            }
+            return 'Keep this tab open — backgrounding pauses presence; the match ends if all players go silent.';
+        }
+        const names = entries
+            .map(([slot]) => latestState.players.find(p => p.slotIndex === Number(slot))?.name ?? `Player ${slot}`)
+            .filter(Boolean);
+        if (names.length === 0) return null;
+        return names.length === 1 ? `${names[0]} reconnecting…` : `${names.join(', ')} reconnecting…`;
+    });
 
     const localPredictedAngle = $derived.by(() => {
         if (localSlotIndex === null) return null;
@@ -394,12 +421,31 @@
                 onFinished: state => {
                     clearLocalGameCheckpoint();
                     void persistLocalComplete(state);
+                    void wakeLock.disable();
                 }
             });
             if (bootState.phase !== 'finished') {
+                void wakeLock.enable();
                 localSession.start();
             }
         } else {
+            const onVisibility = () => {
+                tabHidden = document.hidden;
+            };
+            tabHidden = document.hidden;
+            document.addEventListener('visibilitychange', onVisibility);
+            removeVisibilityListener = () => {
+                document.removeEventListener('visibilitychange', onVisibility);
+            };
+
+            roomClient.onPlayerAway((slotIndex, resignInMs) => {
+                awayBySlot = { ...awayBySlot, [slotIndex]: resignInMs };
+            });
+            roomClient.onPlayerBack(slotIndex => {
+                const next = { ...awayBySlot };
+                delete next[slotIndex];
+                awayBySlot = next;
+            });
             roomClient.onRematchCreated(id => {
                 rematchGameId = id;
             });
@@ -414,6 +460,9 @@
                 gapLostMessage: GAP_LOST_MESSAGE,
                 onConnected: connected => {
                     connectionTracker.setConnected(connected);
+                    if (connected && latestState.phase !== 'finished') {
+                        void wakeLock.enable();
+                    }
                 },
                 onRoomError: error => {
                     roomError = error;
@@ -424,6 +473,9 @@
                 }
             });
             await matchSession.start(gameId, localSlotIndex);
+            if (bootState.phase !== 'finished') {
+                void wakeLock.enable();
+            }
         }
 
         function renderLoop() {
@@ -482,8 +534,17 @@
         window.removeEventListener('keydown', onZoomKey);
         inputHandler.stop();
         connectionTracker.destroy();
+        void wakeLock.disable();
         localSession?.destroy();
         matchSession?.destroy();
+        removeVisibilityListener?.();
+        removeVisibilityListener = null;
+    });
+
+    $effect(() => {
+        if (latestState.phase === 'finished') {
+            void wakeLock.disable();
+        }
     });
 
     $effect(() => {
@@ -617,6 +678,9 @@
             {/snippet}
             {#snippet main()}
                 <div class="arena-area">
+                    {#if awayBanner}
+                        <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
+                    {/if}
                     <ArenaCanvas
                         gameState={latestState}
                         {localSlotIndex}
@@ -731,6 +795,18 @@
         min-height: 0;
         display: flex;
         flex-direction: column;
+    }
+    .away-banner {
+        flex: 0 0 auto;
+        margin: 0 0 0.5rem;
+        padding: 0.45rem 0.75rem;
+        border-radius: 0.4rem;
+        background: color-mix(in srgb, var(--game-accent, #38bdf8) 18%, #0b1220);
+        border: 1px solid color-mix(in srgb, var(--game-accent, #38bdf8) 45%, transparent);
+        color: #e8f6ff;
+        font-size: 0.85rem;
+        text-align: center;
+        z-index: 5;
     }
     .room-error-container {
         padding: 2rem;

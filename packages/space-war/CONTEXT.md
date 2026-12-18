@@ -14,6 +14,7 @@
 - 1–10 minute time limit; most kills wins (fewest deaths tiebreak).
 - Ships respawn after configurable delay (2–10s) at planet-free locations.
 - World wraps at 6000×5000 px; each client sees a viewport centered on their ship.
+- Idle: presence soft-warn at **45s**; after **90s** without room WS presence from **all** human seats the match force-finishes as idle. Action idle is not used (coasting / orbiting under momentum sends no control edges).
 
 ## Language
 
