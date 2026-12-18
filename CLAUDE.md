@@ -61,6 +61,9 @@ npm run build -w fermi-showdown
 # Deploy WebSocket worker (required first)
 npm run deploy:worker
 
+# Workers, then every Pages app via Wrangler Direct Upload
+npm run deploy:all
+
 # Deploy games
 npm run deploy -w world-conflict
 npm run deploy -w fermi-showdown

@@ -1089,6 +1089,49 @@ After setup, test that builds work correctly:
 
 ## 🔄 Updating Deployments
 
+### Preview deployments vs pull-request builds
+
+Cloudflare Pages uses one preview system for both:
+
+- a push to any **non-production branch**
+- a **pull request**, which is just a preview deploy of that PR branch
+
+There is no separate “PR builds” switch. If you want Cloudflare to keep building pull requests and posting preview URLs, leave **Settings → Builds → Branch control → Preview branch** enabled.
+
+What you can turn off without losing PR builds:
+
+1. Open each Pages project → **Settings** → **Builds** → **Branch control**
+2. Leave **Enable automatic production branch deployments** on if you still want `master` pushes to deploy through Cloudflare’s Git builder
+3. For previews, keep them **on**, but reduce noise:
+   - **All non-Production branches** builds every branch push, including branches that never become a PR
+   - **Custom branches** can include only the prefixes you actually use, or exclude `dependabot/*`
+   - **None** turns off **both** unused branch previews **and** pull-request builds
+
+If you are not opening preview URLs, the useful leftover is still the PR check/comment. That requires preview deployments to stay enabled.
+
+Dependabot PRs in this repo can also consume the Free-plan **1 concurrent build** slot. Exclude `dependabot/*` if those previews are not useful.
+
+### Ship everything with Wrangler (skips the Pages Git queue)
+
+Git-connected Pages projects can still receive a Direct Upload:
+
+```bash
+# Workers first, then every Pages app, sequentially on this machine
+npm run deploy:all
+
+# Workers only
+npm run deploy:workers
+
+# One Pages app
+node scripts/deploy-all.mjs --pages-only --package snake
+```
+
+`deploy:all` builds with `npm run build` (Vite) after Vitest. It does **not** run Playwright. Pass `--skip-tests` to skip Vitest as well.
+
+GitHub Actions can do the Pages half in parallel. Add repository secrets `CLOUDFLARE_API_TOKEN` (Pages Edit + Workers Scripts Edit) and `CLOUDFLARE_ACCOUNT_ID`, then run **Actions → Deploy production → Run workflow**. The workflow deploys Workers first, then uploads Pages apps with `max-parallel: 4`.
+
+This path does **not** disable Git integration. A later `master` push can still start Cloudflare Git builds according to each project’s watch paths.
+
 ### Update WebSocket Worker
 
 ```bash
