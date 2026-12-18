@@ -25,7 +25,14 @@
     import { InputHandler } from '#lib/client/input/InputHandler.js';
     import { isDiagnosticsToggleKey } from '#lib/client/input/diagnosticsKey.js';
     import { shouldApplyControlWhileDisabled } from '#lib/client/input/controlSubmit.js';
-    import { loadGameCreator, loadGameConfiguration, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import {
+        clearLocalGameCheckpoint,
+        loadGameCreator,
+        loadGameConfiguration,
+        loadLocalGameCheckpoint,
+        saveGameCreator,
+        scheduleLocalGameCheckpoint
+    } from '#lib/client/stores/clientStorage.js';
     import { SPACE_WAR_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { VERSION } from '#lib/version.js';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
@@ -34,6 +41,7 @@
         formatCountdownText,
         isPlayerSpectating
     } from '#lib/client/gameSession/spaceWarSession.js';
+    import { pickLocalBootState } from '#lib/client/gameSession/localBootState.js';
     import {
         createLocalSpaceWarSession,
         type LocalSpaceWarSession
@@ -318,6 +326,10 @@
         latestState = newState;
         worldBoundsRef.width = newState.worldWidth;
         worldBoundsRef.height = newState.worldHeight;
+        // ~2s at 20 Hz; idle-scheduled so stringify does not hitch the tick path.
+        if (localSession && newState.tick % 40 === 0) {
+            scheduleLocalGameCheckpoint(gameId, newState);
+        }
         if (!prev) {
             if (newState.phase === 'finished') {
                 scheduleResultOverlay();
@@ -346,9 +358,18 @@
 
         await audioSystem.enable();
 
-        if (initialState.phase === 'finished') {
+        let bootState = initialState;
+        if (playMode === 'local') {
+            bootState = pickLocalBootState(initialState, loadLocalGameCheckpoint(gameId));
+        }
+
+        if (bootState.phase === 'finished') {
             showResultOverlay = true;
         }
+
+        latestState = cloneGameState(bootState);
+        worldBoundsRef.width = bootState.worldWidth;
+        worldBoundsRef.height = bootState.worldHeight;
 
         syncClient.onStateChange((newState, prev) => {
             if (enableRenderInterpolation) {
@@ -364,17 +385,18 @@
             }
             handleAuthoritativeUpdate(newState, prev);
         });
-        syncClient.reset(initialState);
+        syncClient.reset(bootState);
 
         if (playMode === 'local') {
             connectionTracker.setConnected(true);
             localSession = createLocalSpaceWarSession({
                 sync: syncClient,
                 onFinished: state => {
+                    clearLocalGameCheckpoint();
                     void persistLocalComplete(state);
                 }
             });
-            if (initialState.phase !== 'finished') {
+            if (bootState.phase !== 'finished') {
                 localSession.start();
             }
         } else {
@@ -476,7 +498,9 @@
 
     function handleNewGame() {
         audioSystem.playSound(SOUNDS.CLICK);
-        if (playMode !== 'local') {
+        if (playMode === 'local') {
+            clearLocalGameCheckpoint();
+        } else {
             roomClient.disconnect();
         }
         goto('/');
@@ -494,7 +518,9 @@
                 isCreator: creator?.isCreator ?? seat.slotIndex === 0
             });
         }
-        if (playMode !== 'local') {
+        if (playMode === 'local') {
+            clearLocalGameCheckpoint();
+        } else {
             roomClient.disconnect();
         }
         rematchError = null;

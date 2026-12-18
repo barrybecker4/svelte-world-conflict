@@ -24,8 +24,8 @@
 ## Technical
 
 - **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO (`resolveTickRoomPlayMode` / **Local Tick Session**).
-- **ACTIVE `local`**: browser runs `reduceSpaceWar` at 20 Hz; no SpaceWarRoom. Finish via `POST /api/game/:id/complete`.
-- **ACTIVE `room`**: SpaceWarRoom DO ticks at 20 Hz (`TICK_MS = 50`); room WebSocket for input/sync.
+- **ACTIVE `local`**: browser runs `reduceSpaceWar` at 20 Hz; no SpaceWarRoom. Mid-match progress is checkpointed in the tab (`sessionStorage`) so refresh resumes the same match; finish via `POST /api/game/:id/complete`.
+- **ACTIVE `room`**: SpaceWarRoom DO ticks at 20 Hz (`TICK_MS = 50`); room WebSocket for input/sync. Kills/deaths advance the durable checkpoint so a DO restart cannot roll scores back.
 - Package: `packages/space-war`
 - Room worker port (local): 8792
 - Vite port (local): 5182

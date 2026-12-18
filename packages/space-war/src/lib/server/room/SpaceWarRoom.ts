@@ -8,6 +8,7 @@ import { migrateSpaceWarState } from '#lib/game/simulation/shipPhysics.js';
 import { reduceSpaceWar } from '#lib/game/actions/reduce.js';
 import type { SpaceWarAction } from '#lib/game/actions/types.js';
 import { isSpaceWarQuiescent } from '#lib/game/simulation/quiescence.js';
+import { spaceWarDurableCheckpointKey } from '#lib/game/state/durableCheckpoint.js';
 import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 
 export const SpaceWarRoom = defineTickRoomDurableObject<
@@ -21,6 +22,8 @@ export const SpaceWarRoom = defineTickRoomDurableObject<
     fixedRateTicks: true,
     reduce: reduceSpaceWar,
     isQuiescent: isSpaceWarQuiescent,
+    // Kills / deaths persist at once so a DO restart cannot roll them back (#500).
+    durableCheckpointKey: spaceWarDurableCheckpointKey,
     createTickAction: () => ({ type: 'tickFrame', nowMs: Date.now() }),
     parseClientAction,
     idleTimeout: {
