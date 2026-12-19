@@ -2,7 +2,6 @@
     import { schemeDisplayName, type SchemeId } from '#lib/core/index.js';
     import { WALLET_SCENARIOS } from '#lib/campaign/scenarios.js';
     import ExplainTip from './lab/ExplainTip.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         ontaskcomplete?: (correctCount: number) => void;
@@ -43,7 +42,6 @@
 
 <div class="scenarios" data-testid="scenario-cards">
     <header class="head">
-        <ToyBadge />
         <h3>Wallet scenarios</h3>
         <ExplainTip
             text="Match each wallet need to a scheme. Use size bars as a hint — there is no single winner."

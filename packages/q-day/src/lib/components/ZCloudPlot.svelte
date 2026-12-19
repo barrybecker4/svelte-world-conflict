@@ -13,7 +13,6 @@
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
     import RangeControl from './lab/RangeControl.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         ontaskcomplete?: (bonus?: boolean) => void;
@@ -91,7 +90,6 @@
 
 <div class="plot" data-testid="z-cloud-plot">
     <header class="head">
-        <ToyBadge />
         <h3>z-cloud (ML-DSA / Dilithium)</h3>
         <ExplainTip
             text="Without rejection sampling, averaging c·z recovers the secret. With rejection on, accepted z look random inside the safe box."

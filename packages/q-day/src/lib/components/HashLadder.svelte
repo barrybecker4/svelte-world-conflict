@@ -16,7 +16,6 @@
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
     import RangeControl from './lab/RangeControl.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         ontaskcomplete?: (reused: boolean) => void;
@@ -91,7 +90,6 @@
 
 <div class="ladder" data-testid="hash-ladder">
     <header class="head">
-        <ToyBadge />
         <h3>Hash ladder (WOTS)</h3>
         <ExplainTip
             text="WOTS (Winternitz One-Time Signature): each chain is a one-way hash ladder from secret (s0) up to public (s3). Signing reveals one rung; an attacker can hash upward to the public end, never downward to the secret."

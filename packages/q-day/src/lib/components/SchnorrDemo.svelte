@@ -3,7 +3,6 @@
     import { DEMO_SEEDS } from './catalog/demoSeeds';
     import { audioSystem, playComputeTick, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import ExplainTip from './lab/ExplainTip.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         ontaskcomplete?: () => void;
@@ -71,7 +70,6 @@
 
 <div class="demo" data-testid="schnorr-demo">
     <header class="head">
-        <ToyBadge />
         <h3>Schnorr toy</h3>
         <ExplainTip
             text="Schnorr keys are a secret number s and a public point g^s. Sign with s; anyone can verify with the public point. Toy Shor recovers s from that point."

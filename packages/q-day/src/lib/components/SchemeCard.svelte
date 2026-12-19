@@ -4,7 +4,6 @@
     import { SCHEME_CATALOG, type SchemeCardCopy } from './catalog/schemeCatalog';
     import ExplainTip from './lab/ExplainTip.svelte';
     import SchemePicture from './lab/SchemePicture.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         schemeId?: SchemeCardCopy['schemeId'];
@@ -27,7 +26,6 @@
 
 <article class="card" data-testid={`scheme-card-${entry.schemeId}`}>
     <header class="head">
-        <ToyBadge />
         <div class="titles">
             <h3>{entry.title}</h3>
             <p class="aka">{entry.aka}</p>

@@ -1,6 +1,4 @@
 <script lang="ts">
-    import ToyBadge from '../lab/ToyBadge.svelte';
-
     interface Props {
         takeaway: string;
         tradeOff: string;
@@ -11,7 +9,6 @@
 
 <section class="card" data-testid="trade-off-card">
     <header class="head">
-        <ToyBadge />
         <h3>Trade-off</h3>
     </header>
     <p class="takeaway"><strong>Takeaway:</strong> {takeaway}</p>

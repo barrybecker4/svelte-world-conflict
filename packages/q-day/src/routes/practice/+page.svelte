@@ -409,7 +409,7 @@
                 <section class="briefing" data-testid="practice-briefing">
                     <div class="briefing-head">
                         <h2>Migrate Before Q-Day</h2>
-                        <ToyBadge />
+                        <div class="main-toy-label"><ToyBadge /></div>
                     </div>
                     <p class="lead">
                         Five wallets. One quantum clock. Save at least <strong>half the starting value</strong> before Q-Day.
@@ -796,5 +796,13 @@
         flex-wrap: wrap;
         gap: 0.65rem;
         align-items: center;
+    }
+    .main-toy-label {
+        display: none;
+    }
+    @media (max-width: 1024px) {
+        .main-toy-label {
+            display: flex;
+        }
     }
 </style>

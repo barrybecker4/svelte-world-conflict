@@ -7,7 +7,6 @@
     import QuizMoment from '../QuizMoment.svelte';
     import { getDifficultyPreset } from '#lib/core/coop/difficulty.js';
     import { archetypeDisplayName, schemeDisplayName } from '#lib/core/displayNames.js';
-    import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
 
     interface Props {
         coop: CoopState;
@@ -29,7 +28,6 @@
 <section class="recap" data-testid="end-recap" aria-live="polite">
     <div class="title-row">
         <h3>{outcome}</h3>
-        <ToyBadge />
     </div>
     <p>
         Difficulty <strong data-testid="recap-difficulty">{difficultyLabel}</strong>. Migrated value ratio:

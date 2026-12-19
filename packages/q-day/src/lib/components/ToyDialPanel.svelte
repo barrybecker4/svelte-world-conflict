@@ -10,7 +10,6 @@
     } from '#lib/core/index.js';
     import ExplainTip from './lab/ExplainTip.svelte';
     import RangeControl from './lab/RangeControl.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         dial?: ToyDial;
@@ -67,7 +66,6 @@
 
 <div class="panel" data-testid="toy-dial-panel">
     <header class="head">
-        <ToyBadge />
         <h3>Toy dials</h3>
         <ExplainTip
             text="These knobs only change the toy. Real standards use vastly larger fixed parameters."

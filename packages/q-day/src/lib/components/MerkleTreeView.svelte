@@ -11,7 +11,6 @@
     import { DEMO_SEEDS } from './catalog/demoSeeds';
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         ontaskcomplete?: (bonus?: boolean) => void;
@@ -109,7 +108,6 @@
 
 <div class="tree" data-testid="merkle-tree-view">
     <header class="head">
-        <ToyBadge />
         <h3>Merkle tree</h3>
         <ExplainTip
             text="The authentication path is the siblings that prove a leaf belongs under the public root."

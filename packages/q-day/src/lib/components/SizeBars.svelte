@@ -14,7 +14,6 @@
     import { DEMO_SEEDS } from './catalog/demoSeeds';
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     let mode = $state<'toy' | 'real'>('real');
     let scale = $state<'linear' | 'log'>('linear');
@@ -111,7 +110,6 @@
 
 <div class="bars" data-testid="size-bars">
     <header class="head">
-        <ToyBadge />
         <h3>Size bars</h3>
         <ExplainTip
             text="Toy units are teaching counts. Real mode shows approximate byte sizes from standards and the SHRINCS draft BIP."

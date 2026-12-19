@@ -34,6 +34,7 @@
             </nav>
         {/snippet}
         {#snippet main()}
+            <div class="main-toy-label"><ToyBadge /></div>
             <Panel>
                 <ProgressMap />
             </Panel>
@@ -115,6 +116,15 @@
         border-top: 1px solid #374151;
         margin-top: 0.25rem;
         flex-wrap: wrap;
+    }
+    .main-toy-label {
+        display: none;
+    }
+    @media (max-width: 1024px) {
+        .main-toy-label {
+            display: flex;
+            margin-bottom: 0.75rem;
+        }
     }
     .page :global(.qday-campaign-main .panel-base) {
         max-width: 720px;

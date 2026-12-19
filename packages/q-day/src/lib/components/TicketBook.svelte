@@ -11,7 +11,6 @@
     import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         ontaskcomplete?: (carefulBonus?: boolean) => void;
@@ -107,7 +106,6 @@
 
 <div class="book" data-testid="ticket-book">
     <header class="head">
-        <ToyBadge />
         <h3>Ticket book (SHRINCS)</h3>
         <ExplainTip
             text="Each ticket is a one-time key. Using a ticket twice lets an attacker forge. Careful restore refuses stateful tickets."

@@ -124,10 +124,10 @@
                     <h1>Q-Day lab</h1>
                     <ToyBadge />
                 </div>
-                <p class="mode-label">Free-play teaching sandbox · TOY</p>
+                <p class="mode-label">Free-play teaching sandbox</p>
                 <p class="nav-blurb">
-                    Explore every scheme, twist parameters, run live attackers, and compare real-world sizes. Everything
-                    here is labeled TOY and is not secure cryptography.
+                    Explore every scheme, twist parameters, run live attackers, and compare real-world sizes. Parameters
+                    are tiny and breakable on purpose — this is not secure cryptography.
                 </p>
                 <div class="hero-links">
                     <a class="home-link" href="/" data-testid="lab-home-link">← Home</a>
@@ -169,6 +169,7 @@
         {/snippet}
         {#snippet main()}
             <main class="sections">
+                <div class="main-toy-label"><ToyBadge /></div>
                 {#if show('baseline')}
                     <section id="schnorr-demo">
                         <Panel>
@@ -497,6 +498,14 @@
     .nav a:focus-visible {
         outline: 2px solid var(--game-accent-400);
         outline-offset: 2px;
+    }
+    .main-toy-label {
+        display: none;
+    }
+    @media (max-width: 1024px) {
+        .main-toy-label {
+            display: flex;
+        }
     }
     .sections {
         display: flex;

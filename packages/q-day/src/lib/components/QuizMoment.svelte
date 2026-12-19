@@ -10,7 +10,6 @@
     } from '#lib/campaign/quizInteraction.js';
     import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import ExplainTip from './lab/ExplainTip.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         question?: QuizQuestion;
@@ -47,7 +46,6 @@
 
 <div class="quiz" data-testid="quiz-moment">
     <header class="head">
-        <ToyBadge />
         <h3>Quiz moment</h3>
         <ExplainTip
             text="Choose an answer to see why. A wrong pick rules out that choice so you can try again."

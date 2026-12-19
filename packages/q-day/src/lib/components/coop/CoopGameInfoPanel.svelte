@@ -1,6 +1,5 @@
 <script lang="ts">
     import { AudioButton, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
-    import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import { VERSION } from '#lib/version.js';
     import { METER_TIPS } from '#lib/coop/coopTooltipCopy.js';
@@ -57,7 +56,6 @@
 <div class="panel" data-testid="coop-game-info-panel">
     <div class="title-row">
         <h1 class="game-title">Migrate Before Q-Day</h1>
-        <ToyBadge />
     </div>
 
     {#if gameId}

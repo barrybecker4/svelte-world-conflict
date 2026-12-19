@@ -10,7 +10,6 @@
     import { DEMO_SEEDS } from './catalog/demoSeeds';
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         ontaskcomplete?: (bonus?: boolean) => void;
@@ -85,7 +84,6 @@
 
 <div class="plot" data-testid="lattice-plot">
     <header class="head">
-        <ToyBadge />
         <h3>Lattice plot (Falcon / FN-DSA toy)</h3>
         <ExplainTip
             text="A good secret basis finds short signature vectors inside the bound circle. The skewed public basis produces long vectors that fail verification."

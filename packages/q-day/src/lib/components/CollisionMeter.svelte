@@ -1,6 +1,5 @@
 <script lang="ts">
     import ExplainTip from './lab/ExplainTip.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         used: number;
@@ -15,7 +14,6 @@
 
 <div class="meter" data-testid="collision-meter">
     <header class="head">
-        <ToyBadge />
         <h3>Collision meter</h3>
         <ExplainTip
             text="As more messages map into the same tiny leaf set, the chance of reuse (collision) rises."

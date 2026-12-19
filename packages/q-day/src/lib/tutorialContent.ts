@@ -178,7 +178,7 @@ export const LAB_TUTORIAL_CARDS: TutorialCard[] = [
         icon: '🧪',
         content: [
             'The Lab is a free-play sandbox wired to the toy core. There is no timer and no score — explore every scheme, turn dials, run attackers, and test concept quizzes at your own pace.',
-            'Every widget is labeled <strong>TOY</strong>. Real-size callouts appear next to toy figures when useful. No real keys are ever handled.'
+            'The Lab is labeled <strong>TOY</strong>. Real-size callouts appear next to toy figures when useful. No real keys are ever handled.'
         ]
     },
     {

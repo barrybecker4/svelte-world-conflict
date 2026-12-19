@@ -3,7 +3,6 @@
     import { LEVELS } from '#lib/campaign/levels.js';
     import ExplainTip from './lab/ExplainTip.svelte';
     import PlotLegend from './lab/PlotLegend.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     interface Props {
         /** When true, clicking a level navigates via links (campaign hub). */
@@ -42,7 +41,6 @@
 
 <div class="map" data-testid="progress-map">
     <header class="head">
-        <ToyBadge />
         <h3>Progress map</h3>
         <ExplainTip
             text="Stars save in this browser only (localStorage). Level 0 is always open; finish a level to unlock the next."

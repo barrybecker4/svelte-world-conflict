@@ -128,6 +128,7 @@
                     <p class="eyebrow">Level {levelId} of 7</p>
                     <h1>{level.title}</h1>
                 </div>
+                <div class="main-toy-label"><ToyBadge /></div>
             </header>
 
             <ol class="stepper" data-testid="level-stepper" aria-label="Level steps">
@@ -322,6 +323,14 @@
         align-items: center;
         gap: 0.75rem;
         flex-wrap: wrap;
+    }
+    .main-toy-label {
+        display: none;
+    }
+    @media (max-width: 1024px) {
+        .main-toy-label {
+            display: flex;
+        }
     }
     .shell :global(.qday-campaign-level-main) > :global(*) {
         max-width: 900px;

@@ -1,5 +1,4 @@
 <script lang="ts">
-    import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
     import { effectiveMigrationCostBytes, migrationCostBytes } from '#lib/core/coop/fit.js';
     import { REAL_SIZES, SHRINCS_FALLBACK_BYTES } from '#lib/core/sizes/realSizes.js';
     import { schemeDisplayName } from '#lib/core/displayNames.js';
@@ -78,7 +77,6 @@
     <div class="sheet-head">
         <div class="sheet-title">
             <h4>Scheme guide</h4>
-            <ToyBadge />
             <span class="sub">TOY costs and fit. None of these four options is active on Bitcoin.</span>
         </div>
         {#if onClose}

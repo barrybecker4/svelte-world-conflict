@@ -1,6 +1,4 @@
 <script lang="ts">
-    import ToyBadge from '../lab/ToyBadge.svelte';
-
     interface Props {
         title: string;
         body: string;
@@ -12,7 +10,6 @@
 
 <section class="intro" data-testid="level-intro">
     <header class="head">
-        <ToyBadge />
         <h2>{title}</h2>
     </header>
     <p class="body">{body}</p>

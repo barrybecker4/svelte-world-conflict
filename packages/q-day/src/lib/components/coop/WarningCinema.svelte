@@ -1,6 +1,5 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import ToyBadge from '#lib/components/lab/ToyBadge.svelte';
     import type { CoopState } from '#lib/core/coop/types.js';
     import { WARNING_ACTS, getWarningSign, warningsSeen } from '#lib/core/coop/warnings.js';
     import { dismissWarning, openWarning, warningUi } from '#lib/coop/warningUi.svelte.js';
@@ -52,7 +51,6 @@
         <div class="copy">
             <div class="copy-top">
                 <span class="act">{act.label}</span>
-                <ToyBadge />
                 <span class="illus">Illustrative scenario</span>
             </div>
             <h3 class="headline">{focused.headline}</h3>

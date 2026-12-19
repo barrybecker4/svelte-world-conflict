@@ -12,7 +12,6 @@
     } from '#lib/core/index.js';
     import { audioSystem, playComputeTick, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import AttackTraceView from './AttackTraceView.svelte';
-    import ToyBadge from './lab/ToyBadge.svelte';
 
     type BotId = AttackBotId;
 
@@ -188,7 +187,6 @@
 
 <div class="panel" data-testid="attacker-panel">
     <header class="head">
-        <ToyBadge />
         <h3>Attacker panel</h3>
         <span class="sub">Pick a toy attacker and watch it try to forge the target scheme.</span>
         {#if hasCustomDial}
