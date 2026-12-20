@@ -40,6 +40,54 @@ describe('applyPlaceMutation', () => {
             error: 'Not your turn'
         });
     });
+
+    it('rejects occupied cells', () => {
+        const game = activeGame();
+        expect(applyPlaceMutation(game, 0, 0, 2000)).toEqual({ ok: true });
+        expect(applyPlaceMutation(game, 0, 1, 3000)).toEqual({
+            ok: false,
+            status: 400,
+            error: 'Cell already taken'
+        });
+    });
+
+    it('rejects moves when the game is not active', () => {
+        const game = activeGame({ status: 'PENDING' });
+        expect(applyPlaceMutation(game, 0, 0, 2000)).toEqual({
+            ok: false,
+            status: 400,
+            error: 'Game is not in progress'
+        });
+    });
+
+    it('completes the game on a winning place', () => {
+        const game = activeGame({
+            tttState: {
+                gameId: 'ttt-place',
+                board: ['X', 'X', '', 'O', 'O', '', '', '', ''],
+                currentPlayer: 0,
+                winner: null
+            }
+        });
+        expect(applyPlaceMutation(game, 2, 0, 2500)).toEqual({ ok: true });
+        expect(game.status).toBe('COMPLETED');
+        expect(game.tttState.winner).toBe(0);
+        expect(game.currentPlayerSlot).toBe(0);
+    });
+
+    it('completes the game on a drawing place', () => {
+        const game = activeGame({
+            tttState: {
+                gameId: 'ttt-place',
+                board: ['X', 'O', 'X', 'X', 'O', 'O', 'O', 'X', ''],
+                currentPlayer: 0,
+                winner: null
+            }
+        });
+        expect(applyPlaceMutation(game, 8, 0, 2500)).toEqual({ ok: true });
+        expect(game.status).toBe('COMPLETED');
+        expect(game.tttState.winner).toBe('draw');
+    });
 });
 
 describe('place via mutateGameRecordWithRetry', () => {
