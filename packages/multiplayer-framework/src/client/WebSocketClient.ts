@@ -159,16 +159,9 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
 
         if (this.ws) {
             logger.debug('Disconnecting existing WebSocket before reconnecting');
-            this.ws.onopen = null;
-            this.ws.onclose = null;
-            this.ws.onerror = null;
-            this.ws.onmessage = null;
-
-            if (this.ws.readyState !== WebSocket.CLOSED && this.ws.readyState !== WebSocket.CLOSING) {
-                this.ws.close(1000, 'Reconnecting');
-            }
-            this.ws = null;
-            this.setConnected(false);
+            // Handlers already settled for a prior successful socket; for a leftover
+            // failed socket, handlers were cleared in the failure path.
+            this.detachSocket({ close: true, closeReason: 'Reconnecting' });
         }
 
         this.gameId = gameId;
@@ -187,6 +180,10 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
             this.setupLifecycleHandlers();
         } catch (error) {
             this.clearConnectionTimeout();
+            // Drop a leftover CONNECTING/CLOSING socket so the next attempt does not
+            // call close() on it (browser: "WebSocket is closed before the connection
+            // is established") and so tap-to-reconnect cannot coalesce onto a corpse.
+            this.detachSocket({ close: true });
             if (!this.intentionalClose && this.gameId) {
                 // cleanup() from timeout may have removed listeners; restore so
                 // visibility / online / pageshow can still kick an immediate retry.
@@ -340,16 +337,60 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         this.stopKeepAlive();
         this.removeLifecycleHandlers();
         this.setConnected(false);
-        if (this.ws) {
-            this.ws.onopen = null;
-            this.ws.onclose = null;
-            this.ws.onerror = null;
-            this.ws.onmessage = null;
+        this.detachSocket({ close: true, closeReason: 'Client cleanup' });
+    }
 
-            if (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING) {
-                this.ws.close(1000, 'Client cleanup');
+    /**
+     * Detach the current socket without touching reconnect/gameId state.
+     * When `close` is true, closes OPEN/CONNECTING sockets after nulling handlers.
+     */
+    private detachSocket(options?: { close?: boolean; closeReason?: string }): void {
+        if (!this.ws) return;
+        const ws = this.ws;
+        ws.onopen = null;
+        ws.onclose = null;
+        ws.onerror = null;
+        ws.onmessage = null;
+        this.ws = null;
+        this.setConnected(false);
+        if (options?.close && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+            try {
+                ws.close(1000, options.closeReason ?? 'Reconnecting');
+            } catch {
+                // Already closing or closed.
             }
-            this.ws = null;
+        }
+    }
+
+    /**
+     * Force-fail an in-flight handshake so immediate reconnect does not coalesce onto
+     * a stuck CONNECTING WebSocket (tap-to-reconnect / visibility / online).
+     */
+    private abortInFlightHandshake(reason = 'Reconnect requested'): void {
+        if (!this.ws || this.ws.readyState !== WebSocket.CONNECTING) return;
+        const ws = this.ws;
+        const inFlight = this.connectPromise;
+        logger.debug(`Aborting in-flight WebSocket handshake: ${reason}`);
+        // Attach before rejecting so abort is never an unhandled rejection.
+        if (inFlight) {
+            void inFlight.catch(() => {
+                /* aborted handshake */
+            });
+        }
+        // Prefer onclose so waitForFailure rejects with a close reason.
+        try {
+            ws.onclose?.(new CloseEvent('close', { code: 4001, reason, wasClean: false }));
+        } catch {
+            // Listener may throw; still close below.
+        }
+        try {
+            ws.close(4001, reason);
+        } catch {
+            // Already closing or closed.
+        }
+        // If handlers were already cleared, ensure we do not keep a CONNECTING corpse.
+        if (this.ws === ws) {
+            this.detachSocket({ close: false });
         }
     }
 
@@ -468,6 +509,8 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
 
         if (options?.immediate) {
             this.clearReconnectTimeout();
+            // Abort a stuck CONNECTING attempt so connect() cannot coalesce onto it.
+            this.abortInFlightHandshake('Immediate reconnect');
         } else if (this.reconnectTimeout) {
             return;
         }
