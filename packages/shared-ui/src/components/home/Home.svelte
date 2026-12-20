@@ -5,9 +5,9 @@
     import BackToGamesLink from '../ui/BackToGamesLink.svelte';
     import SourceCodeLink from '../ui/SourceCodeLink.svelte';
     import Panel from '../ui/Panel.svelte';
-    import HomeQuickJoin from './HomeQuickJoin.svelte';
     import HomeRoomCodeJoin from './HomeRoomCodeJoin.svelte';
     import PlayWindowBanner from '../playWindows/PlayWindowBanner.svelte';
+    import { findRoom } from '../../utils/roomNavigation';
 
     interface Props {
         gameTitle: string;
@@ -16,17 +16,14 @@
         backgroundGradient?: string;
         /** URL path served from host app static, e.g. /images/home-bg.svg */
         backgroundImageSrc?: string;
-        /** Number of currently open games; drives browse/configure CTA prominence. */
+        /** Number of currently open games. Browsing stays available at zero. */
         openGamesCount?: number;
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
-        /** Join by short room code (party lobbies). */
-        onJoinRoomCode?: (roomCode: string) => Promise<void>;
+        /** Look up a pending room by its four-character code. Defaults to the shared lookup. */
+        onFindRoom?: (roomCode: string) => Promise<void>;
         customJoinSection?: Snippet;
-        onJoin?: (gameId: string) => Promise<void>;
-        /** Status text under Quick Join while a join request is in flight. */
-        joinLoadingText?: string;
         /** When set, shows the next scheduled peak-play window on the home screen. */
         playWindowSchedule?: PlayWindowSchedule;
         statsButton?: Snippet;
@@ -43,53 +40,26 @@
         onPlayLobby,
         onConfigureNewGame,
         onHowToPlay,
-        onJoinRoomCode,
+        onFindRoom,
         customJoinSection,
-        onJoin,
-        joinLoadingText = 'Joining game… this can take a few seconds.',
         playWindowSchedule,
         statsButton,
         statsModal
     }: Props = $props();
 
-    let joinError = $state<string | null>(null);
-    let joining = $state(false);
     let roomCodeError = $state<string | null>(null);
-    let joiningRoomCode = $state(false);
+    let findingRoom = $state(false);
 
-    async function handleJoin({ gameId: id }: { gameId: string }) {
-        joinError = null;
-        if (!id) {
-            joinError = 'Enter a game ID to join.';
-            return;
-        }
-        if (joining) return;
-
-        if (!onJoin) {
-            joinError = 'Join by game ID is not available.';
-            return;
-        }
-
-        joining = true;
-        try {
-            await onJoin(id);
-        } catch (err) {
-            joinError = err instanceof Error ? err.message : 'Failed to join game';
-        } finally {
-            joining = false;
-        }
-    }
-
-    async function handleRoomCodeJoin({ roomCode }: { roomCode: string }) {
+    async function handleRoomCode({ roomCode }: { roomCode: string }) {
         roomCodeError = null;
-        if (!onJoinRoomCode || joiningRoomCode) return;
-        joiningRoomCode = true;
+        if (findingRoom) return;
+        findingRoom = true;
         try {
-            await onJoinRoomCode(roomCode);
+            await (onFindRoom ?? findRoom)(roomCode);
         } catch (err) {
-            roomCodeError = err instanceof Error ? err.message : 'Failed to join room';
+            roomCodeError = err instanceof Error ? err.message : 'Could not find that room.';
         } finally {
-            joiningRoomCode = false;
+            findingRoom = false;
         }
     }
 
@@ -119,12 +89,10 @@
                 <Button
                     variant={hasOpenGames ? 'primary' : 'ghost'}
                     size="lg"
-                    disabled={!hasOpenGames}
                     data-testid="browse-open-games-btn"
-                    title={hasOpenGames ? undefined : 'No open games'}
                     onclick={() => onPlayLobby?.()}
                 >
-                    {hasOpenGames ? `Browse open games (${openGamesCount})` : 'No open games yet'}
+                    {hasOpenGames ? `Join a game (${openGamesCount})` : 'Join a game'}
                 </Button>
                 <Button
                     variant={!hasOpenGames ? 'primary' : 'ghost'}
@@ -132,32 +100,15 @@
                     data-testid="configure-new-game-btn"
                     onclick={() => onConfigureNewGame?.()}
                 >
-                    Configure new game
+                    Create game
                 </Button>
                 <Button variant="ghost" size="lg" onclick={() => onHowToPlay?.()}>How to play</Button>
             </div>
 
-            {#if onJoinRoomCode}
-                <HomeRoomCodeJoin error={roomCodeError} loading={joiningRoomCode} onjoin={handleRoomCodeJoin} />
-            {/if}
+            <HomeRoomCodeJoin error={roomCodeError} loading={findingRoom} onjoin={handleRoomCode} />
 
             {#if customJoinSection}
                 {@render customJoinSection()}
-            {:else if onJoin}
-                <HomeQuickJoin
-                    error={joinError}
-                    loading={joining}
-                    loadingText={joinLoadingText}
-                    buttonText={joining ? 'Joining…' : 'Join'}
-                    onjoin={handleJoin}
-                    showHeader={false}
-                >
-                    {#snippet headerActions()}
-                        {#if statsButton}
-                            {@render statsButton()}
-                        {/if}
-                    {/snippet}
-                </HomeQuickJoin>
             {:else if statsButton}
                 <div class="stats-only">
                     {@render statsButton()}

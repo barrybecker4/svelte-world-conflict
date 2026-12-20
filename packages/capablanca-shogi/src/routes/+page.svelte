@@ -1,7 +1,17 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, Lobby, useLobbyWebSocket, Home, GameInstructionsModal, BackToGamesLink, PlatformAuthChip, resolveLobbyPlayerName } from 'shared-ui';
+    import {
+        playPath,
+        Lobby,
+        useLobbyWebSocket,
+        Home,
+        GameInstructionsModal,
+        NameInput,
+        PlatformAuthChip,
+        resolveLobbyPlayerName,
+        shouldOpenLobbyView
+    } from 'shared-ui';
 
     let { data } = $props();
     import { Button } from 'shared-ui';
@@ -18,10 +28,10 @@
 
     const slotLabel = (idx: number) => (idx === 0 ? 'White' : 'Black');
 
-    type View = 'name' | 'home' | 'lobby' | 'configure';
+    type View = 'home' | 'lobby' | 'configure';
 
-    let view = $state<View>('name');
-    let showNameInput = $state(true);
+    let view = $state<View>('home');
+    let showNameInput = $state(false);
     let playerName = $state('');
     let gamesManager = $state<OpenGamesManager | null>(null);
     let games = $state<OpenGameDisplay[]>([]);
@@ -31,6 +41,7 @@
     let configureBusy = $state(false);
     let showInstructions = $state(false);
     let showStats = $state(false);
+    let pendingCreate: CreateGameSeat[] | null = null;
 
     let unsub: (() => void)[] = [];
 
@@ -69,8 +80,9 @@
                 storage.savePlayerName(resolved.playerName);
             }
             view = 'home';
-            initGamesManager();
         }
+        initGamesManager();
+        if (shouldOpenLobbyView()) view = 'lobby';
     });
 
     onDestroy(() => {
@@ -82,8 +94,15 @@
         playerName = name.trim();
         storage.savePlayerName(name);
         showNameInput = false;
-        view = 'home';
         initGamesManager();
+        const pending = pendingCreate;
+        pendingCreate = null;
+        if (pending) void handleConfiguredCreate(pending);
+    }
+
+    function cancelNameRequest() {
+        pendingCreate = null;
+        showNameInput = false;
     }
 
     function handleNameChange(name: string) {
@@ -97,16 +116,16 @@
     }
 
     function goToConfigure() {
-        if (!playerName.trim()) {
-            error = 'Enter your name first.';
-            return;
-        }
         error = null;
         view = 'configure';
     }
 
     async function handleConfiguredCreate(seats: CreateGameSeat[]) {
-        if (!playerName.trim()) return;
+        if (!playerName.trim()) {
+            pendingCreate = seats;
+            showNameInput = true;
+            return;
+        }
         configureBusy = true;
         error = null;
         try {
@@ -123,20 +142,6 @@
             configureBusy = false;
         }
     }
-
-    async function handleJoinByGameId(gameId: string) {
-        const id = gameId.trim();
-        if (!id) throw new Error('Enter a game ID to join.');
-        if (!playerName.trim()) throw new Error('Enter your name first.');
-
-        const result = await GameApiClient.joinGame(id, playerName);
-        storage.saveGameCreator(id, {
-            playerId: String(result.player.slotIndex),
-            playerSlotIndex: result.player.slotIndex,
-            playerName: result.player.name
-        });
-        await goto(playPath(id));
-    }
 </script>
 
 {#if showInstructions}
@@ -150,32 +155,20 @@
     />
 {/if}
 
-{#if view === 'name'}
+{#if showNameInput}
     <div class="name-screen">
-        <BackToGamesLink variant="overlay" />
-        <h1 class="title">Capablanca<br />Shogi Chess</h1>
-        <p class="tagline">Shogi drops on a 10×8 Capablanca board</p>
-        <form
-            class="name-form"
-            onsubmit={e => {
-                e.preventDefault();
-                const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem(
-                    'name'
-                ) as HTMLInputElement | null;
-                if (input?.value?.trim()) handleNameSubmit(input.value.trim());
-            }}
-        >
-            <input type="text" name="name" placeholder="Your name..." bind:value={playerName} autocomplete="nickname" />
-            <Button variant="primary" type="submit">Continue</Button>
-        </form>
+        <NameInput
+            value={playerName}
+            title="Enter your name"
+            buttonText="Continue"
+            autofocus={true}
+            onsubmit={({ name }) => handleNameSubmit(name)}
+        />
+        <button type="button" class="cancel-name" onclick={cancelNameRequest}>Cancel</button>
     </div>
 {:else if view === 'home'}
     <div class="home-wrap">
-        <PlatformAuthChip
-            user={data.user}
-            signInUrl={data.signInUrl}
-            accountProfileUrl={data.accountProfileUrl}
-        />
+        <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
         {#if error}
             <p class="page-err">{error}</p>
         {/if}
@@ -188,7 +181,6 @@
             onPlayLobby={goToLobby}
             onConfigureNewGame={goToConfigure}
             onHowToPlay={() => (showInstructions = true)}
-            onJoin={handleJoinByGameId}
         >
             {#snippet statsButton()}
                 <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
@@ -220,13 +212,14 @@
             gameTitle="Capablanca Shogi Chess"
             maxPlayers={2}
             {playerName}
-            {showNameInput}
+            showNameInput={false}
             {games}
             {loading}
             {error}
             {wsConnected}
             {slotLabel}
             gamesManager={gamesManager ?? undefined}
+            onCreateGame={goToConfigure}
             onNameSubmit={handleNameSubmit}
             onNameChange={handleNameChange}
             onRetry={() => gamesManager?.loadOpenGames()}
@@ -251,51 +244,17 @@
         background-position: center;
     }
 
+    .cancel-name {
+        background: none;
+        border: none;
+        color: #94a3b8;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
     .home-wrap {
         position: relative;
         min-height: 100dvh;
-    }
-
-    .title {
-        margin: 0;
-        font-size: clamp(1.8rem, 6vw, 2.8rem);
-        text-align: center;
-        font-weight: 800;
-        background: linear-gradient(135deg, #d4a853, #7c9f6e);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        line-height: 1.15;
-    }
-
-    .tagline {
-        margin: 0;
-        color: #94a3b8;
-        font-size: 0.95rem;
-        text-align: center;
-    }
-
-    .name-form {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        width: 100%;
-        max-width: 280px;
-        margin-top: 0.5rem;
-    }
-
-    .name-form input {
-        padding: 0.5rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid #374151;
-        background: #1f2937;
-        color: #f3f4f6;
-        font-size: 1rem;
-    }
-
-    .name-form input:focus {
-        outline: 2px solid #d4a853;
-        outline-offset: 0;
     }
 
     .lobby-page {

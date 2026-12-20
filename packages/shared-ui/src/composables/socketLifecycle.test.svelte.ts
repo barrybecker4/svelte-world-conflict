@@ -135,7 +135,9 @@ describe('waiting room adapter', () => {
         await sockets[0].open();
         expect(sockets[0].sent[0]).not.toHaveProperty('playerId');
         expect(adapter.game.joinGame).not.toHaveBeenCalled();
-        document.querySelector<HTMLButtonElement>('[data-testid="player-name-submit"]')!.click();
+        document.querySelector<HTMLButtonElement>('[data-testid="join-game-btn"]')!.click();
+        await vi.advanceTimersByTimeAsync(0);
+        document.querySelector<HTMLButtonElement>('[role="dialog"] button:last-of-type')!.click();
         await vi.advanceTimersByTimeAsync(0);
         await sockets[1].open();
         expect(sockets[1].sent[0]).toMatchObject({ playerId: '1' });
@@ -155,7 +157,9 @@ describe('waiting room adapter', () => {
             expect(onGameStarted).not.toHaveBeenCalled();
             return { success: true, player: { slotIndex: 1, name: 'Lee' }, gameStarted: true };
         });
-        document.querySelector<HTMLButtonElement>('[data-testid="player-name-submit"]')!.click();
+        document.querySelector<HTMLButtonElement>('[data-testid="join-game-btn"]')!.click();
+        await vi.advanceTimersByTimeAsync(0);
+        document.querySelector<HTMLButtonElement>('[role="dialog"] button:last-of-type')!.click();
         await vi.advanceTimersByTimeAsync(0);
         expect(onGameStarted).toHaveBeenCalledOnce();
         expect(sockets).toHaveLength(1);

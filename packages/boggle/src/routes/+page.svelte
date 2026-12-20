@@ -1,7 +1,17 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
+    import {
+        playPath,
+        Lobby,
+        Home,
+        GameInstructionsModal,
+        Panel,
+        Button,
+        useLobbyHomePage,
+        NameInput,
+        PlatformAuthChip
+    } from 'shared-ui';
     import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
     import {
         DEFAULT_BOARD_SIZE,
@@ -25,7 +35,7 @@
     } from '#lib/config/gameBranding.js';
     import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
     import NewGameOptionsFields from '#lib/components/NewGameOptionsFields.svelte';
-    import { joinBoggleGame, saveBogglePlayerSession } from '#lib/client/playerSession.js';
+    import { saveBogglePlayerSession } from '#lib/client/playerSession.js';
     import { getErrorMessage } from '#lib/errorMessage.js';
     import { playWindows } from '#lib/config/playWindows.js';
 
@@ -50,7 +60,10 @@
     let boardSize = $state<BoardSize>(DEFAULT_BOARD_SIZE);
 
     async function createAndGo() {
-        if (!lobby.playerName.trim()) return;
+        if (!lobby.playerName.trim()) {
+            lobby.requestName(() => void createAndGo());
+            return;
+        }
         lobby.error = null;
         const resolvedMax = clampMaxPlayers(maxPlayers);
         const resolvedMinutes = clampRoundDurationMinutes(roundDurationMinutes);
@@ -69,151 +82,137 @@
             lobby.error = getErrorMessage(e) || 'Failed to create game';
         }
     }
-
-    async function handleJoinByGameId(gameId: string) {
-        if (!gameId.trim()) throw new Error('Enter a game ID to join.');
-        if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
-        try {
-            await joinBoggleGame(storage, gameId, lobby.playerName);
-            await goto(playPath(gameId.trim()));
-        } catch (e) {
-            throw new Error(getErrorMessage(e) || 'Failed to join game', { cause: e });
-        }
-    }
 </script>
 
-{#if showInstructionsModal}
-    <GameInstructionsModal
-        tutorialCards={TUTORIAL_CARDS}
-        gameTitle={GAME_TITLE}
-        subtitle={GAME_INSTRUCTIONS_SUBTITLE}
-        userName={lobby.playerName || undefined}
-        version={VERSION}
-        oncomplete={() => (showInstructionsModal = false)}
-        onclose={() => (showInstructionsModal = false)}
-    >
-        {#snippet legalFooter()}
-            <LegalFooter />
-        {/snippet}
-    </GameInstructionsModal>
-{/if}
-
-{#if showNewGameDialog && lobby.view === 'home'}
-    <div
-        class="dialog-backdrop"
-        role="presentation"
-        onclick={() => (showNewGameDialog = false)}
-        onkeydown={e => {
-            if (e.key === 'Escape') showNewGameDialog = false;
-        }}
-    >
-        <div
-            class="dialog-wrap"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="new-game-title"
-            tabindex="-1"
-            onclick={e => e.stopPropagation()}
-            onkeydown={e => e.stopPropagation()}
-        >
-            <Panel variant="dark" size="md" customClass="new-game-panel">
-                <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
-                <p class="dialog-hint">
-                    Set player seats, board size, and round length. The host can start when ready, or the game
-                    auto-starts when all seats are filled.
-                </p>
-                <div class="dialog-fields">
-                    <NewGameOptionsFields bind:maxPlayers bind:boardSize bind:roundDurationMinutes />
-                </div>
-                {#if lobby.error}
-                    <p class="dialog-err">{lobby.error}</p>
-                {/if}
-                <div class="dialog-actions">
-                    <Button variant="ghost" onclick={() => (showNewGameDialog = false)}>Cancel</Button>
-                    <Button variant="primary" onclick={createAndGo}>Create Game</Button>
-                </div>
-            </Panel>
-        </div>
-    </div>
-{/if}
-
-{#if lobby.view === 'name'}
+{#if lobby.showNameInput}
     <div class="name-screen">
-        <NameGateScreen
-            gameTitle={GAME_TITLE}
-            bind:playerName={lobby.playerName}
-            onsubmit={lobby.handleNameSubmit}
-        >
-            {#snippet footer()}
-                <LegalFooter compact />
-            {/snippet}
-        </NameGateScreen>
-    </div>
-{:else if lobby.view === 'home'}
-    <div class="home-wrap">
-        <PlatformAuthChip
-            user={data.user}
-            signInUrl={data.signInUrl}
-            accountProfileUrl={data.accountProfileUrl}
+        <NameInput
+            value={lobby.playerName}
+            title="Enter your name"
+            buttonText="Continue"
+            autofocus={true}
+            onsubmit={({ name }) => lobby.handleNameSubmit(name)}
         />
-        <Home
-            gameTitle={GAME_TITLE}
-            tagline={GAME_HOME_TAGLINE}
-            titleGradient={['#34d399', '#a78bfa']}
-            backgroundImageSrc="/images/boggle-home-bg.png"
-            backgroundGradient="linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(24, 24, 27, 0.48))"
-            openGamesCount={lobby.games.length}
-            onPlayLobby={lobby.goToLobby}
-            onConfigureNewGame={() => {
-                lobby.error = null;
-                showNewGameDialog = true;
-            }}
-            onHowToPlay={() => (showInstructionsModal = true)}
-            onJoin={handleJoinByGameId}
-            playWindowSchedule={playWindows}
-        >
-            {#snippet statsButton()}
-                <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
-            {/snippet}
-
-            {#snippet statsModal()}
-                <HistoricalStatsModal bind:isOpen={showStats} />
-            {/snippet}
-        </Home>
-        <div class="home-legal">
-            <LegalFooter compact />
-        </div>
+        <button type="button" onclick={() => lobby.cancelNameRequest()}>Cancel</button>
     </div>
 {:else}
-    <div class="lobby-page">
-        <div class="lobby-header">
-            <h1>{GAME_TITLE} lobby</h1>
-            <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
-        </div>
-        <div class="create-panel">
-            <h2>New game options</h2>
-            <NewGameOptionsFields bind:maxPlayers bind:boardSize bind:roundDurationMinutes layout="row" />
-            <Button variant="primary" onclick={createAndGo}>Create Game</Button>
-        </div>
-        <Lobby
+    {#if showInstructionsModal}
+        <GameInstructionsModal
+            tutorialCards={TUTORIAL_CARDS}
             gameTitle={GAME_TITLE}
-            maxPlayers={MAX_PLAYERS}
-            playerName={lobby.playerName}
-            showNameInput={lobby.showNameInput}
-            games={lobby.games}
-            loading={lobby.loading}
-            error={lobby.error}
-            wsConnected={lobby.wsConnected}
-            gamesManager={lobby.gamesManager ?? undefined}
-            joinMode="single"
-            joinPrompt="join an open game"
-            onNameSubmit={lobby.handleNameSubmit}
-            onNameChange={lobby.handleNameChange}
-            onRetry={() => lobby.gamesManager?.loadOpenGames()}
-            onbackHome={lobby.goHome}
-            playWindowSchedule={playWindows}
-        />
-    </div>
+            subtitle={GAME_INSTRUCTIONS_SUBTITLE}
+            userName={lobby.playerName || undefined}
+            version={VERSION}
+            oncomplete={() => (showInstructionsModal = false)}
+            onclose={() => (showInstructionsModal = false)}
+        >
+            {#snippet legalFooter()}
+                <LegalFooter />
+            {/snippet}
+        </GameInstructionsModal>
+    {/if}
+
+    {#if showNewGameDialog && lobby.view === 'home'}
+        <div
+            class="dialog-backdrop"
+            role="presentation"
+            onclick={() => (showNewGameDialog = false)}
+            onkeydown={e => {
+                if (e.key === 'Escape') showNewGameDialog = false;
+            }}
+        >
+            <div
+                class="dialog-wrap"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="new-game-title"
+                tabindex="-1"
+                onclick={e => e.stopPropagation()}
+                onkeydown={e => e.stopPropagation()}
+            >
+                <Panel variant="dark" size="md" customClass="new-game-panel">
+                    <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
+                    <p class="dialog-hint">
+                        Set player seats, board size, and round length. The host can start when ready, or the game
+                        auto-starts when all seats are filled.
+                    </p>
+                    <div class="dialog-fields">
+                        <NewGameOptionsFields bind:maxPlayers bind:boardSize bind:roundDurationMinutes />
+                    </div>
+                    {#if lobby.error}
+                        <p class="dialog-err">{lobby.error}</p>
+                    {/if}
+                    <div class="dialog-actions">
+                        <Button variant="ghost" onclick={() => (showNewGameDialog = false)}>Cancel</Button>
+                        <Button variant="primary" onclick={createAndGo}>Create Game</Button>
+                    </div>
+                </Panel>
+            </div>
+        </div>
+    {/if}
+
+    {#if lobby.view === 'home'}
+        <div class="home-wrap">
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
+            <Home
+                gameTitle={GAME_TITLE}
+                tagline={GAME_HOME_TAGLINE}
+                titleGradient={['#34d399', '#a78bfa']}
+                backgroundImageSrc="/images/boggle-home-bg.png"
+                backgroundGradient="linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(24, 24, 27, 0.48))"
+                openGamesCount={lobby.games.length}
+                onPlayLobby={lobby.goToLobby}
+                onConfigureNewGame={() => {
+                    lobby.error = null;
+                    showNewGameDialog = true;
+                }}
+                onHowToPlay={() => (showInstructionsModal = true)}
+                playWindowSchedule={playWindows}
+            >
+                {#snippet statsButton()}
+                    <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
+                {/snippet}
+
+                {#snippet statsModal()}
+                    <HistoricalStatsModal bind:isOpen={showStats} />
+                {/snippet}
+            </Home>
+            <div class="home-legal">
+                <LegalFooter compact />
+            </div>
+        </div>
+    {:else}
+        <div class="lobby-page">
+            <div class="lobby-header">
+                <h1>{GAME_TITLE} lobby</h1>
+                <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
+            </div>
+            <div class="create-panel">
+                <h2>New game options</h2>
+                <NewGameOptionsFields bind:maxPlayers bind:boardSize bind:roundDurationMinutes layout="row" />
+                <Button variant="primary" onclick={createAndGo}>Create Game</Button>
+            </div>
+            <Lobby
+                gameTitle={GAME_TITLE}
+                maxPlayers={MAX_PLAYERS}
+                playerName={lobby.playerName}
+                showNameInput={false}
+                games={lobby.games}
+                loading={lobby.loading}
+                error={lobby.error}
+                wsConnected={lobby.wsConnected}
+                gamesManager={lobby.gamesManager ?? undefined}
+                joinMode="single"
+                joinPrompt="join an open game"
+                onCreateGame={createAndGo}
+                onNameSubmit={lobby.handleNameSubmit}
+                onNameChange={lobby.handleNameChange}
+                onRetry={() => lobby.gamesManager?.loadOpenGames()}
+                onbackHome={lobby.goHome}
+                playWindowSchedule={playWindows}
+            />
+        </div>
+    {/if}
 {/if}
 
 <style>

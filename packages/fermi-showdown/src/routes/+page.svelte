@@ -1,7 +1,17 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
+    import {
+        playPath,
+        Lobby,
+        Home,
+        GameInstructionsModal,
+        Panel,
+        Button,
+        useLobbyHomePage,
+        NameInput,
+        PlatformAuthChip
+    } from 'shared-ui';
     import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
     import { MAX_PLAYERS, MIN_PLAYERS } from '#lib/game/constants.js';
     import { createClientStorage } from 'multiplayer-framework/shared';
@@ -38,7 +48,10 @@
     }
 
     async function createAndGo(opts?: { maxPlayers?: number; difficulty?: Difficulty; totalRounds?: number }) {
-        if (!lobby.playerName.trim()) return;
+        if (!lobby.playerName.trim()) {
+            lobby.requestName(() => void createAndGo(opts));
+            return;
+        }
         lobby.error = null;
         const resolvedMax = clampHumanPlayers(opts?.maxPlayers ?? maxPlayers);
         maxPlayers = resolvedMax;
@@ -59,63 +72,120 @@
             lobby.error = e instanceof Error ? e.message : 'Failed to create game';
         }
     }
-
-    async function handleJoinByGameId(gameId: string) {
-        const id = gameId.trim();
-        if (!id) throw new Error('Enter a game ID to join.');
-        if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
-
-        const result = await GameApiClient.joinGame(id, lobby.playerName);
-        storage.saveGameCreator(id, {
-            playerId: String(result.player.slotIndex),
-            playerSlotIndex: result.player.slotIndex,
-            playerName: result.player.name
-        });
-        await goto(playPath(id));
-    }
 </script>
 
-{#if showInstructionsModal}
-    <GameInstructionsModal
-        tutorialCards={TUTORIAL_CARDS}
-        gameTitle="Fermi Estimate Showdown"
-        subtitle="Calibration party game"
-        userName={lobby.playerName || undefined}
-        version={VERSION}
-        oncomplete={() => (showInstructionsModal = false)}
-        onclose={() => (showInstructionsModal = false)}
-    />
-{/if}
+{#if lobby.showNameInput}
+    <div class="name-screen">
+        <NameInput
+            value={lobby.playerName}
+            title="Enter your name"
+            buttonText="Continue"
+            autofocus={true}
+            onsubmit={({ name }) => lobby.handleNameSubmit(name)}
+        />
+        <button type="button" onclick={() => lobby.cancelNameRequest()}>Cancel</button>
+    </div>
+{:else}
+    {#if showInstructionsModal}
+        <GameInstructionsModal
+            tutorialCards={TUTORIAL_CARDS}
+            gameTitle="Fermi Estimate Showdown"
+            subtitle="Calibration party game"
+            userName={lobby.playerName || undefined}
+            version={VERSION}
+            oncomplete={() => (showInstructionsModal = false)}
+            onclose={() => (showInstructionsModal = false)}
+        />
+    {/if}
 
-{#if showNewGameDialog && lobby.view === 'home'}
-    <div
-        class="dialog-backdrop"
-        role="presentation"
-        onclick={() => (showNewGameDialog = false)}
-        onkeydown={e => {
-            if (e.key === 'Escape') showNewGameDialog = false;
-        }}
-    >
+    {#if showNewGameDialog && lobby.view === 'home'}
         <div
-            class="dialog-wrap"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="new-game-title"
-            tabindex="-1"
-            onclick={e => e.stopPropagation()}
-            onkeydown={e => e.stopPropagation()}
+            class="dialog-backdrop"
+            role="presentation"
+            onclick={() => (showNewGameDialog = false)}
+            onkeydown={e => {
+                if (e.key === 'Escape') showNewGameDialog = false;
+            }}
         >
-            <Panel variant="dark" size="md" customClass="new-game-panel">
-                <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
-                <p class="dialog-hint">
-                    Set how many humans can join this table (minimum one, including you). One seat starts a solo
-                    practice game immediately. There are no AI players.
-                </p>
-                <div class="dialog-fields">
-                    <label>
-                        Human player seats
-                        <input type="number" min={MIN_PLAYERS} max={MAX_PLAYERS} bind:value={maxPlayers} />
-                    </label>
+            <div
+                class="dialog-wrap"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="new-game-title"
+                tabindex="-1"
+                onclick={e => e.stopPropagation()}
+                onkeydown={e => e.stopPropagation()}
+            >
+                <Panel variant="dark" size="md" customClass="new-game-panel">
+                    <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
+                    <p class="dialog-hint">
+                        Set how many humans can join this table (minimum one, including you). One seat starts a solo
+                        practice game immediately. There are no AI players.
+                    </p>
+                    <div class="dialog-fields">
+                        <label>
+                            Human player seats
+                            <input type="number" min={MIN_PLAYERS} max={MAX_PLAYERS} bind:value={maxPlayers} />
+                        </label>
+                        <label>
+                            Difficulty
+                            <select bind:value={difficulty}>
+                                <option value="easy">Easy</option>
+                                <option value="medium">Medium</option>
+                                <option value="hard">Hard</option>
+                            </select>
+                        </label>
+                        <label>
+                            Rounds
+                            <input type="number" min="1" max="15" bind:value={totalRounds} />
+                        </label>
+                    </div>
+                    {#if lobby.error}
+                        <p class="dialog-err">{lobby.error}</p>
+                    {/if}
+                    <div class="dialog-actions">
+                        <Button variant="ghost" onclick={() => (showNewGameDialog = false)}>Cancel</Button>
+                        <Button variant="primary" onclick={() => createAndGo()}>Create Game</Button>
+                    </div>
+                </Panel>
+            </div>
+        </div>
+    {/if}
+
+    {#if lobby.view === 'home'}
+        <div class="home-wrap">
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
+            <Home
+                gameTitle="Fermi Estimate Showdown"
+                tagline="Order-of-magnitude reasoning with honest uncertainty"
+                titleGradient={['#22d3ee', '#a78bfa']}
+                backgroundImageSrc="/images/fermi-home-bg.png"
+                openGamesCount={lobby.games.length}
+                onPlayLobby={lobby.goToLobby}
+                onConfigureNewGame={() => {
+                    lobby.error = null;
+                    showNewGameDialog = true;
+                }}
+                onHowToPlay={() => (showInstructionsModal = true)}
+            >
+                {#snippet statsButton()}
+                    <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
+                {/snippet}
+
+                {#snippet statsModal()}
+                    <HistoricalStatsModal bind:isOpen={showStats} />
+                {/snippet}
+            </Home>
+        </div>
+    {:else}
+        <div class="lobby-page">
+            <div class="lobby-header">
+                <h1>Fermi lobby</h1>
+                <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
+            </div>
+            <div class="create-panel">
+                <h2>New game options</h2>
+                <div class="row">
                     <label>
                         Difficulty
                         <select bind:value={difficulty}>
@@ -128,103 +198,33 @@
                         Rounds
                         <input type="number" min="1" max="15" bind:value={totalRounds} />
                     </label>
+                    <label>
+                        Human player seats
+                        <input type="number" min={MIN_PLAYERS} max={MAX_PLAYERS} bind:value={maxPlayers} />
+                    </label>
                 </div>
-                {#if lobby.error}
-                    <p class="dialog-err">{lobby.error}</p>
-                {/if}
-                <div class="dialog-actions">
-                    <Button variant="ghost" onclick={() => (showNewGameDialog = false)}>Cancel</Button>
-                    <Button variant="primary" onclick={() => createAndGo()}>Create Game</Button>
-                </div>
-            </Panel>
-        </div>
-    </div>
-{/if}
-
-{#if lobby.view === 'name'}
-    <div class="name-screen">
-        <NameGateScreen
-            gameTitle="Fermi Estimate Showdown"
-            bind:playerName={lobby.playerName}
-            onsubmit={lobby.handleNameSubmit}
-        />
-    </div>
-{:else if lobby.view === 'home'}
-    <div class="home-wrap">
-        <PlatformAuthChip
-            user={data.user}
-            signInUrl={data.signInUrl}
-            accountProfileUrl={data.accountProfileUrl}
-        />
-        <Home
-        gameTitle="Fermi Estimate Showdown"
-        tagline="Order-of-magnitude reasoning with honest uncertainty"
-        titleGradient={['#22d3ee', '#a78bfa']}
-        backgroundImageSrc="/images/fermi-home-bg.png"
-        openGamesCount={lobby.games.length}
-        onPlayLobby={lobby.goToLobby}
-        onConfigureNewGame={() => {
-            lobby.error = null;
-            showNewGameDialog = true;
-        }}
-        onHowToPlay={() => (showInstructionsModal = true)}
-        onJoin={handleJoinByGameId}
-    >
-        {#snippet statsButton()}
-            <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
-        {/snippet}
-
-        {#snippet statsModal()}
-            <HistoricalStatsModal bind:isOpen={showStats} />
-        {/snippet}
-    </Home>
-    </div>
-{:else}
-    <div class="lobby-page">
-        <div class="lobby-header">
-            <h1>Fermi lobby</h1>
-            <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
-        </div>
-        <div class="create-panel">
-            <h2>New game options</h2>
-            <div class="row">
-                <label>
-                    Difficulty
-                    <select bind:value={difficulty}>
-                        <option value="easy">Easy</option>
-                        <option value="medium">Medium</option>
-                        <option value="hard">Hard</option>
-                    </select>
-                </label>
-                <label>
-                    Rounds
-                    <input type="number" min="1" max="15" bind:value={totalRounds} />
-                </label>
-                <label>
-                    Human player seats
-                    <input type="number" min={MIN_PLAYERS} max={MAX_PLAYERS} bind:value={maxPlayers} />
-                </label>
+                <Button variant="primary" onclick={() => createAndGo()}>Create Game</Button>
             </div>
-            <Button variant="primary" onclick={() => createAndGo()}>Create Game</Button>
+            <Lobby
+                gameTitle="Fermi Estimate Showdown"
+                maxPlayers={12}
+                playerName={lobby.playerName}
+                showNameInput={false}
+                games={lobby.games}
+                loading={lobby.loading}
+                error={lobby.error}
+                wsConnected={lobby.wsConnected}
+                gamesManager={lobby.gamesManager ?? undefined}
+                joinMode="single"
+                joinPrompt="join an open game"
+                onCreateGame={() => void createAndGo()}
+                onNameSubmit={lobby.handleNameSubmit}
+                onNameChange={lobby.handleNameChange}
+                onRetry={() => lobby.gamesManager?.loadOpenGames()}
+                onbackHome={lobby.goHome}
+            />
         </div>
-        <Lobby
-            gameTitle="Fermi Estimate Showdown"
-            maxPlayers={12}
-            playerName={lobby.playerName}
-            showNameInput={lobby.showNameInput}
-            games={lobby.games}
-            loading={lobby.loading}
-            error={lobby.error}
-            wsConnected={lobby.wsConnected}
-            gamesManager={lobby.gamesManager ?? undefined}
-            joinMode="single"
-            joinPrompt="join an open game"
-            onNameSubmit={lobby.handleNameSubmit}
-            onNameChange={lobby.handleNameChange}
-            onRetry={() => lobby.gamesManager?.loadOpenGames()}
-            onbackHome={lobby.goHome}
-        />
-    </div>
+    {/if}
 {/if}
 
 <style>

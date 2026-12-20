@@ -1,9 +1,5 @@
 <script lang="ts">
-    import {
-        WaitingRoomShell,
-        createPendingSlotInfoBuilder,
-        type WaitingRoomAdapter
-    } from 'shared-ui';
+    import { WaitingRoomShell, createPendingSlotInfoBuilder, type WaitingRoomAdapter } from 'shared-ui';
     import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
@@ -91,6 +87,8 @@
             getPlayerColor: slotIndex => PLAYER_COLORS[slotIndex % PLAYER_COLORS.length]!
         }),
         settingsLine: game => ({ prefix: 'Rules', text: matchwiseSettingsSummary(game) }),
+        hostCanStartWithOpenSlots: false,
+        startWithCurrentPlayers: true,
         copy: {
             loadingText: 'Loading Matchwise…',
             joinTitle: 'Join this game',

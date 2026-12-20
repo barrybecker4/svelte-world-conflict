@@ -112,7 +112,7 @@
         {gameId}
         initialGame={pendingGame}
         onGameStarted={() => loadGame({ showLoading: false })}
-        onGameLeft={() => goto('/')}
+        onGameLeft={() => goto('/?view=lobby')}
     />
 {:else if gameState && gameId}
     <SplashGame {gameId} initialState={gameState} {playMode} />

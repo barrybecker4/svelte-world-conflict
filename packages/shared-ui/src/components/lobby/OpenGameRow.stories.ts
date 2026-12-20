@@ -56,7 +56,7 @@ const mockGamesManager: OpenGamesManager = {
         }
         return {
             type: 'open',
-            name: 'Join',
+            name: '',
             canJoin: true
         };
     },
@@ -72,6 +72,7 @@ export const SlotSelectMode: Story = {
     args: {
         game: {
             gameId: 'game-123',
+            roomCode: 'ABCD',
             creator: 'Player1',
             playerCount: 2,
             maxPlayers: 4,

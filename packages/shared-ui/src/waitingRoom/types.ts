@@ -52,6 +52,8 @@ export interface WaitingRoomGamePort<TPending extends PendingGameLike> {
     joinGame(gameId: string, name: string, slotIndex?: number): Promise<JoinGameResult>;
     startGame(gameId: string): Promise<void>;
     leaveGame(gameId: string, slotIndex: number): Promise<void>;
+    /** When set, seated players may switch to another open seat. */
+    moveSeat?(gameId: string, fromSlotIndex: number, toSlotIndex: number): Promise<void>;
 }
 
 export type WaitingRoomSlotContext = {
@@ -104,6 +106,8 @@ export interface WaitingRoomAdapter<TPending extends PendingGameLike> {
     slotLabel?: (slotIndex: number, game: TPending | null) => string;
     /** Default true — Host can start with open slots (AI fill). */
     hostCanStartWithOpenSlots?: boolean;
+    /** When true, early start keeps the current humans and does not fill AI seats. */
+    startWithCurrentPlayers?: boolean;
     /**
      * Whether this viewer may start the game. Default: the stored creator flag. Should mirror the
      * server's start permission (e.g. any seated human may start a rematch early).

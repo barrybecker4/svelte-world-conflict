@@ -1,7 +1,7 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, Lobby, Home, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
+    import { playPath, Lobby, Home, Button, useLobbyHomePage, NameInput, PlatformAuthChip } from 'shared-ui';
     import {
         DEFAULT_END_CONDITION,
         DEFAULT_FIRST_TO_N,
@@ -15,16 +15,12 @@
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { OpenGamesManager, type OpenGameDisplay } from '#lib/OpenGamesManager.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
-    import {
-        GAME_HOME_TAGLINE,
-        GAME_IDENTIFIER,
-        GAME_TITLE
-    } from '#lib/config/gameBranding.js';
+    import { GAME_HOME_TAGLINE, GAME_IDENTIFIER, GAME_TITLE } from '#lib/config/gameBranding.js';
     import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
     import NewGameOptionsFields from '#lib/components/NewGameOptionsFields.svelte';
     import NewGameDialog from '#lib/components/NewGameDialog.svelte';
     import MatchwiseInstructionsModal from '#lib/components/MatchwiseInstructionsModal.svelte';
-    import { joinMatchwiseGame, saveMatchwisePlayerSession } from '#lib/client/playerSession.js';
+    import { saveMatchwisePlayerSession } from '#lib/client/playerSession.js';
     import { getErrorMessage } from '#lib/errorMessage.js';
     import { playWindows } from '#lib/config/playWindows.js';
     import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '#lib/game/types.js';
@@ -50,7 +46,10 @@
     let hintLevel = $state<HintLevel>(DEFAULT_HINT_LEVEL);
 
     async function createAndGo() {
-        if (!lobby.playerName.trim()) return;
+        if (!lobby.playerName.trim()) {
+            lobby.requestName(() => void createAndGo());
+            return;
+        }
         lobby.error = null;
         const resolvedMax = clampMaxPlayers(maxPlayers);
         maxPlayers = resolvedMax;
@@ -69,112 +68,98 @@
             lobby.error = getErrorMessage(e) || 'Failed to create game';
         }
     }
-
-    async function handleJoinByGameId(gameId: string) {
-        if (!gameId.trim()) throw new Error('Enter a game ID to join.');
-        if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
-        try {
-            await joinMatchwiseGame(storage, gameId, lobby.playerName);
-            await goto(playPath(gameId.trim()));
-        } catch (e) {
-            throw new Error(getErrorMessage(e) || 'Failed to join game', { cause: e });
-        }
-    }
 </script>
 
-<MatchwiseInstructionsModal
-    open={showInstructionsModal}
-    userName={lobby.playerName || undefined}
-    onclose={() => (showInstructionsModal = false)}
-/>
-
-<NewGameDialog
-    open={showNewGameDialog && lobby.view === 'home'}
-    bind:maxPlayers
-    bind:endCondition
-    bind:timedSeconds
-    bind:firstToN
-    bind:hintLevel
-    error={lobby.error}
-    onclose={() => (showNewGameDialog = false)}
-    oncreate={createAndGo}
-/>
-
-{#if lobby.view === 'name'}
+{#if lobby.showNameInput}
     <div class="name-screen">
-        <NameGateScreen
-            gameTitle={GAME_TITLE}
-            bind:playerName={lobby.playerName}
-            onsubmit={lobby.handleNameSubmit}
-        >
-            {#snippet footer()}
-                <LegalFooter compact />
-            {/snippet}
-        </NameGateScreen>
-    </div>
-{:else if lobby.view === 'home'}
-    <div class="home-wrap">
-        <PlatformAuthChip
-            user={data.user}
-            signInUrl={data.signInUrl}
-            accountProfileUrl={data.accountProfileUrl}
+        <NameInput
+            value={lobby.playerName}
+            title="Enter your name"
+            buttonText="Continue"
+            autofocus={true}
+            onsubmit={({ name }) => lobby.handleNameSubmit(name)}
         />
-        <Home
-            gameTitle={GAME_TITLE}
-            tagline={GAME_HOME_TAGLINE}
-            titleGradient={['#27a645', '#1cb3d9']}
-            backgroundImageSrc="/images/matchwise-home-bg.png"
-            backgroundGradient="linear-gradient(135deg, rgba(27, 34, 44, 0.68), rgba(26, 46, 61, 0.45))"
-            openGamesCount={lobby.games.length}
-            onPlayLobby={lobby.goToLobby}
-            onConfigureNewGame={() => {
-                lobby.error = null;
-                showNewGameDialog = true;
-            }}
-            onHowToPlay={() => (showInstructionsModal = true)}
-            onJoin={handleJoinByGameId}
-            playWindowSchedule={playWindows}
-        />
-        <div class="home-legal">
-            <LegalFooter compact />
-        </div>
+        <button type="button" onclick={() => lobby.cancelNameRequest()}>Cancel</button>
     </div>
 {:else}
-    <div class="lobby-page">
-        <div class="lobby-header">
-            <h1>{GAME_TITLE} lobby</h1>
-            <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
-        </div>
-        <div class="create-panel">
-            <h2>New game options</h2>
-            <NewGameOptionsFields
-                bind:maxPlayers
-                bind:endCondition
-                bind:timedSeconds
-                bind:firstToN
-                bind:hintLevel
+    <MatchwiseInstructionsModal
+        open={showInstructionsModal}
+        userName={lobby.playerName || undefined}
+        onclose={() => (showInstructionsModal = false)}
+    />
+
+    <NewGameDialog
+        open={showNewGameDialog && lobby.view === 'home'}
+        bind:maxPlayers
+        bind:endCondition
+        bind:timedSeconds
+        bind:firstToN
+        bind:hintLevel
+        error={lobby.error}
+        onclose={() => (showNewGameDialog = false)}
+        oncreate={createAndGo}
+    />
+
+    {#if lobby.view === 'home'}
+        <div class="home-wrap">
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
+            <Home
+                gameTitle={GAME_TITLE}
+                tagline={GAME_HOME_TAGLINE}
+                titleGradient={['#27a645', '#1cb3d9']}
+                backgroundImageSrc="/images/matchwise-home-bg.png"
+                backgroundGradient="linear-gradient(135deg, rgba(27, 34, 44, 0.68), rgba(26, 46, 61, 0.45))"
+                openGamesCount={lobby.games.length}
+                onPlayLobby={lobby.goToLobby}
+                onConfigureNewGame={() => {
+                    lobby.error = null;
+                    showNewGameDialog = true;
+                }}
+                onHowToPlay={() => (showInstructionsModal = true)}
+                playWindowSchedule={playWindows}
             />
-            <Button variant="primary" onclick={createAndGo}>Create Game</Button>
+            <div class="home-legal">
+                <LegalFooter compact />
+            </div>
         </div>
-        <Lobby
-            gameTitle={GAME_TITLE}
-            maxPlayers={MAX_PLAYERS}
-            playerName={lobby.playerName}
-            showNameInput={lobby.showNameInput}
-            games={lobby.games}
-            loading={lobby.loading}
-            error={lobby.error}
-            wsConnected={lobby.wsConnected}
-            gamesManager={lobby.gamesManager ?? undefined}
-            joinMode="single"
-            joinPrompt="join an open game"
-            onNameSubmit={lobby.handleNameSubmit}
-            onNameChange={lobby.handleNameChange}
-            onRetry={() => lobby.gamesManager?.loadOpenGames()}
-            onbackHome={lobby.goHome}
-            playWindowSchedule={playWindows}
-        />
-    </div>
+    {:else}
+        <div class="lobby-page">
+            <div class="lobby-header">
+                <h1>{GAME_TITLE} lobby</h1>
+                <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
+            </div>
+            <div class="create-panel">
+                <h2>New game options</h2>
+                <NewGameOptionsFields
+                    bind:maxPlayers
+                    bind:endCondition
+                    bind:timedSeconds
+                    bind:firstToN
+                    bind:hintLevel
+                />
+                <Button variant="primary" onclick={createAndGo}>Create Game</Button>
+            </div>
+            <Lobby
+                gameTitle={GAME_TITLE}
+                maxPlayers={MAX_PLAYERS}
+                playerName={lobby.playerName}
+                showNameInput={false}
+                games={lobby.games}
+                loading={lobby.loading}
+                error={lobby.error}
+                wsConnected={lobby.wsConnected}
+                gamesManager={lobby.gamesManager ?? undefined}
+                joinMode="single"
+                joinPrompt="join an open game"
+                onCreateGame={createAndGo}
+                onNameSubmit={lobby.handleNameSubmit}
+                onNameChange={lobby.handleNameChange}
+                onRetry={() => lobby.gamesManager?.loadOpenGames()}
+                onbackHome={lobby.goHome}
+                playWindowSchedule={playWindows}
+            />
+        </div>
+    {/if}
 {/if}
 
 <style>

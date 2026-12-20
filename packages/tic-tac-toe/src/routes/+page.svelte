@@ -1,7 +1,16 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, Lobby, Home, GameInstructionsModal, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
+    import {
+        playPath,
+        Lobby,
+        Home,
+        GameInstructionsModal,
+        Button,
+        useLobbyHomePage,
+        NameInput,
+        PlatformAuthChip
+    } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { OpenGamesManager, type OpenGameDisplay } from '#lib/OpenGamesManager.js';
@@ -25,7 +34,10 @@
     let showInstructionsModal = $state(false);
 
     async function handleCreateGame() {
-        if (!lobby.playerName.trim()) return;
+        if (!lobby.playerName.trim()) {
+            lobby.requestName(() => void handleCreateGame());
+            return;
+        }
         lobby.error = null;
         try {
             const result = await GameApiClient.createGame(lobby.playerName);
@@ -39,81 +51,68 @@
             lobby.error = e instanceof Error ? e.message : 'Failed to create game';
         }
     }
-
-    async function handleJoinByGameId(gameId: string) {
-        const id = gameId.trim();
-        if (!id) throw new Error('Enter a game ID to join.');
-        if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
-
-        const result = await GameApiClient.joinGame(id, lobby.playerName);
-        storage.saveGameCreator(id, {
-            playerId: String(result.player.slotIndex),
-            playerSlotIndex: result.player.slotIndex,
-            playerName: result.player.name
-        });
-        await goto(playPath(id));
-    }
 </script>
 
-{#if showInstructionsModal}
-    <GameInstructionsModal
-        tutorialCards={TUTORIAL_CARDS}
-        gameTitle="Tic-Tac-Toe"
-        subtitle="Two-player game"
-        userName={lobby.playerName || undefined}
-        version={VERSION}
-        oncomplete={() => (showInstructionsModal = false)}
-        onclose={() => (showInstructionsModal = false)}
-    />
-{/if}
-
-{#if lobby.view === 'name'}
+{#if lobby.showNameInput}
     <div class="name-screen">
-        <NameGateScreen
-            gameTitle="Tic-Tac-Toe"
-            bind:playerName={lobby.playerName}
-            onsubmit={lobby.handleNameSubmit}
+        <NameInput
+            value={lobby.playerName}
+            title="Enter your name"
+            buttonText="Continue"
+            autofocus={true}
+            onsubmit={({ name }) => lobby.handleNameSubmit(name)}
         />
+        <button type="button" onclick={() => lobby.cancelNameRequest()}>Cancel</button>
     </div>
-{:else if lobby.view === 'home'}
-    <PlatformAuthChip
-        user={data.user}
-        signInUrl={data.signInUrl}
-        accountProfileUrl={data.accountProfileUrl}
-    />
-    <Home
-        gameTitle="Tic-Tac-Toe"
-        tagline="Two-player game"
-        titleGradient={['#94a3b8', '#cbd5e1']}
-        openGamesCount={lobby.games.length}
-        onPlayLobby={lobby.goToLobby}
-        onConfigureNewGame={handleCreateGame}
-        onHowToPlay={() => (showInstructionsModal = true)}
-        onJoin={handleJoinByGameId}
-    />
 {:else}
-    <div class="lobby-page">
-        <div class="lobby-header">
-            <h1>Tic-Tac-Toe Lobby</h1>
-            <Button variant="primary" onclick={handleCreateGame}>Create Game</Button>
-            <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
-        </div>
-        <Lobby
+    {#if showInstructionsModal}
+        <GameInstructionsModal
+            tutorialCards={TUTORIAL_CARDS}
             gameTitle="Tic-Tac-Toe"
-            maxPlayers={2}
-            playerName={lobby.playerName}
-            showNameInput={lobby.showNameInput}
-            games={lobby.games}
-            loading={lobby.loading}
-            error={lobby.error}
-            wsConnected={lobby.wsConnected}
-            gamesManager={lobby.gamesManager ?? undefined}
-            onNameSubmit={lobby.handleNameSubmit}
-            onNameChange={lobby.handleNameChange}
-            onRetry={() => lobby.gamesManager?.loadOpenGames()}
-            onbackHome={lobby.goHome}
+            subtitle="Two-player game"
+            userName={lobby.playerName || undefined}
+            version={VERSION}
+            oncomplete={() => (showInstructionsModal = false)}
+            onclose={() => (showInstructionsModal = false)}
         />
-    </div>
+    {/if}
+
+    {#if lobby.view === 'home'}
+        <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
+        <Home
+            gameTitle="Tic-Tac-Toe"
+            tagline="Two-player game"
+            titleGradient={['#94a3b8', '#cbd5e1']}
+            openGamesCount={lobby.games.length}
+            onPlayLobby={lobby.goToLobby}
+            onConfigureNewGame={handleCreateGame}
+            onHowToPlay={() => (showInstructionsModal = true)}
+        />
+    {:else}
+        <div class="lobby-page">
+            <div class="lobby-header">
+                <h1>Tic-Tac-Toe Lobby</h1>
+                <Button variant="primary" onclick={handleCreateGame}>Create Game</Button>
+                <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
+            </div>
+            <Lobby
+                gameTitle="Tic-Tac-Toe"
+                maxPlayers={2}
+                playerName={lobby.playerName}
+                showNameInput={false}
+                games={lobby.games}
+                loading={lobby.loading}
+                error={lobby.error}
+                wsConnected={lobby.wsConnected}
+                gamesManager={lobby.gamesManager ?? undefined}
+                onCreateGame={handleCreateGame}
+                onNameSubmit={lobby.handleNameSubmit}
+                onNameChange={lobby.handleNameChange}
+                onRetry={() => lobby.gamesManager?.loadOpenGames()}
+                onbackHome={lobby.goHome}
+            />
+        </div>
+    {/if}
 {/if}
 
 <style>

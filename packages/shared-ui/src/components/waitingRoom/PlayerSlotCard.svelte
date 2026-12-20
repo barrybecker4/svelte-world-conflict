@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { formatSlotDisplayName, isRematchReservedOpenName, type BaseSlotInfo } from '../../utils/slotUtils';
+    import { formatSlotDisplayName, type BaseSlotInfo } from '../../utils/slotUtils';
 
     export interface PlayerSlotInfo extends BaseSlotInfo {
         color: string;
@@ -12,16 +12,30 @@
         slotLabel?: (slotIndex: number) => string;
         /** When false, show the full name (wrap/CSS may still clip); default soft-truncates. */
         truncateName?: boolean;
+        /** Visitor or seated player may take or switch to this open seat. */
+        actionLabel?: string;
+        actionDisabled?: boolean;
+        onAction?: () => void;
     }
 
-    let { slotIndex, slotInfo, slotLabel = (i: number) => `Player ${i + 1}`, truncateName = true }: Props = $props();
+    let {
+        slotIndex,
+        slotInfo,
+        slotLabel = (i: number) => `Player ${i + 1}`,
+        truncateName = true,
+        actionLabel,
+        actionDisabled = false,
+        onAction
+    }: Props = $props();
 
-    /** Soft cap so crowded flex rows still show a readable name (full name in title). */
-    const displayName = $derived(truncateName ? formatSlotDisplayName(slotInfo.name) : (slotInfo.name?.trim() ?? ''));
-    const rematchReserved = $derived(slotInfo.type === 'open' && isRematchReservedOpenName(slotInfo.name));
-    const openStatusName = $derived(
-        slotInfo.type === 'open' && Boolean(slotInfo.name?.trim()) && slotInfo.name?.trim() !== 'Join'
-    );
+    const occupant = $derived(slotInfo.type === 'open' ? '' : (slotInfo.name?.trim() ?? ''));
+    const displayName = $derived(truncateName ? formatSlotDisplayName(occupant) : occupant);
+    const reservedFor = $derived(slotInfo.reservedFor?.trim() ?? '');
+    const status = $derived.by(() => {
+        if (slotInfo.type === 'open') return reservedFor ? `Reserved for ${reservedFor}` : 'Open';
+        if (slotInfo.type === 'ai') return 'Computer';
+        return displayName;
+    });
 </script>
 
 <div
@@ -54,30 +68,30 @@
                 <line x1="12" y1="11" x2="12" y2="15" />
             </svg>
         {:else}
-            {slotInfo.name.charAt(0).toUpperCase()}
+            {occupant.charAt(0).toUpperCase()}
         {/if}
     </div>
 
     <span class="slot-label">{slotLabel(slotIndex)}</span>
 
-    {#if slotInfo.type === 'open'}
-        <span class="waiting-indicator">
-            <span class="waiting-dot"></span>
-            {#if rematchReserved}
-                <span class="player-name reserved-name" title={slotInfo.name}>{displayName}</span>
-                <span class="deciding-label">deciding</span>
-            {:else if openStatusName}
-                <span class="player-name reserved-name" title={slotInfo.name}>{displayName}</span>
-            {:else}
-                Waiting
-            {/if}
-        </span>
-    {:else}
-        <span class="player-name" title={slotInfo.name}>{displayName}</span>
-    {/if}
+    <span class="player-name" class:reserved-name={slotInfo.type === 'open'} title={status}>{status}</span>
 
+    {#if slotInfo.isHost || slotInfo.type === 'creator'}
+        <span class="host-indicator">Host</span>
+    {/if}
     {#if slotInfo.isCurrentPlayer}
         <span class="current-indicator">You</span>
+    {/if}
+    {#if actionLabel && onAction}
+        <button
+            type="button"
+            class="slot-action"
+            data-testid={`claim-seat-${slotIndex}`}
+            disabled={actionDisabled}
+            onclick={onAction}
+        >
+            {actionLabel}
+        </button>
     {/if}
 </div>
 
@@ -88,7 +102,7 @@
         gap: 0.5rem;
         background: rgba(30, 41, 59, 0.6);
         border: 1px solid var(--border-light);
-        border-radius: 8px;
+        border-radius: 10px;
         padding: 0.5rem 0.625rem;
         transition: all 0.3s;
         min-width: 0;
@@ -98,7 +112,7 @@
 
     .player-slot.current-player {
         border-color: var(--game-accent);
-        background: rgba(59, 130, 246, 0.1);
+        box-shadow: 0 0 0 1px var(--game-accent-glow, rgba(59, 130, 246, 0.35));
     }
 
     .slot-label {
@@ -112,28 +126,22 @@
         text-overflow: ellipsis;
     }
 
-    .current-indicator {
-        margin-left: auto;
-        background: var(--game-accent);
-        color: white;
-        padding: 0.15rem 0.5rem;
-        border-radius: 12px;
-        font-size: 0.65rem;
-        font-weight: 600;
+    .current-indicator,
+    .host-indicator {
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
         flex-shrink: 0;
     }
 
-    .slot-avatar {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 700;
-        font-size: 0.75rem;
-        color: #fff;
-        flex-shrink: 0;
+    .host-indicator {
+        color: var(--game-accent-soft);
+    }
+
+    .current-indicator {
+        color: var(--game-accent);
+        margin-left: auto;
     }
 
     .player-name {
@@ -146,57 +154,43 @@
         white-space: nowrap;
     }
 
-    .player-slot.disabled .player-name {
-        opacity: 0.5;
-        font-style: italic;
+    .reserved-name {
+        color: var(--text-secondary);
+        font-weight: 500;
     }
 
-    .player-slot.ai .player-name {
-        opacity: 0.8;
-        font-style: italic;
-    }
-
-    .waiting-indicator {
+    .slot-avatar {
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 999px;
         display: flex;
         align-items: center;
-        gap: 0.25rem;
-        font-size: 0.75rem;
-        color: var(--color-success);
-        font-weight: 600;
-        min-width: 0;
-        flex: 1 1 auto;
-        flex-wrap: wrap;
-        overflow: hidden;
-    }
-
-    .waiting-indicator .reserved-name {
-        color: var(--text-secondary);
-        font-weight: 600;
-    }
-
-    .deciding-label {
+        justify-content: center;
         flex-shrink: 0;
-        font-size: 0.7rem;
-        font-weight: 600;
-        color: var(--color-success);
-        opacity: 0.9;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: white;
     }
 
-    .waiting-dot {
-        width: 5px;
-        height: 5px;
-        background: var(--color-success);
-        border-radius: 50%;
-        animation: pulse 2s infinite;
+    .slot-action {
+        margin-left: auto;
+        border: 1px solid var(--game-accent);
+        background: transparent;
+        color: var(--game-accent-soft);
+        border-radius: 8px;
+        padding: 0.25rem 0.55rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        cursor: pointer;
     }
 
-    @keyframes pulse {
-        0%,
-        100% {
-            opacity: 1;
-        }
-        50% {
-            opacity: 0.35;
-        }
+    .slot-action:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    .slot-action:focus-visible {
+        outline: 2px solid var(--game-accent);
+        outline-offset: 2px;
     }
 </style>

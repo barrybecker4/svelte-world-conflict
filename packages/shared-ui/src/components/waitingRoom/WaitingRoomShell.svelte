@@ -32,6 +32,12 @@
     let { gameId, adapter, initialGame = null, onGameStarted, onGameLeft, playWindowSchedule }: Props = $props();
 
     const hostCanStartWithOpenSlots = $derived(adapter.hostCanStartWithOpenSlots !== false);
+    const startWithCurrentPlayers = $derived(adapter.startWithCurrentPlayers === true);
+    const canEarlyStart = $derived(hostCanStartWithOpenSlots || startWithCurrentPlayers);
+    const earlyStartLabel = $derived(
+        startWithCurrentPlayers ? 'Start now with current players' : 'Start with AIs for empty seats'
+    );
+    const joinMode = $derived(adapter.joinMode ?? 'single');
 
     let game = $state<TPending | null>(null);
     let loading = $state(true);
@@ -52,9 +58,12 @@
     const { beginLoad, isCurrentLoad } = useLoadSeqGuard();
     let hasStarted = $state(false);
     let playerName = $state('');
+    let nameConfirmed = $state(false);
+    let selectedSlot = $state<number | null>(null);
     let joinLoading = $state(false);
     let joinError = $state<string | null>(null);
     let confirmStartAnyway = $state(false);
+    let confirmLastSeat = $state(false);
     let startedDuringJoin = $state(false);
 
     function triggerGameStartedOnce(autoStarted = true) {
@@ -73,6 +82,7 @@
     const openSlotsCount = $derived(game ? countOpenSlots(game) : 0);
     const activePlayersCount = $derived(game ? countActivePlayers(game) : 0);
     const totalActiveSlots = $derived(game ? countTotalActiveSlots(game) : adapter.maxPlayers);
+    const isVisitor = $derived(currentPlayerId === null);
 
     const configuredSlots = $derived(
         [...(game?.pendingConfiguration?.playerSlots ?? [])].sort((a, b) => a.slotIndex - b.slotIndex)
@@ -83,7 +93,8 @@
             currentPlayerId,
             currentPlayerName: seat?.playerName ?? null
         });
-        return { ...info, isCurrentPlayer: currentPlayerId === slotIndex };
+        const isHost = hostSlot !== undefined ? hostSlot === slotIndex : info.type === 'creator' || info.isHost;
+        return { ...info, isCurrentPlayer: currentPlayerId === slotIndex, isHost };
     }
 
     function restoreSeat(snapshot: TPending) {
@@ -97,6 +108,7 @@
 
     onMount(() => {
         playerName = adapter.storage.loadPlayerName() ?? '';
+        nameConfirmed = !!playerName.trim();
         if (initialGame) {
             game = initialGame;
             restoreSeat(initialGame);
@@ -168,25 +180,29 @@
         }
     }
 
-    async function attemptJoin(name: string) {
+    function firstOpenSlot(): number | null {
+        const slots = game?.pendingConfiguration?.playerSlots ?? [];
+        const openSlot = slots.find(s => {
+            if (s.type !== 'Open') return false;
+            return !game?.players?.some(p => p.slotIndex === s.slotIndex);
+        });
+        return openSlot?.slotIndex ?? null;
+    }
+
+    async function attemptJoin(name: string, slotIndex?: number) {
         if (joinLoading) return;
         joinError = null;
         joinLoading = true;
         startedDuringJoin = false;
 
         try {
-            const slots = game?.pendingConfiguration?.playerSlots ?? [];
-            const openSlot = slots.find(s => {
-                if (s.type !== 'Open') return false;
-                return !game?.players?.some(p => p.slotIndex === s.slotIndex);
-            });
-
-            if (!openSlot) {
-                joinError = 'This game has no open slots.';
+            const targetSlot = slotIndex ?? (joinMode === 'slots' ? selectedSlot : firstOpenSlot());
+            if (targetSlot === null || targetSlot === undefined) {
+                joinError = joinMode === 'slots' ? 'Choose an open seat to join.' : 'This game has no open slots.';
                 return;
             }
 
-            const result = await adapter.game.joinGame(gameId, name);
+            const result = await adapter.game.joinGame(gameId, name, targetSlot);
 
             if (!result.success || !result.player) {
                 joinError = result.error || 'Failed to join game';
@@ -202,6 +218,7 @@
             adapter.storage.saveGameCreator(gameId, assigned);
             seat = assigned;
             playerName = assigned.playerName;
+            nameConfirmed = true;
 
             if (result.gameStarted === true || startedDuringJoin) {
                 startedDuringJoin = true;
@@ -220,7 +237,26 @@
     function handleNameSubmit({ name }: { name: string }) {
         playerName = name;
         adapter.storage.savePlayerName(name);
-        void attemptJoin(name);
+        nameConfirmed = true;
+        joinError = null;
+    }
+
+    function requestJoin() {
+        const name = playerName.trim();
+        if (!name) {
+            joinError = 'Enter your name to join.';
+            nameConfirmed = false;
+            return;
+        }
+        if (joinMode === 'slots' && selectedSlot === null) {
+            joinError = 'Choose an open seat to join.';
+            return;
+        }
+        if (openSlotsCount === 1) {
+            confirmLastSeat = true;
+            return;
+        }
+        void attemptJoin(name, joinMode === 'slots' ? (selectedSlot ?? undefined) : undefined);
     }
 
     async function startGame() {
@@ -256,6 +292,57 @@
             loadError = error instanceof Error ? error.message : 'Failed to leave game';
         }
     }
+
+    async function switchSeat(slotIndex: number) {
+        if (currentPlayerId === null || !adapter.game.moveSeat) return;
+        joinError = null;
+        try {
+            await adapter.game.moveSeat(gameId, currentPlayerId, slotIndex);
+            const stored = adapter.storage.loadGameCreator(gameId);
+            if (stored) {
+                const next = { ...stored, playerId: String(slotIndex), playerSlotIndex: slotIndex };
+                adapter.storage.saveGameCreator(gameId, next);
+                seat = next;
+            }
+            await refreshGame();
+        } catch (error) {
+            loadError = error instanceof Error ? error.message : 'Failed to switch seat';
+        }
+    }
+
+    function seatAction(slotIndex: number): { label: string; disabled: boolean; run: () => void } | null {
+        const info = slotInfoFor(slotIndex);
+        if (!info.canJoin || info.type !== 'open') return null;
+        if (isVisitor) {
+            if (joinMode !== 'slots') return null;
+            const role = adapter.slotLabel?.(slotIndex, game) ?? `Player ${slotIndex + 1}`;
+            return {
+                label: selectedSlot === slotIndex ? 'Selected' : `Join as ${role}`,
+                disabled: joinLoading,
+                run: () => {
+                    selectedSlot = slotIndex;
+                    joinError = null;
+                }
+            };
+        }
+        if (adapter.game.moveSeat) {
+            return {
+                label: 'Switch seat',
+                disabled: joinLoading,
+                run: () => void switchSeat(slotIndex)
+            };
+        }
+        return null;
+    }
+
+    const joinButtonLabel = $derived.by(() => {
+        if (joinLoading) return 'Joining…';
+        if (joinMode === 'slots' && selectedSlot !== null) {
+            const role = adapter.slotLabel?.(selectedSlot, game) ?? `Player ${selectedSlot + 1}`;
+            return `Join as ${role}`;
+        }
+        return 'Join game';
+    });
 </script>
 
 <div class="waiting-room-overlay">
@@ -274,28 +361,49 @@
                     >
                 </p>
             {/if}
-            {#if !unavailable && currentPlayerId === null}
+            {#if !unavailable && isVisitor}
                 <div class="join-container">
-                    <NameInput
-                        value={playerName}
-                        title={adapter.copy.joinTitle}
-                        placeholder={adapter.copy.namePlaceholder}
-                        buttonText={joinLoading ? 'Joining...' : 'Join'}
-                        loading={joinLoading}
-                        error={joinError}
-                        autofocus={true}
-                        onsubmit={handleNameSubmit}
-                    />
+                    {#if !nameConfirmed}
+                        <NameInput
+                            value={playerName}
+                            title={adapter.copy.joinTitle}
+                            placeholder={adapter.copy.namePlaceholder}
+                            buttonText="Continue"
+                            loading={joinLoading}
+                            error={joinError}
+                            autofocus={true}
+                            onsubmit={handleNameSubmit}
+                        />
+                    {:else}
+                        <p class="join-as">Joining as <strong>{playerName}</strong></p>
+                        {#if joinMode === 'slots'}
+                            <p class="join-hint">Choose a seat, then join.</p>
+                        {/if}
+                        {#if joinError}
+                            <p class="load-error" role="alert">{joinError}</p>
+                        {/if}
+                        <Button
+                            variant="primary"
+                            size="lg"
+                            disabled={joinLoading || (joinMode === 'slots' && selectedSlot === null)}
+                            loading={joinLoading}
+                            onclick={requestJoin}
+                            data-testid="join-game-btn"
+                        >
+                            {joinButtonLabel}
+                        </Button>
+                    {/if}
                 </div>
             {/if}
 
             {#if game && !unavailable}
                 <GameInfoHeader
                     {gameId}
+                    roomCode={game.roomCode}
                     playerCount={activePlayersCount}
                     maxPlayers={totalActiveSlots}
                     {isConnected}
-                    showGameId={!game.roomCode}
+                    showGameId={false}
                 />
 
                 <p class="settings-line">{settingsLine.prefix}: {settingsLine.text}</p>
@@ -312,10 +420,14 @@
                     <h2>Players</h2>
                     <div class="player-slots">
                         {#each configuredSlots as slot (slot.slotIndex)}
+                            {@const action = seatAction(slot.slotIndex)}
                             <PlayerSlotCard
                                 slotIndex={slot.slotIndex}
                                 slotInfo={slotInfoFor(slot.slotIndex)}
                                 slotLabel={index => adapter.slotLabel?.(index, game) ?? `Player ${index + 1}`}
+                                actionLabel={action?.label}
+                                actionDisabled={action?.disabled}
+                                onAction={action?.run}
                             />
                         {/each}
                     </div>
@@ -330,7 +442,7 @@
                     autoStartHint={adapter.copy.autoStartHint}
                     waitingForHostText={adapter.copy.waitingForHostText}
                     {canStart}
-                    showInviteLinkRow={!game.roomCode}
+                    showInviteLinkRow={false}
                 />
 
                 {#if playWindowSchedule && activePlayersCount === 1}
@@ -351,10 +463,10 @@
                             onclick={startGame}
                             data-testid="start-game-btn"
                         >
-                            {startError ? 'Retry start' : adapter.copy.startLabel}
+                            {startError ? 'Retry start' : 'Start game'}
                         </Button>
                     {/if}
-                    {#if canStart && openSlotsCount > 0 && hostCanStartWithOpenSlots}
+                    {#if canStart && openSlotsCount > 0 && canEarlyStart}
                         <div class="start-anyway-wrapper">
                             <Button
                                 variant="success"
@@ -364,15 +476,15 @@
                                 onclick={requestStartAnyway}
                                 data-testid="start-game-btn"
                             >
-                                {startError ? 'Retry start' : adapter.copy.startAnywayLabel}
+                                {startError ? 'Retry start' : earlyStartLabel}
                             </Button>
                             <p class="start-anyway-hint">{adapter.copy.startAnywayHint}</p>
                         </div>
                     {/if}
                     {#if currentPlayerId !== null}
-                        <Button variant="danger" size="lg" onclick={leaveGame}>{adapter.copy.leaveLabel}</Button>
+                        <Button variant="danger" size="lg" onclick={leaveGame}>Leave game</Button>
                     {:else}
-                        <Button variant="secondary" size="lg" onclick={() => onGameLeft?.()}>Back</Button>
+                        <Button variant="secondary" size="lg" onclick={() => onGameLeft?.()}>Back to lobby</Button>
                     {/if}
                 </div>
             {/if}
@@ -383,9 +495,9 @@
 {#if adapter.copy.startAnywayConfirm}
     <ConfirmationModal
         isOpen={confirmStartAnyway}
-        title={adapter.copy.startAnywayLabel}
+        title={earlyStartLabel}
         message={adapter.copy.startAnywayConfirm}
-        confirmText={adapter.copy.startAnywayLabel}
+        confirmText={earlyStartLabel}
         cancelText="Keep waiting"
         onconfirm={() => {
             confirmStartAnyway = false;
@@ -394,6 +506,20 @@
         oncancel={() => (confirmStartAnyway = false)}
     />
 {/if}
+
+<ConfirmationModal
+    isOpen={confirmLastSeat}
+    title="Join and start"
+    message="You are taking the last open seat. The game starts as soon as you join."
+    confirmText="Join game"
+    cancelText="Keep looking"
+    variant="primary"
+    onconfirm={() => {
+        confirmLastSeat = false;
+        void attemptJoin(playerName.trim(), joinMode === 'slots' ? (selectedSlot ?? undefined) : undefined);
+    }}
+    oncancel={() => (confirmLastSeat = false)}
+/>
 
 <style>
     .waiting-room-overlay {
@@ -437,6 +563,13 @@
         border: 1px solid rgba(148, 163, 184, 0.25);
         border-radius: 12px;
         background: rgba(2, 6, 23, 0.35);
+        text-align: center;
+    }
+
+    .join-as,
+    .join-hint {
+        margin: 0 0 0.75rem;
+        color: var(--text-secondary);
     }
 
     .settings-line {

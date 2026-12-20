@@ -1,12 +1,6 @@
 <script lang="ts">
     import { untrack } from 'svelte';
-    import {
-        GameInstructionsModal,
-        Lobby,
-        NameInput,
-        PlatformAuthChip,
-        useLobbyWebSocket
-    } from 'shared-ui';
+    import { GameInstructionsModal, Lobby, NameInput, PlatformAuthChip, useLobbyWebSocket } from 'shared-ui';
     import Home from '#lib/components/home/Home.svelte';
     import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
     import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
@@ -54,16 +48,16 @@
 {:else}
     <div class="page">
         {#if page.currentView === 'home'}
-            <PlatformAuthChip
-                user={data.user}
-                signInUrl={data.signInUrl}
-                accountProfileUrl={data.accountProfileUrl}
-            />
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
             <p class="callsign-row" data-testid="callsign-row">
-                Playing as <strong>{page.playerName}</strong>
-                <button type="button" class="link-button" onclick={page.editName} data-testid="change-name-button">
-                    Change
-                </button>
+                {#if page.playerName}
+                    Playing as <strong>{page.playerName}</strong>
+                    <button type="button" class="link-button" onclick={page.editName} data-testid="change-name-button">
+                        Change
+                    </button>
+                {:else}
+                    Enter a name when you join or create a game.
+                {/if}
             </p>
             <Home
                 openGamesCount={page.games.length}
@@ -94,6 +88,7 @@
                 onNameSubmit={page.handleNameSubmit}
                 onNameChange={page.handleNameChange}
                 onRetry={page.handleRetry}
+                onCreateGame={page.goConfigure}
                 onbackHome={page.goHome}
                 onhowToPlay={page.openInstructions}
                 playWindowSchedule={playWindows}

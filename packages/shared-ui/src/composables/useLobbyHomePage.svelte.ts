@@ -5,6 +5,7 @@ import type { ClientStorage } from 'multiplayer-framework/shared';
 import { useLobbyWebSocket } from './useLobbyWebSocket';
 import type { LobbyGameRow, LobbyGamesManagerLike } from '../lobby/types';
 import { resolveLobbyPlayerName } from '../utils/lobbyPlayerName';
+import { shouldOpenLobbyView } from '../utils/lobbyHome';
 
 export type LobbyHomeView = 'name' | 'home' | 'lobby';
 
@@ -34,12 +35,13 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
         gameIdentifier,
         websocketConfig,
         createGamesManager,
-        initialView = 'name',
+        initialView = 'home',
         platformDisplayName = null
     } = options;
 
-    let view = $state<LobbyHomeView>(initialView);
-    let showNameInput = $state(true);
+    let view = $state<LobbyHomeView>(initialView === 'name' ? 'home' : initialView);
+    let showNameInput = $state(false);
+    let pendingAfterName: (() => void) | null = null;
     let playerName = $state('');
     let gamesManager = $state<LobbyGamesManager<TGame> | null>(null);
     let games = $state<TGame[]>([]);
@@ -91,10 +93,9 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
             if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
                 storage.savePlayerName(resolved.playerName);
             }
-            showNameInput = false;
-            view = 'home';
-            initGamesManager();
         }
+        initGamesManager();
+        if (shouldOpenLobbyView()) view = 'lobby';
 
         return () => {
             unsub.forEach(fn => fn());
@@ -106,8 +107,24 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
         playerName = name.trim();
         storage.savePlayerName(name);
         showNameInput = false;
-        view = 'home';
         initGamesManager();
+        const next = pendingAfterName;
+        pendingAfterName = null;
+        next?.();
+    }
+
+    function requestName(action: () => void) {
+        if (playerName.trim()) {
+            action();
+            return;
+        }
+        pendingAfterName = action;
+        showNameInput = true;
+    }
+
+    function cancelNameRequest() {
+        pendingAfterName = null;
+        showNameInput = false;
     }
 
     function handleNameChange(name: string) {
@@ -160,6 +177,8 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
         },
         handleNameSubmit,
         handleNameChange,
+        requestName,
+        cancelNameRequest,
         retry,
         goToLobby,
         goHome,

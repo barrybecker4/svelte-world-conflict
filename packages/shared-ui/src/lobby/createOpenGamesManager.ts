@@ -139,12 +139,12 @@ export function simpleHostSlotInfo(
     });
     const player = game.players?.find(p => p.slotIndex === slotIndex);
     if (slotIndex === 0 && player?.name) {
-        return { ...base, type: 'creator', name: player.name, canJoin: false };
+        return { ...base, type: 'creator', name: player.name, canJoin: false, isHost: true };
     }
     if (player?.name) {
         return { ...base, type: 'taken', name: player.name, canJoin: false };
     }
-    return { ...base, type: 'open', name: 'Join', canJoin: true };
+    return { ...base, type: 'open', name: '', canJoin: true };
 }
 
 interface HostSlotAwareGame {
@@ -159,13 +159,13 @@ interface HostSlotAwareGame {
 export function hostSlotAwareSlotInfo(game: HostSlotAwareGame, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {
     const player = game.players?.find(p => p.slotIndex === slotIndex);
     if (!player?.name) {
-        return { type: 'open', name: 'Join', canJoin: true, color: '#10b981' };
+        return { type: 'open', name: '', canJoin: true, color: '#10b981' };
     }
     if (player.isAI) {
         return { type: 'ai', name: player.name, canJoin: false, color: '#8b5cf6' };
     }
     if (slotIndex === (game.hostSlotIndex ?? 0)) {
-        return { type: 'creator', name: player.name, canJoin: false, color: player.color ?? '#3b82f6' };
+        return { type: 'creator', name: player.name, canJoin: false, color: player.color ?? '#3b82f6', isHost: true };
     }
     return { type: 'taken', name: player.name, canJoin: false, color: player.color ?? '#94a3b8' };
 }

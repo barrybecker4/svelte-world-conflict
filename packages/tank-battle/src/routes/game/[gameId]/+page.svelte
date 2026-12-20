@@ -130,7 +130,12 @@
             Battle starting…
         </div>
     {/if}
-    <WaitingRoom {gameId} initialGame={pendingGame} onGameStarted={handleGameStarted} onGameLeft={() => goto('/')} />
+    <WaitingRoom
+        {gameId}
+        initialGame={pendingGame}
+        onGameStarted={handleGameStarted}
+        onGameLeft={() => goto('/?view=lobby')}
+    />
 {:else if gameState && gameId}
     <TankBattleGame {gameId} initialState={gameState} {playMode} initialRematchGameId={rematchGameId} />
 {:else}

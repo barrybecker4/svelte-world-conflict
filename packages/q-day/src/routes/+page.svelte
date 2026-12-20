@@ -8,7 +8,7 @@
         GameInstructionsModal,
         Button,
         useLobbyHomePage,
-        NameGateScreen,
+        NameInput,
         PlatformAuthChip,
         AudioButton
     } from 'shared-ui';
@@ -64,7 +64,10 @@
     }
 
     async function handleCreateCoop(maxPlayers: number, difficulty: Difficulty) {
-        if (!lobby.playerName.trim()) return;
+        if (!lobby.playerName.trim()) {
+            lobby.requestName(() => void handleCreateCoop(maxPlayers, difficulty));
+            return;
+        }
         createBusy = true;
         createError = null;
         lobby.error = null;
@@ -82,102 +85,98 @@
             createBusy = false;
         }
     }
-
-    async function handleJoinByGameId(gameId: string) {
-        const id = gameId.trim();
-        if (!id) throw new Error('Enter a game ID to join.');
-        if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
-
-        const result = await GameApiClient.joinGame(id, lobby.playerName);
-        storage.saveGameCreator(id, {
-            playerId: String(result.player.slotIndex),
-            playerSlotIndex: result.player.slotIndex,
-            playerName: result.player.name
-        });
-        await goto(playPath(id));
-    }
 </script>
 
-{#if showInstructionsModal}
-    <GameInstructionsModal
-        tutorialCards={HOME_OVERVIEW_CARDS}
-        gameTitle="Q-Day"
-        subtitle="Toy post-quantum signatures"
-        userName={lobby.playerName || undefined}
-        version={VERSION}
-        oncomplete={() => (showInstructionsModal = false)}
-        onclose={() => (showInstructionsModal = false)}
-    />
-{/if}
-
-{#if lobby.view === 'name'}
+{#if lobby.showNameInput}
     <div class="name-screen">
-        <NameGateScreen gameTitle="Q-Day" bind:playerName={lobby.playerName} onsubmit={lobby.handleNameSubmit} />
-    </div>
-{:else if configuring}
-    <div class="config-page">
-        <div class="config-audio">
-            <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
-        </div>
-        <PlayModeConfig
-            busy={createBusy}
-            error={createError}
-            onBack={closeConfigure}
-            onSelectMode={handleSelectMode}
-            onCreateCoop={handleCreateCoop}
+        <NameInput
+            value={lobby.playerName}
+            title="Enter your name"
+            buttonText="Continue"
+            autofocus={true}
+            onsubmit={({ name }) => lobby.handleNameSubmit(name)}
         />
-    </div>
-{:else if lobby.view === 'home'}
-    <div class="home-audio">
-        <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
-    </div>
-    <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
-    <div class="home-wrap">
-        <div class="toy-row" data-testid="home-toy-banner">
-            <ToyBadge />
-            <p>Teaching toy — signatures, not encryption. Breakable on purpose. No real keys or secrets.</p>
-        </div>
-        <Home
-            gameTitle="Q-Day"
-            tagline="Learn post-quantum signatures before the quantum clock runs out"
-            titleGradient={['#5eead4', '#14b8a6']}
-            backgroundImageSrc="/images/q-day-home-bg.png"
-            backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.72), rgba(19, 78, 74, 0.45))"
-            openGamesCount={lobby.games.length}
-            onPlayLobby={lobby.goToLobby}
-            onConfigureNewGame={openConfigure}
-            onHowToPlay={() => (showInstructionsModal = true)}
-            onJoin={handleJoinByGameId}
-        />
-        <p class="modes-blurb" data-testid="home-modes-blurb">
-            Use <strong>Configure new game</strong> to pick Campaign, Practice, Lab, or Lobby co-op.
-        </p>
+        <button type="button" onclick={() => lobby.cancelNameRequest()}>Cancel</button>
     </div>
 {:else}
-    <div class="lobby-page">
-        <div class="lobby-header">
-            <h1>Q-Day Lobby</h1>
-            <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
-            <Button variant="primary" onclick={openConfigure}>Create Game</Button>
-            <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
-        </div>
-        <Lobby
+    {#if showInstructionsModal}
+        <GameInstructionsModal
+            tutorialCards={HOME_OVERVIEW_CARDS}
             gameTitle="Q-Day"
-            maxPlayers={4}
-            playerName={lobby.playerName}
-            showNameInput={lobby.showNameInput}
-            games={lobby.games}
-            loading={lobby.loading}
-            error={lobby.error}
-            wsConnected={lobby.wsConnected}
-            gamesManager={lobby.gamesManager ?? undefined}
-            onNameSubmit={lobby.handleNameSubmit}
-            onNameChange={lobby.handleNameChange}
-            onRetry={() => lobby.gamesManager?.loadOpenGames()}
-            onbackHome={lobby.goHome}
-            onhowToPlay={() => (showInstructionsModal = true)}
+            subtitle="Toy post-quantum signatures"
+            userName={lobby.playerName || undefined}
+            version={VERSION}
+            oncomplete={() => (showInstructionsModal = false)}
+            onclose={() => (showInstructionsModal = false)}
         />
-    </div>
+    {/if}
+
+    {#if configuring}
+        <div class="config-page">
+            <div class="config-audio">
+                <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+            </div>
+            <PlayModeConfig
+                busy={createBusy}
+                error={createError}
+                onBack={closeConfigure}
+                onSelectMode={handleSelectMode}
+                onCreateCoop={handleCreateCoop}
+            />
+        </div>
+    {:else if lobby.view === 'home'}
+        <div class="home-audio">
+            <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+        </div>
+        <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
+        <div class="home-wrap">
+            <div class="toy-row" data-testid="home-toy-banner">
+                <ToyBadge />
+                <p>Teaching toy — signatures, not encryption. Breakable on purpose. No real keys or secrets.</p>
+            </div>
+            <Home
+                gameTitle="Q-Day"
+                tagline="Learn post-quantum signatures before the quantum clock runs out"
+                titleGradient={['#5eead4', '#14b8a6']}
+                backgroundImageSrc="/images/q-day-home-bg.png"
+                backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.72), rgba(19, 78, 74, 0.45))"
+                openGamesCount={lobby.games.length}
+                onPlayLobby={lobby.goToLobby}
+                onConfigureNewGame={openConfigure}
+                onHowToPlay={() => (showInstructionsModal = true)}
+            />
+            <p class="modes-blurb" data-testid="home-modes-blurb">
+                Use <strong>Configure new game</strong> to pick Campaign, Practice, Lab, or Lobby co-op.
+            </p>
+        </div>
+    {:else}
+        <div class="lobby-page">
+            <div class="lobby-header">
+                <h1>Q-Day Lobby</h1>
+                <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+                <Button variant="primary" onclick={openConfigure}>Create Game</Button>
+                <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
+            </div>
+            <Lobby
+                gameTitle="Q-Day"
+                maxPlayers={4}
+                playerName={lobby.playerName}
+                showNameInput={false}
+                games={lobby.games}
+                loading={lobby.loading}
+                error={lobby.error}
+                wsConnected={lobby.wsConnected}
+                gamesManager={lobby.gamesManager ?? undefined}
+                joinMode="slots"
+                onCreateGame={openConfigure}
+                onNameSubmit={lobby.handleNameSubmit}
+                onNameChange={lobby.handleNameChange}
+                onRetry={() => lobby.gamesManager?.loadOpenGames()}
+                onbackHome={lobby.goHome}
+                onhowToPlay={() => (showInstructionsModal = true)}
+            />
+        </div>
+    {/if}
 {/if}
 
 <style>

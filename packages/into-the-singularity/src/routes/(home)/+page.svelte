@@ -25,7 +25,7 @@
     let loading = $state(true);
     let error = $state<string | null>(null);
     let playerName = $state('');
-    let showNameInput = $state(true);
+    let showNameInput = $state(false);
     let showJoinDialog = $state(false);
     const lobbyGames = $derived(asLobbyGamesForSharedUi(games));
 
@@ -98,11 +98,7 @@
 {/if}
 
 {#if currentView === 'home'}
-    <PlatformAuthChip
-        user={data.user}
-        signInUrl={data.signInUrl}
-        accountProfileUrl={data.accountProfileUrl}
-    />
+    <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
     <Home
         openGamesCount={games.length}
         onPlayLobby={() => lobby.setView('lobby')}
@@ -133,6 +129,7 @@
             onNameSubmit={lobby.handleNameSubmit}
             onNameChange={lobby.handleNameChange}
             onJoinGame={lobby.handleJoinGame}
+            onCreateGame={() => lobby.setView('configure')}
             onRetry={lobby.loadGames}
             onbackHome={() => lobby.setView('home')}
             onhowToPlay={lobby.openHowToPlay}

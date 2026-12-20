@@ -8,7 +8,7 @@
         GameInstructionsModal,
         Button,
         useLobbyHomePage,
-        NameGateScreen,
+        NameInput,
         PlatformAuthChip
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
@@ -38,11 +38,11 @@
     let createBusy = $state(false);
     let createError = $state<string | null>(null);
 
-    async function handleCreate(
-        seats: CreateGameSeat[],
-        masterSlotIndex: number,
-        options: GameOptions
-    ) {
+    async function handleCreate(seats: CreateGameSeat[], masterSlotIndex: number, options: GameOptions) {
+        if (!lobby.playerName.trim()) {
+            lobby.requestName(() => void handleCreate(seats, masterSlotIndex, options));
+            return;
+        }
         createBusy = true;
         createError = null;
         try {
@@ -59,94 +59,81 @@
             createBusy = false;
         }
     }
-
-    async function handleJoinByGameId(gameId: string) {
-        const id = gameId.trim();
-        if (!id) throw new Error('Enter a game ID to join.');
-        if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
-
-        const result = await GameApiClient.joinGame(id, lobby.playerName);
-        storage.saveGameCreator(id, {
-            playerId: String(result.player.slotIndex),
-            playerSlotIndex: result.player.slotIndex,
-            playerName: result.player.name
-        });
-        await goto(playPath(id));
-    }
 </script>
 
-{#if showInstructionsModal}
-    <GameInstructionsModal
-        tutorialCards={TUTORIAL_CARDS}
-        gameTitle="Code Cracker"
-        subtitle="One Master. Many Guessers."
-        userName={lobby.playerName || undefined}
-        version={VERSION}
-        oncomplete={() => (showInstructionsModal = false)}
-        onclose={() => (showInstructionsModal = false)}
-    />
-{/if}
-
-{#if lobby.view === 'name'}
+{#if lobby.showNameInput}
     <div class="name-screen">
-        <NameGateScreen
-            gameTitle="Code Cracker"
-            bind:playerName={lobby.playerName}
-            onsubmit={lobby.handleNameSubmit}
+        <NameInput
+            value={lobby.playerName}
+            title="Enter your name"
+            buttonText="Continue"
+            autofocus={true}
+            onsubmit={({ name }) => lobby.handleNameSubmit(name)}
         />
+        <button type="button" onclick={() => lobby.cancelNameRequest()}>Cancel</button>
     </div>
-{:else if configuring}
-    <GameConfiguration
-        playerName={lobby.playerName}
-        onPlayerNameChange={lobby.handleNameChange}
-        busy={createBusy}
-        error={createError}
-        onBack={() => (configuring = false)}
-        onCreate={handleCreate}
-    />
-{:else if lobby.view === 'home'}
-    <PlatformAuthChip
-        user={data.user}
-        signInUrl={data.signInUrl}
-        accountProfileUrl={data.accountProfileUrl}
-    />
-    <Home
-        gameTitle="Code Cracker"
-        tagline="Crack the pattern. Race the room."
-        titleGradient={['#06b6d4', '#a5f3fc']}
-        backgroundImageSrc="/images/code-cracker-home-bg.png"
-        backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.72), rgba(8, 51, 68, 0.45))"
-        openGamesCount={lobby.games.length}
-        onPlayLobby={lobby.goToLobby}
-        onConfigureNewGame={() => (configuring = true)}
-        onHowToPlay={() => (showInstructionsModal = true)}
-        onJoin={handleJoinByGameId}
-    />
 {:else}
-    <div class="lobby-page">
-        <div class="lobby-header">
-            <h1>Code Cracker Lobby</h1>
-            <Button variant="primary" onclick={() => (configuring = true)}>Create Game</Button>
-            <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
-        </div>
-        <Lobby
+    {#if showInstructionsModal}
+        <GameInstructionsModal
+            tutorialCards={TUTORIAL_CARDS}
             gameTitle="Code Cracker"
-            maxPlayers={12}
-            playerName={lobby.playerName}
-            showNameInput={lobby.showNameInput}
-            games={lobby.games}
-            loading={lobby.loading}
-            error={lobby.error}
-            wsConnected={lobby.wsConnected}
-            gamesManager={lobby.gamesManager ?? undefined}
-            joinMode="single"
-            onNameSubmit={lobby.handleNameSubmit}
-            onNameChange={lobby.handleNameChange}
-            onRetry={() => lobby.gamesManager?.loadOpenGames()}
-            onbackHome={lobby.goHome}
-            onhowToPlay={() => (showInstructionsModal = true)}
+            subtitle="One Master. Many Guessers."
+            userName={lobby.playerName || undefined}
+            version={VERSION}
+            oncomplete={() => (showInstructionsModal = false)}
+            onclose={() => (showInstructionsModal = false)}
         />
-    </div>
+    {/if}
+
+    {#if configuring}
+        <GameConfiguration
+            playerName={lobby.playerName}
+            onPlayerNameChange={lobby.handleNameChange}
+            busy={createBusy}
+            error={createError}
+            onBack={() => (configuring = false)}
+            onCreate={handleCreate}
+        />
+    {:else if lobby.view === 'home'}
+        <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
+        <Home
+            gameTitle="Code Cracker"
+            tagline="Crack the pattern. Race the room."
+            titleGradient={['#06b6d4', '#a5f3fc']}
+            backgroundImageSrc="/images/code-cracker-home-bg.png"
+            backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.72), rgba(8, 51, 68, 0.45))"
+            openGamesCount={lobby.games.length}
+            onPlayLobby={lobby.goToLobby}
+            onConfigureNewGame={() => (configuring = true)}
+            onHowToPlay={() => (showInstructionsModal = true)}
+        />
+    {:else}
+        <div class="lobby-page">
+            <div class="lobby-header">
+                <h1>Code Cracker Lobby</h1>
+                <Button variant="primary" onclick={() => (configuring = true)}>Create Game</Button>
+                <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
+            </div>
+            <Lobby
+                gameTitle="Code Cracker"
+                maxPlayers={12}
+                playerName={lobby.playerName}
+                showNameInput={false}
+                games={lobby.games}
+                loading={lobby.loading}
+                error={lobby.error}
+                wsConnected={lobby.wsConnected}
+                gamesManager={lobby.gamesManager ?? undefined}
+                joinMode="single"
+                onCreateGame={() => (configuring = true)}
+                onNameSubmit={lobby.handleNameSubmit}
+                onNameChange={lobby.handleNameChange}
+                onRetry={() => lobby.gamesManager?.loadOpenGames()}
+                onbackHome={lobby.goHome}
+                onhowToPlay={() => (showInstructionsModal = true)}
+            />
+        </div>
+    {/if}
 {/if}
 
 <style>

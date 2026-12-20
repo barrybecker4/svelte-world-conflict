@@ -13,7 +13,7 @@ import { loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage
 import type { PlayerSetup } from '#lib/game/types.js';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
-import { resolveLobbyPlayerName } from 'shared-ui';
+import { resolveLobbyPlayerName, shouldOpenLobbyView } from 'shared-ui';
 
 export type View = 'home' | 'lobby' | 'configure';
 
@@ -54,6 +54,7 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
 
     onMount(() => {
         applyStoredName();
+        if (shouldOpenLobbyView()) setView('lobby');
     });
 
     function applyStoredName() {
@@ -105,6 +106,10 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
 
     function handleJoinGame(gameId: string) {
         pendingJoinGameId = gameId;
+        if (!getPlayerName().trim()) {
+            setShowNameInput(true);
+            return;
+        }
         setShowJoinDialog(true);
     }
 
@@ -127,6 +132,10 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
         setPlayerName(name);
         savePlayerName(name);
         setShowNameInput(false);
+        if (pendingJoinGameId) {
+            setShowJoinDialog(true);
+            return;
+        }
         loadGames();
     }
 

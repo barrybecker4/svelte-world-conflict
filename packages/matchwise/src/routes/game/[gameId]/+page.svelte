@@ -815,7 +815,7 @@
                 {gameId}
                 initialGame={room.game}
                 onGameStarted={() => room.loadGame({ silent: true })}
-                onGameLeft={() => goto('/')}
+                onGameLeft={() => goto('/?view=lobby')}
                 playWindowSchedule={playWindows}
             />
         {/if}

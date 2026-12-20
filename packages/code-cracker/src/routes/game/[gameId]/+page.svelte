@@ -69,9 +69,7 @@
     const isMaster = $derived(me?.role === 'master');
     const wsConnecting = $derived(!wsConnected && !wsEverConnected && !wsConnectGraceOver);
     const myBoard = $derived(
-        game && mySlotIndex !== null
-            ? (game.codeCracker.boards.find(b => b.slotIndex === mySlotIndex) ?? null)
-            : null
+        game && mySlotIndex !== null ? (game.codeCracker.boards.find(b => b.slotIndex === mySlotIndex) ?? null) : null
     );
 
     $effect(() => {
@@ -212,18 +210,26 @@
     }
 
     async function handleGuess(pegs: ColorIndex[]) {
-        await runSeatAction('Guess failed', (api, slot) => api.guess(slot, pegs), res => {
-            // The picker stays live while submitting; keep a draft the player already started changing.
-            if (guessDraft.every((p, i) => p === pegs[i])) {
-                guessDraft = emptyPegDraft(res.game.codeCracker.options.positions);
+        await runSeatAction(
+            'Guess failed',
+            (api, slot) => api.guess(slot, pegs),
+            res => {
+                // The picker stays live while submitting; keep a draft the player already started changing.
+                if (guessDraft.every((p, i) => p === pegs[i])) {
+                    guessDraft = emptyPegDraft(res.game.codeCracker.options.positions);
+                }
             }
-        });
+        );
     }
 
     async function handleScore(guesserSlot: number) {
-        await runSeatAction('Score failed', (api, slot) => api.score(slot, guesserSlot), () => {
-            focusedSlot = guesserSlot;
-        });
+        await runSeatAction(
+            'Score failed',
+            (api, slot) => api.score(slot, guesserSlot),
+            () => {
+                focusedSlot = guesserSlot;
+            }
+        );
     }
 
     async function handleConfirmResign() {
@@ -314,7 +320,7 @@
         {gameId}
         initialGame={game}
         onGameStarted={() => loadGame({ silent: true })}
-        onGameLeft={() => goto('/')}
+        onGameLeft={() => goto('/?view=lobby')}
     />
 {:else if (phase === 'playing' || phase === 'completed') && game}
     <GamePlayView

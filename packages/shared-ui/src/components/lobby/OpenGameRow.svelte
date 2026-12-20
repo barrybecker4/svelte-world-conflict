@@ -2,8 +2,8 @@
     import type { JoinMode } from '../../lobby/types';
     import Button from '../ui/Button.svelte';
     import CopyToClipboardButton from '../ui/CopyToClipboardButton.svelte';
-    import { getSlotButtonVariant, formatTimeAgo, type BaseSlotInfo } from '../../utils/slotUtils';
-    import { buildGameInviteUrl } from '../../utils/inviteLink';
+    import { formatTimeAgo, type BaseSlotInfo } from '../../utils/slotUtils';
+    import { buildRoomInviteUrl } from '../../utils/inviteLink';
 
     interface OpenGame {
         gameId: string;
@@ -27,8 +27,10 @@
         maxPlayers?: number;
         /** Override the per-slot header label. Defaults to "Player {slotIndex + 1}". */
         slotLabel?: (slotIndex: number) => string;
-        /** 'single' shows one Join button; 'slots' shows per-slot join buttons. */
+        /** 'single' joins an interchangeable seat; 'slots' opens the waiting room to choose one. */
         joinMode?: JoinMode;
+        onChooseSeat?: (gameId: string) => void;
+        onJoinRequest?: (gameId: string) => void;
         /** True while a join request for this game is in flight. */
         joining?: boolean;
         /** Label shown on the join button while joining. */
@@ -40,7 +42,9 @@
         gamesManager,
         maxPlayers = 4,
         slotLabel = (i: number) => `Player ${i + 1}`,
-        joinMode = 'slots',
+        joinMode = 'single',
+        onChooseSeat,
+        onJoinRequest,
         joining = false,
         joiningLabel = 'Joining…'
     }: Props = $props();
@@ -61,19 +65,22 @@
 
     let openSlotCount = $derived(visibleSlots.filter(({ slotInfo }) => slotInfo.canJoin).length);
 
-    function handleSlotClick(slotIndex: number, slotInfo: BaseSlotInfo) {
-        if (joining || !slotInfo.canJoin) return;
-        gamesManager.joinGameInSlot?.(game.gameId, slotIndex);
-    }
-
     function handleJoinClick() {
         if (joining || openSlotCount <= 0) return;
+        if (joinMode === 'slots') {
+            onChooseSeat?.(game.gameId);
+            return;
+        }
+        if (onJoinRequest) {
+            onJoinRequest(game.gameId);
+            return;
+        }
         gamesManager.joinGame?.(game.gameId);
     }
 
     function getSlotLabel(slotInfo: BaseSlotInfo): string {
         if (slotInfo.type === 'ai') return 'Computer';
-        if (slotInfo.type === 'open') return 'Empty';
+        if (slotInfo.type === 'open') return slotInfo.reservedFor ? `Reserved for ${slotInfo.reservedFor}` : 'Open';
         return slotInfo.name;
     }
 
@@ -89,17 +96,18 @@
             <span class="game-title">
                 {#if game.roomCode}
                     <code class="room-code-chip" data-testid="lobby-room-code">{game.roomCode}</code>
-                {:else}
-                    <code class="game-id-chip">{game.gameId}</code>
+                    <CopyToClipboardButton
+                        size="sm"
+                        variant="default"
+                        aria-label="Copy invite link"
+                        title="Copy invite link"
+                        copiedTitle="Copied!"
+                        text={buildRoomInviteUrl(game.roomCode)}
+                    />
                 {/if}
-                <CopyToClipboardButton
-                    size="sm"
-                    variant="default"
-                    aria-label="Copy invite link"
-                    title="Copy invite link"
-                    copiedTitle="Copied!"
-                    text={buildGameInviteUrl(game.gameId)}
-                />
+                {#if game.creator}
+                    <span class="host-name">{game.creator}</span>
+                {/if}
             </span>
             <span class="meta-sep" aria-hidden="true">·</span>
             <span class="game-details">
@@ -115,7 +123,7 @@
                 <span class="open-badge">{openSlotCount} open</span>
             {/if}
         </div>
-        {#if joinMode === 'single' && openSlotCount > 0}
+        {#if openSlotCount > 0}
             <Button
                 variant="primary"
                 size="sm"
@@ -125,39 +133,18 @@
                 onclick={handleJoinClick}
                 customClass="join-button header-join-button"
             >
-                {joining ? joiningLabel : 'Join'}
+                {joining ? joiningLabel : joinMode === 'slots' ? 'Choose seat' : 'Join game'}
             </Button>
         {/if}
     </div>
 
-    {#if joinMode === 'single'}
-        <div class="player-roster compact-roster" style="--slot-count: {rosterSize}">
-            {#each visibleSlots as { slotIndex, slotInfo }}
-                <span class="roster-name {getSlotDisplayVariant(slotInfo)}">
-                    {getSlotLabel(slotInfo)}
-                </span>
-            {/each}
-        </div>
-    {:else}
-        <div class="player-slots" style="--slot-count: {rosterSize}">
-            {#each visibleSlots as { slotIndex, slotInfo }}
-                <div class="player-slot">
-                    <div class="slot-label">{slotLabel(slotIndex)}</div>
-                    <Button
-                        variant={getSlotButtonVariant(slotInfo) as
-                            'primary' | 'secondary' | 'danger' | 'success' | 'ghost'}
-                        size="sm"
-                        disabled={!slotInfo.canJoin || joining}
-                        loading={joining && slotInfo.canJoin}
-                        onclick={() => handleSlotClick(slotIndex, slotInfo)}
-                        customClass="slot-button {slotInfo.type}"
-                    >
-                        {slotInfo.type === 'open' ? (joining ? joiningLabel : 'Join') : getSlotLabel(slotInfo)}
-                    </Button>
-                </div>
-            {/each}
-        </div>
-    {/if}
+    <div class="player-roster compact-roster" style="--slot-count: {rosterSize}">
+        {#each visibleSlots as { slotIndex, slotInfo }}
+            <span class="roster-name {getSlotDisplayVariant(slotInfo)}" title={slotLabel(slotIndex)}>
+                {getSlotLabel(slotInfo)}
+            </span>
+        {/each}
+    </div>
 </div>
 
 <style>

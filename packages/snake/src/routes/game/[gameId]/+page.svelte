@@ -54,7 +54,7 @@
         {gameId}
         initialGame={load.pendingGame}
         onGameStarted={() => load.reloadQuiet()}
-        onGameLeft={() => goto('/')}
+        onGameLeft={() => goto('/?view=lobby')}
     />
 {:else if load.gameState && gameId}
     <SnakeGame {gameId} initialState={load.gameState} playMode={load.playMode} />

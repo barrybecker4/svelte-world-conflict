@@ -41,6 +41,6 @@ describe('createPendingSlotInfoBuilder', () => {
             }
         };
         const info = build(rematchGame, 1, { currentPlayerId: 0, currentPlayerName: null });
-        expect(info).toMatchObject({ type: 'open', name: 'Alex', color: '#color-1' });
+        expect(info).toMatchObject({ type: 'open', name: '', reservedFor: 'Alex', color: '#color-1' });
     });
 });

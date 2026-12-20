@@ -10,6 +10,7 @@
     import EditablePlayerName from './EditablePlayerName.svelte';
     import OpenGameRow from './OpenGameRow.svelte';
     import PlayWindowBanner from '../playWindows/PlayWindowBanner.svelte';
+    import { playPath } from '../../utils/playPath';
 
     interface Props {
         gameTitle: string;
@@ -31,8 +32,10 @@
         onhowToPlay?: () => void;
         /** Override the per-slot header label inside each game row. Defaults to "Player {slotIndex + 1}". */
         slotLabel?: (slotIndex: number) => string;
-        /** 'single' for one Join button per game; 'slots' for per-slot buttons. */
+        /** 'single' joins immediately; 'slots' opens the waiting room to choose a seat. */
         joinMode?: JoinMode;
+        onChooseSeat?: (gameId: string) => void;
+        onCreateGame?: () => void;
         /** Subtitle suffix after the player name. */
         joinPrompt?: string;
         /** Loading copy while a join request is in flight. */
@@ -60,14 +63,19 @@
         onbackHome,
         onhowToPlay,
         slotLabel,
-        joinMode = 'slots',
-        joinPrompt = 'select a game to join',
+        joinMode = 'single',
+        joinPrompt = 'choose a game to join',
+        onChooseSeat,
+        onCreateGame,
         getJoiningLoadingText,
         playWindowSchedule
     }: Props = $props();
 
     let joiningGameId = $state<string | null>(null);
+    let pendingJoinGameId = $state<string | null>(null);
+    let pendingCreate = $state(false);
     const disconnected = $derived(wsConnected === false && !loading);
+    const needsName = $derived(!playerName.trim());
 
     $effect(() => {
         const store = gamesManager?.joiningGameId;
@@ -81,11 +89,7 @@
     });
 
     let joiningGame = $derived(games.find(game => game.gameId === joiningGameId) ?? null);
-    let joiningText = $derived(
-        joiningGame
-            ? (getJoiningLoadingText?.(joiningGame) ?? 'Joining…')
-            : 'Joining…'
-    );
+    let joiningText = $derived(joiningGame ? (getJoiningLoadingText?.(joiningGame) ?? 'Joining…') : 'Joining…');
 
     function handleBackHome() {
         onbackHome?.();
@@ -94,23 +98,63 @@
     function handleHowToPlay() {
         onhowToPlay?.();
     }
+
+    function chooseSeat(gameId: string) {
+        if (onChooseSeat) {
+            onChooseSeat(gameId);
+            return;
+        }
+        window.location.assign(playPath(gameId));
+    }
+
+    function requestJoin(gameId: string) {
+        if (needsName) {
+            pendingJoinGameId = gameId;
+            return;
+        }
+        void gamesManager?.joinGame?.(gameId);
+    }
+
+    function requestCreate() {
+        if (!onCreateGame) return;
+        if (needsName) {
+            pendingCreate = true;
+            return;
+        }
+        onCreateGame();
+    }
+
+    function handleLobbyNameSubmit(name: string) {
+        onNameChange(name);
+        const joinId = pendingJoinGameId;
+        const create = pendingCreate;
+        pendingJoinGameId = null;
+        pendingCreate = false;
+        if (joinId) void gamesManager?.joinGame?.(joinId);
+        else if (create) onCreateGame?.();
+    }
 </script>
 
 <div class="lobby-overlay">
-    {#if showNameInput}
+    {#if showNameInput || pendingJoinGameId || pendingCreate}
         <BackToGamesLink variant="overlay" />
         <NameInput
             value={playerName}
-            onsubmit={({ name }) => onNameSubmit(name)}
+            onsubmit={({ name }) => handleLobbyNameSubmit(name)}
             autofocus={true}
             placeholder="Player name..."
+            title={pendingCreate ? 'Enter your name to create a game' : 'Enter your name to join'}
         />
     {:else}
         <div class="lobby-container" data-testid="lobby-screen">
             <header>
                 <h1>{gameTitle} Lobby</h1>
                 <p class="subtitle">
-                    <EditablePlayerName {playerName} {onNameChange} />, {joinPrompt}
+                    {#if playerName.trim()}
+                        <EditablePlayerName {playerName} {onNameChange} />, {joinPrompt}
+                    {:else}
+                        Browse open games, then enter a name to join.
+                    {/if}
                 </p>
             </header>
 
@@ -148,6 +192,8 @@
                                     {maxPlayers}
                                     {slotLabel}
                                     {joinMode}
+                                    onChooseSeat={chooseSeat}
+                                    onJoinRequest={requestJoin}
                                     joining={joiningGameId === game.gameId}
                                     joiningLabel={getJoiningLoadingText?.(game) ?? 'Joining…'}
                                 />
@@ -156,7 +202,7 @@
                             <!-- Fallback: render games without manager (for simple list) -->
                             {#each games as game (game.gameId)}
                                 <div class="game-item">
-                                    <span>Game: {game.gameId}</span>
+                                    <span>{game.roomCode ?? 'Open room'}</span>
                                     <span>{game.playerCount}/{game.maxPlayers} players</span>
                                 </div>
                             {/each}
@@ -165,14 +211,20 @@
                 {:else if !error && !disconnected}
                     <div class="no-games">
                         <p class="no-games-title">No games available</p>
-                        <p class="no-games-subtitle">Waiting for open games... Create one to get started!</p>
+                        <p class="no-games-subtitle">No open games right now.</p>
+                        {#if onCreateGame}
+                            <Button variant="primary" onclick={requestCreate}>Create game</Button>
+                        {/if}
                     </div>
                 {/if}
             </div>
 
             <footer>
                 <div class="footer-buttons">
-                    <Button variant="ghost" size="sm" onclick={handleBackHome}>← Leave</Button>
+                    <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
+                    {#if onCreateGame}
+                        <Button variant="primary" size="sm" onclick={requestCreate}>Create game</Button>
+                    {/if}
                     <Button variant="ghost" size="sm" onclick={handleHowToPlay}>How to play</Button>
                 </div>
             </footer>

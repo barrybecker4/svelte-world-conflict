@@ -11,6 +11,9 @@ export interface BaseSlotInfo {
     canJoin?: boolean;
     color?: string;
     isCurrentPlayer?: boolean;
+    /** Rematch reservation. Never inferred from a displayed name. */
+    reservedFor?: string;
+    isHost?: boolean;
 }
 
 export interface SlotInfoOptions {
@@ -81,7 +84,8 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
             const reserved = typeof slot.reservedFor === 'string' ? slot.reservedFor.trim() : '';
             return {
                 type: 'open',
-                name: reserved || 'Join',
+                name: '',
+                reservedFor: reserved || undefined,
                 canJoin: true,
                 color: getPlayerColor?.(slotIndex) || '#10b981'
             };
@@ -100,7 +104,7 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
         if (slotIndex < maxPlayers) {
             return {
                 type: 'open',
-                name: 'Join',
+                name: '',
                 canJoin: true,
                 color: '#10b981'
             };
@@ -127,7 +131,7 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
     }
     return {
         type: 'open',
-        name: 'Join',
+        name: '',
         canJoin: slotIndex < maxPlayers,
         color: '#10b981'
     };

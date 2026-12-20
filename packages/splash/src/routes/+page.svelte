@@ -8,6 +8,7 @@
         NameInput,
         PlatformAuthChip,
         resolveLobbyPlayerName,
+        shouldOpenLobbyView,
         useLobbyWebSocket,
         Button
     } from 'shared-ui';
@@ -32,13 +33,25 @@
     let showInstructionsModal = $state(false);
     let showStats = $state(false);
     let playerName = $state('');
-    let showNameInput = $state(true);
+    let showNameInput = $state(false);
     let gamesManager = $state<OpenGamesManager | undefined>(undefined);
     let games: OpenGame[] = $state([]);
     let loading = $state(true);
     let error = $state<string | null>(null);
     let connectionError = $state<string | null>(null);
     let wsConnected = $state(false);
+    let pendingCreate: {
+        playerSlots: unknown[];
+        settings: {
+            matchMinutes: number;
+            renderMethod: string;
+            powerRegenPerSec: number;
+            spawnSpeed: number;
+            viscosity: number;
+            maxParticles: number;
+            gridN: number;
+        };
+    } | null = null;
 
     let unsubGames: (() => void) | undefined;
     let unsubLoading: (() => void) | undefined;
@@ -71,8 +84,9 @@
             if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
                 savePlayerName(resolved.playerName);
             }
-            initializeGamesManager();
         }
+        initializeGamesManager();
+        if (shouldOpenLobbyView()) currentView = 'lobby';
     });
 
     const lobbySocket = useLobbyWebSocket({
@@ -103,7 +117,10 @@
         playerName = name;
         savePlayerName(name);
         showNameInput = false;
-        initializeGamesManager();
+        if (!gamesManager) initializeGamesManager();
+        const detail = pendingCreate;
+        pendingCreate = null;
+        if (detail) void handleGameCreated(detail);
     }
 
     function handleNameSubmit(name: string) {
@@ -133,6 +150,11 @@
             gridN: number;
         };
     }) {
+        if (!playerName.trim()) {
+            pendingCreate = detail;
+            showNameInput = true;
+            return;
+        }
         try {
             const result = await GameApiClient.createGame({
                 playerName,
@@ -203,6 +225,7 @@
                 {gamesManager}
                 joinMode="single"
                 joinPrompt="join an open game"
+                onCreateGame={() => (currentView = 'configure')}
                 onNameSubmit={handleNameSubmit}
                 onNameChange={name => {
                     playerName = name;

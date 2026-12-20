@@ -4,6 +4,7 @@
 
     interface Props {
         gameId: string;
+        roomCode?: string;
         playerCount: number;
         maxPlayers: number;
         isConnected?: boolean;
@@ -20,12 +21,13 @@
 
     let {
         gameId,
+        roomCode,
         playerCount,
         maxPlayers,
         isConnected = false,
         wsConnecting = false,
         showConnectionStatus = true,
-        showGameId = true,
+        showGameId = false,
         headline = 'Waiting Room',
         subtitle
     }: Props = $props();
@@ -38,7 +40,10 @@
             <div class="subtitle-wrap">{@render subtitle()}</div>
         {:else}
             <div class="game-info">
-                {#if showGameId}
+                {#if roomCode}
+                    <code class="game-id-chip" data-testid="waiting-room-code">{roomCode}</code>
+                    <span class="separator">·</span>
+                {:else if showGameId}
                     <code class="game-id-chip">{gameId}</code>
                     <span class="separator">·</span>
                 {/if}

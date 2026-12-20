@@ -56,7 +56,6 @@
     }
 
     function handleSubmit() {
-        if (!playerName.trim()) return;
         onCreate(buildSeats());
     }
 
@@ -167,7 +166,7 @@
 
     <div class="actions">
         <Button variant="secondary" onclick={onBack} disabled={busy}>Back</Button>
-        <Button variant="primary" onclick={handleSubmit} disabled={busy || !playerName.trim()}>
+        <Button variant="primary" onclick={handleSubmit} disabled={busy}>
             {busy ? 'Creating…' : 'Create Game'}
         </Button>
     </div>

@@ -1,7 +1,17 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, Lobby, useLobbyWebSocket, Home, GameInstructionsModal, NameGateScreen, PlatformAuthChip, resolveLobbyPlayerName } from 'shared-ui';
+    import {
+        playPath,
+        Lobby,
+        useLobbyWebSocket,
+        Home,
+        GameInstructionsModal,
+        NameInput,
+        PlatformAuthChip,
+        resolveLobbyPlayerName,
+        shouldOpenLobbyView
+    } from 'shared-ui';
 
     let { data } = $props();
     import { Button } from 'shared-ui';
@@ -18,10 +28,10 @@
 
     const slotLabel = (slotIndex: number) => (slotIndex === 0 ? 'X' : 'O');
 
-    type View = 'name' | 'home' | 'lobby' | 'configure';
+    type View = 'home' | 'lobby' | 'configure';
 
-    let view = $state<View>('name');
-    let showNameInput = $state(true);
+    let view = $state<View>('home');
+    let showNameInput = $state(false);
     let playerName = $state('');
     let gamesManager = $state<OpenGamesManager | null>(null);
     let games = $state<OpenGameDisplay[]>([]);
@@ -31,6 +41,7 @@
     let showInstructionsModal = $state(false);
     let showStats = $state(false);
     let configureBusy = $state(false);
+    let pendingCreate: CreateGameSeat[] | null = null;
 
     let unsub: (() => void)[] = [];
 
@@ -75,8 +86,9 @@
                 storage.savePlayerName(resolved.playerName);
             }
             view = 'home';
-            initGamesManager();
         }
+        initGamesManager();
+        if (shouldOpenLobbyView()) view = 'lobby';
     });
 
     onDestroy(() => {
@@ -88,8 +100,15 @@
         playerName = name.trim();
         storage.savePlayerName(name);
         showNameInput = false;
-        view = 'home';
         initGamesManager();
+        const pending = pendingCreate;
+        pendingCreate = null;
+        if (pending) void handleConfiguredCreate(pending);
+    }
+
+    function cancelNameRequest() {
+        pendingCreate = null;
+        showNameInput = false;
     }
 
     function handleNameChange(name: string) {
@@ -103,16 +122,16 @@
     }
 
     function goToConfigure() {
-        if (!playerName.trim()) {
-            error = 'Enter your name on the home screen first.';
-            return;
-        }
         error = null;
         view = 'configure';
     }
 
     async function handleConfiguredCreate(seats: CreateGameSeat[]) {
-        if (!playerName.trim()) return;
+        if (!playerName.trim()) {
+            pendingCreate = seats;
+            showNameInput = true;
+            return;
+        }
         configureBusy = true;
         error = null;
         try {
@@ -129,20 +148,6 @@
             configureBusy = false;
         }
     }
-
-    async function handleJoinByGameId(gameId: string) {
-        const id = gameId.trim();
-        if (!id) throw new Error('Enter a game ID to join.');
-        if (!playerName.trim()) throw new Error('Enter your name first.');
-
-        const result = await GameApiClient.joinGame(id, playerName);
-        storage.saveGameCreator(id, {
-            playerId: String(result.player.slotIndex),
-            playerSlotIndex: result.player.slotIndex,
-            playerName: result.player.name
-        });
-        await goto(playPath(id));
-    }
 </script>
 
 {#if showInstructionsModal}
@@ -157,21 +162,20 @@
     />
 {/if}
 
-{#if view === 'name'}
+{#if showNameInput}
     <div class="name-screen">
-        <NameGateScreen
-            gameTitle="Quantum tic-tac-toe"
-            bind:playerName
-            onsubmit={handleNameSubmit}
+        <NameInput
+            value={playerName}
+            title="Enter your name"
+            buttonText="Continue"
+            autofocus={true}
+            onsubmit={({ name }) => handleNameSubmit(name)}
         />
+        <button type="button" class="cancel-name" onclick={cancelNameRequest}>Cancel</button>
     </div>
 {:else if view === 'home'}
     <div class="home-wrap">
-        <PlatformAuthChip
-            user={data.user}
-            signInUrl={data.signInUrl}
-            accountProfileUrl={data.accountProfileUrl}
-        />
+        <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
         {#if error}
             <p class="page-err">{error}</p>
         {/if}
@@ -183,7 +187,6 @@
             onPlayLobby={goToLobby}
             onConfigureNewGame={goToConfigure}
             onHowToPlay={() => (showInstructionsModal = true)}
-            onJoin={handleJoinByGameId}
         >
             {#snippet statsButton()}
                 <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
@@ -216,13 +219,14 @@
             gameTitle="Quantum tic-tac-toe"
             maxPlayers={2}
             {playerName}
-            {showNameInput}
+            showNameInput={false}
             {games}
             {loading}
             {error}
             {wsConnected}
             {slotLabel}
             gamesManager={gamesManager ?? undefined}
+            onCreateGame={goToConfigure}
             onNameSubmit={handleNameSubmit}
             onNameChange={handleNameChange}
             onRetry={() => gamesManager?.loadOpenGames()}
@@ -232,6 +236,23 @@
 {/if}
 
 <style>
+    .name-screen {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        padding: 1rem;
+    }
+    .cancel-name {
+        background: none;
+        border: none;
+        color: #94a3b8;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
     .home-wrap {
         position: relative;
         min-height: 100dvh;

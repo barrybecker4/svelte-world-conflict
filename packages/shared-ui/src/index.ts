@@ -139,6 +139,7 @@ export * from './utils/roomCode';
 export { buildRoomInviteUrl, buildGameInviteUrl } from './utils/inviteLink';
 export { playPath, rerouteRoom } from './utils/playPath';
 export { findRoom, loadRoomEntry } from './utils/roomNavigation';
+export { LOBBY_HOME_PATH, shouldOpenLobbyView } from './utils/lobbyHome';
 export * from './utils/playerHistory';
 export {
     isGenericPlayerLabel,

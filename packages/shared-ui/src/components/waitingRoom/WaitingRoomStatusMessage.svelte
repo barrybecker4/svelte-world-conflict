@@ -1,8 +1,4 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
-    import InviteLinkButton from './InviteLinkButton.svelte';
-    import { buildGameInviteUrl } from '../../utils/inviteLink';
-
     interface Props {
         openSlotsCount: number;
         gameId: string;
@@ -18,21 +14,7 @@
         showInviteLinkRow?: boolean;
     }
 
-    let {
-        openSlotsCount,
-        gameId,
-        waitingText,
-        autoStartHint,
-        waitingForHostText,
-        canStart = false,
-        showInviteLinkRow = true
-    }: Props = $props();
-
-    // window.origin is client-only; fill after mount so SSR markup stays stable.
-    let inviteUrl = $state('');
-    onMount(() => {
-        inviteUrl = buildGameInviteUrl(gameId);
-    });
+    let { openSlotsCount, waitingText, autoStartHint, waitingForHostText, canStart = false }: Props = $props();
 </script>
 
 {#if openSlotsCount > 0}
@@ -42,27 +24,11 @@
                 {#if waitingText}
                     {waitingText}
                 {:else}
-                    Waiting for <strong>{openSlotsCount} more {openSlotsCount === 1 ? 'player' : 'players'}</strong>
-                    {#if showInviteLinkRow}
-                        — share the link:
-                    {/if}
+                    Waiting for <strong>{openSlotsCount} more {openSlotsCount === 1 ? 'player' : 'players'}</strong>.
+                    The game starts when every seat is filled.
                 {/if}
             </span>
-            {#if showInviteLinkRow}
-                <InviteLinkButton {gameId} label="Copy link" size="sm" variant="secondary" />
-            {/if}
         </div>
-        {#if showInviteLinkRow && inviteUrl}
-            <input
-                class="invite-url"
-                type="text"
-                readonly
-                value={inviteUrl}
-                aria-label="Game link"
-                data-testid="invite-url"
-                onfocus={e => e.currentTarget.select()}
-            />
-        {/if}
         {#if autoStartHint}
             <p class="auto-start-hint" data-testid="auto-start-hint">{autoStartHint}</p>
         {/if}
@@ -91,23 +57,6 @@
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-    }
-
-    .invite-url {
-        width: 100%;
-        box-sizing: border-box;
-        padding: 0.45rem 0.6rem;
-        border: 1px solid var(--border-medium);
-        border-radius: 6px;
-        background: rgba(15, 23, 42, 0.6);
-        color: var(--text-primary);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.8rem;
-    }
-
-    .invite-url:focus-visible {
-        outline: 2px solid var(--game-accent);
-        outline-offset: 1px;
     }
 
     .auto-start-hint {

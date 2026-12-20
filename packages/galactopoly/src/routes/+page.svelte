@@ -1,7 +1,16 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, AdBanner, GameInstructionsModal, Lobby, PlatformAuthChip, resolveLobbyPlayerName, useLobbyWebSocket } from 'shared-ui';
+    import {
+        playPath,
+        AdBanner,
+        GameInstructionsModal,
+        Lobby,
+        PlatformAuthChip,
+        resolveLobbyPlayerName,
+        shouldOpenLobbyView,
+        useLobbyWebSocket
+    } from 'shared-ui';
 
     let { data } = $props();
     import Home from '#lib/components/home/Home.svelte';
@@ -22,7 +31,7 @@
     let previousView = $state<View>('home');
     let showInstructionsModal = $state(false);
     let userName = $state('');
-    let showNameInput = $state(true);
+    let showNameInput = $state(false);
     let playerName = $state('');
     let gamesManager = $state<OpenGamesManager | undefined>(undefined);
     let games: OpenGame[] = $state([]);
@@ -62,6 +71,7 @@
             }
         }
         initializeGamesManager();
+        if (shouldOpenLobbyView()) currentView = 'lobby';
     });
 
     // Use WebSocket for real-time lobby updates (home + lobby). Do not gate on
@@ -235,12 +245,14 @@
                 gameTitle="Galactopoly™"
                 maxPlayers={6}
                 {playerName}
-                {showNameInput}
+                showNameInput={false}
                 {games}
                 {loading}
                 {error}
                 {wsConnected}
                 {gamesManager}
+                joinMode="slots"
+                onCreateGame={() => setView('configure')}
                 onNameSubmit={handleNameSubmit}
                 onNameChange={handleNameChange}
                 onRetry={handleRetry}

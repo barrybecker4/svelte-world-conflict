@@ -136,13 +136,14 @@ describe('getSlotInfoFromGame rematch reserved seats (#480)', () => {
         });
         expect(info).toMatchObject({
             type: 'open',
-            name: 'Alex',
+            name: '',
+            reservedFor: 'Alex',
             canJoin: true,
             color: '#c1'
         });
     });
 
-    it('keeps generic Join label when open seat has no reservation', () => {
+    it('leaves an unreserved open seat unnamed', () => {
         const game = {
             players: [{ slotIndex: 0, name: 'Host' }],
             pendingConfiguration: {
@@ -152,7 +153,7 @@ describe('getSlotInfoFromGame rematch reserved seats (#480)', () => {
                 ]
             }
         };
-        expect(getSlotInfoFromGame(game, 1).name).toBe('Join');
+        expect(getSlotInfoFromGame(game, 1)).toMatchObject({ type: 'open', name: '', canJoin: true });
     });
 });
 

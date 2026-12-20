@@ -7,20 +7,10 @@
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
-        onJoinRoomCode?: (roomCode: string) => Promise<void>;
-        onJoin?: (gameId: string) => Promise<void>;
         playWindowSchedule?: PlayWindowSchedule;
     }
 
-    let {
-        openGamesCount = 0,
-        onPlayLobby,
-        onConfigureNewGame,
-        onHowToPlay,
-        onJoinRoomCode,
-        onJoin,
-        playWindowSchedule
-    }: Props = $props();
+    let { openGamesCount = 0, onPlayLobby, onConfigureNewGame, onHowToPlay, playWindowSchedule }: Props = $props();
 </script>
 
 <Home
@@ -33,7 +23,5 @@
     {onPlayLobby}
     {onConfigureNewGame}
     {onHowToPlay}
-    {onJoinRoomCode}
-    {onJoin}
     {playWindowSchedule}
 />

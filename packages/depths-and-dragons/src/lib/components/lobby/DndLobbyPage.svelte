@@ -56,6 +56,7 @@
         {onNameSubmit}
         {onNameChange}
         {onRetry}
+        onCreateGame={onConfigureNewGame}
         onbackHome={onBackHome}
         onhowToPlay={onHowToPlay}
         slotLabel={() => 'Adventurer'}

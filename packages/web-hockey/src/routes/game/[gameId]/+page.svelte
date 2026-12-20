@@ -122,7 +122,12 @@
         <Button variant="primary" onclick={() => goto('/')}>Home</Button>
     </div>
 {:else if pendingGame && gameId}
-    <WaitingRoom {gameId} initialGame={pendingGame} onGameStarted={handleGameStarted} onGameLeft={() => goto('/')} />
+    <WaitingRoom
+        {gameId}
+        initialGame={pendingGame}
+        onGameStarted={handleGameStarted}
+        onGameLeft={() => goto('/?view=lobby')}
+    />
 {:else if gameState && gameId}
     <WebHockeyGame {gameId} initialState={gameState} {playMode} />
 {:else}

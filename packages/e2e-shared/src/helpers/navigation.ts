@@ -51,7 +51,9 @@ export async function startGameFromWaitingRoom(page: Page): Promise<void> {
 
 /** Some games confirm Start Anyway in a dialog before filling open seats. */
 export async function confirmStartAnywayIfAsked(page: Page): Promise<void> {
-    const confirm = page.getByRole('dialog').getByRole('button', { name: 'Start Anyway' });
+    const confirm = page
+        .getByRole('dialog')
+        .getByRole('button', { name: /Start Anyway|Start with AIs for empty seats|Start now with current players/ });
     if (await confirm.isVisible({ timeout: 1000 }).catch(() => false)) {
         await confirm.click();
     }

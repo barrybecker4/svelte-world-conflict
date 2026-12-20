@@ -80,6 +80,13 @@ async function navigateFromLobbyToHome(page: Page): Promise<void> {
         return;
     }
 
+    const homeButton = page.getByRole('button', { name: /^home$/i });
+    if (await homeButton.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await homeButton.click();
+        await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+        return;
+    }
+
     const backButton = page.getByRole('button', { name: /^back$/i });
     if (await backButton.isVisible({ timeout: 2000 }).catch(() => false)) {
         await backButton.click();
@@ -145,7 +152,7 @@ export async function reloadLobbyOpenGames(page: Page, playerName = ''): Promise
 export async function countOpenJoinButtonsForGame(page: Page, gameId: string): Promise<number> {
     const card = gameCardLocator(page, gameId);
     await expect(card).toBeVisible({ timeout: 15000 });
-    return card.getByRole('button', { name: 'Join', exact: true }).count();
+    return card.getByRole('button', { name: /Join game|Choose seat|^Join$/ }).count();
 }
 
 /** Click Join on a lobby game card (single header button or first open slot). */

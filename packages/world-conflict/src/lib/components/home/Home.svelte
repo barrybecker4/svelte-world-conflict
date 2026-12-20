@@ -29,7 +29,6 @@
     {onPlayLobby}
     {onConfigureNewGame}
     {onHowToPlay}
-    onJoin={handleJoin}
 >
     {#snippet statsButton()}
         <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>

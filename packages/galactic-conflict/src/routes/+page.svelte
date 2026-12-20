@@ -1,7 +1,17 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, AdBanner, applyLobbyUpdate, GameInstructionsModal, Lobby, PlatformAuthChip, useLobbyWebSocket } from 'shared-ui';
+    import {
+        playPath,
+        AdBanner,
+        applyLobbyUpdate,
+        GameInstructionsModal,
+        Lobby,
+        NameInput,
+        PlatformAuthChip,
+        shouldOpenLobbyView,
+        useLobbyWebSocket
+    } from 'shared-ui';
     import Home from '#lib/components/home/Home.svelte';
     import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
     import GameCard from '#lib/components/lobby/GameCard.svelte';
@@ -32,8 +42,9 @@
     let loading = $state(true);
     let error: string | null = $state(null);
     let playerName = $state('');
-    let showNameInput = $state(true);
+    let showNameInput = $state(false);
     let isInitialLoad = $state(true);
+    let pendingJoinGameId = $state<string | null>(null);
 
     // Ad configuration - use environment variable or default
     const adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
@@ -43,11 +54,12 @@
     onMount(async () => {
         const resolved = resolveLobbyPlayerName(loadPlayerName(), data.user?.displayName);
         playerName = resolved.playerName;
-        showNameInput = !resolved.nameConfirmed;
+        showNameInput = false;
         if (resolved.prefilledFromPlatform) {
             savePlayerName(resolved.playerName);
         }
         await loadGames();
+        if (shouldOpenLobbyView()) currentView = 'lobby';
     });
 
     // Use WebSocket for real-time lobby updates - fail fast if connection fails
@@ -100,6 +112,11 @@
     }
 
     async function handleJoinGame(gameId: string) {
+        if (!playerName.trim()) {
+            pendingJoinGameId = gameId;
+            showNameInput = true;
+            return;
+        }
         try {
             const result = await GameApiClient.joinGame(gameId, playerName);
             if (result.success && result.player) {
@@ -121,7 +138,10 @@
         playerName = name;
         savePlayerName(name);
         showNameInput = false;
-        loadGames();
+        const joinId = pendingJoinGameId;
+        pendingJoinGameId = null;
+        if (joinId) void handleJoinGame(joinId);
+        else void loadGames();
     }
 
     function handleNameChange(name: string) {
@@ -184,11 +204,7 @@
         {/if}
 
         {#if currentView === 'home'}
-            <PlatformAuthChip
-                user={data.user}
-                signInUrl={data.signInUrl}
-                accountProfileUrl={data.accountProfileUrl}
-            />
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
             <Home
                 openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}
@@ -199,28 +215,50 @@
         {/if}
 
         {#if currentView === 'lobby'}
-            <Lobby
-                gameTitle="Galactic Conflict™"
-                {playerName}
-                {showNameInput}
-                {games}
-                {loading}
-                {error}
-                useGameCard={true}
-                joinPrompt="join an open game"
-                onNameSubmit={handleNameSubmit}
-                onNameChange={handleNameChange}
-                onJoinGame={handleJoinGame}
-                onbackHome={() => {
-                    currentView = 'home';
-                }}
-                onhowToPlay={() => (showInstructionsModal = true)}
-                playWindowSchedule={playWindows}
-            >
-                {#snippet gameCardSlot(game)}
-                    <GameCard {game} on:join={handleGameJoin} />
-                {/snippet}
-            </Lobby>
+            {#if showNameInput}
+                <div class="name-screen">
+                    <NameInput
+                        value={playerName}
+                        title="Enter your name to join"
+                        buttonText="Continue"
+                        autofocus={true}
+                        onsubmit={({ name }) => handleNameSubmit(name)}
+                    />
+                    <button
+                        type="button"
+                        onclick={() => {
+                            pendingJoinGameId = null;
+                            showNameInput = false;
+                        }}
+                    >
+                        Cancel
+                    </button>
+                </div>
+            {:else}
+                <Lobby
+                    gameTitle="Galactic Conflict™"
+                    {playerName}
+                    showNameInput={false}
+                    {games}
+                    {loading}
+                    {error}
+                    useGameCard={true}
+                    joinPrompt="join an open game"
+                    onNameSubmit={handleNameSubmit}
+                    onNameChange={handleNameChange}
+                    onJoinGame={handleJoinGame}
+                    onCreateGame={() => (currentView = 'configure')}
+                    onbackHome={() => {
+                        currentView = 'home';
+                    }}
+                    onhowToPlay={() => (showInstructionsModal = true)}
+                    playWindowSchedule={playWindows}
+                >
+                    {#snippet gameCardSlot(game)}
+                        <GameCard {game} on:join={handleGameJoin} />
+                    {/snippet}
+                </Lobby>
+            {/if}
         {/if}
 
         {#if currentView === 'configure'}

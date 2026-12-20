@@ -8,6 +8,7 @@
         NameInput,
         PlatformAuthChip,
         resolveLobbyPlayerName,
+        shouldOpenLobbyView,
         useLobbyWebSocket
     } from 'shared-ui';
     import Home from '#lib/components/home/Home.svelte';
@@ -17,8 +18,6 @@
     import { VERSION } from '#lib/version.js';
     import { saveGameCreator, loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
-    import { joinByRoomCode } from '#lib/client/partyStart.js';
-    import { describeJoinFailure, normalizeJoinGameId } from '#lib/client/lobby/joinById.js';
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import { WEB_HOCKEY_CONSTANTS } from '#lib/game/constants/gameConstants.js';
@@ -31,12 +30,16 @@
     let currentView = $state<View>('home');
     let showInstructionsModal = $state(false);
     let playerName = $state('');
-    let showNameInput = $state(true);
+    let showNameInput = $state(false);
     let gamesManager = $state<OpenGamesManager | undefined>(undefined);
     let games: OpenGame[] = $state([]);
     let loading = $state(true);
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
+    let pendingCreate: {
+        playerSlots: unknown[];
+        settings: { tableSize: number; scoreTo: number; puckFriction?: string };
+    } | null = null;
 
     let unsubGames: (() => void) | undefined;
     let unsubLoading: (() => void) | undefined;
@@ -83,8 +86,9 @@
             if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
                 savePlayerName(resolved.playerName);
             }
-            initializeGamesManager();
         }
+        initializeGamesManager();
+        if (shouldOpenLobbyView()) currentView = 'lobby';
     });
 
     $effect(() => {
@@ -110,11 +114,13 @@
     });
 
     function handleNameSubmitFromInput({ name }: { name: string }) {
-        const firstEntry = !gamesManager;
         playerName = name;
         savePlayerName(name);
         showNameInput = false;
-        if (firstEntry) initializeGamesManager();
+        if (!gamesManager) initializeGamesManager();
+        const detail = pendingCreate;
+        pendingCreate = null;
+        if (detail) void handleGameCreated(detail);
     }
 
     function editName() {
@@ -122,7 +128,8 @@
     }
 
     function cancelEditName() {
-        if (playerName) showNameInput = false;
+        pendingCreate = null;
+        showNameInput = false;
     }
 
     function handleNameSubmit(name: string) {
@@ -138,20 +145,15 @@
         currentView = 'home';
     }
 
-    async function handleJoinByGameId(rawId: string) {
-        const gameId = normalizeJoinGameId(rawId);
-        try {
-            await GameApiClient.getGame(gameId);
-        } catch (err) {
-            throw new Error(describeJoinFailure(gameId, err));
-        }
-        await goto(playPath(gameId));
-    }
-
     async function handleGameCreated(detail: {
         playerSlots: unknown[];
         settings: { tableSize: number; scoreTo: number; puckFriction?: string };
     }) {
+        if (!playerName.trim()) {
+            pendingCreate = detail;
+            showNameInput = true;
+            return;
+        }
         try {
             const result = (await GameApiClient.createGame({
                 playerName,
@@ -203,18 +205,20 @@
         {#if currentView === 'home'}
             <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
             <p class="callsign-row" data-testid="callsign-row">
-                Playing as <strong>{playerName}</strong>
-                <button type="button" class="link-button" onclick={editName} data-testid="change-name-button">
-                    Change
-                </button>
+                {#if playerName}
+                    Playing as <strong>{playerName}</strong>
+                    <button type="button" class="link-button" onclick={editName} data-testid="change-name-button">
+                        Change
+                    </button>
+                {:else}
+                    Enter a name when you join or create a game.
+                {/if}
             </p>
             <Home
                 openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}
                 onConfigureNewGame={() => (currentView = 'configure')}
                 onHowToPlay={() => (showInstructionsModal = true)}
-                onJoinRoomCode={code => joinByRoomCode(code)}
-                onJoin={handleJoinByGameId}
                 playWindowSchedule={playWindows}
             />
         {:else if currentView === 'configure'}
@@ -232,6 +236,7 @@
                 {gamesManager}
                 joinMode="single"
                 joinPrompt="join an open game"
+                onCreateGame={() => (currentView = 'configure')}
                 onNameSubmit={handleNameSubmit}
                 onNameChange={name => {
                     playerName = name;

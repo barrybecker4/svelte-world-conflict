@@ -50,18 +50,20 @@
         {#if page.currentView === 'home'}
             <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
             <p class="callsign-row" data-testid="callsign-row">
-                Playing as <strong>{page.playerName}</strong>
-                <button type="button" class="link-button" onclick={page.editName} data-testid="change-name-button">
-                    Change
-                </button>
+                {#if page.playerName}
+                    Playing as <strong>{page.playerName}</strong>
+                    <button type="button" class="link-button" onclick={page.editName} data-testid="change-name-button">
+                        Change
+                    </button>
+                {:else}
+                    Enter a name when you join or create a game.
+                {/if}
             </p>
             <Home
                 openGamesCount={page.games.length}
                 onPlayLobby={page.goLobby}
                 onConfigureNewGame={page.goConfigure}
                 onHowToPlay={page.openInstructions}
-                onJoinRoomCode={page.joinByRoomCode}
-                onJoin={page.handleJoinByGameId}
                 playWindowSchedule={playWindows}
             />
         {:else if page.currentView === 'configure'}
@@ -86,6 +88,7 @@
                 onNameSubmit={page.handleNameSubmit}
                 onNameChange={page.handleNameChange}
                 onRetry={page.handleRetry}
+                onCreateGame={page.goConfigure}
                 onbackHome={page.goHome}
                 onhowToPlay={page.openInstructions}
                 playWindowSchedule={playWindows}

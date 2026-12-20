@@ -27,5 +27,5 @@ export function getLobbySlotInfo(
     if (player?.name) {
         return { ...base, type: 'taken', name: player.name, canJoin: false };
     }
-    return { ...base, type: 'open', name: 'Join', canJoin: true };
+    return { ...base, type: 'open', name: '', canJoin: true };
 }

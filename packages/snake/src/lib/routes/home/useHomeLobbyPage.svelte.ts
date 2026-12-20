@@ -1,16 +1,12 @@
 import { onDestroy, onMount } from 'svelte';
-import { goto } from '$app/navigation';
 import { OpenGamesManager, type OpenGame } from '#lib/components/lobby/OpenGamesManager.js';
-import { GameApiClient } from '#lib/client/api/GameApiClient.js';
-import { describeJoinFailure, normalizeJoinGameId } from '#lib/client/lobby/joinById.js';
 import { loadPlayerName, savePlayerName } from '#lib/client/stores/clientStorage.js';
 import { createAndEnterGame, type CreateGameDetail } from '#lib/routes/home/createGameFlow.js';
 import { bindOpenGamesManager, type OpenGamesBindings } from '#lib/routes/home/bindOpenGamesManager.js';
 import type { HomeView } from '#lib/routes/home/homeView.js';
 import { shouldEnableLobbyWs } from '#lib/routes/home/lobbyEnablement.js';
-import { joinByRoomCode } from '#lib/client/partyStart.js';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
-import { playPath, resolveLobbyPlayerName } from 'shared-ui';
+import { resolveLobbyPlayerName, shouldOpenLobbyView } from 'shared-ui';
 
 export type { HomeView };
 
@@ -18,12 +14,13 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
     let currentView = $state<HomeView>('home');
     let showInstructionsModal = $state(false);
     let playerName = $state('');
-    let showNameInput = $state(true);
+    let showNameInput = $state(false);
     let gamesManager = $state<OpenGamesManager | undefined>(undefined);
     let games: OpenGame[] = $state([]);
     let loading = $state(true);
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
+    let pendingCreate: CreateGameDetail | null = null;
 
     let bindings: OpenGamesBindings | undefined;
 
@@ -65,8 +62,9 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
             if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
                 savePlayerName(resolved.playerName);
             }
-            initializeGamesManager();
         }
+        initializeGamesManager();
+        if (shouldOpenLobbyView()) currentView = 'lobby';
     });
 
     onDestroy(() => {
@@ -80,10 +78,12 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
     });
 
     function handleNameSubmitFromInput({ name }: { name: string }) {
-        const firstEntry = !gamesManager;
         persistPlayerName(name);
         showNameInput = false;
-        if (firstEntry) initializeGamesManager();
+        initializeGamesManager();
+        const detail = pendingCreate;
+        pendingCreate = null;
+        if (detail) void handleGameCreated(detail);
     }
 
     /** Reopen the callsign screen to change a saved name. */
@@ -93,7 +93,8 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
 
     /** Leave the callsign screen without changing an existing name. */
     function cancelEditName() {
-        if (playerName) showNameInput = false;
+        pendingCreate = null;
+        showNameInput = false;
     }
 
     function handleNameSubmit(name: string) {
@@ -128,17 +129,12 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
         showInstructionsModal = false;
     }
 
-    async function handleJoinByGameId(rawId: string) {
-        const gameId = normalizeJoinGameId(rawId);
-        try {
-            await GameApiClient.getGame(gameId);
-        } catch (err) {
-            throw new Error(describeJoinFailure(gameId, err));
-        }
-        await goto(playPath(gameId));
-    }
-
     async function handleGameCreated(detail: CreateGameDetail) {
+        if (!playerName.trim()) {
+            pendingCreate = detail;
+            showNameInput = true;
+            return;
+        }
         const outcome = await createAndEnterGame(playerName, detail);
         if (!outcome.ok) {
             throw new Error(outcome.error);
@@ -196,11 +192,9 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
         goConfigure,
         openInstructions,
         closeInstructions,
-        handleJoinByGameId,
         handleGameCreated,
         handleLobbyUpdate,
         setWsConnected,
-        shouldEnableLobbyWs: lobbyWsEnabled,
-        joinByRoomCode
+        shouldEnableLobbyWs: lobbyWsEnabled
     };
 }

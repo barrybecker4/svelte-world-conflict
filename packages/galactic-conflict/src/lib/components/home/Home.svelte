@@ -13,13 +13,7 @@
         playWindowSchedule?: PlayWindowSchedule;
     }
 
-    let {
-        openGamesCount = 0,
-        onPlayLobby,
-        onConfigureNewGame,
-        onHowToPlay,
-        playWindowSchedule
-    }: Props = $props();
+    let { openGamesCount = 0, onPlayLobby, onConfigureNewGame, onHowToPlay, playWindowSchedule }: Props = $props();
 
     let showStats = $state(false);
 
@@ -38,7 +32,6 @@
     {onConfigureNewGame}
     {onHowToPlay}
     {playWindowSchedule}
-    onJoin={handleJoin}
 >
     {#snippet statsButton()}
         <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>

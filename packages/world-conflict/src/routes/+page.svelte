@@ -1,7 +1,16 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, AdBanner, GameInstructionsModal, Lobby, PlatformAuthChip, resolveLobbyPlayerName, useLobbyWebSocket } from 'shared-ui';
+    import {
+        playPath,
+        AdBanner,
+        GameInstructionsModal,
+        Lobby,
+        PlatformAuthChip,
+        resolveLobbyPlayerName,
+        shouldOpenLobbyView,
+        useLobbyWebSocket
+    } from 'shared-ui';
     import Home from '#lib/components/home/Home.svelte';
     import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
     import { useAudio } from '#lib/client/audio/useAudio.js';
@@ -22,7 +31,7 @@
     let currentView = $state<View>('home');
     let showInstructionsModal = $state(false);
     let userName = $state('');
-    let showNameInput = $state(true);
+    let showNameInput = $state(false);
     let playerName = $state('');
     let gamesManager = $state<OpenGamesManager | undefined>(undefined);
     let games: OpenGame[] = $state([]);
@@ -66,6 +75,7 @@
             }
         }
         initializeGamesManager();
+        if (shouldOpenLobbyView()) currentView = 'lobby';
     });
 
     // Load games when entering lobby (HTTP fallback when WebSocket fails or is slow)
@@ -191,11 +201,7 @@
 <div class="page-container">
     <div class="main-content">
         {#if currentView === 'home'}
-            <PlatformAuthChip
-                user={data.user}
-                signInUrl={data.signInUrl}
-                accountProfileUrl={data.accountProfileUrl}
-            />
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
             <Home
                 openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}
@@ -209,12 +215,14 @@
                 gameTitle="World Conflict™"
                 maxPlayers={4}
                 {playerName}
-                {showNameInput}
+                showNameInput={false}
                 {games}
                 {loading}
                 {error}
                 {wsConnected}
                 {gamesManager}
+                joinMode="slots"
+                onCreateGame={() => (currentView = 'configure')}
                 onNameSubmit={handleNameSubmit}
                 onNameChange={handleNameChange}
                 onRetry={handleRetry}

@@ -15,15 +15,19 @@
         error = null,
         loading = false,
         loadingText = 'Looking up room…',
-        buttonText = 'Join with code',
+        buttonText = 'Find room',
         onjoin
     }: Props = $props();
 
     let raw = $state('');
+    let localError = $state<string | null>(null);
+    const displayError = $derived(error ?? localError);
 
     function handleJoin() {
+        localError = null;
         const code = parseRoomCode(raw);
         if (!code) {
+            localError = 'Enter a four-character room code using letters or numbers, excluding I, O, 0 and 1.';
             return;
         }
         onjoin?.({ roomCode: code });
@@ -54,24 +58,18 @@
             onkeydown={handleKeydown}
             data-testid="room-code-input"
         />
-        <Button
-            variant="secondary"
-            size="md"
-            disabled={loading || !parseRoomCode(raw)}
-            onclick={handleJoin}
-            data-testid="join-room-code-btn"
-        >
+        <Button variant="secondary" size="md" disabled={loading} onclick={handleJoin} data-testid="join-room-code-btn">
             {#if loading}
                 <Spinner size="sm" />
             {/if}
-            {loading ? 'Joining…' : buttonText}
+            {loading ? 'Finding…' : buttonText}
         </Button>
     </div>
     {#if loading}
         <p class="status">{loadingText}</p>
     {/if}
-    {#if error}
-        <p class="error" role="alert">{error}</p>
+    {#if displayError}
+        <p class="error" role="alert">{displayError}</p>
     {/if}
 </section>
 

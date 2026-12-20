@@ -64,7 +64,7 @@
         {gameId}
         initialGame={load.pendingGame}
         onGameStarted={handleGameStarted}
-        onGameLeft={() => goto('/')}
+        onGameLeft={() => goto('/?view=lobby')}
     />
 {:else if load.gameState && gameId}
     <WarfrontGame

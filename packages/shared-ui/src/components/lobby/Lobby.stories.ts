@@ -99,7 +99,7 @@ const mockGamesManager: OpenGamesManager = {
         }
         return {
             type: 'open',
-            name: 'Join',
+            name: '',
             canJoin: true
         };
     },

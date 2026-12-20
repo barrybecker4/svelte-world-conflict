@@ -1,7 +1,18 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, Lobby, Home, GameInstructionsModal, Panel, Button, Spinner, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
+    import {
+        playPath,
+        Lobby,
+        Home,
+        GameInstructionsModal,
+        Panel,
+        Button,
+        Spinner,
+        useLobbyHomePage,
+        NameInput,
+        PlatformAuthChip
+    } from 'shared-ui';
     import type { LobbyGameRow } from 'shared-ui';
     import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
     import {
@@ -26,11 +37,8 @@
     } from '#lib/config/gameBranding.js';
     import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
     import NewGameOptionsFields from '#lib/components/NewGameOptionsFields.svelte';
-    import {
-        loadGameConfiguration,
-        saveGameConfiguration
-    } from '#lib/client/gameConfigStorage.js';
-    import { joinSudokuGame, saveSudokuPlayerSession } from '#lib/client/playerSession.js';
+    import { loadGameConfiguration, saveGameConfiguration } from '#lib/client/gameConfigStorage.js';
+    import { saveSudokuPlayerSession } from '#lib/client/playerSession.js';
     import { getErrorMessage } from '#lib/errorMessage.js';
     import { playWindows } from '#lib/config/playWindows.js';
 
@@ -81,7 +89,11 @@
     });
 
     async function createAndGo() {
-        if (!lobby.playerName.trim() || creating) return;
+        if (creating) return;
+        if (!lobby.playerName.trim()) {
+            lobby.requestName(() => void createAndGo());
+            return;
+        }
         lobby.error = null;
         maxPlayers = clampMaxPlayers(maxPlayers);
         creating = true;
@@ -106,203 +118,174 @@
             creating = false;
         }
     }
-
-    async function handleJoinByGameId(gameId: string) {
-        if (!gameId.trim()) throw new Error('Enter a game ID to join.');
-        if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
-        try {
-            await joinSudokuGame(storage, gameId, lobby.playerName);
-            await goto(playPath(gameId.trim()));
-        } catch (e) {
-            throw new Error(getErrorMessage(e) || 'Failed to join game', { cause: e });
-        }
-    }
 </script>
 
-{#if showInstructionsModal}
-    <GameInstructionsModal
-        tutorialCards={TUTORIAL_CARDS}
-        gameTitle={GAME_TITLE}
-        subtitle={GAME_INSTRUCTIONS_SUBTITLE}
-        userName={lobby.playerName || undefined}
-        version={VERSION}
-        oncomplete={() => (showInstructionsModal = false)}
-        onclose={() => (showInstructionsModal = false)}
-    >
-        {#snippet legalFooter()}
-            <LegalFooter />
-        {/snippet}
-    </GameInstructionsModal>
-{/if}
-
-{#if showNewGameDialog && lobby.view === 'home'}
-    <div
-        class="dialog-backdrop"
-        role="presentation"
-        onclick={() => (showNewGameDialog = false)}
-        onkeydown={e => {
-            if (e.key === 'Escape') showNewGameDialog = false;
-        }}
-    >
-        <div
-            class="dialog-wrap"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="new-game-title"
-            tabindex="-1"
-            onclick={e => e.stopPropagation()}
-            onkeydown={e => e.stopPropagation()}
+{#if lobby.showNameInput}
+    <div class="name-screen">
+        <NameInput
+            value={lobby.playerName}
+            title="Enter your name"
+            buttonText="Continue"
+            autofocus={true}
+            onsubmit={({ name }) => lobby.handleNameSubmit(name)}
+        />
+        <button type="button" onclick={() => lobby.cancelNameRequest()}>Cancel</button>
+    </div>
+{:else}
+    {#if showInstructionsModal}
+        <GameInstructionsModal
+            tutorialCards={TUTORIAL_CARDS}
+            gameTitle={GAME_TITLE}
+            subtitle={GAME_INSTRUCTIONS_SUBTITLE}
+            userName={lobby.playerName || undefined}
+            version={VERSION}
+            oncomplete={() => (showInstructionsModal = false)}
+            onclose={() => (showInstructionsModal = false)}
         >
-            <Panel variant="dark" size="md" customClass="new-game-panel">
-                <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
-                <p class="dialog-hint">
-                    Choose mode, grid size, and options. The host can start when ready, or the game auto-starts when all
-                    seats are filled.
-                </p>
-                <div class="dialog-fields">
-                    <NewGameOptionsFields
-                        bind:maxPlayers
-                        bind:playMode
-                        bind:difficulty
-                        bind:gridSize
-                        bind:allowValidation
-                        bind:showValidationReasons
-                        bind:allowPencilMarks
-                        bind:allowCellNotes
-                        bind:mistakeLimit
-                    />
-                </div>
-                {#if lobby.error}
-                    <p class="dialog-err">{lobby.error}</p>
+            {#snippet legalFooter()}
+                <LegalFooter />
+            {/snippet}
+        </GameInstructionsModal>
+    {/if}
+
+    {#if showNewGameDialog && lobby.view === 'home'}
+        <div
+            class="dialog-backdrop"
+            role="presentation"
+            onclick={() => (showNewGameDialog = false)}
+            onkeydown={e => {
+                if (e.key === 'Escape') showNewGameDialog = false;
+            }}
+        >
+            <div
+                class="dialog-wrap"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="new-game-title"
+                tabindex="-1"
+                onclick={e => e.stopPropagation()}
+                onkeydown={e => e.stopPropagation()}
+            >
+                <Panel variant="dark" size="md" customClass="new-game-panel">
+                    <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
+                    <p class="dialog-hint">
+                        Choose mode, grid size, and options. The host can start when ready, or the game auto-starts when
+                        all seats are filled.
+                    </p>
+                    <div class="dialog-fields">
+                        <NewGameOptionsFields
+                            bind:maxPlayers
+                            bind:playMode
+                            bind:difficulty
+                            bind:gridSize
+                            bind:allowValidation
+                            bind:showValidationReasons
+                            bind:allowPencilMarks
+                            bind:allowCellNotes
+                            bind:mistakeLimit
+                        />
+                    </div>
+                    {#if lobby.error}
+                        <p class="dialog-err">{lobby.error}</p>
+                    {/if}
+                    <div class="dialog-actions">
+                        <Button variant="ghost" disabled={creating} onclick={() => (showNewGameDialog = false)}>
+                            Cancel
+                        </Button>
+                        <Button variant="primary" loading={creating} disabled={creating} onclick={createAndGo}>
+                            {creating ? (maxPlayers === 1 ? 'Generating puzzle…' : 'Creating…') : 'Create Game'}
+                        </Button>
+                    </div>
+                </Panel>
+                {#if creating}
+                    <div class="create-busy-overlay" role="status" aria-live="polite">
+                        <Spinner size="lg" text={maxPlayers === 1 ? 'Generating puzzle…' : 'Creating game…'} />
+                    </div>
                 {/if}
-                <div class="dialog-actions">
-                    <Button variant="ghost" disabled={creating} onclick={() => (showNewGameDialog = false)}>
-                        Cancel
-                    </Button>
-                    <Button variant="primary" loading={creating} disabled={creating} onclick={createAndGo}>
-                        {creating
-                            ? maxPlayers === 1
-                                ? 'Generating puzzle…'
-                                : 'Creating…'
-                            : 'Create Game'}
-                    </Button>
-                </div>
-            </Panel>
+            </div>
+        </div>
+    {/if}
+
+    {#if lobby.view === 'home'}
+        <div class="home-wrap">
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
+            <Home
+                gameTitle={GAME_TITLE}
+                tagline={GAME_HOME_TAGLINE}
+                titleGradient={['#38bdf8', '#818cf8']}
+                backgroundImageSrc="/images/sudoku-race-home-bg.png"
+                backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.68), rgba(15, 23, 42, 0.45))"
+                openGamesCount={lobby.games.length}
+                onPlayLobby={lobby.goToLobby}
+                onConfigureNewGame={() => {
+                    lobby.error = null;
+                    showNewGameDialog = true;
+                }}
+                onHowToPlay={() => (showInstructionsModal = true)}
+                playWindowSchedule={playWindows}
+            >
+                {#snippet statsButton()}
+                    <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
+                {/snippet}
+
+                {#snippet statsModal()}
+                    <HistoricalStatsModal bind:isOpen={showStats} />
+                {/snippet}
+            </Home>
+            <div class="home-legal">
+                <LegalFooter compact />
+            </div>
+        </div>
+    {:else}
+        <div class="lobby-page">
+            <div class="lobby-header">
+                <h1>{GAME_TITLE} lobby</h1>
+                <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
+            </div>
+            <div class="create-panel">
+                <h2>New game options</h2>
+                <NewGameOptionsFields
+                    bind:maxPlayers
+                    bind:playMode
+                    bind:difficulty
+                    bind:gridSize
+                    bind:allowValidation
+                    bind:showValidationReasons
+                    bind:allowPencilMarks
+                    bind:allowCellNotes
+                    bind:mistakeLimit
+                />
+                <Button variant="primary" loading={creating} disabled={creating} onclick={createAndGo}>
+                    {creating ? (maxPlayers === 1 ? 'Generating puzzle…' : 'Creating…') : 'Create Game'}
+                </Button>
+            </div>
+            <Lobby
+                gameTitle={GAME_TITLE}
+                maxPlayers={MAX_PLAYERS}
+                playerName={lobby.playerName}
+                showNameInput={false}
+                games={lobby.games}
+                loading={lobby.loading}
+                error={lobby.error}
+                wsConnected={lobby.wsConnected}
+                gamesManager={lobby.gamesManager ?? undefined}
+                joinMode="single"
+                joinPrompt="join an open game"
+                {getJoiningLoadingText}
+                onCreateGame={createAndGo}
+                onNameSubmit={lobby.handleNameSubmit}
+                onNameChange={lobby.handleNameChange}
+                onRetry={() => lobby.gamesManager?.loadOpenGames()}
+                onbackHome={lobby.goHome}
+                playWindowSchedule={playWindows}
+            />
             {#if creating}
-                <div class="create-busy-overlay" role="status" aria-live="polite">
-                    <Spinner
-                        size="lg"
-                        text={maxPlayers === 1 ? 'Generating puzzle…' : 'Creating game…'}
-                    />
+                <div class="page-busy-overlay" role="status" aria-live="polite">
+                    <Spinner size="lg" text={maxPlayers === 1 ? 'Generating puzzle…' : 'Creating game…'} />
                 </div>
             {/if}
         </div>
-    </div>
-{/if}
-
-{#if lobby.view === 'name'}
-    <div class="name-screen">
-        <NameGateScreen
-            gameTitle={GAME_TITLE}
-            bind:playerName={lobby.playerName}
-            onsubmit={lobby.handleNameSubmit}
-        >
-            {#snippet footer()}
-                <LegalFooter compact />
-            {/snippet}
-        </NameGateScreen>
-    </div>
-{:else if lobby.view === 'home'}
-    <div class="home-wrap">
-        <PlatformAuthChip
-            user={data.user}
-            signInUrl={data.signInUrl}
-            accountProfileUrl={data.accountProfileUrl}
-        />
-        <Home
-            gameTitle={GAME_TITLE}
-            tagline={GAME_HOME_TAGLINE}
-            titleGradient={['#38bdf8', '#818cf8']}
-            backgroundImageSrc="/images/sudoku-race-home-bg.png"
-            backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.68), rgba(15, 23, 42, 0.45))"
-            openGamesCount={lobby.games.length}
-            onPlayLobby={lobby.goToLobby}
-            onConfigureNewGame={() => {
-                lobby.error = null;
-                showNewGameDialog = true;
-            }}
-            onHowToPlay={() => (showInstructionsModal = true)}
-            onJoin={handleJoinByGameId}
-            joinLoadingText="Joining… puzzle generation can take a few seconds."
-            playWindowSchedule={playWindows}
-        >
-            {#snippet statsButton()}
-                <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
-            {/snippet}
-
-            {#snippet statsModal()}
-                <HistoricalStatsModal bind:isOpen={showStats} />
-            {/snippet}
-        </Home>
-        <div class="home-legal">
-            <LegalFooter compact />
-        </div>
-    </div>
-{:else}
-    <div class="lobby-page">
-        <div class="lobby-header">
-            <h1>{GAME_TITLE} lobby</h1>
-            <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
-        </div>
-        <div class="create-panel">
-            <h2>New game options</h2>
-            <NewGameOptionsFields
-                bind:maxPlayers
-                bind:playMode
-                bind:difficulty
-                bind:gridSize
-                bind:allowValidation
-                bind:showValidationReasons
-                bind:allowPencilMarks
-                bind:allowCellNotes
-                bind:mistakeLimit
-            />
-            <Button variant="primary" loading={creating} disabled={creating} onclick={createAndGo}>
-                {creating
-                    ? maxPlayers === 1
-                        ? 'Generating puzzle…'
-                        : 'Creating…'
-                    : 'Create Game'}
-            </Button>
-        </div>
-        <Lobby
-            gameTitle={GAME_TITLE}
-            maxPlayers={MAX_PLAYERS}
-            playerName={lobby.playerName}
-            showNameInput={lobby.showNameInput}
-            games={lobby.games}
-            loading={lobby.loading}
-            error={lobby.error}
-            wsConnected={lobby.wsConnected}
-            gamesManager={lobby.gamesManager ?? undefined}
-            joinMode="single"
-            joinPrompt="join an open game"
-            getJoiningLoadingText={getJoiningLoadingText}
-            onNameSubmit={lobby.handleNameSubmit}
-            onNameChange={lobby.handleNameChange}
-            onRetry={() => lobby.gamesManager?.loadOpenGames()}
-            onbackHome={lobby.goHome}
-            playWindowSchedule={playWindows}
-        />
-        {#if creating}
-            <div class="page-busy-overlay" role="status" aria-live="polite">
-                <Spinner
-                    size="lg"
-                    text={maxPlayers === 1 ? 'Generating puzzle…' : 'Creating game…'}
-                />
-            </div>
-        {/if}
-    </div>
+    {/if}
 {/if}
 
 <style>

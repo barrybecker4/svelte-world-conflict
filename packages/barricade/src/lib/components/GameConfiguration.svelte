@@ -50,7 +50,6 @@
     let dragFrom = $state<number | null>(null);
 
     function handleSubmit() {
-        if (!playerName.trim()) return;
         onCreate(buildCreateGameSeats(slots, playerName), turnSeconds);
     }
 
@@ -155,9 +154,7 @@
 
     <section class="timer-section" aria-label="Time per turn">
         <label class="timer-label" for="turn-timer">
-            <MetricTooltip
-                text="Each player must finish their pawn move and wall within this time or lose."
-            >
+            <MetricTooltip text="Each player must finish their pawn move and wall within this time or lose.">
                 Time per turn
             </MetricTooltip>
             <span class="timer-value">{turnLabel}</span>
@@ -181,12 +178,7 @@
 
     <div class="actions">
         <Button variant="secondary" onclick={onBack} disabled={busy}>Back</Button>
-        <Button
-            variant="primary"
-            data-testid="create-game"
-            onclick={handleSubmit}
-            disabled={busy || !playerName.trim()}
-        >
+        <Button variant="primary" data-testid="create-game" onclick={handleSubmit} disabled={busy}>
             {busy ? 'Creating…' : 'Create Game'}
         </Button>
     </div>
