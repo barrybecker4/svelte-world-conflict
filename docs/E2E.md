@@ -22,6 +22,7 @@ Smoke E2E tests guard shared multiplayer code and per-game lobby → play flows 
 | tic-tac-toe          | 5174                                     | Requires `dev:wrangler` (KV)                                                            |
 | code-cracker         | 5193                                     | Requires `dev:wrangler` (KV); host Start (no auto-start)                                |
 | q-day                | 5194                                     | Requires `dev:wrangler` (KV); toy PQ signatures; co-op auto-start when seats fill       |
+| barricade            | 5192                                     | Requires `dev:wrangler` (KV); 2-player pawn race; auto-start when seats fill            |
 | space-war            | 5182                                     |                                                                                         |
 | splash               | 5189                                     | MLS-MPM fluid arena (room 8796)                                                         |
 | snake                | 5187                                     |                                                                                         |
@@ -32,7 +33,7 @@ Excluded from smoke coverage: none for local smoke (tic-tac-toe included). **mas
 
 Games with **concurrent lobby join** E2E (`test:e2e:concurrent`): boggle, fermi-showdown, tank-battle, space-war, galactic-conflict, into-the-singularity, depths-and-dragons. These use server-side auto-assign + retry when several players join at once.
 
-Games with **waiting room sync** E2E (`test:e2e:waiting-room`): babble, boggle, capablanca-shogi, code-cracker, depths-and-dragons, fermi-showdown, galactic-conflict, galactopoly, into-the-singularity, matchwise, q-day, quantum-tic-tac-toe, snake, space-war, splash, sudoku-race, tank-battle, tic-tac-toe, warfront, web-hockey, world-conflict. Shared scenarios live in [`e2e-shared/helpers/waitingRoomSync.ts`](../packages/e2e-shared/src/helpers/waitingRoomSync.ts) (tag `@waiting-room`).
+Games with **waiting room sync** E2E (`test:e2e:waiting-room`): babble, barricade, boggle, capablanca-shogi, code-cracker, depths-and-dragons, fermi-showdown, galactic-conflict, galactopoly, into-the-singularity, matchwise, q-day, quantum-tic-tac-toe, snake, space-war, splash, sudoku-race, tank-battle, tic-tac-toe, warfront, web-hockey, world-conflict. Shared scenarios live in [`e2e-shared/helpers/waitingRoomSync.ts`](../packages/e2e-shared/src/helpers/waitingRoomSync.ts) (tag `@waiting-room`).
 
 ### Waiting room sync scenarios (all games using `defineWaitingRoomSyncTests`)
 

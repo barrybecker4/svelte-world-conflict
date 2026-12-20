@@ -31,6 +31,7 @@ on:
                     - warfront
                     - web-hockey
                     - splash
+                    - barricade
 
 concurrency:
     group: e2e-waiting-room-${{ github.ref }}
@@ -44,7 +45,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                game: ${{ inputs.game == 'all' && fromJSON('["world-conflict", "galactic-conflict", "galactopoly", "into-the-singularity", "fermi-showdown", "quantum-tic-tac-toe", "boggle", "babble", "sudoku-race", "matchwise", "depths-and-dragons", "tank-battle", "space-war", "capablanca-shogi", "tic-tac-toe", "q-day", "code-cracker", "snake", "warfront", "web-hockey", "splash"]') || fromJSON(format('["{0}"]', inputs.game)) }}
+                game: ${{ inputs.game == 'all' && fromJSON('["world-conflict", "galactic-conflict", "galactopoly", "into-the-singularity", "fermi-showdown", "quantum-tic-tac-toe", "boggle", "babble", "sudoku-race", "matchwise", "depths-and-dragons", "tank-battle", "space-war", "capablanca-shogi", "tic-tac-toe", "q-day", "code-cracker", "snake", "warfront", "web-hockey", "splash", "barricade"]') || fromJSON(format('["{0}"]', inputs.game)) }}
         steps:
             - uses: actions/checkout@v7
 
