@@ -77,6 +77,12 @@ export { parseAuthConfigFromEnv, isAuthDevBypass } from './auth/authEnv';
 export { handleUpdateDisplayName, handleUpdateNewsletterOptIn } from './auth/profileHandler';
 export { resolveAuthRedirect, isAbsoluteAuthRedirect } from './auth/safeAuthRedirect';
 export {
+    resolveProfileReturnTo,
+    resolvePostVerifyLocation,
+    canonicalGameOrigin,
+    isExternalProfileReturn
+} from './auth/profileReturn';
+export {
     getAccountPlatformBaseUrl,
     buildAccountPlatformLoginUrl,
     accountPlatformRedirectOpts,

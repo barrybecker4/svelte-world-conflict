@@ -29,6 +29,11 @@ describe('resolveAuthRedirect', () => {
         expect(resolveAuthRedirect('https://evil.example.com/', '/safe')).toBe('/safe');
     });
 
+    it('rejects Cloudflare Pages hosts so SSO returns use the custom domain', () => {
+        expect(resolveAuthRedirect('https://q-day.pages.dev/', '/profile')).toBe('/profile');
+        expect(resolveAuthRedirect('https://q-day.pages.dev/', '')).toBe('');
+    });
+
     it('rejects http on public hosts', () => {
         expect(resolveAuthRedirect('http://galactic-conflict.barrybecker4.org/', '/')).toBe('/');
     });
