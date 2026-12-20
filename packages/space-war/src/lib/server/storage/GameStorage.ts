@@ -442,7 +442,7 @@ export class GameStorage {
             return false;
         }
 
-        return await removePlayerFromGameOp(game, slotIndex, g => this.saveGame(g));
+        return removePlayerFromGameOp(game, slotIndex, (g, expected) => this.saveGame(g, expected));
     }
 
     /**

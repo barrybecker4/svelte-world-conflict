@@ -184,46 +184,35 @@ export async function withRetry<T>(
     throw new Error(`${operationName} failed unexpectedly`);
 }
 
-/**
- * Start a pending game
- */
-export async function startGame(
-    gameId: string,
-    gameStorage: GameStorage
-): Promise<{ success: boolean; gameState?: GalacticGameStateData; game?: GameRecord }> {
-    try {
-        const gameRecord = await gameStorage.loadGame(gameId);
-
-        if (!gameRecord || gameRecord.status !== 'PENDING' || !gameRecord.pendingConfiguration) {
-            return { success: false };
+/** Apply the transition to the same versioned record as the final seat claim. */
+export function activatePendingGame(game: GameRecord): void {
+    if (game.status !== 'PENDING' || !game.pendingConfiguration) throw new Error('Game is not pending');
+    const state = GalacticGameState.createInitialState(
+        game.gameId,
+        game.pendingConfiguration.playerSlots,
+        game.pendingConfiguration.settings!,
+        `seed-${game.gameId}`
+    );
+    for (const player of state.players) {
+        const seated = game.players.find(p => p.slotIndex === player.slotIndex);
+        if (seated && !seated.isAI) {
+            player.name = seated.name;
+            player.userId = seated.userId;
         }
-
-        // Create game state from pending configuration
-        const gameState = GalacticGameState.createInitialState(
-            gameId,
-            gameRecord.pendingConfiguration.playerSlots,
-            gameRecord.pendingConfiguration.settings!,
-            `seed-${gameId}`
-        );
-
-        // Update game record
-        gameRecord.status = 'ACTIVE';
-        gameRecord.gameState = stateForPersistence(gameState.toJSON());
-        gameRecord.players = gameState.players;
-        delete gameRecord.pendingConfiguration;
-        delete gameRecord.rematchArrivedSlots;
-
-        await gameStorage.saveGame(gameRecord);
-
-        await WebSocketNotifications.gameStarted(gameId, gameRecord.gameState);
-        await broadcastGameSnapshot(gameId, gameRecord.gameState);
-        await WebSocketNotifications.lobbyGameRemoved(gameId);
-
-        logger.info(`Game ${gameId} started with ${gameRecord.players.length} players`);
-
-        return { success: true, gameState: gameRecord.gameState, game: gameRecord };
-    } catch (error) {
-        logger.error(`Failed to start game ${gameId}:`, error);
-        return { success: false };
     }
+    game.status = 'ACTIVE';
+    game.gameState = stateForPersistence(state.toJSON());
+    game.players = state.players;
+    delete game.pendingConfiguration;
+    delete game.rematchArrivedSlots;
+}
+
+export async function notifyPendingTransition(game: GameRecord): Promise<void> {
+    if (game.status !== 'ACTIVE' || !game.gameState) {
+        return WebSocketNotifications.notifyLobbyRosterChange(game, false);
+    }
+    await WebSocketNotifications.lobbyGameRemoved(game.gameId);
+    await WebSocketNotifications.gameStarted(game.gameId, game.gameState);
+    await WebSocketNotifications.gameUpdate(game.gameId, game.gameState);
+    await broadcastGameSnapshot(game.gameId, game.gameState);
 }

@@ -1,6 +1,6 @@
 import { GameStorage } from '#lib/server/storage/GameStorage.js';
 import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
-import { handleApiError, generateGameId, startGame } from '#lib/server/api-utils.js';
+import { handleApiError, generateGameId, activatePendingGame, notifyPendingTransition } from '#lib/server/api-utils.js';
 import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 import { createRematchRecord } from '#lib/game/rematch.js';
 import type { GameRecord } from '#lib/server/storage/types.js';
@@ -11,11 +11,7 @@ export const galacticConflictRematchRoutes = createRematchRouteKit<App.Platform,
     generateGameId,
     createRematchRecord,
     redactGame: game => game,
-    activateInPlace: false,
-    activate: async (game, _now, storage) => {
-        const result = await startGame(game.gameId, storage as GameStorage);
-        return result.game ?? undefined;
-    },
+    activate: activatePendingGame,
     onCreated: async ({ rematchGame, platform }) => {
         await GameStatsService.create(platform).recordGameStarted(rematchGame);
         if (rematchGame.status === 'PENDING') {
@@ -29,6 +25,6 @@ export const galacticConflictRematchRoutes = createRematchRouteKit<App.Platform,
     notifySourceUpdated: async () => {
         // rematchGameId lives on the GameRecord; clients poll GET while the overlay is open.
     },
-    notifyRosterChange: (game, started) => WebSocketNotifications.notifyLobbyRosterChange(game, started),
+    notifyRosterChange: notifyPendingTransition,
     handleError: (error, operation) => handleApiError(error, operation)
 });

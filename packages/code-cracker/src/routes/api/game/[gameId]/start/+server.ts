@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { handleApiError } from '#lib/server/api-utils.js';
+import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 import {
     activateGameFromLobby,
@@ -51,7 +52,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 activateGameFromLobby(game, Date.now());
                 return game;
             },
-            notify: 'started+update',
+            notify: game => WebSocketNotifications.notifyLobbyRosterChange(game, true),
             recordCompletion: false
         });
         return jsonMutationResult(result);

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkerGameRecordStore } from 'multiplayer-framework/shared';
 import { POST as create } from '../../routes/api/game/new/+server';
+import { POST as join } from '../../routes/api/game/[gameId]/join/+server';
+import { POST as leave } from '../../routes/api/game/[gameId]/leave/+server';
 import { GET as lookup } from '../../routes/api/games/code/[code]/+server';
 import { GET as snapshot } from '../../routes/api/game/[gameId]/+server';
 import { createRematchRecord } from '#lib/game/rematch.js';
@@ -21,15 +23,21 @@ function setupPlatform(): App.Platform {
     return { env: { Q_DAY_KV: kv } } as unknown as App.Platform;
 }
 
-async function createRoom() {
+async function createRoom(maxPlayers = 2) {
     const platform = setupPlatform();
     const request = new Request('http://localhost/api/game/new', {
         method: 'POST',
-        body: JSON.stringify({ playerName: 'Host', maxPlayers: 2 })
+        body: JSON.stringify({ playerName: 'Host', maxPlayers })
     });
     const response = await create({ request, platform, locals: {} } as Parameters<typeof create>[0]);
     const find = (code: string) => lookup({ platform, params: { code } });
-    return { platform, response, storage: GameStorage.create(platform), find };
+    const post = (action: typeof join | typeof leave, body: object) =>
+        action({
+            platform,
+            params: { gameId: 'qd-test' },
+            request: new Request('http://localhost/', { method: 'POST', body: JSON.stringify(body) })
+        } as Parameters<typeof join>[0] & Parameters<typeof leave>[0]);
+    return { platform, response, storage: GameStorage.create(platform), find, post };
 }
 
 describe('Q-Day invitations', () => {
@@ -41,9 +49,44 @@ describe('Q-Day invitations', () => {
         vi.spyOn(roomCodes, 'resolve').mockResolvedValue('qd-test');
         vi.spyOn(roomCodes, 'release').mockResolvedValue(undefined);
         vi.spyOn(WebSocketNotifications, 'lobbyGameCreated').mockResolvedValue(undefined);
+        vi.spyOn(WebSocketNotifications, 'notifyLobbyRosterChange').mockResolvedValue(undefined);
+        vi.spyOn(WebSocketNotifications, 'notifyLobbyClosed').mockResolvedValue(undefined);
     });
 
     afterEach(() => vi.restoreAllMocks());
+
+    it('transfers the host in HTTP and live summaries, then removes the room and code on last leave', async () => {
+        const { storage, post, find } = await createRoom(3);
+        expect((await post(join, { playerName: 'Pat', slotIndex: 2 })).status).toBe(200);
+        expect((await post(leave, { slotIndex: 0 })).status).toBe(200);
+        const [row] = await storage.getOpenGames();
+        const [game, started] = vi.mocked(WebSocketNotifications.notifyLobbyRosterChange).mock.calls[1];
+        expect(started).toBe(false);
+        const expected = { creator: 'Pat', hostSlotIndex: 2, playerCount: 1, roomCode: 'ABCD' };
+        expect(toOpenGameDisplay(row)).toMatchObject(expected);
+        expect(summaryToOpenGameDisplay(gameRecordToLobbySummary(game))).toMatchObject(expected);
+        expect((await find('ABCD')).status).toBe(200);
+        expect(roomCodes.release).not.toHaveBeenCalled();
+
+        expect(await (await post(leave, { slotIndex: 2 })).json()).toEqual({ success: true, gameDeleted: true });
+        expect(await storage.loadGame('qd-test')).toBeNull();
+        expect(await storage.getOpenGames()).toEqual([]);
+        expect(roomCodes.release).toHaveBeenCalledWith('qd-test');
+        expect(WebSocketNotifications.notifyLobbyClosed).toHaveBeenCalledWith('qd-test');
+        expect((await find('ABCD')).status).toBe(404);
+    });
+
+    it('starts exactly once on the last seat and refuses pending leave after start', async () => {
+        const { storage, post } = await createRoom();
+        expect((await post(join, { playerName: 'Pat', slotIndex: 1 })).status).toBe(200);
+        expect((await post(join, { playerName: 'Sam', slotIndex: 1 })).status).toBe(400);
+        expect((await post(leave, { slotIndex: 0 })).status).toBe(400);
+        expect((await storage.loadGame('qd-test'))?.status).toBe('ACTIVE');
+        expect(WebSocketNotifications.notifyLobbyRosterChange).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ status: 'ACTIVE' }), true
+        );
+        expect(WebSocketNotifications.notifyLobbyClosed).not.toHaveBeenCalled();
+    });
 
     it('publishes the saved code to the host, both lobby paths and the pending snapshot', async () => {
         const { platform, response, storage } = await createRoom();

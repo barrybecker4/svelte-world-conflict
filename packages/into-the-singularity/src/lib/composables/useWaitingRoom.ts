@@ -9,7 +9,6 @@ import {
 import { fireWaitingRoomLeft, fireWaitingRoomStarted } from '#lib/composables/waiting-room/waitingRoomEvents.js';
 import { loadWaitingRoomCreator } from '#lib/composables/waiting-room/waitingRoomCreator.js';
 import { registerWaitingRoomConnectionHandlers } from '#lib/composables/waiting-room/waitingRoomConnection.js';
-import { startWaitingRoomPolling } from '#lib/composables/waiting-room/waitingRoomPolling.js';
 import type { WaitingRoomGame } from '#lib/composables/waiting-room/waitingRoomTypes.js';
 
 export type { WaitingRoomGame };
@@ -53,16 +52,37 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
         setIsCreator
     } = params;
 
-    let stopPolling: (() => void) | null = null;
     let webSocketClient: GameWebSocketClient | null = null;
+    let connectionSnapshot: Promise<void> | undefined;
+    let refreshSequence = 0;
+    let syncError: 'connection' | 'refresh' | null = null;
+    let playerSlotIndex: number | null = null;
     let hasStarted = false;
     let previewing = false;
     let destroyed = false;
 
+    function closePreview(message: string) {
+        destroy();
+        previewing = true;
+        setCurrentPlayerId(null);
+        setIsCreator(false);
+        setGame(null);
+        setError(message);
+    }
+
+    function isClosed(data: unknown) {
+        if (!data || typeof data !== 'object' || !('status' in data)) return false;
+        // Singularity publishes a completed, empty roster when the last human leaves.
+        return (
+            data.status === 'CLOSED' ||
+            (data.status === 'COMPLETED' && 'players' in data && Array.isArray(data.players) && !data.players.length)
+        );
+    }
+
     function notifyGameStarted(): void {
-        if (hasStarted) return;
+        if (destroyed || hasStarted) return;
         if (previewing) {
-            setError('This game has already started.');
+            closePreview('This game has already started.');
             return;
         }
         hasStarted = true;
@@ -73,27 +93,40 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
         fireWaitingRoomLeft(dispatch, getOngameLeft);
     }
 
-    function updateConnectionState(isConnected: boolean): void {
-        setIsConnected(isConnected);
-    }
-
     async function refreshGame(): Promise<void> {
+        if (destroyed) return;
         const gameId = getGameId();
+        const sequence = ++refreshSequence;
         try {
             const data = await fetchWaitingRoomGame(gameId);
+            if (destroyed || sequence !== refreshSequence || gameId !== getGameId()) return;
+            if (isClosed(data)) {
+                closePreview('This room has closed.');
+                return;
+            }
             if (data.status === 'ACTIVE') {
                 notifyGameStarted();
                 return;
             }
+            if (syncError === 'refresh') {
+                syncError = null;
+                setError(null);
+            }
+            if (data.hostSlotIndex !== undefined) {
+                setIsCreator(playerSlotIndex !== null && playerSlotIndex === data.hostSlotIndex);
+            }
             setGame(data);
         } catch (error) {
-            logger.warn('Failed to refresh game:', error);
+            if (destroyed || sequence !== refreshSequence || gameId !== getGameId()) return;
+            syncError = 'refresh';
+            setError(error instanceof Error ? error.message : 'Failed to refresh game');
         }
     }
 
     async function handleStartGame(): Promise<void> {
         const gameId = getGameId();
         setLoading(true);
+        syncError = null;
         setError(null);
         try {
             await performStartWaitingRoomGame(gameId);
@@ -120,15 +153,16 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
             return;
         }
 
+        syncError = null;
         try {
             const { serverError } = await performLeaveWaitingRoomRequest(gameId, playerId);
             if (serverError) {
-                logger.warn('Failed to leave game:', serverError);
+                setError(serverError);
+                return;
             }
-        } catch (error) {
-            logger.error('Failed to leave game:', error);
-        } finally {
             notifyGameLeft();
+        } catch (error) {
+            setError(error instanceof Error ? error.message : 'Failed to leave game');
         }
     }
 
@@ -162,11 +196,17 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
     function setupWebSocketHandlers(): void {
         if (!webSocketClient) return;
         registerWaitingRoomConnectionHandlers(webSocketClient, {
-            onGameStarted: () => {
-                notifyGameStarted();
+            onGameStarted: notifyGameStarted,
+            onGameUpdate: payload => {
+                if (destroyed) return;
+                if (isClosed(payload)) {
+                    closePreview('This room has closed.');
+                    return;
+                }
                 void refreshGame();
             },
             onPlayerJoined: (payload: unknown) => {
+                if (destroyed) return;
                 applyPendingSnapshotFromPlayerJoined(payload);
                 void refreshGame();
             },
@@ -174,13 +214,21 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
                 void refreshGame();
             },
             onConnected: () => {
-                updateConnectionState(true);
+                if (destroyed) return;
+                setIsConnected(true);
+                if (syncError === 'connection') {
+                    syncError = null;
+                    setError(null);
+                }
+                connectionSnapshot = refreshGame();
             },
             onDisconnected: () => {
-                updateConnectionState(false);
+                setIsConnected(false);
             },
-            onError: () => {
-                updateConnectionState(false);
+            onError: message => {
+                if (destroyed) return;
+                syncError = 'connection';
+                setError(message);
             }
         });
     }
@@ -189,31 +237,28 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
         const gameId = getGameId();
         const spectate = params.getSpectate?.() ?? false;
         const creator = spectate ? null : loadWaitingRoomCreator(gameId, getGame?.()?.players);
-        previewing = !spectate && creator?.playerSlotIndex == null;
-        setCurrentPlayerId(creator?.playerSlotIndex ?? null);
+        playerSlotIndex = creator?.playerSlotIndex ?? null;
+        previewing = !spectate && playerSlotIndex === null;
+        setCurrentPlayerId(playerSlotIndex);
         setIsCreator(creator?.isCreator ?? false);
         const playerId = creator?.playerId ?? undefined;
         try {
             webSocketClient = new GameWebSocketClient(playerId);
             setupWebSocketHandlers();
             await webSocketClient.connect(gameId);
-            if (destroyed) return;
-            updateConnectionState(true);
+            await connectionSnapshot;
         } catch (error) {
             if (destroyed) return;
-            updateConnectionState(false);
-            logger.error('Failed to connect WebSocket:', error);
+            setIsConnected(false);
+            syncError = 'connection';
+            setError(error instanceof Error ? error.message : 'Failed to connect to the waiting room');
+            if (!getGame?.()) await refreshGame();
         }
-
-        stopPolling = startWaitingRoomPolling(refreshGame);
-        await refreshGame();
     }
 
     function destroy(): void {
         destroyed = true;
-        stopPolling?.();
-        stopPolling = null;
-        updateConnectionState(false);
+        setIsConnected(false);
         if (webSocketClient != null) {
             webSocketClient.disconnect();
             webSocketClient = null;

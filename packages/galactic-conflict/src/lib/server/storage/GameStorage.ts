@@ -100,6 +100,7 @@ export class GameStorage {
         const existingKv = await this.loadGameFromKVOnly(game.gameId);
 
         if (game.status === 'PENDING') {
+            game.hostSlotIndex ??= game.players.find(p => !p.isAI)?.slotIndex;
             await withPendingGameSaveLock(game.gameId, async () => {
                 const freshKv = await this.loadGameFromKVOnly(game.gameId);
                 if (expectedLastUpdateAt !== undefined) {
@@ -274,6 +275,7 @@ export class GameStorage {
         return {
             gameId: gameInfo.gameId,
             roomCode: gameInfo.roomCode,
+            hostSlotIndex: gameInfo.hostSlotIndex,
             status: 'PENDING',
             createdAt: gameInfo.createdAt,
             lastUpdateAt: gameInfo.createdAt,

@@ -35,9 +35,15 @@ describe('movePlayerToEmptySeat', () => {
 
     it('updates hostSlotIndex when the host moves', () => {
         const game = lobby();
+        game.rematchArrivedSlots = [0, 2];
+        game.players[0].role = 'A';
+        game.players[1].role = 'B';
         const result = movePlayerToEmptySeat(game, 0, 1);
         expect(result.ok).toBe(true);
         expect(game.hostSlotIndex).toBe(1);
+        expect(game.rematchArrivedSlots).toEqual([1, 2]);
+        expect(game.players[0].role).toBe('A');
+        expect(game.players[1].role).toBe('B');
         expect(game.players.find(p => p.slotIndex === 1)?.name).toBe('Host');
     });
 

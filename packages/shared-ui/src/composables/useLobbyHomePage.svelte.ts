@@ -45,27 +45,30 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
     let games = $state<TGame[]>([]);
     let loading = $state(true);
     let error = $state<string | null>(null);
+    let connectionError = $state<string | null>(null);
     let wsConnected = $state(false);
 
     let unsub: (() => void)[] = [];
 
-    useLobbyWebSocket({
+    const lobbySocket = useLobbyWebSocket({
         config: websocketConfig,
         gameIdentifier,
         onUpdate: message => gamesManager?.handleLobbyUpdate(message),
         enabled: () => (view === 'home' || view === 'lobby') && !!gamesManager,
         onConnectionChange: connected => {
-            if (gamesManager) {
-                gamesManager.wsConnected.set(connected);
-            }
+            if (connected) connectionError = null;
+            gamesManager?.wsConnected.set(connected);
+        },
+        onError: err => {
+            connectionError = err.message;
         }
     });
 
-    $effect(() => {
-        if (view === 'lobby' && gamesManager) {
-            void gamesManager.loadOpenGames();
-        }
-    });
+    function retry() {
+        if (!wsConnected) void lobbySocket.reconnect();
+        else connectionError = null;
+        void gamesManager?.loadOpenGames();
+    }
 
     function initGamesManager() {
         if (gamesManager) return;
@@ -147,7 +150,7 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
             return loading;
         },
         get error() {
-            return error;
+            return error ?? connectionError;
         },
         set error(message: string | null) {
             error = message;
@@ -157,6 +160,7 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
         },
         handleNameSubmit,
         handleNameChange,
+        retry,
         goToLobby,
         goHome,
         initGamesManager

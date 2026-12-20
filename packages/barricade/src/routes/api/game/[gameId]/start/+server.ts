@@ -17,7 +17,7 @@ export const POST: RequestHandler = createHostStartHandler<App.Platform, HostSta
                 if (!game) return null;
                 return { ...game, hostSlotIndex: game.hostSlotIndex ?? 0 };
             },
-            saveGame: (game: HostStartGame) => storage.saveGame(game)
+            saveGame: (game, version) => storage.saveGame(game, version)
         };
     },
     canStart: canHostStart,

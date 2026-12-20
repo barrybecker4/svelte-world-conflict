@@ -33,12 +33,14 @@ export interface NamedSeatPlayer {
 export interface PendingPlayerSlot {
     slotIndex: number;
     type: string;
+    name?: string;
     /** Rematch: name of the player who held this seat last game (see openAbsentHumanRematchSlots). */
     reservedFor?: string;
 }
 
 export interface PendingConfigurationLike {
     playerSlots?: PendingPlayerSlot[];
+    hostSlotIndex?: number;
 }
 
 /** Returns the `slotIndex` of the first unnamed seat, or -1 when full. */
@@ -95,8 +97,53 @@ export function findFirstUnclaimedStudentSlot(game: {
     return studentSlots.find(slot => !game.slotClaims?.[String(slot)]) ?? -1;
 }
 
-/** Host = lowest non-AI player slot on the pending (or active) player list. */
-export function getHostSlotIndex(players: Array<{ slotIndex: number; isAI?: boolean }>): number | null {
+type ArenaSeat = { slotIndex: number; isAI?: boolean };
+
+/** A replacement in a lower seat must not displace a transferred host. */
+export function getHostSlotIndex(players: ArenaSeat[], hostSlotIndex?: number): number | null {
+    if (hostSlotIndex !== undefined && players.some(p => !p.isAI && p.slotIndex === hostSlotIndex)) {
+        return hostSlotIndex;
+    }
     const humans = players.filter(p => !p.isAI).sort((a, b) => a.slotIndex - b.slotIndex);
     return humans[0]?.slotIndex ?? null;
+}
+
+export function isArenaHost(
+    game: { players: ArenaSeat[]; pendingConfiguration?: PendingConfigurationLike } | null,
+    slotIndex: number | null
+): boolean {
+    return (
+        game !== null &&
+        slotIndex !== null &&
+        getHostSlotIndex(game.players, game.pendingConfiguration?.hostSlotIndex) === slotIndex
+    );
+}
+
+/** Mutate the pending record once so the seat, rematch arrival and host change save together. */
+export function releaseArenaSeat(
+    game: {
+        status: string;
+        players: ArenaSeat[];
+        pendingConfiguration?: PendingConfigurationLike;
+        rematchArrivedSlots?: number[];
+    },
+    slotIndex: number
+): boolean {
+    const config = game.pendingConfiguration;
+    if (game.status !== 'PENDING' || !config) return false;
+    const slot = config.playerSlots?.find(s => s.slotIndex === slotIndex);
+    const playerIndex = game.players.findIndex(p => !p.isAI && p.slotIndex === slotIndex);
+    if (slot?.type !== 'Set' || playerIndex < 0) return false;
+
+    slot.type = 'Open';
+    delete slot.name;
+    delete slot.reservedFor;
+    game.players.splice(playerIndex, 1);
+    if (game.rematchArrivedSlots) {
+        game.rematchArrivedSlots = game.rematchArrivedSlots.filter(index => index !== slotIndex);
+    }
+    const host = getHostSlotIndex(game.players, config.hostSlotIndex);
+    if (host === null) delete config.hostSlotIndex;
+    else config.hostSlotIndex = host;
+    return true;
 }

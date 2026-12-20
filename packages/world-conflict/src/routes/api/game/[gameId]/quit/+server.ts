@@ -7,7 +7,7 @@ import { checkGameEnd } from '#lib/game/mechanics/endGameLogic.js';
 import { logger } from 'multiplayer-framework/shared';
 import { eliminateAndAdvanceTurn, getActiveSlots } from '#lib/server/utils/playerGameUtils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
-import { removePlayerFromPendingGame, validatePendingLeaveIdentity } from '#lib/server/routes/pendingRoster.js';
+import { leavePendingGame } from '#lib/server/routes/pendingRoster.js';
 
 interface QuitGameRequest {
     playerId: string;
@@ -37,7 +37,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Game not found' }, { status: 404 });
         }
 
-        const playerSlotIndex = parseInt(playerId);
+        const playerSlotIndex = Number(playerId);
         const player = game.players.find(p => p.slotIndex === playerSlotIndex);
 
         if (!player) {
@@ -45,12 +45,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         if (game.status === 'PENDING') {
-            const identityError = validatePendingLeaveIdentity(player, playerName);
-            if (identityError) {
-                logger.warn(`Rejected leave for pending game ${gameId}: ${identityError}`);
-                return json({ error: identityError }, { status: 409 });
-            }
-            return await quitFromPendingGame(gameId, game, playerSlotIndex, player, playerId, gameStorage);
+            return await leavePendingGame(gameStorage, game, player, playerName);
         } else {
             return await quitFromActiveGame(gameId, game, player, gameStorage);
         }
@@ -59,42 +54,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return json({ error: 'Failed to process quit' }, { status: 500 });
     }
 };
-
-async function quitFromPendingGame(
-    gameId: string,
-    game: GameRecord,
-    playerSlotIndex: number,
-    player: Player,
-    playerId: string,
-    gameStorage: GameStorage
-) {
-    if (game.players.length === 1) {
-        await gameStorage.deleteGame(gameId);
-        logger.info(`Deleted pending game ${gameId} - last player left`);
-
-        await WebSocketNotifications.lobbyGameRemoved(gameId);
-
-        return json({
-            success: true,
-            message: 'Game deleted - you were the last player',
-            gameDeleted: true
-        });
-    } else {
-        const updatedGame = removePlayerFromPendingGame(game, playerSlotIndex);
-
-        await gameStorage.saveGame(updatedGame);
-        logger.info(`Player ${player.name} left pending game ${gameId}`);
-
-        await WebSocketNotifications.playerLeft(gameId, playerId, updatedGame);
-        await WebSocketNotifications.lobbyGameUpdated(updatedGame);
-
-        return json({
-            success: true,
-            message: `${player.name} left the game`,
-            game: updatedGame
-        });
-    }
-}
 
 async function quitFromActiveGame(gameId: string, game: GameRecord, player: Player, gameStorage: GameStorage) {
     const playerSlotIndex = player.slotIndex;

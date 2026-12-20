@@ -8,5 +8,6 @@ export const POST: RequestHandler = createArenaPendingDisconnectPlayerEventHandl
     createStorage: platform => GameStorage.create(platform as App.Platform),
     notifyLobbyRosterChange: (game, started) => WebSocketNotifications.notifyLobbyRosterChange(game, started),
     playerLeft: (gameId, playerId, game) => WebSocketNotifications.playerLeft(gameId, playerId, game),
+    onAbandoned: WebSocketNotifications.notifyLobbyClosed,
     handleError: error => handleApiError(error, 'player-event disconnect')
 });

@@ -5,12 +5,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '#lib/server/storage/GameStorage.js';
-import { createPlayer, handleApiError, startGame } from '#lib/server/api-utils.js';
+import { activatePendingGame, createPlayer, handleApiError, notifyPendingTransition } from '#lib/server/api-utils.js';
+import { addPlayerToGame, canGameStart } from '#lib/server/storage/GameRecordOperations.js';
 import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
 import {
-    findFirstOpenConfiguredSlot,
+    findJoinSlotForPlayer,
+    markRematchArrival,
     joinPendingGameWithRetry,
-    logger,
     validatePlayerNameNotDuplicate,
     isPendingVersionConflict,
     type PlayerLike
@@ -28,7 +29,10 @@ type JoinResult = {
 export const POST: RequestHandler = async ({ params, request, platform, locals }) => {
     try {
         const { gameId } = params;
-        const body = (await request.json()) as { playerName?: string };
+        const body = (await request.json()) as { playerName?: string; slotIndex?: number };
+        if (body.slotIndex !== undefined && (!Number.isInteger(body.slotIndex) || body.slotIndex < 0)) {
+            return json({ error: 'Invalid seat' }, { status: 400 });
+        }
         const playerName = body.playerName?.trim();
 
         if (!playerName) {
@@ -59,25 +63,26 @@ export const POST: RequestHandler = async ({ params, request, platform, locals }
                     return { outcome: 'fail', error: nameValidation.error ?? 'Invalid name', statusCode: 400 };
                 }
 
-                const slotIndex = findFirstOpenConfiguredSlot(gameRecord.pendingConfiguration, gameRecord.players);
+                const slotIndex = body.slotIndex ?? findJoinSlotForPlayer(gameRecord.pendingConfiguration, gameRecord.players, playerName);
                 if (slotIndex < 0) {
                     return { outcome: 'fail', error: 'Game is full', statusCode: 400 };
                 }
 
                 const slot = gameRecord.pendingConfiguration?.playerSlots?.find(s => s.slotIndex === slotIndex);
-                if (!slot || slot.type !== 'Open') {
-                    return { outcome: 'retry', reason: 'slot_taken' };
-                }
-                if (gameRecord.players.some(p => p.slotIndex === slotIndex)) {
-                    return { outcome: 'retry', reason: 'slot_taken' };
+                if (!slot || slot.type !== 'Open' || gameRecord.players.some(p => p.slotIndex === slotIndex)) {
+                    return { outcome: 'fail', error: 'That seat is unavailable', statusCode: 409 };
                 }
 
                 const player = createPlayer(playerName, slotIndex, false, undefined, undefined, joinerUserId);
                 let success: boolean;
                 try {
-                    success = await gameStorage.addPlayerToGameFromRecord(gameRecord, player, slotIndex);
+                    success = await addPlayerToGame(gameRecord, player, slotIndex, async (game, expected) => {
+                        if (game.rematchArrivedSlots) markRematchArrival(game, slotIndex);
+                        if (canGameStart(game)) activatePendingGame(game);
+                        await gameStorage.saveGame(game, expected);
+                    });
                 } catch (error) {
-                    if (isPendingVersionConflict(error)) {
+                    if (isPendingVersionConflict(error) || (error instanceof Error && error.name === 'RemoteVersionConflict')) {
                         return { outcome: 'retry', reason: 'version_conflict' };
                     }
                     throw error;
@@ -89,40 +94,17 @@ export const POST: RequestHandler = async ({ params, request, platform, locals }
                 const savedPlayer =
                     gameRecord.players.find(p => p.slotIndex === slotIndex && p.name === playerName) ?? player;
 
-                const canStart = await gameStorage.canGameStart(gameId!);
+                const started = !!gameRecord.gameState && !gameRecord.pendingConfiguration;
                 await WebSocketNotifications.playerJoined(gameId!, savedPlayer);
-
-                if (canStart) {
-                    logger.info(`All slots filled - auto-starting game ${gameId}`);
-                    const startResult = await startGame(gameId!, gameStorage);
-                    if (startResult.success) {
-                        return {
-                            outcome: 'success',
-                            result: {
-                                player: savedPlayer,
-                                gameStarted: true,
-                                gameState: startResult.gameState,
-                                canStart: true
-                            }
-                        };
-                    }
-                }
-
-                const updatedGame = await gameStorage.loadGame(gameId!);
-                if (updatedGame) {
-                    try {
-                        await WebSocketNotifications.lobbyGameUpdated(updatedGame);
-                    } catch (err) {
-                        logger.warn('Failed to notify lobby of game update via WebSocket:', err);
-                    }
-                }
+                await notifyPendingTransition(gameRecord);
 
                 return {
                     outcome: 'success',
                     result: {
                         player: savedPlayer,
-                        gameStarted: false,
-                        canStart
+                        gameStarted: started,
+                        gameState: gameRecord.gameState,
+                        canStart: started
                     }
                 };
             }

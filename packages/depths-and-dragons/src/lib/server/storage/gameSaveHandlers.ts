@@ -39,7 +39,11 @@ export async function savePendingOrPaused(
     try {
         await remote.saveGame(game.gameId, game, expectedLastUpdateAt);
     } catch (error) {
+        if (error instanceof Error && error.name === 'RemoteVersionConflict') {
+            throw new VersionConflictError(game.gameId, 'Game was modified. Please retry.');
+        }
         if (game.status === 'PENDING') {
+            if (expectedLastUpdateAt !== undefined) throw error;
             logger.warn(
                 `[GameStorage] PENDING remote save failed for ${game.gameId}; writing KV backup:`,
                 error

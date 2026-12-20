@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGameRecord } from '#lib/game/initialState.js';
 import { PLAYER_COLORS } from '#lib/game/constants.js';
-import { matchwiseSettingsSummary, releaseNamedSeat, toWaitingRoomPending } from './pendingView';
+import { releasePendingNamedSeat } from 'multiplayer-framework/server';
+import { matchwiseSettingsSummary, toWaitingRoomPending } from './pendingView';
 
 function lobby(maxPlayers = 3) {
     const game = createNewGameRecord('g1', 'Host', maxPlayers, PLAYER_COLORS, {
@@ -26,15 +27,18 @@ describe('toWaitingRoomPending', () => {
     });
 });
 
-describe('releaseNamedSeat', () => {
-    it('reopens a joined seat', () => {
-        const next = releaseNamedSeat(lobby(), 1, 5);
-        expect(next?.players[1]?.name).toBe('');
-        expect(next?.players).toHaveLength(3);
+describe('releasePendingNamedSeat', () => {
+    it('reopens the host seat and shows the surviving guest as host', () => {
+        const result = releasePendingNamedSeat(lobby(), 0);
+        expect(result.kind).toBe('update');
+        if (result.kind !== 'update') return;
+        const view = toWaitingRoomPending(result.game);
+        expect(view.hostSlotIndex).toBe(1);
+        expect(view.pendingConfiguration.playerSlots.map(s => s.type)).toEqual(['Open', 'Set', 'Open']);
     });
 
     it('rejects open seats and started games', () => {
-        expect(releaseNamedSeat(lobby(), 2, 5)).toBeNull();
-        expect(releaseNamedSeat({ ...lobby(), status: 'ACTIVE' }, 1, 5)).toBeNull();
+        expect(releasePendingNamedSeat(lobby(), 2).kind).toBe('invalid');
+        expect(releasePendingNamedSeat({ ...lobby(), status: 'ACTIVE' }, 1).kind).toBe('invalid');
     });
 });

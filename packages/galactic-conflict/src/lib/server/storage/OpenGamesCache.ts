@@ -8,6 +8,7 @@ export interface OpenGamesList {
     games: Array<{
         gameId: string;
         roomCode?: string;
+        hostSlotIndex?: number;
         status: 'PENDING';
         createdAt: number;
         playerCount: number;
@@ -26,6 +27,7 @@ export function createGameInfo(game: GameRecord): OpenGamesList['games'][0] {
     return {
         gameId: game.gameId,
         roomCode: game.roomCode,
+        hostSlotIndex: game.hostSlotIndex,
         status: 'PENDING' as const,
         createdAt: game.createdAt,
         playerCount: game.players.length,

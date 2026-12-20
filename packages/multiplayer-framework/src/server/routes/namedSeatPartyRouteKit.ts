@@ -1,19 +1,15 @@
+import { createNamedSeatJoinHandler, type CreateNamedSeatJoinHandlerOptions } from './namedSeatJoin';
 import {
-    createNamedSeatJoinHandler,
-    type CreateNamedSeatJoinHandlerOptions,
-    type PendingNamedSeatGame
-} from './namedSeatJoin';
-import type { PendingGameLike } from '../../shared';
-import {
-    createPendingDisconnectPlayerEventHandler,
-    type CreatePendingDisconnectPlayerEventHandlerOptions
-} from './pendingDisconnectPlayerEvent';
-import { createNamedSeatEmptySeatFromColors } from './namedSeatColorSeat';
+    createNamedSeatLeaveHandler,
+    type NamedSeatLeaveGame,
+    type NamedSeatLeaveStorage
+} from './namedSeatLeave';
 import type { NamedSeatLobbyStorage } from './namedSeatLobbyStorage';
 
-export type NamedSeatPartyGame = PendingNamedSeatGame & PendingGameLike;
+export type NamedSeatPartyGame = NamedSeatLeaveGame;
 
-export type NamedSeatPartyStorage<TGame extends NamedSeatPartyGame> = NamedSeatLobbyStorage<TGame>;
+export type NamedSeatPartyStorage<TGame extends NamedSeatPartyGame> = NamedSeatLobbyStorage<TGame> &
+    NamedSeatLeaveStorage<TGame>;
 
 export type CreateNamedSeatPartyRouteKitOptions<
     TPlatform,
@@ -24,11 +20,10 @@ export type CreateNamedSeatPartyRouteKitOptions<
     applyJoin: CreateNamedSeatJoinHandlerOptions<TPlatform, TGame, TPlayer>['applyJoin'];
     redactForResponse: CreateNamedSeatJoinHandlerOptions<TPlatform, TGame, TPlayer>['redactForResponse'];
     notifyRosterChange: CreateNamedSeatJoinHandlerOptions<TPlatform, TGame, TPlayer>['notifyRosterChange'];
-    /** Colors used to rebuild empty seats on pending disconnect. Required when playerEvent is enabled. */
-    playerColors?: readonly string[];
+    notifyClosed: (gameId: string) => Promise<void>;
     /** Default true. Set false for Games without a player-event route (e.g. matchwise, tic-tac-toe). */
     includePlayerEvent?: boolean;
-    handlePlayerEventError?: CreatePendingDisconnectPlayerEventHandlerOptions<TPlatform, TGame>['handleError'];
+    handlePlayerEventError?: (error: unknown) => Response;
     maxAttempts?: CreateNamedSeatJoinHandlerOptions<TPlatform, TGame, TPlayer>['maxAttempts'];
     verifyMode?: CreateNamedSeatJoinHandlerOptions<TPlatform, TGame, TPlayer>['verifyMode'];
     allowRejoinOnActive?: CreateNamedSeatJoinHandlerOptions<TPlatform, TGame, TPlayer>['allowRejoinOnActive'];
@@ -37,45 +32,22 @@ export type CreateNamedSeatPartyRouteKitOptions<
 
 export type NamedSeatPartyRouteKit = {
     join: ReturnType<typeof createNamedSeatJoinHandler>;
-    playerEvent?: ReturnType<typeof createPendingDisconnectPlayerEventHandler>;
+    leave: ReturnType<typeof createNamedSeatLeaveHandler>;
+    playerEvent?: ReturnType<typeof createNamedSeatLeaveHandler>;
 };
 
-/**
- * Bundles named-seat join + optional pending-disconnect player-event handlers for party Games.
- * Games supply storage, applyJoin, redact, notify, and colors; HTTP retry/version/ADR-0011/0012 stay here.
- */
+/** Named-seat join, pending leave and optional disconnect (ADR 0011/0012). */
 export function createNamedSeatPartyRouteKit<
     TPlatform,
     TGame extends NamedSeatPartyGame,
     TPlayer
 >(options: CreateNamedSeatPartyRouteKitOptions<TPlatform, TGame, TPlayer>): NamedSeatPartyRouteKit {
-    const includePlayerEvent = options.includePlayerEvent !== false;
-
-    const join = createNamedSeatJoinHandler<TPlatform, TGame, TPlayer>({
-        createStorage: options.createStorage,
-        applyJoin: options.applyJoin,
-        redactForResponse: options.redactForResponse,
-        notifyRosterChange: options.notifyRosterChange,
-        maxAttempts: options.maxAttempts,
-        verifyMode: options.verifyMode,
-        allowRejoinOnActive: options.allowRejoinOnActive,
-        onSuccess: options.onSuccess
-    });
-
-    if (!includePlayerEvent) {
-        return { join };
-    }
-
-    if (!options.playerColors?.length) {
-        throw new Error('createNamedSeatPartyRouteKit: playerColors required when includePlayerEvent is true');
-    }
-
-    const playerEvent = createPendingDisconnectPlayerEventHandler<TPlatform, TGame>({
-        createStorage: options.createStorage,
-        emptySeatForSlot: createNamedSeatEmptySeatFromColors(options.playerColors),
-        notifyLobbyRosterChange: options.notifyRosterChange,
-        handleError: options.handlePlayerEventError
-    });
-
-    return { join, playerEvent };
+    const join = createNamedSeatJoinHandler<TPlatform, TGame, TPlayer>(options);
+    const leave = createNamedSeatLeaveHandler<TPlatform, TGame>(options);
+    if (options.includePlayerEvent === false) return { join, leave };
+    const playerEvent = createNamedSeatLeaveHandler<TPlatform, TGame>(
+        { ...options, handleError: options.handlePlayerEventError },
+        'disconnect'
+    );
+    return { join, leave, playerEvent };
 }

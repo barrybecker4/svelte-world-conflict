@@ -12,6 +12,7 @@ export interface LobbyGameSummary<TPlayers = unknown, TConfig = unknown> {
     playerCount: number;
     maxPlayers: number;
     createdAt: number;
+    hostSlotIndex?: number;
     players?: TPlayers[];
     pendingConfiguration?: TConfig;
     /** Short party room code when the lobby supports code join. */

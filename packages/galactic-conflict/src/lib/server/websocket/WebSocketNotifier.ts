@@ -75,5 +75,6 @@ export const WebSocketNotifications = {
     lobbyGameCreated: redacted.lobbyGameCreated,
     lobbyGameUpdated: redacted.lobbyGameUpdated,
     lobbyGameRemoved: redacted.lobbyGameRemoved,
+    pendingGameUpdate: redacted.gameUpdate,
     notifyLobbyRosterChange: redacted.notifyLobbyRosterChange
 };

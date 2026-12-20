@@ -24,16 +24,23 @@ interface SavePathDependencies {
     recordCompleted: (game: GameRecord) => Promise<void>;
 }
 
-export async function savePendingGame(deps: SavePathDependencies, game: GameRecord): Promise<void> {
+export async function savePendingGame(deps: SavePathDependencies, game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
     const stored = toStoredGameRecord(game);
+    try {
+        const saved = await deps.remoteStore.saveGame(game.gameId, stored as unknown as GameRecord, expectedLastUpdateAt);
+        stored.lastUpdateAt = game.lastUpdateAt = saved.lastUpdateAt;
+    } catch (error) {
+        throwIfVersionConflict(error, game.gameId, expectedLastUpdateAt);
+        if (expectedLastUpdateAt !== undefined) throw error;
+        logger.warn('[GameStorage] Failed to persist PENDING to DO:', error);
+    }
     await deps.storage.put<StoredGameRecord>(itsGameRecordKey(game.gameId), stored);
     await updateOpenGamesCache(game, deps.storage as never);
     try {
-        await deps.remoteStore.saveGame(game.gameId, stored as unknown as GameRecord, undefined);
         await deps.remoteStore.addToLobbyRegistry(game.gameId);
     } catch (error) {
         if (!isConnectionError(error)) {
-            logger.warn('[GameStorage] Failed to persist PENDING to DO:', error);
+            logger.warn('[GameStorage] Failed to add to lobby registry:', error);
         }
     }
 }

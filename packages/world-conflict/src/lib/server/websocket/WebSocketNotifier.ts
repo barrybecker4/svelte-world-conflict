@@ -8,7 +8,7 @@ import {
     type BaseMessage
 } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
-import { gameRecordToLobbySummary } from '#lib/server/lobby/lobbySummary.js';
+import { gameRecordToLobbySummary, pendingHost } from '#lib/server/lobby/lobbySummary.js';
 
 const GAME_IDENTIFIER = 'world-conflict';
 
@@ -18,7 +18,7 @@ type GameDataWire = { gameData: GameRecord };
 const redacted = createRedactedGameWebSocketNotifier<GameRecord, GameDataWire>({
     gameIdentifier: GAME_IDENTIFIER,
     websocketConfig: WEBSOCKET_CONFIG,
-    toWire: game => ({ gameData: game }),
+    toWire: game => ({ gameData: { ...game, hostSlotIndex: pendingHost(game)?.slotIndex } }),
     toLobbySummary: game => gameRecordToLobbySummary(game),
     // Both gameUpdate and gameStarted already send { gameData: game } via toWire
     wrapStartedPayload: false

@@ -24,5 +24,6 @@ export const namedSeatRoutes = createNamedSeatPartyRouteKit({
         await GameStatsService.create(platform as App.Platform).recordPlayersSeen(game);
     },
     redactForResponse: (game, joinSlot, started) => (started ? redactGameForApi(game, joinSlot) : game),
+    notifyClosed: gameId => WebSocketNotifications.notifyLobbyClosed(gameId),
     notifyRosterChange: (game, started) => WebSocketNotifications.notifyLobbyRosterChange(game, started)
 });

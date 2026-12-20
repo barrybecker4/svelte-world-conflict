@@ -69,7 +69,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             lastMoveAt: Date.now()
         };
 
-        await gameStorage.saveGame(updatedGame);
+        await gameStorage.saveGame(updatedGame, game.lastMoveAt);
 
         // Notify clients that the game has started
         await WebSocketNotifications.gameStarted(gameId, updatedGame);
@@ -79,6 +79,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             updatedGame.worldConflictState.actionSeq ?? 0
         );
         await WebSocketNotifications.lobbyGameRemoved(gameId);
+        await WebSocketNotifications.gameUpdate(gameId, updatedGame);
 
         // AI turns will be triggered by the client after it loads the initial state and connects to WebSocket
         // This ensures clients can see and animate the AI's moves properly

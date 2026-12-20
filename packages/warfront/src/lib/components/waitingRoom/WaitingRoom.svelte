@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { isArenaHost } from 'multiplayer-framework/shared';
     import { WaitingRoomShell, createPendingSlotInfoBuilder, type WaitingRoomAdapter } from 'shared-ui';
     import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
     import { GameApiClient } from '#lib/client/net/GameApiClient.js';
@@ -57,6 +58,7 @@
             }
         },
         buildSlotInfo,
+        canStartGame: isArenaHost,
         slotLabel: waitingRoomSlotLabel,
         settingsLine: game => {
             const s = game?.pendingConfiguration?.settings;

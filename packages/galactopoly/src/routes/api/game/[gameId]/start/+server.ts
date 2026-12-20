@@ -11,6 +11,7 @@ import { broadcastGameSnapshot } from '#lib/server/websocket/gameBroadcast.js';
 import { logger } from 'multiplayer-framework/shared';
 import { countSeatedPlayers, countUnfilledOpenSlots } from '#lib/server/pendingSlotUtils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { normalizeGameSettings } from '#lib/game/utils/normalizeGameSettings.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -34,7 +35,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Game is not in PENDING status' }, { status: 400 });
         }
 
-        const pendingConfig = (game as any).pendingConfiguration;
+        const expected = game.lastUpdateAt;
+        const pendingConfig = game.pendingConfiguration;
         if (!pendingConfig) {
             return json({ error: 'Game configuration not found' }, { status: 400 });
         }
@@ -55,7 +57,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const gameState = GalactopolyGameStateFactory.createInitialState(
             gameId,
             playerSlots,
-            pendingConfig.settings || {},
+            normalizeGameSettings(pendingConfig.settings),
             undefined,
             players
         );
@@ -63,11 +65,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         game.status = 'ACTIVE';
         game.gameState = gameState.toJSON();
         game.lastUpdateAt = Date.now();
-
-        await gameStorage.saveGameStrong(game);
-
-        const { GameStatsService } = await import('#lib/server/storage/GameStatsService.js');
-        await GameStatsService.create(requirePlatform(platform)).recordGameStarted();
 
         let openingPresentation;
         const currentPlayer = gameState.getCurrentPlayer();
@@ -87,8 +84,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             if (presentation) {
                 game.openingPresentation = presentation;
             }
-            await gameStorage.saveGameStrong(game);
         }
+
+        await gameStorage.saveGameStrong(game, expected);
+        const { GameStatsService } = await import('#lib/server/storage/GameStatsService.js');
+        await GameStatsService.create(requirePlatform(platform)).recordGameStarted();
 
         await broadcastGameSnapshot(
             gameId,
@@ -97,6 +97,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         );
         await WebSocketNotifications.gameStarted(gameId, game.gameState!);
         await WebSocketNotifications.lobbyGameRemoved(gameId);
+        await WebSocketNotifications.gameUpdate(gameId, game);
 
         return json({
             success: true,

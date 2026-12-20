@@ -38,10 +38,9 @@ export async function leaveWaitingRoomGame(gameId: string, playerId: string): Pr
     const response = await fetch(`/api/game/${gameId}/leave`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playerId })
+        body: JSON.stringify({ playerId, pendingOnly: true })
     });
     const payload = await parseJsonOrNull(response);
     if (response.ok) return null;
-    if (!payload) return { error: 'Failed to leave game' };
-    return payload as WaitingRoomLeaveResult;
+    return { error: readErrorMessage(payload, 'Failed to leave game') };
 }

@@ -8,7 +8,7 @@ import {
 import { jsonResponse } from '../jsonResponse';
 import { requirePlatform } from '../platform';
 import type { GameRecordLoadSaveStorage } from './namedSeatLobbyStorage';
-import type { LeaveGameRecordLike, LeaveGameStorageLike } from './leavePendingGame';
+import { finishArenaLeave, type LeaveGameRecordLike, type LeaveGameStorageLike } from './leavePendingGame';
 
 export type PendingDisconnectStorageLike<TGame> = GameRecordLoadSaveStorage<TGame>;
 
@@ -24,6 +24,7 @@ export type CreateArenaPendingDisconnectPlayerEventHandlerOptions<TPlatform, TGa
     notifyLobbyRosterChange: (game: TGame, started: boolean) => Promise<void>;
     /** Optional arena wire event after the seat is cleared. */
     playerLeft?: (gameId: string, playerId: string, game: TGame) => Promise<void>;
+    onAbandoned?: (gameId: string) => Promise<void>;
     handleError?: (error: unknown) => Response;
 };
 
@@ -123,15 +124,11 @@ export function createArenaPendingDisconnectPlayerEventHandler<TPlatform, TGame 
                 return jsonResponse({ ok: true });
             }
 
-            const gameRecord = await storage.loadGame(gameId);
-            if (gameRecord) {
-                if (options.playerLeft) {
-                    await options.playerLeft(gameId, String(slotIndex), gameRecord);
-                }
-                if (gameRecord.status === 'PENDING') {
-                    await options.notifyLobbyRosterChange(gameRecord, false);
-                }
-            }
+            await finishArenaLeave(storage, gameId, slotIndex, {
+                notifyRosterChange: options.notifyLobbyRosterChange,
+                playerLeft: options.playerLeft,
+                onAbandoned: options.onAbandoned
+            });
 
             return jsonResponse({ ok: true });
         } catch (error) {

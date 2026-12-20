@@ -21,7 +21,6 @@ const applyJoin = createNamedSeatLobbyReadyApplyJoin<GameRecord, Player>({
 export const namedSeatRoutes = createNamedSeatPartyRouteKit({
     createStorage: platform => GameStorage.create(platform as App.Platform),
     applyJoin,
-    playerColors: PLAYER_COLORS,
     maxAttempts: 10,
     allowRejoinOnActive: (game, playerName) => {
         const existingSlot = findPlayerSlotByName(game.players, playerName);
@@ -34,6 +33,7 @@ export const namedSeatRoutes = createNamedSeatPartyRouteKit({
         await GameStatsService.create(platform as App.Platform).recordPlayersSeen(game);
     },
     redactForResponse: (game, joinSlot, started) => (started ? redactGameForApi(game, joinSlot) : game),
+    notifyClosed: gameId => WebSocketNotifications.notifyLobbyClosed(gameId),
     notifyRosterChange: (game, started) => WebSocketNotifications.notifyLobbyRosterChange(game, started),
     handlePlayerEventError: error => handleApiError(error, 'player event')
 });

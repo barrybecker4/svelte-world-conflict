@@ -184,6 +184,28 @@ describe('createTickRoomPagesStorage', () => {
         expect(onAfterSave).toHaveBeenCalledOnce();
     });
 
+    it('allows a single activation for the claimed lobby version, even when timestamps coincide', async () => {
+        const kv = createMemoryKv();
+        const room = createFakeRoom();
+        const remote = createFakeRemote();
+        const storage = createTickRoomPagesStorage({
+            kv,
+            keyPrefix: 'g:',
+            roomClient: room,
+            remoteStore: remote,
+            offlineHint: 'start worker'
+        });
+        const pending: TestRecord = { gameId: '1', status: 'PENDING', lastUpdateAt: 42 };
+        await kv.put('g:1', pending);
+        remote.records.set('1', pending);
+        const active: TestRecord = { ...pending, status: 'ACTIVE', gameState: { ok: true } };
+        const saves = await Promise.allSettled([storage.saveGame(active, 42), storage.saveGame({ ...active }, 42)]);
+        expect(saves.map(r => r.status)).toEqual(['fulfilled', 'rejected']);
+        expect(remote.saveGame).toHaveBeenCalledWith('1', active, 42);
+        expect(room.tryStart).toHaveBeenCalledOnce();
+        await expect(storage.saveGame({ ...pending }, 42)).rejects.toBeInstanceOf(VersionConflictError);
+    });
+
     it('saves ACTIVE with remote + tryStart and warns path still calls onAfterSave', async () => {
         const kv = createMemoryKv();
         const room = createFakeRoom();

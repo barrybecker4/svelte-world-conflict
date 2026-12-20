@@ -2,11 +2,12 @@ import type { GameWebSocketClient } from '#lib/client/websocket/GameWebSocketCli
 
 export interface WaitingRoomConnectionCallbacks {
     onGameStarted: () => void;
+    onGameUpdate: (payload: unknown) => void;
     onPlayerJoined: (payload: unknown) => void;
     onPlayerLeft: () => void;
     onConnected: () => void;
     onDisconnected: () => void;
-    onError: () => void;
+    onError: (message: string) => void;
 }
 
 export function registerWaitingRoomConnectionHandlers(
@@ -14,6 +15,7 @@ export function registerWaitingRoomConnectionHandlers(
     callbacks: WaitingRoomConnectionCallbacks
 ): void {
     client.onGameStarted(callbacks.onGameStarted);
+    client.onGameUpdate(callbacks.onGameUpdate);
     client.onPlayerJoined(callbacks.onPlayerJoined);
     client.on('playerLeft', callbacks.onPlayerLeft);
     client.onConnected(callbacks.onConnected);

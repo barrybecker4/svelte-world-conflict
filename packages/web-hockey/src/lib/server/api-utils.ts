@@ -81,15 +81,16 @@ export function buildPlayersForStart(gameRecord: GameRecord): Player[] {
 }
 
 export async function startGame(
-    gameId: string,
+    game: string | GameRecord,
     gameStorage: GameStorage
 ): Promise<{
     success: boolean;
     gameState?: import('#lib/game/entities/gameTypes.js').WebHockeyState;
     game?: GameRecord;
 }> {
+    const gameId = typeof game === 'string' ? game : game.gameId;
     try {
-        const gameRecord = await gameStorage.loadPendingGame(gameId);
+        const gameRecord = typeof game === 'string' ? await gameStorage.loadPendingGame(gameId) : game;
 
         if (!gameRecord || gameRecord.status !== 'PENDING' || !gameRecord.pendingConfiguration) {
             return { success: false };
@@ -108,8 +109,9 @@ export async function startGame(
         gameRecord.players = gameState.players;
         gameRecord.playMode = resolvePlayMode(gameState.players);
         delete gameRecord.pendingConfiguration;
+        delete gameRecord.rematchArrivedSlots;
 
-        await gameStorage.saveGame(gameRecord);
+        await gameStorage.saveGame(gameRecord, gameRecord.lastUpdateAt);
 
         logger.info(`Game ${gameId} started with ${gameRecord.players.length} players`);
 

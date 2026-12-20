@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { RemoteVersionConflictError } from '../../shared';
+import { createNamedSeatLobbyReadyApplyJoin } from './namedSeatColorSeat';
 import { createNamedSeatJoinHandler } from './namedSeatJoin';
 
 describe('createNamedSeatJoinHandler', () => {
@@ -36,5 +38,46 @@ describe('createNamedSeatJoinHandler', () => {
         expect(res.status).toBe(503);
         const body = (await res.json()) as { error?: string };
         expect(body.error).toMatch(/roster unavailable/i);
+    });
+
+    it('never falls back to another seat after losing an exact-seat race', async () => {
+        const pending = {
+            status: 'PENDING',
+            lastUpdateAt: 100,
+            players: [
+                { slotIndex: 0, name: 'Host' },
+                { slotIndex: 1, name: '' },
+                { slotIndex: 2, name: '' }
+            ]
+        };
+        const winner = structuredClone(pending);
+        winner.players[2].name = 'Pat';
+        winner.lastUpdateAt++;
+        const saveGame = vi.fn().mockRejectedValue(new RemoteVersionConflictError(100, 101));
+        const loadLobbyGame = vi.fn().mockResolvedValueOnce(pending).mockResolvedValue(winner);
+        const notifyRosterChange = vi.fn();
+        const join = createNamedSeatJoinHandler({
+            createStorage: () => ({ loadLobbyGame, loadGame: vi.fn(), saveGame }),
+            applyJoin: createNamedSeatLobbyReadyApplyJoin({
+                colors: ['blue', 'red', 'green'],
+                activateGameFromLobby: vi.fn()
+            }),
+            redactForResponse: game => game,
+            notifyRosterChange
+        });
+        const post = (slotIndex: unknown) => join({
+            params: { gameId: 'g1' },
+            platform: {},
+            request: new Request('http://localhost/join', {
+                method: 'POST',
+                body: JSON.stringify({ playerName: 'Ada', slotIndex })
+            })
+        });
+        expect((await post('2')).status).toBe(400);
+        expect(loadLobbyGame).not.toHaveBeenCalled();
+        expect((await post(2)).status).toBe(409);
+        expect(saveGame).toHaveBeenCalledOnce();
+        expect(winner.players[1].name).toBe('');
+        expect(notifyRosterChange).not.toHaveBeenCalled();
     });
 });

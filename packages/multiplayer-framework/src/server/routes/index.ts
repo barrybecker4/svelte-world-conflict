@@ -5,6 +5,7 @@ export * from './gameStateGet';
 export * from './feedbackRoute';
 export * from './namedSeatLobbyStorage';
 export * from './namedSeatJoin';
+export * from './namedSeatLeave';
 export * from './namedSeatColorSeat';
 export * from './namedSeatPartyRouteKit';
 export * from './hostStart';

@@ -3,6 +3,7 @@ import {
     apiRowToTankLobbyGame,
     maxPlayersFromSlots,
     mergeFetchedTankGamesWithExisting,
+    summaryToTankLobbyGame,
     sortTankLobbyGames,
     type TankLobbyGame
 } from '#lib/client/lobby/lobbyState.js';
@@ -24,6 +25,19 @@ function makeLobbyGame(overrides: Partial<TankLobbyGame> = {}): TankLobbyGame {
 }
 
 describe('apiRowToTankLobbyGame', () => {
+    it('keeps the transferred host in HTTP and lobby event rows when a lower seat is filled', () => {
+        const row = {
+            ...makeLobbyGame(),
+            players: [
+                { slotIndex: 0, name: 'Replacement' },
+                { slotIndex: 1, name: 'Host' }
+            ],
+            pendingConfiguration: { hostSlotIndex: 1 }
+        };
+        expect(apiRowToTankLobbyGame(row).hostSlotIndex).toBe(1);
+        expect(summaryToTankLobbyGame(row).hostSlotIndex).toBe(1);
+    });
+
     it('counts maxPlayers from non-disabled slots', () => {
         const game = apiRowToTankLobbyGame({
             gameId: 'tb-2',

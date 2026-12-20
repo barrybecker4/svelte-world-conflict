@@ -4,6 +4,7 @@ import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
 import { pruneStaleConnections } from '@dnd/game-core/player/slotClaims';
 import { GameStorage, VersionConflictError } from '#lib/server/storage/GameStorage.js';
+import { lobbySnapshot } from './pendingRoster';
 
 export type PrepareGameForFetchResult = {
     game: GameRecord;
@@ -46,5 +47,5 @@ export function parseForSlotParam(raw: string | null): number | undefined {
 }
 
 export function gamePayloadForFetch(game: GameRecord, forSlot: number | undefined): GameRecord {
-    return forSlot != null ? filterGameRecordForSlot(game, forSlot) : game;
+    return lobbySnapshot(forSlot != null ? filterGameRecordForSlot(game, forSlot) : game);
 }

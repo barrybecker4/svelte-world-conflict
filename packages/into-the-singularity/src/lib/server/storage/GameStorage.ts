@@ -185,7 +185,7 @@ export class GameStorage {
             previousStatus = existingGame?.status;
         }
         if (game.status === 'PENDING') {
-            await savePendingGame(this.getSaveDeps(), game);
+            await savePendingGame(this.getSaveDeps(), game, expectedLastUpdateAt);
             return;
         }
         if (game.status === 'COMPLETED') {

@@ -37,7 +37,7 @@ describe('validateJoinGameRequest', () => {
 });
 
 describe('applyJoinGameRequest', () => {
-    it('assigns player and claim to slot', () => {
+    it('assigns a claim without starting when the host setup is missing', () => {
         const game = createNewGameRecord('dnd-join', 'Host', 2, PLAYER_COLORS);
         const { started, slot, claimId } = applyJoinGameRequest(game, 1, 'claim-guest', {
             characterName: 'Guest',
@@ -45,7 +45,7 @@ describe('applyJoinGameRequest', () => {
             charClass: 'Fighter',
             gender: 'Male'
         });
-        expect(started).toBe(true);
+        expect(started).toBe(false);
         expect(slot).toBe(1);
         expect(claimId).toBe('claim-guest');
         expect(game.players[1]!.name).toBe('Guest');

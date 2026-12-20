@@ -5,7 +5,7 @@ import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
 import { createRematchRecord } from '#lib/game/rematch.js';
 import { activateGameFromLobby } from '#lib/game/startFromLobby.js';
 import type { GameRecord } from '#lib/game/types.js';
-import { createRematchRouteKit } from 'multiplayer-framework/server';
+import { createRematchRouteKit, isNamedSeatRosterReady } from 'multiplayer-framework/server';
 
 export const barricadeRematchRoutes = createRematchRouteKit<App.Platform, GameRecord>({
     createStorage: platform => GameStorage.create(platform),
@@ -13,7 +13,7 @@ export const barricadeRematchRoutes = createRematchRouteKit<App.Platform, GameRe
     createRematchRecord,
     redactGame: game => game,
     activate: (game, now) => {
-        activateGameFromLobby(game, now);
+        if (isNamedSeatRosterReady(game)) activateGameFromLobby(game, now);
     },
     activateInPlace: true,
     onCreated: async ({ rematchGame, platform }) => {

@@ -3,7 +3,7 @@ import { installCustomEventStub, resetWaitingRoomMocks } from './support/waiting
 
 const mocks = vi.hoisted(() => {
     const socketInstances: Array<{
-        emit: (name: string) => void;
+        emit: (name: string, data?: unknown) => void;
     }> = [];
 
     class MockGameWebSocketClient {
@@ -25,6 +25,10 @@ const mocks = vi.hoisted(() => {
 
         onGameStarted(callback: () => void): void {
             this.callbacks.gameStarted = callback;
+        }
+
+        onGameUpdate(callback: (data: unknown) => void): void {
+            this.callbacks.gameUpdate = callback;
         }
 
         onPlayerJoined(callback: (data?: unknown) => void): void {
@@ -197,6 +201,76 @@ describe('useWaitingRoom', () => {
         expect(subject.getState().isConnected).toBe(false);
 
         subject.waitingRoom.destroy();
+    });
+
+    it('refreshes once per connect or roster event and never while idle', async () => {
+        vi.useFakeTimers();
+        const subject = createComposable();
+        try {
+            mocks.fetchWaitingRoomGame.mockResolvedValue({ status: 'PENDING', players: [] });
+            await subject.waitingRoom.mount();
+            expect(mocks.fetchWaitingRoomGame).toHaveBeenCalledTimes(1);
+            const socket = mocks.socketInstances[0];
+            socket.emit('gameUpdate');
+            socket.emit('playerJoined');
+            socket.emit('playerLeft');
+            socket.emit('disconnected');
+            socket.emit('connected');
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(mocks.fetchWaitingRoomGame).toHaveBeenCalledTimes(5);
+        } finally {
+            subject.waitingRoom.destroy();
+            vi.useRealTimers();
+        }
+    });
+
+    it('surfaces refresh and connection errors until recovery and ignores late responses', async () => {
+        const subject = createComposable();
+        mocks.fetchWaitingRoomGame.mockRejectedValueOnce(new Error('Snapshot failed'));
+        await subject.waitingRoom.mount();
+        expect(subject.getState().error).toBe('Snapshot failed');
+        const socket = mocks.socketInstances[0];
+        mocks.fetchWaitingRoomGame.mockResolvedValue({ status: 'PENDING', players: [] });
+        socket.emit('gameUpdate');
+        await Promise.resolve();
+        expect(subject.getState().error).toBeNull();
+        socket.emit('error', 'Socket failed');
+        expect(subject.getState().error).toBe('Socket failed');
+        socket.emit('connected');
+        expect(subject.getState().error).toBeNull();
+        socket.emit('gameUpdate', { status: 'CLOSED' });
+        await Promise.resolve();
+        expect(subject.getState().game).toBeNull();
+        expect(subject.getState().error).toContain('closed');
+        expect(subject.getState().isConnected).toBe(false);
+        expect(subject.onGameStarted).not.toHaveBeenCalled();
+    });
+
+    it('stays in the room when leave fails', async () => {
+        mocks.loadWaitingRoomCreator.mockReturnValue({ playerId: 'player-1', playerSlotIndex: 0, isCreator: true });
+        mocks.leaveWaitingRoomGame.mockResolvedValue({ error: 'Leave failed' });
+        const subject = createComposable();
+        await subject.waitingRoom.handleLeaveGame();
+        expect(subject.getState().error).toBe('Leave failed');
+        expect(subject.onGameLeft).not.toHaveBeenCalled();
+        expect(mocks.clearWaitingRoomCreator).not.toHaveBeenCalled();
+    });
+
+    it('receives host transfer and last-human closure without resubscribing', async () => {
+        mocks.loadWaitingRoomCreator.mockReturnValue({ playerId: 'player-2', playerSlotIndex: 2, isCreator: false });
+        mocks.fetchWaitingRoomGame.mockResolvedValueOnce({ status: 'PENDING', hostSlotIndex: 0, players: [] });
+        const subject = createComposable();
+        await subject.waitingRoom.mount();
+        expect(subject.getState().isCreator).toBe(false);
+        mocks.fetchWaitingRoomGame.mockResolvedValueOnce({ status: 'PENDING', hostSlotIndex: 2, players: [] });
+        mocks.socketInstances[0].emit('gameUpdate');
+        await Promise.resolve();
+        expect(subject.getState().isCreator).toBe(true);
+        expect(mocks.socketInstances).toHaveLength(1);
+        mocks.socketInstances[0].emit('gameUpdate', { status: 'COMPLETED', players: [] });
+        expect(subject.getState().error).toContain('closed');
+        expect(subject.getState().isCreator).toBe(false);
+        expect(subject.getState().isConnected).toBe(false);
     });
 
     it('keeps invitees in preview when another player starts and leaves without releasing a seat', async () => {

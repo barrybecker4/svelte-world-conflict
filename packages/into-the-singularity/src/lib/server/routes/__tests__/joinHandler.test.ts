@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
     saveGame: vi.fn(),
     startGameRoom: vi.fn(),
     playerJoined: vi.fn(),
+    gameUpdate: vi.fn(),
     gameStarted: vi.fn(),
     lobbyGameUpdated: vi.fn(),
     lobbyGameRemoved: vi.fn()
@@ -27,6 +28,7 @@ vi.mock('#lib/server/game/room/gameRoomClient.js', () => ({
 
 vi.mock('#lib/server/websocket/WebSocketNotifications.js', () => ({
     WebSocketNotifications: {
+        gameUpdate: mocks.gameUpdate,
         playerJoined: (...args: unknown[]) => mocks.playerJoined(...args),
         gameStarted: (...args: unknown[]) => mocks.gameStarted(...args),
         lobbyGameUpdated: (...args: unknown[]) => mocks.lobbyGameUpdated(...args),
@@ -108,6 +110,7 @@ describe('handleJoinGame', () => {
         mocks.saveGame.mockReset();
         mocks.startGameRoom.mockReset();
         mocks.playerJoined.mockReset();
+        mocks.gameUpdate.mockReset();
         mocks.gameStarted.mockReset();
         mocks.lobbyGameUpdated.mockReset();
         mocks.lobbyGameRemoved.mockReset();
@@ -135,6 +138,25 @@ describe('handleJoinGame', () => {
         expect(res.status).toBe(400);
     });
 
+    it('does not substitute a free seat for an occupied choice', async () => {
+        const game = pendingGameWithOpenSlots(2);
+        game.players.push({ ...game.players[0], name: 'Alice', slotIndex: 2 });
+        mocks.getGame.mockResolvedValue(game);
+        const res = await handleJoinGame({ playerName: 'Bob', playerSetup: validSetup, slotIndex: 2 }, 'its-join', platform());
+        expect(res.status).toBe(409);
+        expect(mocks.saveGame).not.toHaveBeenCalled();
+    });
+
+    it('waits for mandatory setup even when every seat is occupied', async () => {
+        const game = pendingGameWithOpenSlots(1);
+        game.playerSetups.clear();
+        mocks.getGame.mockResolvedValue(game);
+        const res = await handleJoinGame({ playerName: 'Bob', playerSetup: validSetup, slotIndex: 1 }, 'its-join', platform());
+        expect(res.status).toBe(200);
+        expect(mocks.gameStarted).not.toHaveBeenCalled();
+        expect(mocks.gameUpdate).toHaveBeenCalledWith(expect.objectContaining({ status: 'PENDING' }));
+    });
+
     it('saves game without starting when open slots remain', async () => {
         mocks.getGame.mockResolvedValue(pendingGameWithOpenSlots(2));
         const res = await handleJoinGame(
@@ -148,6 +170,7 @@ describe('handleJoinGame', () => {
         expect(mocks.gameStarted).not.toHaveBeenCalled();
         expect(mocks.playerJoined).toHaveBeenCalled();
         expect(mocks.lobbyGameUpdated).toHaveBeenCalledTimes(1);
+        expect(mocks.gameUpdate).toHaveBeenCalledTimes(1);
     });
 
     it('starts loop when last open slot is filled', async () => {

@@ -115,6 +115,7 @@ export class GameStorage {
 
         // Update open games registry based on status
         if (game.status === 'PENDING') {
+            await this.kv.put(`galactopoly_game:${game.gameId}`, JSON.stringify(game));
             await this.addToOpenGamesList(game);
         } else {
             await this.removeFromOpenGamesList(game.gameId);

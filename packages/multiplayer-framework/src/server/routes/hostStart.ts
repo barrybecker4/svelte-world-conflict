@@ -1,3 +1,4 @@
+import { isPendingVersionConflict, RemoteVersionConflictError } from '../../shared';
 import { jsonResponse } from '../jsonResponse';
 import { requirePlatform } from '../platform';
 import type { GameRecordLoadSaveStorage } from './namedSeatLobbyStorage';
@@ -7,6 +8,7 @@ export type HostStartStorageLike<TGame> = GameRecordLoadSaveStorage<TGame>;
 export type HostStartGameLike = {
     status: string;
     hostSlotIndex: number;
+    lastUpdateAt?: number;
 };
 
 export type CreateHostStartHandlerOptions<TPlatform, TGame extends HostStartGameLike> = {
@@ -58,10 +60,11 @@ export function createHostStartHandler<TPlatform, TGame extends HostStartGameLik
                 );
             }
 
+            const version = game.lastUpdateAt;
             const now = Date.now();
             options.activate(game, now);
 
-            await storage.saveGame(game);
+            await storage.saveGame(game, version);
 
             if (options.onStarted) {
                 await options.onStarted({ game, platform: validPlatform });
@@ -71,6 +74,9 @@ export function createHostStartHandler<TPlatform, TGame extends HostStartGameLik
 
             return jsonResponse({ success: true, game: options.redactGame(game, slot) });
         } catch (error) {
+            if (isPendingVersionConflict(error) || error instanceof RemoteVersionConflictError) {
+                return jsonResponse({ error: 'Game changed before start. Please refresh.' }, 409);
+            }
             if (options.handleError) {
                 return options.handleError(error);
             }

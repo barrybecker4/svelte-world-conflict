@@ -10,6 +10,7 @@ export interface OpenGameDisplay {
     gameId: string;
     roomCode?: string;
     status: string;
+    hostSlotIndex?: number;
     creator: string;
     playerCount: number;
     maxPlayers: number;

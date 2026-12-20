@@ -96,6 +96,7 @@ export interface GameRecord {
 }
 
 export interface OpenGameInfo {
+    hostSlotIndex?: number;
     gameId: string;
     roomCode?: string;
     status: string;

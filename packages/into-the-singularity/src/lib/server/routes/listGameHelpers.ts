@@ -17,6 +17,7 @@ export function mapGameToListEntry(game: GameRecord): Record<string, unknown> {
     return {
         gameId: game.gameId,
         roomCode: game.roomCode,
+        hostSlotIndex: game.players.find(p => !p.isAI)?.slotIndex,
         status: game.status,
         playerCount: game.players.length,
         maxPlayers,

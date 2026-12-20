@@ -51,10 +51,10 @@ function createLobby(): GameRecord {
     return record;
 }
 
-async function join(gameId: string, playerName: string) {
+async function join(gameId: string, playerName: string, slotIndex?: number) {
     const res = await handleWorldConflictJoin({
         params: { gameId },
-        request: new Request('http://test/join', { method: 'POST', body: JSON.stringify({ playerName }) }),
+        request: new Request('http://test/join', { method: 'POST', body: JSON.stringify({ playerName, slotIndex }) }),
         platform: {} as App.Platform
     } as never);
     return { status: res.status, body: (await res.json()) as any };
@@ -62,6 +62,13 @@ async function join(gameId: string, playerName: string) {
 
 describe('host + AI + two human joins', () => {
     beforeEach(() => store.clear());
+
+    it('honors slotIndex and rejects a lost seat without substituting the first open slot', async () => {
+        const { gameId } = createLobby();
+        expect((await join(gameId, 'Ada', 3)).body.player.slotIndex).toBe(3);
+        expect((await join(gameId, 'Bob', 3)).status).toBeGreaterThanOrEqual(400);
+        expect(store.get(gameId)!.players.map(p => p.slotIndex)).toEqual([0, 1, 3]);
+    });
 
     it('auto-starts with the host seated when the last open slot fills', async () => {
         const { gameId } = createLobby();

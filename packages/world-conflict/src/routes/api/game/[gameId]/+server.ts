@@ -6,10 +6,11 @@ import type { Player } from '#lib/game/state/GameState.js';
 import { handleApiError } from '#lib/server/api-utils.js';
 import { logger } from 'multiplayer-framework/shared';
 import { requirePlatform } from 'multiplayer-framework/server';
-import { removePlayerFromPendingGame } from '#lib/server/routes/pendingRoster.js';
+import { leavePendingGame, pendingHost } from '#lib/server/routes/pendingRoster.js';
 
 interface QuitGameRequest {
     playerId: string;
+    playerName?: string;
     reason?: 'RESIGN' | 'TIMEOUT' | 'DISCONNECT';
 }
 
@@ -37,6 +38,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             {
                 gameId: game.gameId,
                 roomCode: game.roomCode,
+                hostSlotIndex: pendingHost(game)?.slotIndex,
                 status: game.status,
                 players: game.players,
                 worldConflictState: game.worldConflictState,
@@ -59,7 +61,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
-        const { playerId, reason = 'RESIGN' } = (await request.json()) as QuitGameRequest;
+        const { playerId, playerName, reason = 'RESIGN' } = (await request.json()) as QuitGameRequest;
 
         if (!gameId) {
             return json({ error: 'Game ID is required' }, { status: 400 });
@@ -77,7 +79,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         // Find the player (convert playerId to index if needed)
-        const playerSlotIndex = parseInt(playerId);
+        const playerSlotIndex = Number(playerId);
         const player = game.players.find((p: Player) => p.slotIndex === playerSlotIndex);
 
         if (!player) {
@@ -86,34 +88,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         // Handle different scenarios
         if (game.status === 'PENDING') {
-            // Game hasn't started yet - remove player or delete game
-            if (game.players.length === 1) {
-                // Last player leaving, delete the game
-                await gameStorage.deleteGame(gameId);
-                logger.info(`Deleted pending game ${gameId} - last player left`);
-
-                return json({
-                    success: true,
-                    message: 'Game deleted - you were the last player',
-                    gameDeleted: true
-                });
-            } else {
-                // Remove this player from the game
-                const updatedGame = removePlayerFromPendingGame(game, playerSlotIndex);
-
-                logger.debug('saveGame after removing player. gameId: ' + updatedGame.gameId);
-                await gameStorage.saveGame(updatedGame);
-                await WebSocketNotifications.playerLeft(gameId, playerId, updatedGame);
-                await WebSocketNotifications.lobbyGameUpdated(updatedGame);
-
-                logger.info(`Player ${player.name} left pending game ${gameId}`);
-
-                return json({
-                    success: true,
-                    message: `${player.name} left the game`,
-                    game: updatedGame
-                });
-            }
+            return await leavePendingGame(gameStorage, game, player, playerName);
         } else {
             // Game is active - player is resigning/disconnecting
             const updatedGame = {

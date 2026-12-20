@@ -5,10 +5,10 @@ export function countNamedPlayers(game: GameRecord): number {
     return game.players.filter(p => p.name.trim()).length;
 }
 
-/** Host may start a PENDING rematch early once at least one seat is named. */
+/** A rematch may start early, but never without an opponent. */
 export function canHostStart(game: GameRecord): boolean {
     if (game.status !== 'PENDING') return false;
-    return countNamedPlayers(game) >= 1;
+    return countNamedPlayers(game) === 2;
 }
 
 export function activateGameFromLobby(game: GameRecord, now: number): void {

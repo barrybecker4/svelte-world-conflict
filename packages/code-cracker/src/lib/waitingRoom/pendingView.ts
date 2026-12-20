@@ -111,29 +111,3 @@ export function creatorRecordWithHostFlag(
     }
     return { ...record, isCreator: true };
 }
-
-/** Drop a human back to an open seat without removing the roster slot. */
-export function releaseNamedSeat(
-    game: GameRecord,
-    slotIndex: number,
-    now: number
-): GameRecord | null {
-    if (game.status !== 'PENDING') return null;
-    const seat = game.players.find(player => player.slotIndex === slotIndex);
-    if (!seat?.name.trim() || seat.isAI) return null;
-
-    return {
-        ...game,
-        lastUpdateAt: now,
-        players: game.players.map(player => {
-            if (player.slotIndex !== slotIndex) return player;
-            return {
-                slotIndex: player.slotIndex,
-                name: '',
-                color: player.color,
-                isAI: false,
-                role: player.role
-            };
-        })
-    };
-}

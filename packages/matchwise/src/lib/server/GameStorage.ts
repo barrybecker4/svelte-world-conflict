@@ -138,12 +138,7 @@ export class GameStorage {
                 if (expectedLastUpdateAt !== undefined) {
                     assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
                 }
-                try {
-                    await this.remote.deleteGame(game.gameId);
-                } catch (error) {
-                    logger.warn(`[GameStorage] Could not clear DO before lobby activation for ${game.gameId}:`, error);
-                }
-                await this.remote.saveGame(game.gameId, game, undefined);
+                await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt ?? freshKv?.lastUpdateAt);
                 await this.kv.put(key, game);
                 await this.syncOpenGamesList(game);
             });
@@ -254,6 +249,7 @@ export class GameStorage {
         return {
             gameId: game.gameId,
             roomCode: game.roomCode,
+            hostSlotIndex: game.hostSlotIndex,
             status: game.status,
             createdAt: game.createdAt,
             playerCount: game.players.filter(p => p.name).length,

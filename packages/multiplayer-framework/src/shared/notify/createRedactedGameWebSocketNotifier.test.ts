@@ -67,6 +67,20 @@ describe('createRedactedGameWebSocketNotifier', () => {
         expect(lobbyGameRemoved).not.toHaveBeenCalled();
     });
 
+    it('removes a closed room and sends viewers a closure, not a stale pending snapshot', async () => {
+        const notifier = createRedactedGameWebSocketNotifier({
+            gameIdentifier: 'q-day',
+            websocketConfig: config,
+            toWire: vi.fn(),
+            toLobbySummary: vi.fn()
+        });
+        await notifier.notifyLobbyClosed('g1');
+        expect(lobbyGameRemoved).toHaveBeenCalledWith('g1');
+        expect(gameUpdate).toHaveBeenCalledWith('g1', { status: 'CLOSED' });
+        expect(gameStarted).not.toHaveBeenCalled();
+        expect(lobbyGameUpdated).not.toHaveBeenCalled();
+    });
+
     it('notifyLobbyRosterChange started pushes gameStarted, gameUpdate, lobbyGameRemoved', async () => {
         const notifier = createRedactedGameWebSocketNotifier<TestGame, { id: string }>({
             gameIdentifier: 'boggle',

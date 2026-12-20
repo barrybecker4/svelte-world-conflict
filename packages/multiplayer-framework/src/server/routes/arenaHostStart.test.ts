@@ -98,8 +98,41 @@ describe('createArenaHostStartHandler', () => {
         expect(notifyRosterChange).toHaveBeenCalledWith(started, true);
     });
 
+    it.each([0, 2])('only the transferred host may fill open seats with AI (slot %i)', async slot => {
+        const game = {
+            ...pendingGame([
+                { slotIndex: 0, name: 'Replacement' },
+                { slotIndex: 2, name: 'Next host' }
+            ]),
+            pendingConfiguration: {
+                hostSlotIndex: 2,
+                playerSlots: [
+                    { slotIndex: 0, type: 'Set' },
+                    { slotIndex: 1, type: 'Open' },
+                    { slotIndex: 2, type: 'Set' }
+                ]
+            }
+        };
+        const startGame = vi.fn(async () => ({ success: true, game: { ...game, status: 'ACTIVE' } }));
+        const handler = createArenaHostStartHandler({
+            createStorage: () => ({ loadPendingGame: async () => game }),
+            startGame,
+            notifyRosterChange: async () => undefined
+        });
+        const response = await handler({
+            params: { gameId: 'g1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ playerSlotIndex: slot })
+            }),
+            platform: {}
+        });
+        expect(response.status).toBe(slot === 2 ? 200 : 403);
+        expect(startGame).toHaveBeenCalledTimes(slot === 2 ? 1 : 0);
+    });
+
     it('lets canStartGame widen who may start', async () => {
-        const startGame = vi.fn(async () => ({ success: true, game: pendingGame([]) }));
+        const startGame = vi.fn(async () => ({ success: true, game: { status: 'ACTIVE', players: [] } }));
         const handler = createArenaHostStartHandler({
             createStorage: () => ({
                 loadPendingGame: async () =>

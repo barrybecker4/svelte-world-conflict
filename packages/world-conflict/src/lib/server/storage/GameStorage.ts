@@ -76,22 +76,22 @@ export class GameStorage {
             const merged = mergeNamedSeatKvAndRemote(kvVersioned, remoteGame);
             if (!merged) return null;
             const { lastUpdateAt, ...rest } = merged;
-            return { ...rest, lastMoveAt: merged.lastMoveAt || lastUpdateAt };
+            return { ...rest, lastMoveAt: lastUpdateAt ?? merged.lastMoveAt };
         } catch (error) {
             logger.error(`Error getting World Conflict game ${gameId}:`, error);
             return null;
         }
     }
 
-    saveGame(game: GameRecord): Promise<void> {
+    saveGame(game: GameRecord, expectedLastMoveAt?: number): Promise<void> {
         if (game.worldConflictState?.endResult != null && game.status !== 'COMPLETED') {
             logger.warn(`Game ${game.gameId} has endResult but status is ${game.status}. Auto-fixing to COMPLETED.`);
             game.status = 'COMPLETED';
         }
-        return withRoomCode(roomCodes, game, () => this.persistGame(game));
+        return withRoomCode(roomCodes, game, () => this.persistGame(game, expectedLastMoveAt));
     }
 
-    private async persistGame(game: GameRecord): Promise<void> {
+    private async persistGame(game: GameRecord, expectedLastMoveAt?: number): Promise<void> {
         try {
             logger.debug(`Saving game ${game.gameId} with status: ${game.status}`);
 
@@ -108,11 +108,12 @@ export class GameStorage {
             if (game.status === 'PENDING' || game.status === 'ACTIVE') {
                 try {
                     const versioned = toVersioned(game);
-                    const saved = await this.remote.saveGame(game.gameId, versioned, undefined);
+                    const saved = await this.remote.saveGame(game.gameId, versioned, expectedLastMoveAt);
                     if (typeof saved.lastUpdateAt === 'number') {
                         game.lastMoveAt = saved.lastUpdateAt;
                     }
                 } catch (error) {
+                    if (expectedLastMoveAt !== undefined) throw error;
                     logger.warn(
                         `[GameStorage] remote save failed for ${game.gameId}; writing KV backup:`,
                         error

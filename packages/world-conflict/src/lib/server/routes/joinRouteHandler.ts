@@ -17,6 +17,7 @@ import {
 export interface JoinRequest {
     playerName?: string;
     preferredSlot?: number;
+    slotIndex?: number;
 }
 
 export interface ValidationResult {
@@ -169,7 +170,10 @@ export async function handleWorldConflictJoin(event: Pick<RequestEvent, 'params'
     try {
         const gameId = event.params.gameId;
         const body = (await event.request.json()) as JoinRequest;
-        const { playerName, preferredSlot } = body;
+        const { playerName, preferredSlot, slotIndex } = body;
+        if (slotIndex !== undefined && preferredSlot !== undefined && slotIndex !== preferredSlot) {
+            return json({ error: 'Conflicting seat selections' }, { status: 400 });
+        }
 
         if (!gameId) {
             return json({ error: 'Game ID is required' }, { status: 400 });
@@ -185,7 +189,7 @@ export async function handleWorldConflictJoin(event: Pick<RequestEvent, 'params'
             return json({ error: validation.error }, { status: validation.statusCode });
         }
 
-        const slotResult = findTargetSlot(game!, preferredSlot);
+        const slotResult = findTargetSlot(game!, slotIndex === undefined ? preferredSlot : slotIndex);
         if ('error' in slotResult) {
             return json({ error: slotResult.error }, { status: slotResult.statusCode });
         }
@@ -207,7 +211,7 @@ export async function handleWorldConflictJoin(event: Pick<RequestEvent, 'params'
             initializeGameForStart(gameId!, game!, updatedGame, updatedPlayers);
         }
 
-        await gameStorage.saveGame(updatedGame);
+        await gameStorage.saveGame(updatedGame, game!.lastMoveAt);
 
         await WebSocketNotifications.playerJoined(gameId!, newPlayer, updatedGame);
 
@@ -256,6 +260,9 @@ export async function handleWorldConflictJoin(event: Pick<RequestEvent, 'params'
             gameStarted: shouldStart
         });
     } catch (error) {
+        if (error instanceof Error && error.name === 'RemoteVersionConflict') {
+            return json({ error: 'The roster changed. Please check your seat and try again.' }, { status: 409 });
+        }
         return handleApiError(error, 'joining game');
     }
 }

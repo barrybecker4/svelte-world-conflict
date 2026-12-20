@@ -1,4 +1,4 @@
-import type { PendingSeatPlayer } from '../../shared';
+import type { PendingSeatPlayer, RematchPendingSlotLike } from '../../shared';
 
 /** Colored human seat used by most named-seat party Games. */
 export type NamedSeatColorPlayer = {
@@ -32,8 +32,21 @@ export function createNamedSeatEmptySeatFromColors(colors: readonly string[]) {
 }
 
 type GameWithColoredPlayers = {
-    players: Array<{ slotIndex: number; name?: string | null; color?: string; isAI?: boolean }>;
+    players: Array<PendingSeatPlayer & { role?: string }>;
+    rematchArrivedSlots?: number[];
+    pendingConfiguration?: { playerSlots?: RematchPendingSlotLike[] };
 };
+
+/** Rematch arrivals alone cannot fill a row reopened by a pending leave. */
+export function isNamedSeatRosterReady(game: GameWithColoredPlayers): boolean {
+    return (
+        game.players.length > 0 &&
+        !game.pendingConfiguration?.playerSlots?.some(slot => slot.type === 'Open') &&
+        game.players.every(
+            p => p.isAI || (p.name?.trim() && (!game.rematchArrivedSlots || game.rematchArrivedSlots.includes(p.slotIndex)))
+        )
+    );
+}
 
 /**
  * Standard named-seat applyJoin: claim slot with color, activate when lobby is ready.
@@ -43,15 +56,28 @@ export function createNamedSeatLobbyReadyApplyJoin<
     TPlayer extends NamedSeatColorPlayer = NamedSeatColorPlayer
 >(opts: {
     colors: readonly string[];
-    isLobbyReadyToStart: (game: TGame) => boolean;
+    isLobbyReadyToStart?: (game: TGame) => boolean;
     activateGameFromLobby: (game: TGame, now: number) => void;
     now?: () => number;
 }): (game: TGame, playerName: string, joinSlot: number) => TPlayer {
     const now = opts.now ?? (() => Date.now());
     return (game, playerName, joinSlot) => {
-        const newPlayer = namedSeatPlayerFromColors(opts.colors, joinSlot, playerName) as TPlayer;
+        const seat = game.players.find(p => p.slotIndex === joinSlot);
+        const newPlayer = {
+            ...namedSeatPlayerFromColors(opts.colors, joinSlot, playerName),
+            ...(seat?.role !== undefined ? { role: seat.role } : {})
+        } as TPlayer;
         game.players = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
-        if (opts.isLobbyReadyToStart(game)) {
+        const slot = game.pendingConfiguration?.playerSlots?.find(s => s.slotIndex === joinSlot);
+        if (slot?.type === 'Open') {
+            slot.type = 'Set';
+            slot.name = playerName;
+            delete slot.reservedFor;
+        }
+        if (game.rematchArrivedSlots && !game.rematchArrivedSlots.includes(joinSlot)) {
+            game.rematchArrivedSlots = [...game.rematchArrivedSlots, joinSlot].sort((a, b) => a - b);
+        }
+        if (isNamedSeatRosterReady(game) && (opts.isLobbyReadyToStart?.(game) ?? true)) {
             opts.activateGameFromLobby(game, now());
         }
         return newPlayer;

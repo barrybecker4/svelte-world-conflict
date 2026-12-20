@@ -42,6 +42,7 @@ export async function addPlayerToGame(
     // Update slot to Set (human player)
     slot.type = 'Set';
     slot.name = player.name;
+    if ('reservedFor' in slot) delete slot.reservedFor;
 
     // Add player to players array
     game.players.push(player);
@@ -78,9 +79,12 @@ export async function removePlayerFromGame(
     // Reset slot to Open
     slot.type = 'Open';
     delete slot.name;
+    if ('customName' in slot) delete slot.customName;
+    if ('reservedFor' in slot) delete slot.reservedFor;
 
     // Remove player from players array
     game.players = game.players.filter(p => p.slotIndex !== slotIndex);
+    if (game.rematchArrivedSlots) game.rematchArrivedSlots = game.rematchArrivedSlots.filter(i => i !== slotIndex);
 
     await saveGame(game);
     return true;
@@ -98,6 +102,9 @@ export function canGameStart(game: GameRecord): boolean {
         return false;
     }
 
-    // Check if any slots are still Open
-    return !game.pendingConfiguration.playerSlots.some(slot => slot.type === 'Open');
+    return game.pendingConfiguration.playerSlots.every(slot =>
+        slot.type === 'AI' || slot.type === 'Disabled' ||
+        (slot.type === 'Set' && game.players.some(player => player.slotIndex === slot.slotIndex && !player.isAI) &&
+            (!game.rematchArrivedSlots || game.rematchArrivedSlots.includes(slot.slotIndex)))
+    );
 }

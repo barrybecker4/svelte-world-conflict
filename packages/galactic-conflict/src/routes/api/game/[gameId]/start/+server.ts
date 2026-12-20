@@ -5,7 +5,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '#lib/server/storage/GameStorage.js';
-import { handleApiError, startGame } from '#lib/server/api-utils.js';
+import { activatePendingGame, handleApiError, notifyPendingTransition } from '#lib/server/api-utils.js';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
@@ -25,18 +25,20 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         if (!gameRecord.pendingConfiguration) {
             return json({ error: 'Game configuration not found' }, { status: 400 });
         }
-
-        const startResult = await startGame(gameId, gameStorage);
-
-        if (!startResult.success) {
-            return json({ error: 'Failed to start game' }, { status: 500 });
+        if (gameRecord.players.length < 2) {
+            return json({ error: 'At least two seated players are required' }, { status: 400 });
         }
+
+        const expected = gameRecord.lastUpdateAt;
+        activatePendingGame(gameRecord);
+        await gameStorage.saveGame(gameRecord, expected);
+        await notifyPendingTransition(gameRecord);
 
         return json({
             success: true,
             gameId,
             status: 'ACTIVE',
-            gameState: startResult.gameState,
+            gameState: gameRecord.gameState,
             message: 'Game started successfully'
         });
     } catch (error) {

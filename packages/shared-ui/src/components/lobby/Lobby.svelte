@@ -49,7 +49,7 @@
         games,
         loading,
         error,
-        wsConnected = false,
+        wsConnected,
         gamesManager,
         onNameSubmit,
         onNameChange,
@@ -67,6 +67,7 @@
     }: Props = $props();
 
     let joiningGameId = $state<string | null>(null);
+    const disconnected = $derived(wsConnected === false && !loading);
 
     $effect(() => {
         const store = gamesManager?.joiningGameId;
@@ -118,9 +119,9 @@
             {/if}
 
             <div class="content">
-                {#if error}
+                {#if error || disconnected}
                     <div class="error" role="alert">
-                        {error}
+                        {error ?? 'Live updates disconnected. Reconnecting…'}
                         {#if onRetry}
                             <Button variant="secondary" size="sm" onclick={onRetry}>Retry</Button>
                         {/if}
@@ -161,7 +162,7 @@
                             {/each}
                         {/if}
                     </div>
-                {:else if !error}
+                {:else if !error && !disconnected}
                     <div class="no-games">
                         <p class="no-games-title">No games available</p>
                         <p class="no-games-subtitle">Waiting for open games... Create one to get started!</p>

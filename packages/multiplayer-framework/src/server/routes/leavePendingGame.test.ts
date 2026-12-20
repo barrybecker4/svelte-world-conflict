@@ -1,5 +1,38 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createLeavePendingGameHandler } from './leavePendingGame';
+import { getHostSlotIndex, releaseArenaSeat } from '../../shared';
+
+describe('releaseArenaSeat', () => {
+    it('transfers hosting without moving seats, retaining arrival or giving a replacement the host role', () => {
+        const game = {
+            status: 'PENDING',
+            players: [
+                { slotIndex: 0, name: 'Host' },
+                { slotIndex: 1, name: 'Bot', isAI: true },
+                { slotIndex: 3, name: 'Sam' },
+                { slotIndex: 2, name: 'Pat' }
+            ],
+            rematchArrivedSlots: [0, 2],
+            pendingConfiguration: {
+                hostSlotIndex: 0,
+                playerSlots: [
+                    { slotIndex: 0, type: 'Set', name: 'Host', teamId: 4, reservedFor: 'Host' },
+                    { slotIndex: 1, type: 'AI' },
+                    { slotIndex: 2, type: 'Set', name: 'Pat', teamId: 7 },
+                    { slotIndex: 3, type: 'Set', name: 'Sam' }
+                ]
+            }
+        };
+        expect(releaseArenaSeat(game, 1)).toBe(false);
+        expect(releaseArenaSeat(game, 0)).toBe(true);
+        expect(game.rematchArrivedSlots).toEqual([2]);
+        expect(game.pendingConfiguration.playerSlots[0]).toEqual({ slotIndex: 0, type: 'Open', teamId: 4 });
+        expect(game.pendingConfiguration.playerSlots[2]).toEqual({ slotIndex: 2, type: 'Set', name: 'Pat', teamId: 7 });
+        expect(game.pendingConfiguration.hostSlotIndex).toBe(2);
+        game.players.push({ slotIndex: 0, name: 'Replacement' });
+        expect(getHostSlotIndex(game.players, game.pendingConfiguration.hostSlotIndex)).toBe(2);
+    });
+});
 
 describe('createLeavePendingGameHandler', () => {
     it('removes a player and dual-channel notifies for pending games', async () => {
@@ -80,7 +113,7 @@ describe('createLeavePendingGameHandler', () => {
     });
 
     it('deletes and calls onAbandoned when the waiting room is abandoned', async () => {
-        const emptyGame = { status: 'PENDING', players: [] as Array<{ slotIndex: number; isAI: boolean }> };
+        const emptyGame = { status: 'PENDING', players: [{ slotIndex: 1, isAI: true }] };
         const removePlayerFromGame = vi.fn(async () => true);
         const loadGame = vi.fn(async () => emptyGame);
         const deleteGame = vi.fn(async () => undefined);
@@ -92,7 +125,6 @@ describe('createLeavePendingGameHandler', () => {
             createStorage: () => ({ removePlayerFromGame, loadGame, deleteGame }),
             notifyRosterChange,
             playerLeft,
-            isAbandoned: game => !game.players.some(p => !p.isAI),
             onAbandoned
         });
 

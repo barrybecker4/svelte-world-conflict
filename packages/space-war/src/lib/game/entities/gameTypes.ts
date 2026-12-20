@@ -48,6 +48,7 @@ export interface GameplaySettings {
 }
 
 export interface PendingGameConfiguration {
+    hostSlotIndex?: number;
     playerSlots: PlayerSlot[];
     settings: GameSettings;
 }
@@ -144,7 +145,7 @@ export interface PendingGameData {
     status: 'PENDING';
     gameId: string;
     roomCode?: string;
-    players: Array<{ slotIndex: number; name: string }>;
+    players: Array<{ slotIndex: number; name: string; isAI?: boolean }>;
     pendingConfiguration?: PendingGameConfiguration;
     createdAt?: number;
     rematchArrivedSlots?: number[];

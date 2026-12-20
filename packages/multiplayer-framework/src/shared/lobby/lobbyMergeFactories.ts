@@ -4,6 +4,7 @@
  */
 
 import type { LobbyGameSummary } from '../protocol';
+import { getHostSlotIndex } from '../pending/seats';
 import {
     defaultIsPendingLobby,
     defaultPreserveLobbySummaryFields,
@@ -17,6 +18,7 @@ import {
 export type NamedSeatLobbyRow = {
     gameId: string;
     status: string;
+    hostSlotIndex?: number;
     creator: string;
     playerCount: number;
     maxPlayers: number;
@@ -29,7 +31,8 @@ export function summaryToNamedSeatLobbyRow(summary: LobbyGameSummary): NamedSeat
     return {
         gameId: summary.gameId,
         status: summary.status,
-        creator: players[0]?.name ?? '—',
+        hostSlotIndex: summary.hostSlotIndex,
+        creator: players.find(p => p.slotIndex === (summary.hostSlotIndex ?? 0))?.name || '—',
         playerCount: summary.playerCount,
         maxPlayers: summary.maxPlayers,
         createdAt: summary.createdAt,
@@ -68,12 +71,14 @@ export function mergeFetchedNamedSeatOpenGamesWithExisting<
 export type SlotConfigLobbyGame = {
     gameId: string;
     status: string;
+    hostSlotIndex?: number;
     createdAt: number;
     playerCount: number;
     maxPlayers: number;
-    players: Array<{ slotIndex: number; name: string }>;
+    players: Array<{ slotIndex: number; name: string; isAI?: boolean }>;
     playerSlots: Array<{ type: string; slotIndex: number; name?: string }>;
     pendingConfiguration?: {
+        hostSlotIndex?: number;
         playerSlots?: Array<{ slotIndex: number; type: string; name?: string }>;
         settings?: { mapId?: string };
     };
@@ -91,17 +96,22 @@ export function maxPlayersFromSlotConfig(playerSlots: SlotConfigLobbyGame['playe
 export function parseSlotConfigLobbyParticipants(
     players: unknown,
     pendingConfiguration: unknown
-): Pick<SlotConfigLobbyGame, 'players' | 'playerSlots' | 'pendingConfiguration'> {
+): Pick<SlotConfigLobbyGame, 'players' | 'playerSlots' | 'pendingConfiguration' | 'hostSlotIndex'> {
     const pending = pendingConfiguration as SlotConfigLobbyGame['pendingConfiguration'];
+    const roster = (players as SlotConfigLobbyGame['players']) ?? [];
+    const playerSlots = pending?.playerSlots ?? [];
+    // Compact lobby events may omit isAI, but always retain configured seat types.
+    const humans = roster.filter(p => !playerSlots.some(s => s.slotIndex === p.slotIndex && s.type === 'AI'));
     return {
-        players: (players as SlotConfigLobbyGame['players']) ?? [],
-        playerSlots: (pending?.playerSlots as SlotConfigLobbyGame['playerSlots']) ?? [],
+        hostSlotIndex: getHostSlotIndex(humans, pending?.hostSlotIndex) ?? undefined,
+        players: roster,
+        playerSlots,
         pendingConfiguration: pending
     };
 }
 
 export function summaryToSlotConfigLobbyGame(summary: LobbyGameSummary): SlotConfigLobbyGame {
-    const { players, playerSlots, pendingConfiguration } = parseSlotConfigLobbyParticipants(
+    const { players, playerSlots, pendingConfiguration, hostSlotIndex } = parseSlotConfigLobbyParticipants(
         summary.players,
         summary.pendingConfiguration
     );
@@ -111,6 +121,7 @@ export function summaryToSlotConfigLobbyGame(summary: LobbyGameSummary): SlotCon
         createdAt: summary.createdAt,
         playerCount: summary.playerCount,
         maxPlayers: summary.maxPlayers,
+        hostSlotIndex,
         players,
         playerSlots,
         pendingConfiguration,
@@ -119,7 +130,7 @@ export function summaryToSlotConfigLobbyGame(summary: LobbyGameSummary): SlotCon
 }
 
 export function apiRowToSlotConfigLobbyGame(row: Record<string, unknown>): SlotConfigLobbyGame {
-    const { players, playerSlots, pendingConfiguration } = parseSlotConfigLobbyParticipants(
+    const { players, playerSlots, pendingConfiguration, hostSlotIndex } = parseSlotConfigLobbyParticipants(
         row.players,
         row.pendingConfiguration
     );
@@ -129,6 +140,7 @@ export function apiRowToSlotConfigLobbyGame(row: Record<string, unknown>): SlotC
         createdAt: Number(row.createdAt ?? 0),
         playerCount: players.length,
         maxPlayers: maxPlayersFromSlotConfig(playerSlots, players.length),
+        hostSlotIndex,
         players,
         playerSlots,
         pendingConfiguration,

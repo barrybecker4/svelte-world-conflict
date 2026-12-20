@@ -77,7 +77,7 @@ describe('GameStorage lobby join', () => {
         expect(game?.lastUpdateAt).toBe(now);
     });
 
-    it('saveGame clears DO and skips version lock on lobby activation', async () => {
+    it('preserves the authoritative version check through lobby activation', async () => {
         const now = Date.now();
         const kvPending = pendingGame(now);
         kvPending.players[1] = { ...kvPending.players[1]!, name: 'Player2' };
@@ -99,8 +99,8 @@ describe('GameStorage lobby join', () => {
 
         await storage.saveGame(activating, now);
 
-        expect(deleteSpy).toHaveBeenCalledWith(GAME_ID);
-        expect(saveSpy).toHaveBeenCalledWith(GAME_ID, activating, undefined);
+        expect(deleteSpy).not.toHaveBeenCalled();
+        expect(saveSpy).toHaveBeenCalledWith(GAME_ID, activating, now);
         expect(putSpy).toHaveBeenCalledWith(GAME_KEY, expect.objectContaining({ status: 'ACTIVE' }));
     });
 

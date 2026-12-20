@@ -20,6 +20,7 @@ export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
 export interface GameRecord {
     gameId: string;
     roomCode?: string;
+    hostSlotIndex?: number;
     status: GameStatus;
     players: Player[];
     tttState: TTTState;
@@ -30,6 +31,7 @@ export interface GameRecord {
 }
 
 export interface OpenGameInfo {
+    hostSlotIndex?: number;
     gameId: string;
     roomCode?: string;
     status: string;

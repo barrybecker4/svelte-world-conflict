@@ -4,6 +4,7 @@ import {
     findPlayerSlotByName,
     isPendingVersionConflict,
     joinPendingGameWithRetry,
+    RemoteVersionConflictError,
     validatePlayerNameNotDuplicate,
     type PlayerLike
 } from '../../shared';
@@ -14,6 +15,7 @@ import type { NamedSeatLobbyStorage } from './namedSeatLobbyStorage';
 export type PendingNamedSeatPlayer = {
     slotIndex: number;
     name?: string | null;
+    isAI?: boolean;
 };
 
 export type PendingNamedSeatGame = {
@@ -60,8 +62,10 @@ export function createNamedSeatJoinHandler<TPlatform, TGame extends PendingNamed
             if (!playerName) {
                 return jsonResponse({ error: 'Player name is required' }, 400);
             }
-            const preferredSlot =
-                typeof body.slotIndex === 'number' && Number.isInteger(body.slotIndex) ? body.slotIndex : null;
+            if (body.slotIndex !== undefined && (!Number.isSafeInteger(body.slotIndex) || body.slotIndex < 0)) {
+                return jsonResponse({ error: 'Invalid seat' }, 400);
+            }
+            const preferredSlot = body.slotIndex ?? null;
 
             const storage = options.createStorage(validPlatform);
             const verifyMode = options.verifyMode ?? 'in_memory';
@@ -70,6 +74,7 @@ export function createNamedSeatJoinHandler<TPlatform, TGame extends PendingNamed
                 newPlayer: TPlayer;
                 updatedGame: TGame;
                 joinSlot: number;
+                resumed?: boolean;
             }>({
                 gameId: gameId!,
                 maxAttempts: options.maxAttempts,
@@ -88,7 +93,8 @@ export function createNamedSeatJoinHandler<TPlatform, TGame extends PendingNamed
                                     result: {
                                         newPlayer: rejoin.player,
                                         updatedGame: game,
-                                        joinSlot: rejoin.joinSlot
+                                        joinSlot: rejoin.joinSlot,
+                                        resumed: true
                                     }
                                 };
                             }
@@ -127,12 +133,14 @@ export function createNamedSeatJoinHandler<TPlatform, TGame extends PendingNamed
                         if (!preferred) {
                             return { outcome: 'fail', error: 'Invalid seat', statusCode: 400 };
                         }
-                        if (preferred.name?.trim()) {
+                        if (preferred.isAI || preferred.name?.trim()) {
                             return { outcome: 'fail', error: 'That seat is taken', statusCode: 409 };
                         }
                         joinSlot = preferredSlot;
                     } else {
-                        joinSlot = findFirstEmptyNamedSeat(game.players as Array<{ slotIndex: number; name?: string }>);
+                        joinSlot = findFirstEmptyNamedSeat(
+                            game.players.filter(p => !p.isAI) as Array<{ slotIndex: number; name?: string }>
+                        );
                         if (joinSlot < 0) {
                             return { outcome: 'fail', error: 'Game is full', statusCode: 400 };
                         }
@@ -150,7 +158,7 @@ export function createNamedSeatJoinHandler<TPlatform, TGame extends PendingNamed
                         bumpPendingLastUpdateAt(game as TGame & { lastUpdateAt: number });
                         await storage.saveGame(game, versionAtLoad);
                     } catch (error) {
-                        if (isPendingVersionConflict(error)) {
+                        if (isPendingVersionConflict(error) || error instanceof RemoteVersionConflictError) {
                             return { outcome: 'retry', reason: 'version_conflict' };
                         }
                         throw error;
@@ -206,7 +214,7 @@ export function createNamedSeatJoinHandler<TPlatform, TGame extends PendingNamed
                 });
             }
 
-            await options.notifyRosterChange(updatedGame, started);
+            if (!joinOutcome.result.resumed) await options.notifyRosterChange(updatedGame, started);
 
             return jsonResponse({
                 success: true,

@@ -25,7 +25,7 @@ const TIMEOUT_MS = 8000;
 const redacted = createRedactedGameWebSocketNotifier<GameRecord, GameRecord>({
     gameIdentifier: GAME_IDENTIFIER,
     websocketConfig: WEBSOCKET_CONFIG,
-    toWire: game => game,
+    toWire: game => ({ ...game, hostSlotIndex: game.players.find(p => !p.isAI)?.slotIndex }),
     toLobbySummary: game => gameRecordToLobbySummary(game),
     timeout: TIMEOUT_MS,
     // gameStarted wire is GalactopolyGameStateData (not GameRecord); handled below

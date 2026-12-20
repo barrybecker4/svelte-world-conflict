@@ -3,7 +3,7 @@ import type { Player, PlayerSlot, GameSettings } from '#lib/game/entities/gameTy
 import { createInitialState } from '#lib/game/state/WebHockeyStateFactory.js';
 import { resolvePlayMode } from '#lib/game/playMode.js';
 import {
-    getHostSlotIndex,
+    isArenaHost,
     isSeatedPlayer,
     markRematchArrival as markSharedRematchArrival,
     openAbsentHumanRematchSlots,
@@ -92,11 +92,12 @@ export function markRematchArrival(
 
 type StartableGame = {
     players: Array<{ slotIndex: number; isAI?: boolean }>;
+    pendingConfiguration?: { hostSlotIndex?: number };
     rematchArrivedSlots?: number[];
 };
 
 /**
- * Who may start a pending game: the host (lowest-index seated human), or in a rematch any seated
+ * Who may start a pending game: the current host, or in a rematch any seated
  * human, so the remaining players are not stuck waiting for one person. Used by the start route
  * and the waiting room so the button and the server agree.
  */
@@ -105,5 +106,5 @@ export function canStartWebHockeyGame(game: StartableGame | null, slotIndex: num
     const seatedHuman = game.players.some(p => !p.isAI && p.slotIndex === slotIndex);
     if (!seatedHuman) return false;
     if (game.rematchArrivedSlots !== undefined) return true;
-    return getHostSlotIndex(game.players) === slotIndex;
+    return isArenaHost(game, slotIndex);
 }

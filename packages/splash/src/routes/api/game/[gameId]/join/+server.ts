@@ -7,7 +7,7 @@ import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.
 export const POST: RequestHandler = createJoinPendingGameHandler({
     createStorage: platform => GameStorage.create(platform as App.Platform),
     createPlayer: (playerName, slotIndex) => createPlayer(playerName, slotIndex, false),
-    startGame: (gameId, storage) => startGame(gameId, storage as GameStorage),
+    startGame: (_gameId, storage, game) => startGame(game, storage as GameStorage),
     notifyRosterChange: (game, started) =>
         WebSocketNotifications.notifyLobbyRosterChange(game, started),
     playerJoined: (gameId, player) => WebSocketNotifications.playerJoined(gameId, player),

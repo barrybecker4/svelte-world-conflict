@@ -136,6 +136,14 @@ describe('createActionSyncGameWebSocketNotifier', () => {
         expect(lobbyGameRemoved).toHaveBeenCalledWith('g1');
     });
 
+    it('notifies both channels on closure without announcing a start or a joinable room', async () => {
+        await createNotifier().notifyLobbyClosed('g1');
+        expect(lobbyGameRemoved).toHaveBeenCalledWith('g1');
+        expect(gameUpdate).toHaveBeenCalledWith('g1', { status: 'CLOSED' });
+        expect(gameStarted).not.toHaveBeenCalled();
+        expect(lobbyGameUpdated).not.toHaveBeenCalled();
+    });
+
     it('log-and-rethrows on failure', async () => {
         gameSnapshot.mockRejectedValueOnce(new Error('boom'));
         const notifier = createNotifier();

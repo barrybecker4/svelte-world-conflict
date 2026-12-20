@@ -60,20 +60,3 @@ export function matchwiseSettingsSummary(game: MatchwiseWaitingGame | null): str
     if (!settings) return 'Default rules';
     return `${endConditionLabel(settings)} · ${HINT_LABELS[settings.hintLevel]}`;
 }
-
-/** Drop a human back to an open seat without removing the roster slot. */
-export function releaseNamedSeat(game: GameRecord, slotIndex: number, now: number): GameRecord | null {
-    if (game.status !== 'PENDING') return null;
-    const seat = game.players.find(player => player.slotIndex === slotIndex);
-    if (!seat?.name.trim() || seat.isAI) return null;
-
-    return {
-        ...game,
-        lastUpdateAt: now,
-        players: game.players.map(player =>
-            player.slotIndex === slotIndex
-                ? { slotIndex: player.slotIndex, name: '', color: player.color, isAI: false }
-                : player
-        )
-    };
-}

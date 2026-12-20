@@ -3,12 +3,13 @@ import { requirePlatform } from '../platform';
 
 export type LeaveGameRecordLike = {
     status: string;
+    players?: Array<{ slotIndex: number; isAI?: boolean }>;
 };
 
 export type LeaveGameStorageLike<TGame extends LeaveGameRecordLike> = {
     removePlayerFromGame(gameId: string, slotIndex: number): Promise<boolean>;
     loadGame(gameId: string): Promise<TGame | null>;
-    /** Optional — used when `isAbandoned` decides the waiting room should be deleted. */
+    /** Used when no seated humans remain in the waiting room. */
     deleteGame?(gameId: string): Promise<void>;
 };
 
@@ -22,11 +23,10 @@ export type CreateLeavePendingGameHandlerOptions<TPlatform, TGame extends LeaveG
      */
     playerLeft?: (gameId: string, playerId: string, game: TGame) => Promise<void>;
     /**
-     * When true after a leave, delete the game instead of notifying a roster update.
-     * Requires `storage.deleteGame`.
+     * Override the default abandonment rule (no human players remain).
      */
     isAbandoned?: (game: TGame) => boolean;
-    /** Called after a successful abandon delete (e.g. lobbyGameRemoved). */
+    /** Publish closure to the room and remove it from the lobby after deletion. */
     onAbandoned?: (gameId: string) => Promise<void>;
     handleError?: (error: unknown) => Response;
 };
@@ -37,10 +37,35 @@ type LeaveRequest = {
     platform: unknown;
 };
 
-/**
- * Leave a pending (or otherwise leave-able) game by slot index.
- * Used by arena twins (space-war / tank-battle / warfront).
- */
+/** Shared by explicit leave and pending arena disconnects. */
+export async function finishArenaLeave<TGame extends LeaveGameRecordLike>(
+    storage: LeaveGameStorageLike<TGame>,
+    gameId: string,
+    slotIndex: number,
+    options: Pick<
+        CreateLeavePendingGameHandlerOptions<unknown, TGame>,
+        'notifyRosterChange' | 'playerLeft' | 'isAbandoned' | 'onAbandoned'
+    >
+): Promise<{ gameDeleted?: boolean }> {
+    const game = await storage.loadGame(gameId);
+    if (!game) return {};
+
+    if (game.status === 'PENDING' && storage.deleteGame) {
+        const abandoned = options.isAbandoned?.(game) ?? game.players?.every(p => p.isAI);
+        if (abandoned) {
+            await storage.deleteGame(gameId);
+            await options.onAbandoned?.(gameId);
+            return { gameDeleted: true };
+        }
+    }
+
+    await options.playerLeft?.(gameId, String(slotIndex), game);
+    if (game.status === 'PENDING') {
+        await options.notifyRosterChange(game, false);
+    }
+    return {};
+}
+
 export function createLeavePendingGameHandler<TPlatform, TGame extends LeaveGameRecordLike>(
     options: CreateLeavePendingGameHandlerOptions<TPlatform, TGame>
 ) {
@@ -49,7 +74,7 @@ export function createLeavePendingGameHandler<TPlatform, TGame extends LeaveGame
             const body = (await request.json()) as { slotIndex?: number };
             const { slotIndex } = body;
 
-            if (slotIndex === undefined) {
+            if (slotIndex === undefined || !Number.isSafeInteger(slotIndex) || slotIndex < 0) {
                 return jsonResponse({ error: 'Slot index required' }, 400);
             }
 
@@ -61,23 +86,8 @@ export function createLeavePendingGameHandler<TPlatform, TGame extends LeaveGame
                 return jsonResponse({ error: 'Failed to leave game' }, 400);
             }
 
-            const gameRecord = await storage.loadGame(gameId);
-            if (gameRecord) {
-                if (options.isAbandoned?.(gameRecord) && storage.deleteGame) {
-                    await storage.deleteGame(gameId);
-                    await options.onAbandoned?.(gameId);
-                    return jsonResponse({ success: true, gameDeleted: true });
-                }
-
-                if (options.playerLeft) {
-                    await options.playerLeft(gameId, String(slotIndex), gameRecord);
-                }
-                if (gameRecord.status === 'PENDING') {
-                    await options.notifyRosterChange(gameRecord, false);
-                }
-            }
-
-            return jsonResponse({ success: true });
+            const result = await finishArenaLeave(storage, gameId, slotIndex, options);
+            return jsonResponse({ success: true, ...result });
         } catch (error) {
             if (options.handleError) {
                 return options.handleError(error);

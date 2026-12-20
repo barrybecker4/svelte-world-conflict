@@ -6,6 +6,8 @@ import { validatePlayerSetup } from '#lib/server/players/validatePlayerSetup.js'
 import { applyJoinGameRequest, validateJoinGameRequest } from '#lib/server/players/joinGameRequest.js';
 import { joinPendingGameWithRetry } from 'multiplayer-framework/shared';
 import type { PlayerSetup } from '@dnd/game-core/types';
+import { VersionConflictError } from '../storage/gameStorageErrors';
+import { lobbySnapshot, type LobbyRecord } from './pendingRoster';
 
 export type JoinGameBody = {
     playerSetup?: PlayerSetup;
@@ -17,10 +19,10 @@ type JoinResult = {
     slot: number;
     claimId: string;
     started: boolean;
-    game: Awaited<ReturnType<GameStorage['getGame']>>;
+    game: LobbyRecord;
 };
 
-export async function handleJoinGame(gameId: string, body: JoinGameBody, platform: App.Platform): Promise<Response> {
+export async function handleJoinGame(gameId: string, body: JoinGameBody, platform: App.Platform, eligibleHostId?: string): Promise<Response> {
     const setupValidation = validatePlayerSetup(body.playerSetup);
     if (!setupValidation.valid || !setupValidation.setup) {
         return json({ error: setupValidation.error ?? 'Invalid character setup' }, { status: 400 });
@@ -31,7 +33,7 @@ export async function handleJoinGame(gameId: string, body: JoinGameBody, platfor
     const joinOutcome = await joinPendingGameWithRetry<JoinResult>({
         gameId,
         attempt: async () => {
-            const game = await storage.getGame(gameId);
+            const game: LobbyRecord | null = await storage.getGame(gameId);
             if (!game) {
                 return { outcome: 'fail', error: 'Game not found', statusCode: 404 };
             }
@@ -42,31 +44,29 @@ export async function handleJoinGame(gameId: string, body: JoinGameBody, platfor
                 claimId: body.claimId
             });
             if (!validated.ok) {
-                if (validated.error.includes('taken') || validated.error.includes('full')) {
-                    return { outcome: 'retry', reason: 'slot_taken' };
-                }
                 return { outcome: 'fail', error: validated.error, statusCode: validated.status };
             }
 
+            const expected = game.lastUpdateAt;
             const { started, slot, claimId } = applyJoinGameRequest(
                 game,
                 validated.slot,
                 validated.claimId,
                 validated.playerSetup
             );
-            await GameStatsService.create(platform).recordLobbyUpdate(game);
-            await storage.saveGame(game);
-
-            const verified = await storage.getGame(gameId);
-            const characterName = validated.playerSetup.characterName;
-            const joined = verified?.players[slot]?.name === characterName;
-            if (!verified || !joined) {
-                return { outcome: 'retry', reason: 'stale_read' };
+            if (started) delete game.eligibleHostIds;
+            else if (eligibleHostId) (game.eligibleHostIds ??= {})[slot] = eligibleHostId;
+            try {
+                await storage.saveGame(game, expected);
+            } catch (error) {
+                if (error instanceof VersionConflictError) return { outcome: 'retry', reason: 'version_conflict' };
+                throw error;
             }
+            await GameStatsService.create(platform).recordLobbyUpdate(game);
 
             return {
                 outcome: 'success',
-                result: { slot, claimId, started, game: verified }
+                result: { slot, claimId, started, game }
             };
         }
     });
@@ -76,10 +76,6 @@ export async function handleJoinGame(gameId: string, body: JoinGameBody, platfor
     }
 
     const { slot, claimId, started, game } = joinOutcome.result;
-    if (!game) {
-        return json({ error: 'Game not found' }, { status: 404 });
-    }
-
     const notifyEnv = wsNotifyEnv(platform);
     if (started) {
         await WebSocketNotifications.lobbyGameRemoved(game.gameId, notifyEnv);
@@ -93,7 +89,7 @@ export async function handleJoinGame(gameId: string, body: JoinGameBody, platfor
         playerSlotIndex: slot,
         claimId,
         player: game.players[slot],
-        game,
+        game: lobbySnapshot(game),
         started
     });
 }

@@ -8,7 +8,6 @@
         NameInput,
         PlatformAuthChip,
         resolveLobbyPlayerName,
-        useLobbyPolling,
         useLobbyWebSocket,
         Button
     } from 'shared-ui';
@@ -38,6 +37,7 @@
     let games: OpenGame[] = $state([]);
     let loading = $state(true);
     let error = $state<string | null>(null);
+    let connectionError = $state<string | null>(null);
     let wsConnected = $state(false);
 
     let unsubGames: (() => void) | undefined;
@@ -75,31 +75,19 @@
         }
     });
 
-    $effect(() => {
-        if (currentView === 'lobby' && !showNameInput && gamesManager) {
-            gamesManager.loadOpenGames();
-        }
-    });
-
-    useLobbyWebSocket({
+    const lobbySocket = useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'splash',
         onUpdate: message => {
             gamesManager?.handleLobbyUpdate(message);
         },
-        enabled: () =>
-            (currentView === 'home' || currentView === 'lobby') && !showNameInput && !!gamesManager,
+        enabled: () => (currentView === 'home' || currentView === 'lobby') && !showNameInput && !!gamesManager,
         onConnectionChange: connected => {
+            if (connected) connectionError = null;
             gamesManager?.wsConnected.set(connected);
-        }
-    });
-
-    useLobbyPolling({
-        pollInterval: 4000,
-        onPoll: () => {
-            if ((currentView === 'home' || currentView === 'lobby') && gamesManager) {
-                void gamesManager.loadOpenGames();
-            }
+        },
+        onError: err => {
+            connectionError = err.message;
         }
     });
 
@@ -124,7 +112,9 @@
     }
 
     function handleRetry() {
-        gamesManager?.loadOpenGames();
+        if (!wsConnected) void lobbySocket.reconnect();
+        else connectionError = null;
+        void gamesManager?.loadOpenGames();
     }
 
     function goHome() {
@@ -172,20 +162,12 @@
 
 {#if showNameInput}
     <div class="name-entry-screen">
-        <NameInput
-            onsubmit={handleNameSubmitFromInput}
-            title="Enter Your Name"
-            showBackToGames={true}
-        />
+        <NameInput onsubmit={handleNameSubmitFromInput} title="Enter Your Name" showBackToGames={true} />
     </div>
 {:else}
     <div class="page">
         {#if currentView === 'home'}
-            <PlatformAuthChip
-                user={data.user}
-                signInUrl={data.signInUrl}
-                accountProfileUrl={data.accountProfileUrl}
-            />
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
             <Home
                 openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}
@@ -216,7 +198,7 @@
                 showNameInput={false}
                 {games}
                 {loading}
-                {error}
+                error={error ?? connectionError}
                 {wsConnected}
                 {gamesManager}
                 joinMode="single"

@@ -4,6 +4,7 @@ import { createHostStartHandler } from './hostStart';
 type TestGame = {
     status: string;
     hostSlotIndex: number;
+    lastUpdateAt: number;
     players: Array<{ name: string }>;
 };
 
@@ -11,6 +12,7 @@ function createGame(overrides: Partial<TestGame> = {}): TestGame {
     return {
         status: 'PENDING',
         hostSlotIndex: 0,
+        lastUpdateAt: 100,
         players: [{ name: 'Host' }],
         ...overrides
     };
@@ -22,6 +24,7 @@ describe('createHostStartHandler', () => {
         const saveGame = vi.fn(async () => undefined);
         const activate = vi.fn((g: TestGame) => {
             g.status = 'ACTIVE';
+            g.lastUpdateAt = 200;
         });
         const notifyRosterChange = vi.fn(async () => undefined);
 
@@ -49,7 +52,7 @@ describe('createHostStartHandler', () => {
         expect(response.status).toBe(200);
         expect(body).toEqual({ success: true, game: { status: 'ACTIVE', slot: 0 } });
         expect(activate).toHaveBeenCalledOnce();
-        expect(saveGame).toHaveBeenCalledWith(game);
+        expect(saveGame).toHaveBeenCalledWith(game, 100);
         expect(notifyRosterChange).toHaveBeenCalledWith(game, true);
     });
 

@@ -93,6 +93,13 @@ async function notifyClients<TMessage extends BaseMessage>(gameId: string, messa
  * Uses trimmed history for broadcast to keep worker heap under ~128MB limit.
  */
 async function gameUpdate(game: GameRecord): Promise<void> {
+    if (game.status === 'PENDING' || (game.status === 'COMPLETED' && !game.gameState)) {
+        return notifyClients(game.gameId, {
+            type: 'gameUpdate',
+            gameId: game.gameId,
+            gameState: gameRecordToLobbySummary(game)
+        });
+    }
     if (!game.gameState) {
         logger.warn(`Cannot send game update for game ${game.gameId} - no game state`);
         return;
@@ -209,12 +216,13 @@ async function playerLeft(gameId: string, playerId: string, game: GameRecord): P
     await notifyClients(gameId, message);
 }
 
-function gameRecordToLobbySummary(gameRecord: GameRecord): LobbyGameSummary {
+function gameRecordToLobbySummary(gameRecord: GameRecord): LobbyGameSummary & { hostSlotIndex?: number } {
     const slotsLen = gameRecord.pendingConfiguration?.playerSlots?.length;
     const configMax = gameRecord.gameState?.config?.maxPlayers;
     return {
         gameId: gameRecord.gameId,
         roomCode: gameRecord.roomCode,
+        hostSlotIndex: gameRecord.players.find(p => !p.isAI)?.slotIndex,
         status: gameRecord.status,
         playerCount: gameRecord.players.length,
         maxPlayers: slotsLen ?? configMax ?? MAX_PLAYERS_LIMIT,

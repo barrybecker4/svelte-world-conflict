@@ -3,6 +3,7 @@ import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
 import {
     assertPendingVersionUnchanged,
+    RemoteVersionConflictError,
     createRoomCodeRegistry,
     withRoomCode,
     createWorkerGameRecordStore,
@@ -106,6 +107,7 @@ export class GameStorage {
                     game.lastUpdateAt = saved.lastUpdateAt;
                 }
             } catch (error) {
+                if (previous?.status === 'PENDING' && error instanceof RemoteVersionConflictError) throw error;
                 logger.warn(`[GameStorage] ACTIVE remote save failed for ${game.gameId}:`, error);
             }
             await this.kv.put(key, game);

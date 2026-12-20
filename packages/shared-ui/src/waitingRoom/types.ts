@@ -5,8 +5,10 @@ import type { BaseSlotInfo } from '../utils/slotUtils';
 /** Structural minimum for a PENDING Game at the Waiting Room Shell seam. */
 export type PendingGameLike = {
     status: string;
-    players?: Array<{ slotIndex: number; name?: string | null }>;
+    players?: Array<{ slotIndex: number; name?: string | null; isAI?: boolean }>;
+    hostSlotIndex?: number;
     pendingConfiguration?: {
+        hostSlotIndex?: number;
         playerSlots?: Array<{
             slotIndex: number;
             type: string;

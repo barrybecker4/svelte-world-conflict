@@ -26,10 +26,11 @@ export const POST: RequestHandler = handleGameIdRoute('starting game', async ({ 
     const playerSetups = ensurePlayerSetups(game.players, game.playerSetups, activeSlots);
     initializeGameForStart(game, activeSlots, playerSetups);
 
-    await gameStorage.saveGame(game);
+    await gameStorage.saveGame(game, game.lastUpdateAt);
     await tryStartGameRoom(game, platform);
     await WebSocketNotifications.lobbyGameRemoved(gameId);
     await WebSocketNotifications.gameStarted(gameId, game);
+    await WebSocketNotifications.gameUpdate(game);
 
     logger.info(`Game ${gameId} started with ${activeSlots.length} players`);
     return json({ success: true, gameId, status: 'ACTIVE' });

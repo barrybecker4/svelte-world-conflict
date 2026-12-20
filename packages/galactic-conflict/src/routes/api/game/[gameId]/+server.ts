@@ -91,7 +91,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 gameId: gameRecord.gameId,
                 roomCode: gameRecord.roomCode,
                 status: gameRecord.status,
-                players: gameRecord.players.map(p => ({ slotIndex: p.slotIndex, name: p.name })),
+                hostSlotIndex: gameRecord.hostSlotIndex ?? gameRecord.players.find(p => !p.isAI)?.slotIndex,
+                players: gameRecord.players.map(p => ({ slotIndex: p.slotIndex, name: p.name, isAI: p.isAI })),
                 pendingConfiguration: gameRecord.pendingConfiguration,
                 createdAt: gameRecord.createdAt,
                 rematchArrivedSlots: gameRecord.rematchArrivedSlots

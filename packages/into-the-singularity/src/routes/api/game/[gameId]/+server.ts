@@ -21,6 +21,7 @@ export const GET: RequestHandler = handleGameIdRoute('getting game', async ({ ga
     return json({
         gameId: game.gameId,
         roomCode: game.roomCode,
+        hostSlotIndex: game.players.find(p => !p.isAI)?.slotIndex,
         status: game.status,
         players: game.players,
         pendingConfiguration: game.pendingConfiguration,

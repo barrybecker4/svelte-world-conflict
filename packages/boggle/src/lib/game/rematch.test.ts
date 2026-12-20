@@ -16,7 +16,7 @@ describe('createRematchRecord', () => {
             DEFAULT_ROUND_DURATION_MS,
             5
         );
-        activateGameFromLobby(source);
+        activateGameFromLobby(source, Date.now());
         source.status = 'COMPLETED';
         const rematch = createRematchRecord(source, 'boggle-new-solo', Date.now());
         expect(rematch.status).toBe('ACTIVE');
@@ -37,7 +37,7 @@ describe('createRematchRecord', () => {
             4
         );
         source.players[1] = { ...source.players[1]!, name: 'Guest' };
-        activateGameFromLobby(source);
+        activateGameFromLobby(source, Date.now());
         source.status = 'COMPLETED';
         const rematch = createRematchRecord(source, 'boggle-new-duo', Date.now());
         expect(rematch.status).toBe('PENDING');
@@ -58,7 +58,7 @@ describe('createRematchRecord', () => {
             DEFAULT_ROUND_DURATION_MS
         );
         source.players[1] = { ...source.players[1]!, name: 'Guest' };
-        activateGameFromLobby(source);
+        activateGameFromLobby(source, Date.now());
         source.status = 'COMPLETED';
         const rematch = createRematchRecord(source, 'boggle-new-three', Date.now());
         expect(rematch.maxPlayers).toBe(3);
@@ -77,7 +77,7 @@ describe('markRematchArrival', () => {
             DEFAULT_ROUND_DURATION_MS
         );
         source.players[1] = { ...source.players[1]!, name: 'Guest' };
-        activateGameFromLobby(source);
+        activateGameFromLobby(source, Date.now());
         source.status = 'COMPLETED';
         const rematch = createRematchRecord(source, 'boggle-new-duo', 1000);
         expect(rematch.status).toBe('PENDING');
@@ -102,7 +102,7 @@ describe('markRematchArrival', () => {
             DEFAULT_ROUND_DURATION_MS
         );
         source.players[1] = { ...source.players[1]!, name: 'Guest' };
-        activateGameFromLobby(source);
+        activateGameFromLobby(source, Date.now());
         source.status = 'COMPLETED';
         const rematch = createRematchRecord(source, 'boggle-new-three', 1000);
 
@@ -121,7 +121,7 @@ describe('markRematchArrival', () => {
             DEFAULT_ROUND_DURATION_MS
         );
         source.players[1] = { ...source.players[1]!, name: 'Guest' };
-        activateGameFromLobby(source);
+        activateGameFromLobby(source, Date.now());
         source.status = 'COMPLETED';
         const rematch = createRematchRecord(source, 'boggle-new-duo', 1000);
         markRematchArrival(rematch, 0, 1001);

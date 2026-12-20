@@ -12,7 +12,8 @@
     import ConfirmationModal from '../modals/ConfirmationModal.svelte';
     import { countOpenSlots, countActivePlayers, countTotalActiveSlots } from '../../utils/slotUtils';
     import { useWaitingRoomSync } from '../../composables/useWaitingRoomSync';
-    import type { PendingGameLike, WaitingRoomAdapter } from '../../waitingRoom/types';
+    import { useLoadSeqGuard } from '../../composables/useLoadSeqGuard.svelte';
+    import type { PendingGameLike, WaitingRoomAdapter, WaitingRoomCreatorRecord } from '../../waitingRoom/types';
     import { REMATCH_WAITING_TEXT } from '../../composables/useRematchNavigation.svelte';
     import { decideRefreshActions } from './waitingRoomRefreshLogic';
     import { formatStartGameError } from './startGameError';
@@ -35,21 +36,35 @@
     let game = $state<TPending | null>(null);
     let loading = $state(true);
     let isConnected = $state(false);
-    let currentPlayerId = $state<number | null>(null);
-    let currentPlayerName = $state<string | null>(null);
-    let isCreator = $state(false);
-    const canStart = $derived(adapter.canStartGame ? adapter.canStartGame(game, currentPlayerId) : isCreator);
+    let seat = $state<WaitingRoomCreatorRecord | null>(null);
+    const currentPlayerId = $derived(seat?.playerSlotIndex ?? null);
+    const hostSlot = $derived(game?.hostSlotIndex ?? game?.pendingConfiguration?.hostSlotIndex);
+    const canStart = $derived(
+        currentPlayerId !== null &&
+            (adapter.canStartGame?.(game, currentPlayerId) ??
+                (hostSlot !== undefined ? currentPlayerId === hostSlot : seat?.isCreator))
+    );
     let starting = $state(false);
     let startError = $state<string | null>(null);
     let loadError = $state<string | null>(null);
+    let connectionError = $state<string | null>(null);
+    let unavailable = $state<string | null>(null);
+    const { beginLoad, isCurrentLoad } = useLoadSeqGuard();
     let hasStarted = $state(false);
     let playerName = $state('');
     let joinLoading = $state(false);
     let joinError = $state<string | null>(null);
     let confirmStartAnyway = $state(false);
+    let startedDuringJoin = $state(false);
 
     function triggerGameStartedOnce(autoStarted = true) {
         if (hasStarted) return;
+        if (!seat) {
+            // The final join can publish gameStarted before its HTTP response arrives.
+            if (joinLoading) startedDuringJoin = true;
+            else unavailable = 'This game has already started.';
+            return;
+        }
         hasStarted = true;
         onGameStarted?.({ gameId, autoStarted });
     }
@@ -64,49 +79,72 @@
     );
 
     function slotInfoFor(slotIndex: number) {
-        return adapter.buildSlotInfo(game, slotIndex, {
+        const info = adapter.buildSlotInfo(game, slotIndex, {
             currentPlayerId,
-            currentPlayerName
+            currentPlayerName: seat?.playerName ?? null
         });
+        return { ...info, isCurrentPlayer: currentPlayerId === slotIndex };
     }
 
-    onMount(async () => {
+    function restoreSeat(snapshot: TPending) {
+        const stored = adapter.storage.loadGameCreator(gameId);
+        if (!stored) return;
+        const player = snapshot.players?.find(p => p.slotIndex === stored.playerSlotIndex);
+        if (player && !player.isAI && player.name?.trim() && player.name.trim() === stored.playerName?.trim()) {
+            seat = stored;
+        }
+    }
+
+    onMount(() => {
+        playerName = adapter.storage.loadPlayerName() ?? '';
         if (initialGame) {
             game = initialGame;
+            restoreSeat(initialGame);
+            loading = false;
+        } else {
+            void refreshGame();
         }
-
-        const creatorInfo = adapter.storage.loadGameCreator(gameId);
-        const storedName = adapter.storage.loadPlayerName();
-        currentPlayerName = creatorInfo?.playerName ?? storedName;
-        playerName = creatorInfo?.playerName ?? storedName ?? '';
-        if (creatorInfo) {
-            currentPlayerId = creatorInfo.playerSlotIndex;
-            isCreator = creatorInfo.isCreator;
-        }
-
-        await refreshGame();
+        return () => {
+            beginLoad();
+        };
     });
 
     // Adapter is stable for a waiting-room mount; sync options capture it once.
     // svelte-ignore state_referenced_locally
     const syncWsConfig = adapter.wsConfig;
 
-    useWaitingRoomSync({
+    const sync = useWaitingRoomSync<{ status?: string }>({
         gameId: () => gameId,
         wsConfig: syncWsConfig,
-        playerId: () => (currentPlayerId !== null ? String(currentPlayerId) : undefined),
-        enabled: () => true,
+        // If joining started play, the next screen owns the participant socket.
+        playerId: () => (startedDuringJoin || currentPlayerId === null ? undefined : String(currentPlayerId)),
+        enabled: () => !loading && !unavailable,
         pollMode: () => 'waiting',
         fetchState: () => refreshGame(),
+        onGameUpdate: data => {
+            if (data?.status === 'CLOSED') unavailable = 'This room has closed.';
+        },
         onGameStarted: () => triggerGameStartedOnce(),
         onConnectionChange: connected => {
             isConnected = connected;
+            if (connected) connectionError = null;
+        },
+        onError: error => {
+            connectionError = error.message;
         }
     });
 
     async function refreshGame() {
+        if (unavailable) return;
+        const seq = beginLoad();
         try {
             const data = await adapter.game.getGame(gameId);
+            if (!isCurrentLoad(seq) || unavailable) return;
+            if (data.status === 'CLOSED') {
+                unavailable = 'This room has closed.';
+                return;
+            }
+            if (!seat && !joinLoading) restoreSeat(data);
             const decision = decideRefreshActions(data.status, hasStarted);
 
             if (decision.shouldTriggerStart) {
@@ -117,15 +155,16 @@
             if (decision.shouldUpdateGame) {
                 game = data;
                 loadError = null;
+                if (isConnected) connectionError = null;
             }
 
             if (decision.shouldResetLatch) {
                 hasStarted = false;
             }
         } catch (err) {
-            loadError = err instanceof Error ? err.message : 'Failed to load game';
+            if (isCurrentLoad(seq)) loadError = err instanceof Error ? err.message : 'Failed to load game';
         } finally {
-            loading = false;
+            if (isCurrentLoad(seq)) loading = false;
         }
     }
 
@@ -133,6 +172,7 @@
         if (joinLoading) return;
         joinError = null;
         joinLoading = true;
+        startedDuringJoin = false;
 
         try {
             const slots = game?.pendingConfiguration?.playerSlots ?? [];
@@ -153,18 +193,18 @@
                 return;
             }
 
-            currentPlayerId = result.player.slotIndex;
-            currentPlayerName = result.player.name;
-            playerName = result.player.name;
-            isCreator = false;
-            adapter.storage.saveGameCreator(gameId, {
+            const assigned = {
                 playerId: result.player.slotIndex.toString(),
                 playerSlotIndex: result.player.slotIndex,
                 playerName: result.player.name,
                 isCreator: false
-            });
+            };
+            adapter.storage.saveGameCreator(gameId, assigned);
+            seat = assigned;
+            playerName = assigned.playerName;
 
-            if (result.gameStarted === true) {
+            if (result.gameStarted === true || startedDuringJoin) {
+                startedDuringJoin = true;
                 triggerGameStartedOnce();
                 return;
             }
@@ -206,21 +246,35 @@
     }
 
     async function leaveGame() {
-        if (currentPlayerId !== null) {
-            await adapter.game.leaveGame(gameId, currentPlayerId);
+        try {
+            if (currentPlayerId !== null) {
+                await adapter.game.leaveGame(gameId, currentPlayerId);
+            }
+            adapter.storage.clearGameCreator();
+            onGameLeft?.();
+        } catch (error) {
+            loadError = error instanceof Error ? error.message : 'Failed to leave game';
         }
-        adapter.storage.clearGameCreator();
-        onGameLeft?.();
     }
 </script>
 
 <div class="waiting-room-overlay">
     <div class="waiting-room-container" data-testid="waiting-room">
         <LoadingState {loading} loadingText={adapter.copy.loadingText}>
-            {#if loadError}
-                <p class="load-error" role="alert">{loadError}</p>
+            {#if unavailable}
+                <p class="load-error" role="alert">{unavailable}</p>
+                <Button variant="secondary" onclick={() => onGameLeft?.()}>Back to lobby</Button>
+            {:else if loadError || connectionError}
+                <p class="load-error" role="alert">
+                    {loadError ?? connectionError}
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        onclick={() => (isConnected ? refreshGame() : sync.reconnect())}>Retry</Button
+                    >
+                </p>
             {/if}
-            {#if currentPlayerId === null}
+            {#if !unavailable && currentPlayerId === null}
                 <div class="join-container">
                     <NameInput
                         value={playerName}
@@ -235,7 +289,7 @@
                 </div>
             {/if}
 
-            {#if game}
+            {#if game && !unavailable}
                 <GameInfoHeader
                     {gameId}
                     playerCount={activePlayersCount}

@@ -6,6 +6,10 @@ import { AI_PERSONALITIES } from '#lib/game/entities/aiPersonalities.js';
 import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
 import { getAiLevelFromDifficulty } from '#lib/server/ai/AiHeuristics.js';
 import { logger } from 'multiplayer-framework/shared';
+import { json } from '@sveltejs/kit';
+import type { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
+import { pendingHost } from '#lib/server/lobby/lobbySummary.js';
 
 type PendingSlot = NonNullable<NonNullable<GameRecord['pendingConfiguration']>['playerSlots']>[number];
 
@@ -113,17 +117,45 @@ export function validatePendingLeaveIdentity(player: Player, playerName: string 
 export function removePlayerFromPendingGame(game: GameRecord, slotIndex: number): GameRecord {
     const players = game.players.filter(p => p.slotIndex !== slotIndex);
     const playerSlots = game.pendingConfiguration?.playerSlots;
+    const successor = pendingHost(game)?.slotIndex === slotIndex ? players.find(p => !p.isAI) : undefined;
     const pendingConfiguration =
         game.pendingConfiguration && playerSlots
             ? {
                   ...game.pendingConfiguration,
-                  playerSlots: playerSlots.map(slot =>
-                      slot && slot.slotIndex === slotIndex && slot.type === 'Set'
-                          ? { ...slot, type: 'Open' as PendingSlot['type'], customName: '' }
-                          : slot
-                  )
+                  playerSlots: playerSlots.map((slot): PendingSlot => {
+                      if (slot.slotIndex === slotIndex && slot.type === 'Set') return { ...slot, type: 'Open', name: '', customName: '' };
+                      if (successor && slot.slotIndex === successor.slotIndex) {
+                          return { ...slot, type: 'Set', name: successor.name, customName: successor.name };
+                      }
+                      return slot;
+                  })
               }
             : game.pendingConfiguration;
 
-    return { ...game, players, pendingConfiguration, lastMoveAt: Date.now() };
+    return { ...game, players, pendingConfiguration, lastMoveAt: Date.now(),
+        worldConflictState: { ...game.worldConflictState, players }
+    };
+}
+
+export { pendingHost };
+
+export async function leavePendingGame(storage: GameStorage, game: GameRecord, player: Player, name?: string) {
+    if (game.status !== 'PENDING' || player.isAI) {
+        return json({ error: 'Only seated humans can leave a pending game' }, { status: 400 });
+    }
+    const error = validatePendingLeaveIdentity(player, name);
+    if (error) return json({ error }, { status: 409 });
+    const updated = removePlayerFromPendingGame(game, player.slotIndex);
+    const { gameId } = game;
+    if (!pendingHost(updated)) {
+        await storage.deleteGame(gameId);
+        await WebSocketNotifications.lobbyGameRemoved(gameId);
+        await WebSocketNotifications.gameUpdate(gameId, { ...updated, status: 'COMPLETED' });
+        return json({ success: true, gameDeleted: true });
+    }
+    await storage.saveGame(updated, game.lastMoveAt);
+    await WebSocketNotifications.playerLeft(gameId, String(player.slotIndex), updated);
+    await WebSocketNotifications.lobbyGameUpdated(updated);
+    await WebSocketNotifications.gameUpdate(gameId, updated);
+    return json({ success: true, game: { ...updated, hostSlotIndex: pendingHost(updated)?.slotIndex } });
 }

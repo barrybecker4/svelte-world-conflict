@@ -52,6 +52,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             return json({
                 gameId: game.gameId,
                 roomCode: game.roomCode,
+                hostSlotIndex: game.players.find(p => !p.isAI)?.slotIndex,
                 status: game.status,
                 players: game.players,
                 pendingConfiguration: (game as any).pendingConfiguration,

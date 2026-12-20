@@ -39,6 +39,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         const game: GameRecord = {
             gameId,
             status: 'PENDING',
+            hostSlotIndex: creator.slotIndex,
             players,
             tttState: createInitialState(gameId),
             createdAt: now,

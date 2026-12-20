@@ -2,6 +2,7 @@ import { KVStorage } from './KVStorage';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
 import {
     assertPendingVersionUnchanged,
+    RemoteVersionConflictError,
     createRoomCodeRegistry,
     withRoomCode,
     createWorkerGameRecordStore,
@@ -57,8 +58,8 @@ export class GameStorage {
     }
 
     private async persistGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        const current = expectedLastUpdateAt !== undefined ? await this.loadGame(game.gameId) : null;
         if (expectedLastUpdateAt !== undefined) {
-            const current = await this.loadGame(game.gameId);
             assertPendingVersionUnchanged(expectedLastUpdateAt, current);
         }
 
@@ -82,7 +83,8 @@ export class GameStorage {
                 if (typeof saved.lastUpdateAt === 'number') {
                     game.lastUpdateAt = saved.lastUpdateAt;
                 }
-            } catch {
+            } catch (error) {
+                if (current?.status === 'PENDING' && error instanceof RemoteVersionConflictError) throw error;
                 /* KV backup below */
             }
             await this.kv.put(key, game);
@@ -139,6 +141,7 @@ export class GameStorage {
         const info: OpenGameInfo = {
             gameId: game.gameId,
             roomCode: game.roomCode,
+            hostSlotIndex: game.hostSlotIndex,
             status: game.status,
             createdAt: game.createdAt,
             playerCount: players.filter(p => p.name).length,

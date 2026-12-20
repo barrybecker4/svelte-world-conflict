@@ -195,6 +195,16 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
         }
     }
 
+    function checkPendingVersion(expected: number | undefined, remote: TRecord | null, backup: TRecord | null) {
+        if (expected === undefined) return;
+        // A local early start lives only in KV. Do not let a stale remote lobby reopen it.
+        const current = backup && isLocal(backup) ? backup : remote ?? backup;
+        assertPendingVersionUnchanged(expected, current);
+        if (current && current.status !== 'PENDING') {
+            throw new VersionConflictError(expected, current.lastUpdateAt, 'The game is no longer pending.');
+        }
+    }
+
     async function saveGame(game: TRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = gameKey(game.gameId);
         const existingKv = await loadFromKv(game.gameId);
@@ -203,9 +213,7 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
             await withPendingGameSaveLock(game.gameId, async () => {
                 const freshRemote = await loadRemoteSafe(game.gameId);
                 const freshKv = await loadFromKv(game.gameId);
-                if (expectedLastUpdateAt !== undefined) {
-                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshRemote ?? freshKv);
-                }
+                checkPendingVersion(expectedLastUpdateAt, freshRemote, freshKv);
                 bumpPendingLastUpdateAt(game);
                 await persistPendingLobbyRecord({
                     game,
@@ -256,7 +264,7 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
                 return;
             }
 
-            await saveRemoteBestEffort(game, isLobbyActivation ? undefined : expectedLastUpdateAt);
+            await saveRemoteBestEffort(game, expectedLastUpdateAt);
             await kv.put(key, game);
             const roomStarted = await roomClient.tryStart(game);
             if (!roomStarted) {
@@ -271,9 +279,7 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
             await withPendingGameSaveLock(game.gameId, async () => {
                 const freshRemote = await loadRemoteSafe(game.gameId);
                 const freshKv = await loadFromKv(game.gameId);
-                if (expectedLastUpdateAt !== undefined) {
-                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshRemote ?? freshKv);
-                }
+                checkPendingVersion(expectedLastUpdateAt, freshRemote, freshKv);
                 await saveActiveGame();
             });
             return;
@@ -316,7 +322,8 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
     }
 
     async function loadPendingGame(gameId: string): Promise<TRecord | null> {
-        const remoteRecord = await loadRemoteSafe(gameId);
+        const [remoteRecord, kvRecord] = await Promise.all([loadRemoteSafe(gameId), loadFromKv(gameId)]);
+        if (kvRecord && isLocal(kvRecord) && kvRecord.status !== 'PENDING') return null;
         if (remoteRecord?.status === 'PENDING') {
             return remoteRecord;
         }
@@ -324,7 +331,6 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
             return null;
         }
 
-        const kvRecord = await loadFromKv(gameId);
         if (kvRecord?.status === 'PENDING') {
             return kvRecord;
         }

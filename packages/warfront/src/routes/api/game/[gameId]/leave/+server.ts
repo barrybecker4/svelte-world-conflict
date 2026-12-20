@@ -10,5 +10,6 @@ export const POST: RequestHandler = createLeavePendingGameHandler({
         WebSocketNotifications.notifyLobbyRosterChange(game, started),
     playerLeft: (gameId, playerId, game) =>
         WebSocketNotifications.playerLeft(gameId, playerId, game),
+    onAbandoned: WebSocketNotifications.notifyLobbyClosed,
     handleError: error => handleApiError(error, 'leaving game')
 });

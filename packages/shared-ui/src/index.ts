@@ -74,7 +74,6 @@ export { useDraggableModal } from './composables/useDraggableModal.svelte';
 export { DRAGGABLE_MODALS_CONTEXT } from './composables/draggableModalContext';
 export { useLobbyHomePage, type LobbyHomeView, type LobbyGamesManager } from './composables/useLobbyHomePage.svelte';
 export { useNamedSeatGameRoom } from './composables/useNamedSeatGameRoom.svelte';
-export { useLobbyPolling } from './composables/useLobbyPolling';
 export { useLobbyWebSocket } from './composables/useLobbyWebSocket';
 export { useWaitingRoomSync } from './composables/useWaitingRoomSync';
 export type { WaitingRoomPollMode, UseWaitingRoomSyncOptions } from './composables/useWaitingRoomSync';

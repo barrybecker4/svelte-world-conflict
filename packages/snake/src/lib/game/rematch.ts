@@ -4,7 +4,7 @@ import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
 import { defaultGameSettings } from '#lib/game/settings/resolveSettings.js';
 import { resolvePlayMode } from '#lib/game/playMode.js';
 import {
-    getHostSlotIndex,
+    isArenaHost,
     isSeatedPlayer,
     markRematchArrival as markSharedRematchArrival,
     openAbsentHumanRematchSlots,
@@ -106,11 +106,12 @@ export function markRematchArrival(
 
 type StartableGame = {
     players: Array<{ slotIndex: number; isAI?: boolean }>;
+    pendingConfiguration?: { hostSlotIndex?: number };
     rematchArrivedSlots?: number[];
 };
 
 /**
- * Who may start a pending game: the host (lowest-index seated human), or in a rematch any seated
+ * Who may start a pending game: the current host, or in a rematch any seated
  * human, so peers are not stuck waiting. Used by the start route and waiting room.
  */
 export function canStartSnakeGame(game: StartableGame | null, slotIndex: number | null): boolean {
@@ -118,5 +119,5 @@ export function canStartSnakeGame(game: StartableGame | null, slotIndex: number 
     const seatedHuman = game.players.some(p => !p.isAI && p.slotIndex === slotIndex);
     if (!seatedHuman) return false;
     if (game.rematchArrivedSlots !== undefined) return true;
-    return getHostSlotIndex(game.players) === slotIndex;
+    return isArenaHost(game, slotIndex);
 }

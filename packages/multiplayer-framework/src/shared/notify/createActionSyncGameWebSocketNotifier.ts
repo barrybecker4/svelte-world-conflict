@@ -50,7 +50,7 @@ export function createActionSyncGameWebSocketNotifier<
     const timeout = options.timeout ?? DEFAULT_TIMEOUT;
     const useLocal = shouldUseLocalWebSocketWorker(options.websocketConfig);
 
-    const gameNotifier = createGameNotifier<TState, TAction>({
+    const gameNotifier = createGameNotifier<TState | { status: 'PENDING' | 'ACTIVE' | 'CLOSED' }, TAction>({
         config: options.websocketConfig,
         useLocal,
         timeout
@@ -118,11 +118,18 @@ export function createActionSyncGameWebSocketNotifier<
             return lobbyNotifier.lobbyGameRemoved(gameId);
         },
 
+        async notifyLobbyClosed(gameId: string): Promise<void> {
+            await Promise.all([
+                lobbyNotifier.lobbyGameRemoved(gameId),
+                gameNotifier.gameUpdate(gameId, { status: 'CLOSED' })
+            ]);
+        },
+
         async notifyLobbyRosterChange(game: TGame, started: boolean): Promise<void> {
             const state = game.gameState;
             // ADR 0011: always dual-channel (waiting-room `{gameId}` + lobby list), even when
             // PENDING games have no wire `gameState` yet. Clients refetch on gameUpdate.
-            const wireState = (state ?? ({ status: started ? 'ACTIVE' : 'PENDING' } as TState)) as TState;
+            const wireState = state ?? { status: started ? ('ACTIVE' as const) : ('PENDING' as const) };
 
             await notifyLobbyRosterChange({
                 gameId: game.gameId,

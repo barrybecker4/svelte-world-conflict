@@ -3,6 +3,7 @@ import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js
 import { GameStatsService } from './storage/GameStatsService';
 import {
     assertPendingVersionUnchanged,
+    RemoteVersionConflictError,
     createRoomCodeRegistry,
     withRoomCode,
     createWorkerGameRecordStore,
@@ -91,7 +92,8 @@ export class GameStorage {
                 if (typeof saved.lastUpdateAt === 'number') {
                     game.lastUpdateAt = saved.lastUpdateAt;
                 }
-            } catch {
+            } catch (error) {
+                if (previous?.status === 'PENDING' && error instanceof RemoteVersionConflictError) throw error;
                 /* KV backup */
             }
             await this.kv.put(key, game);

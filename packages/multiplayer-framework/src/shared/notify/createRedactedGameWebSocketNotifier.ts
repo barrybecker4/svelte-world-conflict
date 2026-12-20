@@ -22,7 +22,7 @@ export function createRedactedGameWebSocketNotifier<TGame extends { gameId: stri
     const timeout = options.timeout ?? DEFAULT_TIMEOUT;
     const useLocal = shouldUseLocalWebSocketWorker(options.websocketConfig);
 
-    const gameNotifier = createGameNotifier<TWire>({
+    const gameNotifier = createGameNotifier<TWire | { status: 'CLOSED' }>({
         config: options.websocketConfig,
         useLocal,
         timeout
@@ -85,6 +85,13 @@ export function createRedactedGameWebSocketNotifier<TGame extends { gameId: stri
 
         lobbyGameRemoved(gameId: string): Promise<void> {
             return lobbyNotifier.lobbyGameRemoved(gameId);
+        },
+
+        async notifyLobbyClosed(gameId: string): Promise<void> {
+            await Promise.all([
+                lobbyNotifier.lobbyGameRemoved(gameId),
+                gameNotifier.gameUpdate(gameId, { status: 'CLOSED' })
+            ]);
         }
     };
 }

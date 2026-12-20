@@ -32,8 +32,14 @@ export function portsFromPlatform(platform: App.Platform): RunGameMutationPorts 
     return {
         loadGame: id => storage.loadGame(id),
         saveGame: (game, expectedLastUpdateAt) => storage.saveGame(game, expectedLastUpdateAt),
-        notifyUpdate: game => WebSocketNotifications.gameUpdate(game),
-        notifyStarted: game => WebSocketNotifications.gameStarted(game)
+        notifyUpdate: game =>
+            game.status === 'PENDING'
+                ? WebSocketNotifications.notifyLobbyRosterChange(game, false)
+                : WebSocketNotifications.gameUpdate(game),
+        notifyStarted: async game => {
+            await WebSocketNotifications.lobbyGameRemoved(game.gameId);
+            await WebSocketNotifications.gameStarted(game);
+        }
     };
 }
 

@@ -26,18 +26,17 @@ export function movePlayerToEmptySeat(
     if (!to) {
         return { ok: false, error: 'Invalid seat' };
     }
-    if (to.name?.trim()) {
+    if (to.isAI || to.name?.trim()) {
         return { ok: false, error: 'That seat is taken' };
     }
 
     const moved: Player = {
-        ...from,
-        slotIndex: toSlot,
-        color: to.color || from.color
+        ...to,
+        name: from.name,
+        userId: from.userId
     };
     const vacated: Player = {
-        ...to,
-        slotIndex: fromSlot,
+        ...from,
         name: '',
         isAI: false,
         userId: undefined
@@ -49,8 +48,13 @@ export function movePlayerToEmptySeat(
         return player;
     });
 
-    if (game.hostSlotIndex === fromSlot) {
+    if ((game.hostSlotIndex ?? 0) === fromSlot) {
         game.hostSlotIndex = toSlot;
+    }
+    if (game.rematchArrivedSlots) {
+        game.rematchArrivedSlots = game.rematchArrivedSlots
+            .map(slot => (slot === fromSlot ? toSlot : slot))
+            .sort((a, b) => a - b);
     }
 
     return { ok: true, player: moved };

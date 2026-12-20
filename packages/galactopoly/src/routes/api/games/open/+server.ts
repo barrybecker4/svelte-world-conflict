@@ -43,6 +43,7 @@ export const GET: RequestHandler = createStaleOpenGamesHandler<App.Platform, Gam
         roomCode: game.roomCode,
         status: game.status,
         creator: getCreatorName(game),
+        hostSlotIndex: game.players.find(p => !p.isAI)?.slotIndex,
         playerCount: game.players.length,
         maxPlayers:
             game.pendingConfiguration?.playerSlots?.filter(s => s.type !== 'Disabled').length ??

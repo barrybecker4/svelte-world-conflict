@@ -1,7 +1,8 @@
 import { handleJoinGame, type JoinGameBody } from '#lib/server/game/joinGame.js';
 import { handleGameIdPostRoute } from '#lib/server/routes/gameRouteShell.js';
 
-export const POST = handleGameIdPostRoute('joining game', async ({ gameId, platform, request }) => {
+export const POST = handleGameIdPostRoute('joining game', async ({ gameId, platform, request, locals }) => {
     const body = (await request.json()) as JoinGameBody;
-    return handleJoinGame(gameId, body, platform);
+    const eligibleHostId = locals.user?.emailVerifiedAt && locals.isEntitled ? locals.user.id : undefined;
+    return handleJoinGame(gameId, body, platform, eligibleHostId);
 });

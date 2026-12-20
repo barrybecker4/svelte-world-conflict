@@ -1,11 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     fillRemainingSlotsWithAI,
+    leavePendingGame,
+    pendingHost,
     removePlayerFromPendingGame,
     restoreMissingSetSlotPlayers,
     validatePendingLeaveIdentity
 } from './pendingRoster';
 import type { GameRecord } from '#lib/server/storage/GameStorage.js';
+import { WebSocketNotifications } from '#lib/server/websocket/WebSocketNotifier.js';
+
+vi.mock('#lib/server/websocket/WebSocketNotifier.js', () => ({
+    WebSocketNotifications: { gameUpdate: vi.fn(), lobbyGameRemoved: vi.fn() }
+}));
 
 const host = { slotIndex: 0, name: 'ChiefOfStaff', color: '#9d9', isAI: false, userId: 'u-host' };
 const crimson = { slotIndex: 1, name: 'Crimson', color: '#f88', isAI: true };
@@ -76,6 +83,17 @@ describe('removePlayerFromPendingGame', () => {
         const updated = removePlayerFromPendingGame(lobby([host, crimson, researcher]), 0);
         expect(updated.players.map(p => p.slotIndex)).toEqual([1, 2]);
         expect(updated.pendingConfiguration?.playerSlots?.[0]).toMatchObject({ type: 'Open', customName: '' });
+        expect(pendingHost(updated)).toMatchObject({ slotIndex: 2, name: 'Researcher' });
+        updated.players.unshift({ ...host, name: 'New player' });
+        expect(pendingHost(updated)?.slotIndex).toBe(2);
+    });
+
+    it('closes on the last human leaving and notifies both channels', async () => {
+        const storage = { deleteGame: vi.fn() };
+        const res = await leavePendingGame(storage as never, lobby([host, crimson]), host);
+        expect(await res.json()).toMatchObject({ gameDeleted: true });
+        expect(WebSocketNotifications.lobbyGameRemoved).toHaveBeenCalledWith('wc-test');
+        expect(WebSocketNotifications.gameUpdate).toHaveBeenCalledWith('wc-test', expect.objectContaining({ status: 'COMPLETED' }));
     });
 });
 

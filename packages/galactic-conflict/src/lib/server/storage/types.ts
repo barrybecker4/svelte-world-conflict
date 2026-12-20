@@ -2,14 +2,16 @@
  * Storage types for Galactic Conflict game persistence
  */
 import type { Player, GalacticGameStateData, PendingGameConfiguration } from '#lib/game/entities/gameTypes.js';
+import type { RematchGameStateLike } from 'multiplayer-framework/shared';
 
 /** Game record stored in KV storage */
 export interface GameRecord {
     gameId: string;
     roomCode?: string;
+    hostSlotIndex?: number;
     status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
     players: Player[];
-    gameState?: GalacticGameStateData;
+    gameState?: GalacticGameStateData & RematchGameStateLike;
     createdAt: number;
     lastUpdateAt: number;
     gameType: 'MULTIPLAYER' | 'AI';

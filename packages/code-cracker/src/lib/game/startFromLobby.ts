@@ -13,6 +13,8 @@ export function hasOpenSeats(game: GameRecord): boolean {
 export function canStartAnyway(game: GameRecord): boolean {
     if (game.status !== 'PENDING') return false;
     if (!hasOpenSeats(game)) return false;
+    const master = game.pendingConfiguration?.playerSlots.find(s => s.slotIndex === game.masterSlotIndex);
+    if (master?.type === 'Open' && master.reservedFor) return false;
     const host = game.players.find(p => p.slotIndex === game.hostSlotIndex);
     return Boolean(host?.name.trim());
 }

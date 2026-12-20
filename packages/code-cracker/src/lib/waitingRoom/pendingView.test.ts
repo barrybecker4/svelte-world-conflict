@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { releasePendingNamedSeat } from 'multiplayer-framework/server';
 import {
     countActivePlayers,
     countOpenSlots,
@@ -10,7 +11,6 @@ import {
     codeCrackerRematchWaitingText,
     codeCrackerSlotLabel,
     creatorRecordWithHostFlag,
-    releaseNamedSeat,
     toWaitingRoomPending,
     type CodeCrackerWaitingGame,
     waitingRoomSettingsText
@@ -131,20 +131,22 @@ describe('creatorRecordWithHostFlag', () => {
     });
 });
 
-describe('releaseNamedSeat', () => {
+describe('releasePendingNamedSeat', () => {
     it('clears a seated human and leaves the slot in the roster', () => {
         const game = makePending([host, { ...openGuesser, name: 'G1' }]);
-        const next = releaseNamedSeat(game, 1, 2_000_000);
-        expect(next?.players).toHaveLength(2);
-        expect(next?.players[1]).toMatchObject({ slotIndex: 1, name: '', isAI: false, role: 'guesser' });
-        expect(next?.lastUpdateAt).toBe(2_000_000);
+        const result = releasePendingNamedSeat(game, 1, 2_000_000);
+        expect(result.kind).toBe('update');
+        if (result.kind !== 'update') return;
+        expect(result.game.players).toHaveLength(2);
+        expect(result.game.players[1]).toMatchObject({ slotIndex: 1, name: '', isAI: false, role: 'guesser' });
+        expect(result.game.lastUpdateAt).toBe(2_000_000);
         expect(game.players[1].name).toBe('G1');
     });
 
     it('refuses to clear an empty seat or a started game', () => {
         const pending = makePending([host, openGuesser]);
-        expect(releaseNamedSeat(pending, 1, 2_000_000)).toBeNull();
-        expect(releaseNamedSeat({ ...pending, status: 'ACTIVE' }, 0, 2_000_000)).toBeNull();
+        expect(releasePendingNamedSeat(pending, 1).kind).toBe('invalid');
+        expect(releasePendingNamedSeat({ ...pending, status: 'ACTIVE' }, 0).kind).toBe('invalid');
     });
 });
 

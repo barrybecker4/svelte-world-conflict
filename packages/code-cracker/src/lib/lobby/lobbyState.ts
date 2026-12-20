@@ -10,6 +10,7 @@ export interface OpenGameDisplay {
     gameId: string;
     roomCode?: string;
     status: string;
+    hostSlotIndex?: number;
     creator: string;
     playerCount: number;
     maxPlayers: number;
@@ -22,7 +23,8 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
         gameId: g.gameId,
         roomCode: g.roomCode,
         status: g.status,
-        creator: g.players?.[0]?.name ?? '—',
+        hostSlotIndex: g.hostSlotIndex,
+        creator: g.players?.find(p => p.slotIndex === (g.hostSlotIndex ?? 0))?.name || '—',
         playerCount: g.playerCount ?? g.players?.filter(p => p.name).length ?? 0,
         maxPlayers: g.maxPlayers,
         createdAt: g.createdAt,

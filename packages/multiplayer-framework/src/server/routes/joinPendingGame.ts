@@ -2,6 +2,7 @@ import {
     findJoinSlotForPlayer,
     isPendingVersionConflict,
     joinPendingGameWithRetry,
+    logger,
     validatePlayerNameNotDuplicate,
     type PendingConfigurationLike,
     type PlayerLike
@@ -12,12 +13,15 @@ import { requirePlatform } from '../platform';
 export type JoinPendingPlayerLike = {
     slotIndex: number;
     name?: string | null;
+    isAI?: boolean;
 };
 
 export type JoinPendingGameLike = {
     status: string;
     players: JoinPendingPlayerLike[];
     pendingConfiguration?: PendingConfigurationLike;
+    rematchArrivedSlots?: number[];
+    gameState?: unknown;
 };
 
 export type AddPlayerFromRecordResult = { ok: true } | { ok: false; error: string };
@@ -50,7 +54,8 @@ export type CreateJoinPendingGameHandlerOptions<
      */
     startGame: (
         gameId: string,
-        storage: JoinPendingGameStorage<TGame, TPlayer>
+        storage: JoinPendingGameStorage<TGame, TPlayer>,
+        claimedGame: TGame
     ) => Promise<StartPendingGameResult<TGame>>;
     /** ADR 0011 dual-channel Seam (`notifyLobbyRosterChange`). */
     notifyRosterChange: (game: TGame, started: boolean) => Promise<void>;
@@ -59,11 +64,6 @@ export type CreateJoinPendingGameHandlerOptions<
      * still goes through `notifyRosterChange`. Called only when the seat stays claimed.
      */
     playerJoined?: (gameId: string, player: TPlayer) => Promise<void>;
-    /**
-     * When true (default), filling the last open seat auto-starts the match.
-     * Party lobbies (Web Hockey / Snake group start) set false so only the host Start begins play.
-     */
-    autoStartWhenFull?: boolean;
     handleError?: (error: unknown) => Response;
     maxAttempts?: number;
 };
@@ -81,18 +81,30 @@ type JoinSuccessResult<TPlayer> = {
     canStart: boolean;
 };
 
-/**
- * Join a pending configured-slot arena game (tank / space / warfront).
- * Auto-starts when the lobby is full unless `autoStartWhenFull` is false;
- * hard-fails and rolls back the seat if start fails.
- */
+function claimCompletesRoster(game: JoinPendingGameLike, slotIndex: number): boolean {
+    const slots = game.pendingConfiguration?.playerSlots;
+    if (!slots) return false;
+    const arrivals = game.rematchArrivedSlots;
+    if (arrivals && !arrivals.includes(slotIndex)) {
+        // An explicit join counts as an arrival. Persist it with the seat, even if others are absent.
+        game.rematchArrivedSlots = [...arrivals, slotIndex].sort((a, b) => a - b);
+    }
+    return slots.every(slot => {
+        if (slot.slotIndex === slotIndex || slot.type === 'AI' || slot.type === 'Disabled') return true;
+        return (
+            slot.type === 'Set' &&
+            game.players.some(p => p.slotIndex === slot.slotIndex && !p.isAI) &&
+            (!arrivals || arrivals.includes(slot.slotIndex))
+        );
+    });
+}
+
+/** Only the claim filling the final seat may start a configured-slot arena game. */
 export function createJoinPendingGameHandler<
     TPlatform,
     TGame extends JoinPendingGameLike,
     TPlayer extends JoinPendingPlayerLike
 >(options: CreateJoinPendingGameHandlerOptions<TPlatform, TGame, TPlayer>) {
-    const autoStartWhenFull = options.autoStartWhenFull !== false;
-
     return async ({ params, request, platform }: JoinPendingRequest): Promise<Response> => {
         try {
             const { gameId } = params;
@@ -114,7 +126,7 @@ export function createJoinPendingGameHandler<
                     if (!gameRecord) {
                         return { outcome: 'fail', error: 'Game not found', statusCode: 404 };
                     }
-                    if (gameRecord.status !== 'PENDING') {
+                    if (gameRecord.status !== 'PENDING' || !gameRecord.players.some(p => !p.isAI)) {
                         return {
                             outcome: 'fail',
                             error: 'Game is not accepting new players',
@@ -152,6 +164,8 @@ export function createJoinPendingGameHandler<
                     }
 
                     const player = options.createPlayer(playerName, slotIndex);
+                    // Decide against the version being claimed, not a later joiner's full roster.
+                    const completesRoster = claimCompletesRoster(gameRecord, slotIndex);
                     let joinResult: AddPlayerFromRecordResult;
                     try {
                         joinResult = await storage.addPlayerToGameFromRecord(gameRecord, player, slotIndex);
@@ -175,10 +189,15 @@ export function createJoinPendingGameHandler<
                         (gameRecord.players.find(p => p.slotIndex === slotIndex && p.name === playerName) as
                             TPlayer | undefined) ?? player;
 
-                    const canStart = await storage.canGameStart(gameId!);
+                    const canStart = completesRoster && (await storage.canGameStart(gameId!));
 
-                    if (canStart && autoStartWhenFull) {
-                        const startResult = await options.startGame(gameId!, storage);
+                    if (canStart) {
+                        const startResult = await options
+                            .startGame(gameId!, storage, gameRecord)
+                            .catch((error): StartPendingGameResult<TGame> => {
+                                logger.error('Arena auto-start failed', error);
+                                return { success: false };
+                            });
                         if (startResult.success) {
                             if (options.playerJoined) {
                                 await options.playerJoined(gameId!, savedPlayer);
@@ -198,9 +217,33 @@ export function createJoinPendingGameHandler<
                             };
                         }
 
-                        // Seat was claimed but activate failed — free it so the lobby
-                        // is not left with a stuck open-slot claim and a failed join.
-                        await storage.removePlayerFromGame(gameId!, slotIndex);
+                        const current = await storage.loadGame(gameId!);
+                        const stillSeated = current?.players.some(
+                            p => p.slotIndex === slotIndex && p.name === playerName
+                        );
+                        if (current?.status === 'ACTIVE' && stillSeated) {
+                            // A competing start won; its handler owns the started notification.
+                            return {
+                                outcome: 'success',
+                                result: {
+                                    player: savedPlayer,
+                                    gameStarted: true,
+                                    gameState: current.gameState,
+                                    canStart
+                                }
+                            };
+                        }
+                        if (
+                            current?.status !== 'PENDING' ||
+                            !stillSeated ||
+                            !(await storage.removePlayerFromGame(gameId!, slotIndex))
+                        ) {
+                            return {
+                                outcome: 'fail',
+                                error: 'The game changed. Refresh to check your seat.',
+                                statusCode: 409
+                            };
+                        }
                         return {
                             outcome: 'fail',
                             error: 'Joined but failed to start the full game. The seat was released — try again.',
@@ -213,7 +256,7 @@ export function createJoinPendingGameHandler<
                     }
 
                     const updatedGame = await storage.loadGame(gameId!);
-                    if (updatedGame) {
+                    if (updatedGame?.status === 'PENDING') {
                         await options.notifyRosterChange(updatedGame, false);
                     }
 
@@ -221,7 +264,8 @@ export function createJoinPendingGameHandler<
                         outcome: 'success',
                         result: {
                             player: savedPlayer,
-                            gameStarted: false,
+                            gameStarted: updatedGame?.status === 'ACTIVE',
+                            gameState: updatedGame?.gameState,
                             canStart
                         }
                     };
@@ -240,7 +284,7 @@ export function createJoinPendingGameHandler<
                     player,
                     gameStarted: true,
                     gameState,
-                    message: `Joined and started game ${gameId}`
+                    message: 'Joined and started game'
                 });
             }
 
@@ -249,7 +293,7 @@ export function createJoinPendingGameHandler<
                 player,
                 canStart,
                 gameStarted: false,
-                message: `Joined game ${gameId} at slot ${player.slotIndex}`
+                message: 'Joined game'
             });
         } catch (error) {
             if (options.handleError) {

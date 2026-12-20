@@ -6,17 +6,19 @@ describe('createNamedSeatPartyRouteKit', () => {
         createStorage: () => ({
             loadLobbyGame: vi.fn(),
             loadGame: vi.fn(),
-            saveGame: vi.fn()
+            saveGame: vi.fn(),
+            deleteGame: vi.fn()
         }),
         applyJoin: vi.fn(),
         redactForResponse: (game: { status: string }) => game,
         notifyRosterChange: vi.fn(async () => {}),
-        playerColors: ['#a', '#b']
+        notifyClosed: vi.fn(async () => {})
     };
 
-    it('returns join and playerEvent by default', () => {
+    it('returns join, leave and playerEvent by default', () => {
         const kit = createNamedSeatPartyRouteKit(baseOpts);
         expect(typeof kit.join).toBe('function');
+        expect(typeof kit.leave).toBe('function');
         expect(typeof kit.playerEvent).toBe('function');
     });
 
@@ -26,15 +28,7 @@ describe('createNamedSeatPartyRouteKit', () => {
             includePlayerEvent: false
         });
         expect(typeof kit.join).toBe('function');
+        expect(typeof kit.leave).toBe('function');
         expect(kit.playerEvent).toBeUndefined();
-    });
-
-    it('requires playerColors when playerEvent is included', () => {
-        expect(() =>
-            createNamedSeatPartyRouteKit({
-                ...baseOpts,
-                playerColors: undefined
-            })
-        ).toThrow(/playerColors/);
     });
 });

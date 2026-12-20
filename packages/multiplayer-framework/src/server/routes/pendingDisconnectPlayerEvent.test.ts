@@ -112,6 +112,36 @@ describe('createPendingDisconnectPlayerEventHandler', () => {
 });
 
 describe('createArenaPendingDisconnectPlayerEventHandler', () => {
+    it('deletes an AI-only lobby and publishes closure on last human disconnect', async () => {
+        const deleteGame = vi.fn();
+        const onAbandoned = vi.fn();
+        const notifyLobbyRosterChange = vi.fn();
+        const handler = createArenaPendingDisconnectPlayerEventHandler({
+            createStorage: () => ({
+                loadGame: vi
+                    .fn()
+                    .mockResolvedValueOnce({ status: 'PENDING', players: [{ slotIndex: 0, name: 'Host' }] })
+                    .mockResolvedValueOnce({ status: 'PENDING', players: [{ slotIndex: 1, isAI: true }] }),
+                removePlayerFromGame: async () => true,
+                deleteGame
+            }),
+            notifyLobbyRosterChange,
+            onAbandoned
+        });
+        const response = await handler({
+            params: { gameId: 'sn-1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ type: 'disconnect', playerId: '0' })
+            }),
+            platform: {}
+        });
+        expect(response.status).toBe(200);
+        expect(deleteGame).toHaveBeenCalledWith('sn-1');
+        expect(onAbandoned).toHaveBeenCalledWith('sn-1');
+        expect(notifyLobbyRosterChange).not.toHaveBeenCalled();
+    });
+
     it('removes the pending seat via removePlayerFromGame and notifies', async () => {
         const game = { status: 'PENDING', players: [{ slotIndex: 1, name: 'Bob' }] };
         const removePlayerFromGame = vi.fn(async () => true);

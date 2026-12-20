@@ -113,7 +113,7 @@ export class GameStorage {
     async removePlayerFromGame(gameId: string, slotIndex: number): Promise<boolean> {
         const game = await this.loadGame(gameId);
         if (!game) return false;
-        return removePlayerFromGameOp(game, slotIndex, g => this.saveGame(g));
+        return removePlayerFromGameOp(game, slotIndex, (g, expected) => this.saveGame(g, expected));
     }
 
     async canGameStart(gameId: string): Promise<boolean> {

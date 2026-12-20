@@ -2,9 +2,10 @@ import type { RequestHandler } from './$types';
 import { createStaleOpenGamesHandler } from 'multiplayer-framework/server';
 import { GameStorage, type GameRecord } from '#lib/server/storage/GameStorage.js';
 import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
+import { pendingHost } from '#lib/server/lobby/lobbySummary.js';
 
 function getCreatorName(game: GameRecord): string {
-    const humanPlayer = game.players.find(p => !p.isAI);
+    const humanPlayer = pendingHost(game);
     return humanPlayer?.name || game.players[0]?.name || 'Unknown';
 }
 
@@ -36,6 +37,7 @@ export const GET: RequestHandler = createStaleOpenGamesHandler({
     formatGame: (game, now) => ({
         gameId: game.gameId,
         roomCode: game.roomCode,
+        hostSlotIndex: pendingHost(game)?.slotIndex,
         status: game.status,
         creator: getCreatorName(game),
         playerCount: countActivePlayers(game),

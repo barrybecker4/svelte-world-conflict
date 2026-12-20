@@ -36,13 +36,14 @@ export type StartGameResult = {
     game?: GameRecord;
 };
 
-export async function startGame(gameId: string, gameStorage: GameStorage): Promise<StartGameResult> {
-    const gameRecord = await gameStorage.loadPendingGame(gameId);
+export async function startGame(game: string | GameRecord, gameStorage: GameStorage): Promise<StartGameResult> {
+    const gameRecord = typeof game === 'string' ? await gameStorage.loadPendingGame(game) : game;
 
     if (!gameRecord || gameRecord.status !== 'PENDING' || !gameRecord.pendingConfiguration) {
         return { success: false };
     }
 
+    const { gameId, lastUpdateAt } = gameRecord;
     const { settings } = gameRecord.pendingConfiguration;
     const players = buildPlayersForStart(gameRecord);
     const gameState = createInitialState(gameId, players, settings);
@@ -52,8 +53,9 @@ export async function startGame(gameId: string, gameStorage: GameStorage): Promi
     gameRecord.players = gameState.players;
     gameRecord.playMode = resolvePlayMode(gameState.players);
     delete gameRecord.pendingConfiguration;
+    delete gameRecord.rematchArrivedSlots;
 
-    await gameStorage.saveGame(gameRecord);
+    await gameStorage.saveGame(gameRecord, lastUpdateAt);
 
     logger.info(`Game ${gameId} started with ${gameRecord.players.length} players`);
 

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createJoinPendingGameHandler } from './joinPendingGame';
 
-type Player = { slotIndex: number; name: string };
+type Player = { slotIndex: number; name: string; isAI?: boolean };
 type Game = {
     status: string;
     players: Player[];
+    rematchArrivedSlots?: number[];
     pendingConfiguration?: { playerSlots: Array<{ slotIndex: number; type: string }> };
     gameState?: { tick: number };
 };
@@ -139,16 +140,24 @@ describe('createJoinPendingGameHandler', () => {
         expect(notifyRosterChange).toHaveBeenCalledWith(startedGame, true);
     });
 
-    it('does not auto-start when autoStartWhenFull is false', async () => {
-        const game = pendingGame();
+    it.each([
+        { arrived: [], starts: false },
+        { arrived: [0], starts: true }
+    ])('counts an explicit join as an arrival but waits for rematch peers ($arrived)', async ({ arrived, starts }) => {
+        const game = pendingGame({ rematchArrivedSlots: arrived });
+        game.players.push({ slotIndex: 2, name: 'Bot', isAI: true });
+        game.pendingConfiguration!.playerSlots.push({ slotIndex: 2, type: 'AI' });
         const notifyRosterChange = vi.fn(async () => undefined);
-        const startGame = vi.fn(async () => ({ success: true as const }));
+        const startGame = vi.fn(async () => ({ success: true, game: { ...game, status: 'ACTIVE' } }));
+        const savedArrivals: number[][] = [];
 
         const handler = createJoinPendingGameHandler({
             createStorage: () => ({
                 loadGame: async () => game,
-                addPlayerToGameFromRecord: async (record, player) => {
+                addPlayerToGameFromRecord: async (record: Game, player) => {
                     record.players.push(player);
+                    record.pendingConfiguration!.playerSlots[1]!.type = 'Set';
+                    savedArrivals.push([...(record.rematchArrivedSlots ?? [])]);
                     return { ok: true as const };
                 },
                 removePlayerFromGame: async () => true,
@@ -156,8 +165,7 @@ describe('createJoinPendingGameHandler', () => {
             }),
             createPlayer: (name, slotIndex) => ({ name, slotIndex }),
             startGame,
-            notifyRosterChange,
-            autoStartWhenFull: false
+            notifyRosterChange
         });
 
         const response = await handler({
@@ -171,10 +179,42 @@ describe('createJoinPendingGameHandler', () => {
 
         expect(response.status).toBe(200);
         const body = await response.json();
-        expect(body.gameStarted).toBe(false);
-        expect(body.canStart).toBe(true);
+        expect(savedArrivals).toEqual([[...arrived, 1]]);
+        expect(body.gameStarted).toBe(starts);
+        expect(startGame).toHaveBeenCalledTimes(starts ? 1 : 0);
+        expect(notifyRosterChange).toHaveBeenCalledWith(expect.anything(), starts);
+    });
+
+    it('does not start on behalf of a later join that filled another seat', async () => {
+        const game = pendingGame();
+        game.pendingConfiguration!.playerSlots.push({ slotIndex: 2, type: 'Open' });
+        const startGame = vi.fn(async () => ({ success: false }));
+        const handler = createJoinPendingGameHandler({
+            createStorage: () => ({
+                loadGame: async () => game,
+                addPlayerToGameFromRecord: async (record, player) => {
+                    record.players.push(player);
+                    record.pendingConfiguration!.playerSlots[1]!.type = 'Set';
+                    return { ok: true as const };
+                },
+                removePlayerFromGame: async () => true,
+                canGameStart: async () => true
+            }),
+            createPlayer: (name, slotIndex) => ({ name, slotIndex }),
+            startGame,
+            notifyRosterChange: async () => undefined
+        });
+
+        const response = await handler({
+            params: { gameId: 'g1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ playerName: 'Joiner' })
+            }),
+            platform: {}
+        });
+        expect(response.status).toBe(200);
         expect(startGame).not.toHaveBeenCalled();
-        expect(notifyRosterChange).toHaveBeenCalledWith(game, false);
     });
 
     it('hard-fails and rolls back the seat when auto-start fails after seat claim', async () => {

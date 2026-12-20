@@ -17,5 +17,6 @@ export const namedSeatRoutes = createNamedSeatPartyRouteKit({
     applyJoin,
     includePlayerEvent: false,
     redactForResponse: (game, joinSlot) => redactGameForSlot(game, joinSlot),
+    notifyClosed: gameId => WebSocketNotifications.notifyLobbyClosed(gameId),
     notifyRosterChange: (game, started) => WebSocketNotifications.notifyLobbyRosterChange(game, started)
 });

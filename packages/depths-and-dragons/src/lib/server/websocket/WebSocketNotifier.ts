@@ -14,6 +14,7 @@ import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { getMultiplayerWorkerUrl, getSessionWorkerUrl } from './notifyUrls';
 import type { NotifyEnv } from './notifyTypes';
 import { notifyGameEvent, postNotify, postResume } from './notifyTransport';
+import { lobbySnapshot } from '../game/pendingRoster';
 
 export type { NotifyEnv };
 export { resolveNotifyWorkerUrl } from './notifyUrls';
@@ -24,10 +25,11 @@ export function wsNotifyEnv(platform?: { env?: NotifyEnv }): NotifyEnv | undefin
 
 function gameRecordToLobbySummary(
     game: GameRecord
-): LobbyGameSummary & { scenarioTitle?: string; difficulty?: GameDifficulty } {
+): LobbyGameSummary & { scenarioTitle?: string; difficulty?: GameDifficulty; hostSlotIndex: number } {
     const scenario = getScenarioById(game.dnd.scenarioId);
     return {
         gameId: game.gameId,
+        hostSlotIndex: game.hostSlotIndex,
         roomCode: game.status === 'PENDING' ? game.roomCode : undefined,
         status: game.status,
         playerCount: game.players.filter(p => p.name.trim()).length,
@@ -65,7 +67,7 @@ export const WebSocketNotifications = {
     },
 
     async gameUpdate(game: GameRecord, env?: NotifyEnv): Promise<void> {
-        await notifyGameEvent('gameUpdate', game, game, env, getSessionWorkerUrl(env), getMultiplayerWorkerUrl(env));
+        await notifyGameEvent('gameUpdate', game, lobbySnapshot(game), env, getSessionWorkerUrl(env), getMultiplayerWorkerUrl(env));
     },
 
     async gameStarted(game: GameRecord, env?: NotifyEnv): Promise<void> {

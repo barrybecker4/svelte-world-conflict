@@ -1,6 +1,7 @@
 import { validatePlayerNameNotDuplicate, type PlayerLike } from 'multiplayer-framework/shared';
 import { tryStartFromLobby } from '@dnd/game-core/lifecycle/startFromLobby';
-import { assignSlotClaim } from '@dnd/game-core/player/slotClaims';
+import { assignSlotClaim, findSlotForClaim } from '@dnd/game-core/player/slotClaims';
+import { hasCharacterSetups } from '../game/pendingRoster';
 import { setPlayerSetup } from '@dnd/game-core/player/playerSetups';
 import type { GameRecord, PlayerSetup } from '@dnd/game-core/types';
 
@@ -29,16 +30,16 @@ function duplicateCharacterName(game: GameRecord, playerSetup: PlayerSetup): Joi
     return null;
 }
 
-function resolveJoinSlot(game: GameRecord, slotIndex?: number | null): JoinGameValidationResult | number {
-    let slot = slotIndex;
-    if (slot === undefined || slot === null) {
-        slot = game.players.findIndex(p => !p.name.trim());
-    }
-    if (slot < 0 || slot >= game.players.length) {
+function resolveJoinSlot(game: GameRecord, slotIndex?: number): JoinGameValidationResult | number {
+    const slot = slotIndex === undefined ? game.players.findIndex(p => !p.name.trim() && !p.isAI) : slotIndex;
+    if (slotIndex === undefined && slot < 0) {
         return { ok: false, status: 400, error: 'Game is full' };
     }
-    if (game.players[slot]!.name.trim()) {
-        return { ok: false, status: 400, error: 'That seat is already taken' };
+    if (!Number.isInteger(slot) || game.players[slot]?.slotIndex !== slot) {
+        return { ok: false, status: 400, error: 'Invalid seat' };
+    }
+    if (game.players[slot]!.name.trim() || game.players[slot]!.isAI) {
+        return { ok: false, status: 409, error: 'That seat is already taken' };
     }
     return slot;
 }
@@ -54,6 +55,9 @@ export function validateJoinGameRequest(game: GameRecord, body: JoinGameRequest)
     if (typeof slotResult !== 'number') return slotResult;
 
     const claimId = (body.claimId ?? '').trim() || crypto.randomUUID();
+    if (findSlotForClaim(game, claimId) !== null) {
+        return { ok: false, status: 409, error: 'Already seated in this game' };
+    }
     return { ok: true, slot: slotResult, claimId, playerSetup: body.playerSetup };
 }
 
@@ -73,6 +77,6 @@ export function applyJoinGameRequest(
     game.players[slot] = { ...game.players[slot]!, name: playerSetup.characterName };
     setPlayerSetup(game, slot, playerSetup);
     assignSlotClaim(game, slot, claimId);
-    const started = tryStartFromLobby(game, now);
+    const started = hasCharacterSetups(game) && tryStartFromLobby(game, now);
     return { started, slot, claimId };
 }

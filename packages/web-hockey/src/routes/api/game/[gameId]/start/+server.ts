@@ -7,7 +7,7 @@ import { canStartWebHockeyGame } from '#lib/game/rematch.js';
 
 export const POST: RequestHandler = createArenaHostStartHandler({
     createStorage: platform => GameStorage.create(platform as App.Platform),
-    startGame: (gameId, storage) => startGame(gameId, storage as GameStorage),
+    startGame: (_gameId, storage, game) => startGame(game, storage as GameStorage),
     notifyRosterChange: (game, started) =>
         WebSocketNotifications.notifyLobbyRosterChange(game, started),
     handleError: error => handleApiError(error, 'starting game'),

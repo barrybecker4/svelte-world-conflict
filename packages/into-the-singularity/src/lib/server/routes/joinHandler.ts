@@ -4,6 +4,7 @@
 
 import { json } from '@sveltejs/kit';
 import { GameStorage } from '#lib/server/storage/GameStorage.js';
+import { VersionConflictError } from '#lib/server/storage/versionConflict.js';
 import { generatePlayerId, validatePlayerSetup } from '#lib/server/api-utils.js';
 import { tryStartGameRoom } from '#lib/server/game/room/gameRoomClient.js';
 import type { PlayerSetup, GameRecord, PlayerRecord } from '#lib/game/types.js';
@@ -36,7 +37,7 @@ type JoinResult = {
 };
 
 function resolveJoinSlot(game: GameRecord, preferredSlot?: number): number {
-    if (preferredSlot !== undefined && preferredSlot !== null) {
+    if (preferredSlot !== undefined) {
         return preferredSlot;
     }
     const playersWithSlots = game.players.filter(
@@ -98,12 +99,7 @@ function addPlayerToGame(
     return player;
 }
 
-async function startGameIfReady(
-    game: GameRecord,
-    gameId: string,
-    storage: GameStorage,
-    platform: App.Platform
-): Promise<void> {
+function startGameIfReady(game: GameRecord): void {
     if (!game.pendingConfiguration) {
         throw new Error('Game configuration not found');
     }
@@ -111,11 +107,12 @@ async function startGameIfReady(
     const activeSlots = convertSlotsToActive(game.pendingConfiguration.playerSlots, game.players);
     const playerSetups = ensurePlayerSetups(game.players, game.playerSetups, activeSlots);
     initializeGameForStart(game, activeSlots, playerSetups);
-    await storage.saveGame(game);
-    await tryStartGameRoom(game, platform);
 }
 
 export async function handleJoinGame(body: JoinGameBody, gameId: string, platform: App.Platform): Promise<Response> {
+    if (body.slotIndex !== undefined && (!Number.isInteger(body.slotIndex) || body.slotIndex < 0)) {
+        return json({ error: 'Invalid seat' }, { status: 400 });
+    }
     const nameLength = validatePlayerNameLength(body.playerName ?? '');
     if (!nameLength.valid) {
         return json({ error: nameLength.error }, { status: 400 });
@@ -144,30 +141,30 @@ export async function handleJoinGame(body: JoinGameBody, gameId: string, platfor
             const validationError = validateJoinRequest(game, slotIndex, body.playerName);
             if (validationError) {
                 if (validationError === 'Slot is already taken') {
-                    return { outcome: 'retry', reason: 'slot_taken' };
+                    return { outcome: 'fail', error: validationError, statusCode: 409 };
                 }
                 return { outcome: 'fail', error: validationError, statusCode: 400 };
             }
 
+            const expected = game.lastUpdateAt;
             const player = addPlayerToGame(game, body.playerName, body.playerSetup, slotIndex);
             const willAutoStart = shouldAutoStartGame(game);
-
+            if (willAutoStart) startGameIfReady(game);
+            try {
+                await storage.saveGame(game, expected);
+            } catch (error) {
+                if (error instanceof VersionConflictError) return { outcome: 'retry', reason: 'version_conflict' };
+                throw error;
+            }
+            await WebSocketNotifications.playerJoined(gameId, game);
             if (willAutoStart) {
-                await WebSocketNotifications.playerJoined(gameId, game);
-                await startGameIfReady(game, gameId, storage, platform);
+                await tryStartGameRoom(game, platform);
                 await WebSocketNotifications.gameStarted(gameId, game);
                 await WebSocketNotifications.lobbyGameRemoved(gameId);
             } else {
-                await storage.saveGame(game);
-                await WebSocketNotifications.playerJoined(gameId, game);
                 await WebSocketNotifications.lobbyGameUpdated(game);
             }
-
-            const verified = await storage.getGame(gameId);
-            const joined = verified?.players.some(p => p.slotIndex === slotIndex && p.name === body.playerName.trim());
-            if (!verified || !joined) {
-                return { outcome: 'retry', reason: 'stale_read' };
-            }
+            await WebSocketNotifications.gameUpdate(game);
 
             return {
                 outcome: 'success',

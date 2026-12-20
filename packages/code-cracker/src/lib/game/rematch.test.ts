@@ -3,6 +3,7 @@ import { createInitialCodeCracker } from './logic';
 import { PLAYER_COLORS } from './constants';
 import type { GameRecord, Player } from './types';
 import { createRematchRecord } from './rematch';
+import { canStartAnyway } from './startFromLobby';
 import { countOpenSlots } from '../../../../shared-ui/src/utils/slotUtils';
 import { toWaitingRoomPending } from '../waitingRoom/pendingView';
 
@@ -66,6 +67,15 @@ function completedSource(overrides: Partial<GameRecord> = {}): GameRecord {
 }
 
 describe('createRematchRecord', () => {
+    it('gives the initiating guesser hosting without moving the absent Master', () => {
+        const rematch = createRematchRecord(completedSource(), 'cc-next', 2000, 2);
+        expect(rematch.hostSlotIndex).toBe(2);
+        expect(rematch.masterSlotIndex).toBe(0);
+        expect(canStartAnyway(rematch)).toBe(false);
+        expect(rematch.players[0]).toMatchObject({ role: 'master', name: '' });
+        expect(rematch.players[2]).toMatchObject({ role: 'guesser', name: 'hoho' });
+    });
+
     it('opens absent human seats so the lobby can show Join', () => {
         const rematch = createRematchRecord(completedSource(), 'cc-next', 2000, 0);
 

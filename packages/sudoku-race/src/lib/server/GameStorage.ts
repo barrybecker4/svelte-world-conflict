@@ -129,11 +129,6 @@ export class GameStorage {
 
         if (isLobbyActivation && expectedLastUpdateAt !== undefined) {
             assertPendingVersionUnchanged(expectedLastUpdateAt, existingKv);
-            try {
-                await this.remote.deleteGame(game.gameId);
-            } catch (error) {
-                logger.warn(`[GameStorage] Could not clear DO before lobby activation for ${game.gameId}:`, error);
-            }
         }
 
         if (game.status === 'COMPLETED') {
@@ -147,7 +142,7 @@ export class GameStorage {
             return;
         }
 
-        let remoteExpectedVersion = isLobbyActivation ? undefined : expectedLastUpdateAt;
+        let remoteExpectedVersion = expectedLastUpdateAt;
         if (game.status === 'ACTIVE' && !isLobbyActivation) {
             const metaVersion = await this.remote.loadGameMeta(game.gameId);
             if (metaVersion !== null) {
@@ -252,6 +247,7 @@ export class GameStorage {
         return {
             gameId: game.gameId,
             roomCode: game.roomCode,
+            hostSlotIndex: game.hostSlotIndex,
             status: game.status,
             createdAt: game.createdAt,
             playerCount: game.players.filter(p => p.name).length,

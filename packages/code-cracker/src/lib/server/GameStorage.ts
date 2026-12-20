@@ -142,6 +142,7 @@ export class GameStorage {
         const info: OpenGameInfo = {
             gameId: game.gameId,
             roomCode: game.roomCode,
+            hostSlotIndex: game.hostSlotIndex,
             status: game.status,
             createdAt: game.createdAt,
             playerCount: players.filter(p => p.name).length,

@@ -1,6 +1,6 @@
 import type { Player } from '#lib/game/entities/gameTypes.js';
 import type { GameRecord } from './types';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, releaseArenaSeat as applyPlayerLeave } from 'multiplayer-framework/shared';
 
 export type AddPlayerResult = { ok: true } | { ok: false; error: string };
 
@@ -35,21 +35,7 @@ export function applyPlayerJoin(game: GameRecord, player: Player, slotIndex: num
     game.players.push(player);
 }
 
-export function applyPlayerLeave(game: GameRecord, slotIndex: number): boolean {
-    if (game.status !== 'PENDING' || !game.pendingConfiguration?.playerSlots) {
-        return false;
-    }
-
-    const slot = game.pendingConfiguration.playerSlots.find(s => s.slotIndex === slotIndex);
-    if (!slot || slot.type !== 'Set') {
-        return false;
-    }
-
-    slot.type = 'Open';
-    delete slot.name;
-    game.players = game.players.filter(p => p.slotIndex !== slotIndex);
-    return true;
-}
+export { applyPlayerLeave };
 
 export async function addPlayerToGame(
     game: GameRecord,
@@ -73,12 +59,12 @@ export async function addPlayerToGame(
 export async function removePlayerFromGame(
     game: GameRecord,
     slotIndex: number,
-    saveGame: (game: GameRecord) => Promise<void>
+    saveGame: (game: GameRecord, expectedLastUpdateAt: number) => Promise<void>
 ): Promise<boolean> {
     if (!applyPlayerLeave(game, slotIndex)) {
         return false;
     }
-    await saveGame(game);
+    await saveGame(game, game.lastUpdateAt);
     return true;
 }
 

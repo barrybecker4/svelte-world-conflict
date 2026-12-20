@@ -47,6 +47,7 @@ export interface GameplaySettings {
 }
 
 export interface PendingGameConfiguration {
+    hostSlotIndex?: number;
     playerSlots: PlayerSlot[];
     settings: GameSettings;
 }

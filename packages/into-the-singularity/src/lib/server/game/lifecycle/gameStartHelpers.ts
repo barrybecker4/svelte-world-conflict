@@ -150,10 +150,10 @@ export function shouldAutoStartGame(game: GameRecord): boolean {
         return false;
     }
 
-    const openSlots = game.pendingConfiguration.playerSlots.filter(s => s.type === 'Open');
-    const filledOpenSlots = openSlots.filter(s => game.players.some(p => p.slotIndex === s.slotIndex));
-
-    return filledOpenSlots.length === openSlots.length && game.players.length >= 2;
+    return game.players.length >= 2 && game.pendingConfiguration.playerSlots.every(slot =>
+        slot.type === 'AI' ||
+        (game.players.some(p => !p.isAI && p.slotIndex === slot.slotIndex) && game.playerSetups?.has(slot.slotIndex))
+    );
 }
 
 /**

@@ -42,7 +42,7 @@ export function createRematchRecord(
     const game: GameRecord = {
         gameId: newGameId,
         status: 'PENDING',
-        hostSlotIndex: source.hostSlotIndex ?? 0,
+        hostSlotIndex: initiatorSlotIndex,
         masterSlotIndex: source.masterSlotIndex,
         players,
         codeCracker: createInitialCodeCracker(source.codeCracker.options, guesserSlots(players)),

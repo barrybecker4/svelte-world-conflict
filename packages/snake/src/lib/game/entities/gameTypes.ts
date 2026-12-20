@@ -53,6 +53,7 @@ export interface ResolvedGameplaySettings {
 }
 
 export interface PendingGameConfiguration {
+    hostSlotIndex?: number;
     playerSlots: PlayerSlot[];
     settings: GameSettings;
 }
@@ -149,7 +150,7 @@ export interface SnakeState {
 export interface PendingGameData {
     status: 'PENDING';
     gameId: string;
-    players: Array<{ slotIndex: number; name: string }>;
+    players: Array<{ slotIndex: number; name: string; isAI?: boolean }>;
     pendingConfiguration?: PendingGameConfiguration;
     createdAt?: number;
     rematchArrivedSlots?: number[];

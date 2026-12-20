@@ -8,7 +8,7 @@ export function countNamedPlayers(game: GameRecord): number {
 
 export function canHostStart(game: GameRecord): boolean {
     if (game.status !== 'PENDING') return false;
-    return countNamedPlayers(game) >= 1;
+    return countNamedPlayers(game) === 2;
 }
 
 export function activateGameFromLobby(game: GameRecord, now: number): void {

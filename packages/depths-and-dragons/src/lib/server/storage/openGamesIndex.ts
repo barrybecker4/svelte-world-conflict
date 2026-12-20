@@ -5,10 +5,11 @@ import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import type { KVStorage } from './KVStorage';
 import { GAME_PREFIX, OPEN_GAMES_KEY } from './gameStorageConstants';
 
-function openGameInfoFromRecord(game: GameRecord): OpenGameInfo {
+function openGameInfoFromRecord(game: GameRecord): OpenGameInfo & { hostSlotIndex: number } {
     const scenario = getScenarioById(game.dnd.scenarioId);
     return {
         gameId: game.gameId,
+        hostSlotIndex: game.hostSlotIndex,
         roomCode: game.status === 'PENDING' ? game.roomCode : undefined,
         status: game.status,
         createdAt: game.createdAt,
