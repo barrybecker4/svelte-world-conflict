@@ -38,7 +38,17 @@ function record(phase: SplashState['phase'], withPlayer = true): GameRecord {
                       }
                   ]
                 : [],
-            seats: [],
+            seats: withPlayer
+                ? [
+                      {
+                          slotIndex: 0,
+                          power: 100,
+                          paintMode: 'build',
+                          paintIndicator: { cell: 0, mode: 'build', active: false },
+                          active: true
+                      }
+                  ]
+                : [],
             actionSeq: 0,
             tick: 0,
             settings: {
@@ -83,6 +93,16 @@ describe('validateResign', () => {
         expect(validateResign(record('playing'), 0)).toEqual({
             ok: true,
             action: { type: 'resign', slotIndex: 0 }
+        });
+    });
+
+    it('rejects already eliminated seat', () => {
+        const r = record('playing');
+        r.gameState!.seats[0]!.active = false;
+        expect(validateResign(r, 0)).toEqual({
+            ok: false,
+            status: 400,
+            error: 'Player already eliminated'
         });
     });
 });

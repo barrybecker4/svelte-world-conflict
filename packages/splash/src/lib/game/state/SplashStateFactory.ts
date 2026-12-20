@@ -69,7 +69,8 @@ function buildSeats(players: Player[]): SeatRuntime[] {
         slotIndex: p.slotIndex,
         power: SPLASH_CONSTANTS.POWER_MAX,
         paintMode: 'build' as const,
-        paintIndicator: inactivePaintIndicator('build')
+        paintIndicator: inactivePaintIndicator('build'),
+        active: true
     }));
 }
 

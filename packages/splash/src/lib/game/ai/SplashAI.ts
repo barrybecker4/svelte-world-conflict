@@ -164,6 +164,8 @@ function eraseOwnStreamThreat(
 export function processSplashAI(state: SplashState, sim: SplashSim): void {
     for (const player of state.players) {
         if (!player.isAI || state.phase !== 'playing') continue;
+        const runtime = state.seats.find(s => s.slotIndex === player.slotIndex);
+        if (runtime?.active === false) continue;
         if (!player.difficulty) {
             throw new Error(`AI seat ${player.slotIndex} missing difficulty`);
         }

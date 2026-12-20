@@ -55,10 +55,13 @@ export const TANK_BATTLE_CONSTANTS = {
         BULLET_SPEED: { min: 5, max: 50, step: 5, default: 15 }
     },
 
-    /** Force-finish when all living humans miss room WebSocket presence (pings). */
-    IDLE_PRESENCE_TIMEOUT_MS: 30_000,
-    /** Force-finish when no human steer/thrust/fire while playing. Allows hiding behind cover. */
-    IDLE_ACTION_TIMEOUT_MS: 60_000,
+    /**
+     * Soft warn (`playerAway`) after this many ms without room WS presence.
+     * Resign that seat only after IDLE_PRESENCE_TIMEOUT_MS — not the whole match.
+     */
+    IDLE_PRESENCE_WARN_MS: 45_000,
+    /** Resign an absent living human after this many ms without room WS presence (pings). */
+    IDLE_PRESENCE_TIMEOUT_MS: 90_000,
 
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
 

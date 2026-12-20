@@ -9,6 +9,7 @@ import type { SteerDirection, TankBattleAction, ThrustDirection } from '#lib/gam
 import { isTankBattleQuiescent } from '#lib/game/simulation/quiescence.js';
 import { tankBattleDurableCheckpointKey } from '#lib/game/state/durableCheckpoint.js';
 import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { tankBattleIdleTimeout } from '#lib/server/room/idleTimeoutPolicy.js';
 
 export const TankBattleRoom = defineTickRoomDurableObject<
     TankBattleRoomEnv,
@@ -40,22 +41,7 @@ export const TankBattleRoom = defineTickRoomDurableObject<
     // dropped client actions cannot open seq-gap freezes during active play.
     relayClientActions: false,
     parseClientAction,
-    idleTimeout: {
-        presenceMs: TANK_BATTLE_CONSTANTS.IDLE_PRESENCE_TIMEOUT_MS,
-        actionMs: TANK_BATTLE_CONSTANTS.IDLE_ACTION_TIMEOUT_MS,
-        getPlayerSlots: state => state.players.map(p => p.slotIndex),
-        isPresenceHuman(state, slotIndex) {
-            const player = state.players.find(p => p.slotIndex === slotIndex);
-            return !!player && !player.isAI;
-        },
-        isActionableHuman(state, slotIndex) {
-            const player = state.players.find(p => p.slotIndex === slotIndex);
-            if (!player || player.isAI || state.phase !== 'playing') return false;
-            return !!state.tanks[slotIndex]?.alive;
-        },
-        isActionIdlePhase: state => state.phase === 'playing',
-        createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
-    },
+    idleTimeout: tankBattleIdleTimeout,
     validateResign(record, slotIndex) {
         if (!record.gameState || record.gameState.phase !== 'playing') {
             return { ok: false, status: 400, error: 'Game not active' };

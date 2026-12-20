@@ -75,6 +75,8 @@ export interface SeatRuntime {
     power: number;
     paintMode: PaintMode;
     paintIndicator: PaintIndicator;
+    /** False when resigned / idle-dropped. Missing treated as true for older records. */
+    active: boolean;
 }
 
 /** Wire-facing fluid render state (packed). Full MPM lives off-state on the host. */

@@ -13,5 +13,12 @@ export function validateResign(record: GameRecord, slotIndex: number): ResignVal
     if (!player) {
         return { ok: false, status: 400, error: 'Player not found' };
     }
+    const seat = record.gameState.seats.find(s => s.slotIndex === slotIndex);
+    if (!seat) {
+        return { ok: false, status: 400, error: 'Player not found' };
+    }
+    if (seat.active === false) {
+        return { ok: false, status: 400, error: 'Player already eliminated' };
+    }
     return { ok: true, action: { type: 'resign', slotIndex } };
 }

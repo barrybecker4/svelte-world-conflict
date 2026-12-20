@@ -31,7 +31,7 @@ function players(): Player[] {
 
 afterEach(() => {
     // Best-effort: clear any sims created during tests via known gameIds
-    for (const id of ['t1', 't2', 't3', 't4', 't5', 't6', 't6b', 't7', 't8', 't9', 't10']) {
+    for (const id of ['t1', 't2', 't3', 't4', 't5', 't6', 't6b', 't7', 't7b', 't7c', 't8', 't9', 't10']) {
         clearHostSim(createInitialState(id, players(), { matchMinutes: 1 }));
     }
 });
@@ -164,16 +164,66 @@ describe('reduceSplash', () => {
         expect(state.seats[0]!.paintIndicator.active).toBe(false);
     });
 
-    it('resign excludes the resigner and clears paint indicators', () => {
-        const state = createInitialState('t7', players(), { matchMinutes: 1 });
+    it('resign drops only that seat while other humans remain', () => {
+        const three = [
+            ...players(),
+            {
+                slotIndex: 2,
+                name: 'C',
+                color: '#7CFF6B',
+                isAI: false,
+                stealVolume: 0,
+                ownDrained: 0
+            }
+        ];
+        const state = createInitialState('t7', three, { matchMinutes: 1 });
+        state.phase = 'playing';
         state.seats[0]!.paintIndicator = { cell: 9, mode: 'build', active: true };
         state.players[0]!.stealVolume = 100;
-        state.players[1]!.stealVolume = 1;
+        reduceSplash(state, { type: 'resign', slotIndex: 0 });
+        expect(state.phase).toBe('playing');
+        expect(state.seats[0]!.active).toBe(false);
+        expect(state.seats[0]!.paintIndicator.active).toBe(false);
+        expect(state.seats[1]!.active).toBe(true);
+        expect(state.seats[2]!.active).toBe(true);
+    });
+
+    it('resign finishes when fewer than two active seats remain', () => {
+        const twoHumans: Player[] = [
+            {
+                slotIndex: 0,
+                name: 'A',
+                color: '#51B8FF',
+                isAI: false,
+                stealVolume: 100,
+                ownDrained: 0
+            },
+            {
+                slotIndex: 1,
+                name: 'B',
+                color: '#FF6B6B',
+                isAI: false,
+                stealVolume: 1,
+                ownDrained: 0
+            }
+        ];
+        const state = createInitialState('t7b', twoHumans, { matchMinutes: 1 });
+        state.phase = 'playing';
+        state.seats[0]!.paintIndicator = { cell: 9, mode: 'build', active: true };
         reduceSplash(state, { type: 'resign', slotIndex: 0 });
         expect(state.phase).toBe('finished');
         expect(state.winnerSlotIndices).toEqual([1]);
         expect(state.seats[0]!.paintIndicator.active).toBe(false);
         expect(getHostSim(state)).toBeUndefined();
+    });
+
+    it('resign ends with no winners when every human is dropped', () => {
+        const state = createInitialState('t7c', players(), { matchMinutes: 1 });
+        state.phase = 'playing';
+        reduceSplash(state, { type: 'resign', slotIndex: 0 });
+        expect(state.phase).toBe('finished');
+        expect(state.winnerSlotIndices).toEqual([]);
+        expect(state.seats[0]!.active).toBe(false);
     });
 
     it('idleTimeout finishes with current winners and clears indicators', () => {

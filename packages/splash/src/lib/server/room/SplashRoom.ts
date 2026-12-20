@@ -9,6 +9,7 @@ import { isSplashQuiescent } from '#lib/game/simulation/quiescence.js';
 import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 import { parseClientAction } from '#lib/server/room/parseClientAction.js';
 import { validateResign } from '#lib/server/room/validateResign.js';
+import { splashIdleTimeout } from '#lib/server/room/idleTimeoutPolicy.js';
 import { resolvePlayMode } from '#lib/game/playMode.js';
 
 export const SplashRoom = defineTickRoomDurableObject<
@@ -24,21 +25,7 @@ export const SplashRoom = defineTickRoomDurableObject<
     createTickAction: () => ({ type: 'tickFrame' }),
     decorateTickAction: decorateSplashTickAction,
     parseClientAction,
-    idleTimeout: {
-        presenceMs: SPLASH_CONSTANTS.IDLE_PRESENCE_TIMEOUT_MS,
-        actionMs: SPLASH_CONSTANTS.IDLE_ACTION_TIMEOUT_MS,
-        getPlayerSlots: state => state.players.map(p => p.slotIndex),
-        isPresenceHuman(state, slotIndex) {
-            const player = state.players.find(p => p.slotIndex === slotIndex);
-            return !!player && !player.isAI;
-        },
-        isActionableHuman(state, slotIndex) {
-            const player = state.players.find(p => p.slotIndex === slotIndex);
-            return !!player && !player.isAI && state.phase === 'playing';
-        },
-        isActionIdlePhase: state => state.phase === 'playing',
-        createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
-    },
+    idleTimeout: splashIdleTimeout,
     validateResign,
     getKvNamespace: env => env.SPLASH_KV,
     kvKeyPrefix: 'splash_game:',
@@ -50,7 +37,7 @@ export const SplashRoom = defineTickRoomDurableObject<
         if (record.status === 'ACTIVE' && !record.playMode) {
             record.playMode = resolvePlayMode(record.players);
         }
-        // Older ACTIVE matches may predate paintIndicator on seats.
+        // Older ACTIVE matches may predate paintIndicator / seat.active.
         if (record.gameState?.seats) {
             for (const seat of record.gameState.seats) {
                 if (!seat.paintIndicator) {
@@ -59,6 +46,9 @@ export const SplashRoom = defineTickRoomDurableObject<
                         mode: seat.paintMode ?? 'build',
                         active: false
                     };
+                }
+                if (seat.active === undefined) {
+                    seat.active = true;
                 }
             }
         }

@@ -20,7 +20,8 @@ function seat(
             cell: overrides.cell ?? 0,
             mode: overrides.mode ?? 'build',
             active: overrides.active ?? false
-        }
+        },
+        active: true
     };
 }
 

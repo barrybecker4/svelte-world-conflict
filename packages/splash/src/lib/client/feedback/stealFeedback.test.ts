@@ -55,7 +55,8 @@ function makeState(overrides: {
             slotIndex: p.slotIndex,
             power: 100,
             paintMode: 'build' as const,
-            paintIndicator: { cell: 0, mode: 'build' as const, active: false }
+            paintIndicator: { cell: 0, mode: 'build' as const, active: false },
+            active: true
         })),
         settings: {
             matchMinutes: 2,
