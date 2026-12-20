@@ -8,6 +8,7 @@
         ConnectionLabelTracker,
         CollapsibleSidePanel,
         GameInstructionsModal,
+        getRoomConnectionErrorCopy,
         type ConnectionLabel
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
@@ -37,7 +38,7 @@
     import { COUNTDOWN_STALL_MS, shouldFlagCountdownStall } from '#lib/client/gameSession/countdownStall.js';
     import { createLocalSnakeSession, type LocalSnakeSession } from '#lib/client/gameSession/localSnakeSession.js';
     import { createResultOverlayController } from '#lib/client/gameSession/resultOverlay.js';
-    import { getRoomConnectionErrorCopy } from '#lib/client/gameSession/roomConnectionErrorCopy.js';
+    import { ROOM_WORKER_CONFIG } from '#lib/room-config.js';
     import type { SnakePlayMode } from '#lib/game/playMode.js';
     import type { ImpactSpawn } from '#lib/game/rendering/index.js';
     import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
@@ -47,12 +48,15 @@
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const resultOverlay = createResultOverlayController();
-    const roomConnectionCopy = getRoomConnectionErrorCopy();
     const {
         offlineMessage: OFFLINE_MESSAGE,
         gapLostMessage: GAP_LOST_MESSAGE,
         instructions: ROOM_WORKER_INSTRUCTIONS
-    } = roomConnectionCopy;
+    } = getRoomConnectionErrorCopy({
+        workspacePackage: 'snake',
+        workerLabel: 'snake',
+        localHost: ROOM_WORKER_CONFIG.localHost ?? 'localhost:8794'
+    });
 
     interface Props {
         gameId: string;

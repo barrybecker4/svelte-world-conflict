@@ -11,6 +11,7 @@
         IconButton,
         ToastContainer,
         toast,
+        getRoomConnectionErrorCopy,
         type ConnectionLabel
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
@@ -45,6 +46,7 @@
     import { teamLabel } from '#lib/game/teams/teams.js';
     import { shouldOpenTechTreeForSelection } from '#lib/game/research/researchPlant.js';
     import { playerViewPoint } from '#lib/game/ui/spectatorView.js';
+    import { ROOM_WORKER_CONFIG } from '#lib/room-config.js';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const HQ_MINIMAP_PULSE_MS = 4_000;
@@ -54,8 +56,11 @@
      * and keepalive body-size failures (Chrome ~64KB limit).
      */
     const LOCAL_CHECKPOINT_MS = 30_000;
-    const ROOM_WORKER_INSTRUCTIONS =
-        'To start the Warfront room worker, run from the repo root:\nnpm run dev -w warfront\nThen refresh this page.';
+    const { instructions: ROOM_WORKER_INSTRUCTIONS } = getRoomConnectionErrorCopy({
+        workspacePackage: 'warfront',
+        workerLabel: 'Warfront',
+        localHost: ROOM_WORKER_CONFIG.localHost ?? 'localhost:8793'
+    });
     const RENDERER_INIT_ERROR = 'Failed to initialize the battlefield renderer. Refresh the page and try again.';
 
     interface Props {
@@ -553,7 +558,10 @@
 
 {#if roomError}
     <div class="room-error-container" data-testid="room-error">
-        <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
+        <ConnectionError
+            errorMessage={roomError}
+            instructions={roomError === RENDERER_INIT_ERROR ? '' : ROOM_WORKER_INSTRUCTIONS}
+        />
     </div>
 {:else}
     <div class="game-container" data-testid="game-interface">

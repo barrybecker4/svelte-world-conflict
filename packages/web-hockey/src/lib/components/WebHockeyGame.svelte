@@ -14,6 +14,7 @@
         GameInstructionsModal,
         IconButton,
         RematchActions,
+        getRoomConnectionErrorCopy,
         type ConnectionLabel
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
@@ -57,11 +58,18 @@
     import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '#lib/components/arena/GameHUD.svelte';
     import type { HudScoreView } from '#lib/components/arena/hudTypes.js';
+    import { ROOM_WORKER_CONFIG } from '#lib/room-config.js';
+
     const RESULT_OVERLAY_DELAY_MS = 1500;
-    const ROOM_WORKER_INSTRUCTIONS =
-        'To start the Web Hockey room worker, run from the repo root:\nnpm run dev -w web-hockey\nThen refresh this page.';
-    const OFFLINE_MESSAGE =
-        'Not connected to room worker (localhost:8795). Run npm run dev -w web-hockey and confirm the ROOM process is up.';
+    const {
+        offlineMessage: OFFLINE_MESSAGE,
+        gapLostMessage: GAP_LOST_MESSAGE,
+        instructions: ROOM_WORKER_INSTRUCTIONS
+    } = getRoomConnectionErrorCopy({
+        workspacePackage: 'web-hockey',
+        workerLabel: 'Web Hockey',
+        localHost: ROOM_WORKER_CONFIG.localHost ?? 'localhost:8795'
+    });
 
     function buildHudView(state: WebHockeyState): HudScoreView {
         return {
@@ -391,7 +399,7 @@
             room: roomClient,
             sync: syncClient,
             offlineMessage: OFFLINE_MESSAGE,
-            gapLostMessage: OFFLINE_MESSAGE,
+            gapLostMessage: GAP_LOST_MESSAGE,
             onConnected: connected => {
                 isConnected = connected;
                 connectionTracker.setConnected(connected);
@@ -583,51 +591,53 @@
     </div>
 
     {#if roomError && playMode === 'room' && connectionLabel === 'offline'}
-        <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
+        <div class="room-error-container" data-testid="room-error">
+            <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
+        </div>
+    {:else}
+        <div class="arena-area">
+            {#if awayBanner}
+                <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
+            {/if}
+            <ArenaCanvas
+                gameState={latestState}
+                {viewSlot}
+                interactive={canControl}
+                {countdownText}
+                overrides={renderOverrides}
+                onMalletSample={handleMalletSample}
+                onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
+                onLocalMallet={pos => (localMallet = pos)}
+            />
+            {#if showReconnectBanner}
+                <div class="connecting" data-testid="reconnect-banner" role="status">
+                    {#if connectionLabel === 'connecting'}
+                        Connecting to room…
+                    {:else if connectionLabel === 'reconnecting' || wsReconnecting}
+                        Reconnecting…{reconnectAttempt > 0 ? ` (attempt ${reconnectAttempt})` : ''}
+                    {:else if inputDroppedWhileOffline && connectionLabel === 'live'}
+                        Input not sent — connection blip
+                    {:else}
+                        Connection lost
+                        <button
+                            type="button"
+                            class="reconnect-btn"
+                            data-testid="tap-reconnect"
+                            onclick={() => roomClient.requestReconnect()}
+                        >
+                            Tap to reconnect
+                        </button>
+                    {/if}
+                </div>
+            {:else if countdownStalled && playMode === 'room'}
+                <div class="connecting countdown-stall" role="alert" data-testid="countdown-stall">
+                    <p>Match countdown is stuck. The room may not be advancing ticks.</p>
+                    <button type="button" class="btn primary" onclick={retryCountdownSync}> Retry sync </button>
+                    <button type="button" class="btn" onclick={() => location.reload()}>Reload</button>
+                </div>
+            {/if}
+        </div>
     {/if}
-
-    <div class="arena-area">
-        {#if awayBanner}
-            <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
-        {/if}
-        <ArenaCanvas
-            gameState={latestState}
-            {viewSlot}
-            interactive={canControl}
-            {countdownText}
-            overrides={renderOverrides}
-            onMalletSample={handleMalletSample}
-            onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
-            onLocalMallet={pos => (localMallet = pos)}
-        />
-        {#if showReconnectBanner}
-            <div class="connecting" data-testid="reconnect-banner" role="status">
-                {#if connectionLabel === 'connecting'}
-                    Connecting to room…
-                {:else if connectionLabel === 'reconnecting' || wsReconnecting}
-                    Reconnecting…{reconnectAttempt > 0 ? ` (attempt ${reconnectAttempt})` : ''}
-                {:else if inputDroppedWhileOffline && connectionLabel === 'live'}
-                    Input not sent — connection blip
-                {:else}
-                    Connection lost
-                    <button
-                        type="button"
-                        class="reconnect-btn"
-                        data-testid="tap-reconnect"
-                        onclick={() => roomClient.requestReconnect()}
-                    >
-                        Tap to reconnect
-                    </button>
-                {/if}
-            </div>
-        {:else if countdownStalled && playMode === 'room'}
-            <div class="connecting countdown-stall" role="alert" data-testid="countdown-stall">
-                <p>Match countdown is stuck. The room may not be advancing ticks.</p>
-                <button type="button" class="btn primary" onclick={retryCountdownSync}> Retry sync </button>
-                <button type="button" class="btn" onclick={() => location.reload()}>Reload</button>
-            </div>
-        {/if}
-    </div>
 
     {#if showResultOverlay}
         <div class="result-overlay" data-testid="result-overlay">
@@ -761,6 +771,13 @@
         font-size: 0.85rem;
         text-align: center;
         pointer-events: none;
+    }
+    .room-error-container {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
     .arena-area {
         flex: 1 1 auto;

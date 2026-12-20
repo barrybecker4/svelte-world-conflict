@@ -8,6 +8,7 @@
         ConnectionLabelTracker,
         CollapsibleSidePanel,
         GameInstructionsModal,
+        getRoomConnectionErrorCopy,
         type ConnectionLabel
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
@@ -74,13 +75,18 @@
     import MobileShipControls from '#lib/components/MobileShipControls.svelte';
     import { TUTORIAL_CARDS } from '#lib/game/constants/tutorialContent.js';
     import { stepZoom } from '#lib/client/camera/viewportZoom.js';
+    import { ROOM_WORKER_CONFIG } from '#lib/room-config.js';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
-    const ROOM_WORKER_INSTRUCTIONS =
-        'To start the space war room worker, run from the repo root:\nnpm run dev -w space-war\nThen refresh this page.';
-    const OFFLINE_MESSAGE =
-        'Not connected to room worker (localhost:8792). Run npm run dev from packages/space-war and confirm the ROOM process is up.';
-    const GAP_LOST_MESSAGE = 'Lost room WebSocket during play. Reconnect or restart the space-war room worker.';
+    const {
+        offlineMessage: OFFLINE_MESSAGE,
+        gapLostMessage: GAP_LOST_MESSAGE,
+        instructions: ROOM_WORKER_INSTRUCTIONS
+    } = getRoomConnectionErrorCopy({
+        workspacePackage: 'space-war',
+        workerLabel: 'space-war',
+        localHost: ROOM_WORKER_CONFIG.localHost ?? 'localhost:8792'
+    });
 
     interface Props {
         gameId: string;
