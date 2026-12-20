@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { JoinMode } from '../../lobby/types';
     import type { Snippet } from 'svelte';
     import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import type { LobbyGameRow, LobbyGamesManagerLike } from '../../lobby/types';
@@ -31,7 +32,7 @@
         /** Override the per-slot header label inside each game row. Defaults to "Player {slotIndex + 1}". */
         slotLabel?: (slotIndex: number) => string;
         /** 'single' for one Join button per game; 'slots' for per-slot buttons. */
-        joinMode?: 'single' | 'slots';
+        joinMode?: JoinMode;
         /** Subtitle suffix after the player name. */
         joinPrompt?: string;
         /** Loading copy while a join request is in flight. */
@@ -118,7 +119,12 @@
 
             <div class="content">
                 {#if error}
-                    <div class="error">{error}</div>
+                    <div class="error" role="alert">
+                        {error}
+                        {#if onRetry}
+                            <Button variant="secondary" size="sm" onclick={onRetry}>Retry</Button>
+                        {/if}
+                    </div>
                 {/if}
 
                 {#if loading}
@@ -155,7 +161,7 @@
                             {/each}
                         {/if}
                     </div>
-                {:else}
+                {:else if !error}
                     <div class="no-games">
                         <p class="no-games-title">No games available</p>
                         <p class="no-games-subtitle">Waiting for open games... Create one to get started!</p>

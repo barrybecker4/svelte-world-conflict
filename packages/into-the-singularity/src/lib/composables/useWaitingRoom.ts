@@ -16,6 +16,7 @@ export type { WaitingRoomGame };
 
 export interface UseWaitingRoomParams {
     getGameId: () => string;
+    getSpectate?: () => boolean;
     /** Latest waiting-room snapshot; used to merge roster from WebSocket when GET may lag KV. */
     getGame?: () => WaitingRoomGame | null;
     dispatch: (event: string, detail?: unknown) => void;
@@ -55,9 +56,15 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
     let stopPolling: (() => void) | null = null;
     let webSocketClient: GameWebSocketClient | null = null;
     let hasStarted = false;
+    let previewing = false;
+    let destroyed = false;
 
     function notifyGameStarted(): void {
         if (hasStarted) return;
+        if (previewing) {
+            setError('This game has already started.');
+            return;
+        }
         hasStarted = true;
         fireWaitingRoomStarted(dispatch, getGameId(), getOngameStarted);
     }
@@ -101,6 +108,10 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
     }
 
     async function handleLeaveGame(): Promise<void> {
+        if (previewing || params.getSpectate?.()) {
+            notifyGameLeft();
+            return;
+        }
         const gameId = getGameId();
         const creator = loadWaitingRoomCreator(gameId);
         const playerId = creator.playerId;
@@ -173,16 +184,20 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
 
     async function mount(): Promise<void> {
         const gameId = getGameId();
-        const creator = loadWaitingRoomCreator(gameId);
-        setCurrentPlayerId(creator.playerSlotIndex);
-        setIsCreator(creator.isCreator);
-        const playerId = creator.playerId ?? undefined;
+        const spectate = params.getSpectate?.() ?? false;
+        const creator = spectate ? null : loadWaitingRoomCreator(gameId, getGame?.()?.players);
+        previewing = !spectate && creator?.playerSlotIndex == null;
+        setCurrentPlayerId(creator?.playerSlotIndex ?? null);
+        setIsCreator(creator?.isCreator ?? false);
+        const playerId = creator?.playerId ?? undefined;
         try {
             webSocketClient = new GameWebSocketClient(playerId);
             setupWebSocketHandlers();
             await webSocketClient.connect(gameId);
+            if (destroyed) return;
             updateConnectionState(true);
         } catch (error) {
+            if (destroyed) return;
             updateConnectionState(false);
             logger.error('Failed to connect WebSocket:', error);
         }
@@ -192,6 +207,7 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
     }
 
     function destroy(): void {
+        destroyed = true;
         stopPolling?.();
         stopPolling = null;
         updateConnectionState(false);

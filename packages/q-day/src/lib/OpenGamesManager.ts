@@ -25,7 +25,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Open
             mergeFetchedWithExisting: mergeFetchedOpenGamesWithExisting,
             mergeOptions: createQDayLobbyMergeOptions(),
             getSlotInfo: (game, slotIndex) => simpleHostSlotInfo(game, slotIndex, 2),
-            async joinGameInSlot(gameId, _slotIndex, { setError }) {
+            async joinGameInSlot(gameId, slotIndex, { setError }) {
                 const playerName = storage.loadPlayerName()?.trim();
                 if (!playerName) {
                     setError('Enter your name first');
@@ -33,7 +33,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Open
                 }
                 setError(null);
                 try {
-                    const result = await GameApiClient.joinGame(gameId, playerName);
+                    const result = await GameApiClient.joinGame(gameId, playerName, { slotIndex });
                     storage.saveGameCreator(gameId, {
                         playerId: String(result.player.slotIndex),
                         playerSlotIndex: result.player.slotIndex,

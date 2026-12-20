@@ -1,8 +1,12 @@
 import type { BaseSlotInfo } from '../utils/slotUtils';
 
+/** Interchangeable seats or a deliberate choice of a particular seat. */
+export type JoinMode = 'single' | 'slots';
+
 /** Minimal open-game row shape shared by Lobby and per-game OpenGamesManager implementations. */
 export type LobbyGameRow = {
     gameId: string;
+    roomCode?: string;
     playerCount: number;
     maxPlayers: number;
     createdAt: number;

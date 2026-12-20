@@ -1,8 +1,11 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
-    import { CopyToClipboardButton, InviteLinkButton, buildGameInviteUrl } from 'shared-ui';
+    import { Button, CopyToClipboardButton, InviteLinkButton, buildGameInviteUrl } from 'shared-ui';
+    import JoinGameDialog from '#lib/components/lobby/JoinGameDialog.svelte';
+    import { joinGame } from '#lib/client/lobby/lobbyApi.js';
+    import { loadPlayerName, saveGameCreator } from '#lib/client/stores/clientStorage.js';
     import { getDiscordInviteUrl } from '#lib/client/discordInvite.js';
-    import type { PendingGameConfiguration, PlayerRecord, PlayerSlot } from '#lib/game/types.js';
+    import type { PendingGameConfiguration, PlayerRecord, PlayerSetup, PlayerSlot } from '#lib/game/types.js';
     import { AI_STANCE_LABELS, DEFAULT_AI_DIFFICULTY, normalizeAiStance } from '#lib/game/constants/index.js';
     import { useWaitingRoom } from '#lib/composables/useWaitingRoom.js';
 
@@ -10,6 +13,8 @@
 
     interface Props {
         gameId: string;
+        spectate?: boolean;
+        ongameJoined: () => void;
         initialGame?: {
             status: string;
             players: PlayerRecord[];
@@ -19,7 +24,7 @@
         ongameLeft?: () => void;
     }
 
-    let { gameId, initialGame = null, ongameStarted, ongameLeft }: Props = $props();
+    let { gameId, initialGame = null, spectate = false, ongameJoined, ongameStarted, ongameLeft }: Props = $props();
 
     let game = $state<{
         status: string;
@@ -35,10 +40,15 @@
     let isConnected = $state(false);
     let currentPlayerId = $state<number | null>(null);
     let isCreator = $state(false);
+    let showJoinDialog = $state(false);
+    let joining = $state(false);
+    let joinError = $state<string | null>(null);
+    let rememberedName = $state('');
 
     const waitingRoom = useWaitingRoom({
         getGameId: () => gameId,
-        getGame: () => game,
+        getGame: () => game ?? initialGame,
+        getSpectate: () => spectate,
         dispatch,
         getOngameStarted: () => ongameStarted,
         getOngameLeft: () => ongameLeft,
@@ -80,7 +90,41 @@
     const canStartGame = $derived(seatedPlayerCount >= 2);
 
     const discordInviteUrl = getDiscordInviteUrl();
+
+    function configureCompany() {
+        joinError = null;
+        rememberedName = loadPlayerName() ?? '';
+        showJoinDialog = true;
+    }
+
+    async function confirmJoin(setup: PlayerSetup) {
+        if (!showJoinDialog || joining || spectate || currentPlayerId !== null) return;
+        joining = true;
+        joinError = null;
+        try {
+            const result = await joinGame(gameId, setup.companyName, setup);
+            if (!result.playerId) throw new Error('Invalid join response');
+            saveGameCreator(gameId, { ...result, playerName: setup.companyName, isCreator: false });
+            showJoinDialog = false;
+            ongameJoined();
+        } catch (err) {
+            joinError = err instanceof Error ? err.message : 'Failed to join game';
+        } finally {
+            joining = false;
+        }
+    }
 </script>
+
+{#if showJoinDialog}
+    <JoinGameDialog
+        isOpen
+        playerName={rememberedName}
+        submitting={joining}
+        submitError={joinError ?? error}
+        onsubmit={confirmJoin}
+        onclose={() => (showJoinDialog = false)}
+    />
+{/if}
 
 <div class="waiting-room-overlay" data-testid="waiting-room">
     <div class="waiting-room">
@@ -200,6 +244,9 @@
         </div>
 
         <footer>
+            {#if !spectate && currentPlayerId === null && openSlots > 0}
+                <Button variant="primary" onclick={configureCompany}>Configure company</Button>
+            {/if}
             {#if isCreator && openSlots > 0}
                 <button
                     class="start-btn"
@@ -210,7 +257,9 @@
                     {loading ? 'Starting...' : 'Start Anyway'}
                 </button>
             {/if}
-            <button class="leave-btn" onclick={waitingRoom.handleLeaveGame}> Leave Game </button>
+            <button class="leave-btn" onclick={waitingRoom.handleLeaveGame} disabled={joining}>
+                {currentPlayerId === null ? 'Back to lobby' : 'Leave Game'}
+            </button>
         </footer>
     </div>
 </div>

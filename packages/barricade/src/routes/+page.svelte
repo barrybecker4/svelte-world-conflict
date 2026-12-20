@@ -143,19 +143,17 @@
     }
 
     async function handleJoinByGameId(gameId: string) {
-        if (!playerName.trim() || !gameId.trim()) return;
-        error = null;
-        try {
-            const result = await GameApiClient.joinGame(gameId.trim(), playerName);
-            storage.saveGameCreator(gameId.trim(), {
-                playerId: String(result.player.slotIndex),
-                playerSlotIndex: result.player.slotIndex,
-                playerName: result.player.name
-            });
-            await goto(`/game/${gameId.trim()}`);
-        } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to join game';
-        }
+        const id = gameId.trim();
+        if (!id) throw new Error('Enter a game ID to join.');
+        if (!playerName.trim()) throw new Error('Enter your name first.');
+
+        const result = await GameApiClient.joinGame(id, playerName);
+        storage.saveGameCreator(id, {
+            playerId: String(result.player.slotIndex),
+            playerSlotIndex: result.player.slotIndex,
+            playerName: result.player.name
+        });
+        await goto(`/game/${id}`);
     }
 </script>
 

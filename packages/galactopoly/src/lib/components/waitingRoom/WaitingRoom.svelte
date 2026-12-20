@@ -2,6 +2,7 @@
     import { Button, NameInput, InviteLinkButton, PlayWindowBanner, useWaitingRoomSync } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
     import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
+    import { getPlayerToken, TOKEN_NAMES } from '#lib/game/constants/playerConfigs.js';
     import { logger } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import { useSlotInfo } from '#lib/composables/useSlotInfo.js';
@@ -17,6 +18,7 @@
     let game = $state<PendingGameData | null>(null);
     let currentPlayerId = $state<number | null>(null);
     let playerName = $state('');
+    let selectedSlot = $state<number | null>(null);
     let joinLoading = $state(false);
     let joinError = $state<string | null>(null);
     let isConnected = $state(false);
@@ -26,6 +28,10 @@
 
     function triggerGameStartedOnce() {
         if (hasStarted || deferGameStarted) return;
+        if (currentPlayerId === null) {
+            joinError = 'This game has already started.';
+            return;
+        }
         hasStarted = true;
         dispatch('gameStarted', { gameId });
     }
@@ -41,41 +47,36 @@
                 return;
             }
             game = currentGame;
+            selectedSlot ??= openSeats[0]?.slotIndex ?? null;
         } catch (error) {
             logger.warn('[WaitingRoom] Error refreshing game state:', error);
         }
     }
 
     onMount(async () => {
-        const currentGameId = gameId;
-        const creatorInfo = loadGameCreator(currentGameId);
-        if (creatorInfo) {
+        game = initialGame;
+        const creatorInfo = loadGameCreator(gameId);
+        if (
+            creatorInfo &&
+            game?.players.some(
+                player => player.slotIndex === creatorInfo.playerSlotIndex && player.name === creatorInfo.playerName
+            )
+        ) {
             currentPlayerId = creatorInfo.playerSlotIndex;
         }
 
-        const storedName = loadPlayerName();
-        if (storedName) {
-            playerName = storedName;
-        }
-
-        try {
-            const apiClient = new GameApiClient(currentGameId);
-            const currentGame = await apiClient.getGameState();
-            game = currentGame ?? initialGame;
-
-            if (currentPlayerId === null && playerName && currentGame) {
-                await attemptJoin(playerName);
-            }
-        } catch (error) {
-            logger.warn('[WaitingRoom] Error loading game state:', error);
-        }
+        playerName = loadPlayerName() ?? '';
+        selectedSlot = openSeats[0]?.slotIndex ?? null;
+        await refreshGameState();
     });
 
     const allSlots = $derived.by(() => useSlotInfo(gameId, { value: game }).getAllSlots());
+    const openSeats = $derived(allSlots.filter(slot => slot.type === 'open'));
+    const seatTaken = $derived(selectedSlot !== null && !openSeats.some(s => s.slotIndex === selectedSlot));
     const seatedPlayerCount = $derived.by(() => useSlotInfo(gameId, { value: game }).countSeatedPlayers());
-    const isCreator = $derived.by(() => useSlotInfo(gameId, { value: game }).checkIfCreator());
+    const isCreator = $derived(currentPlayerId !== null && useSlotInfo(gameId, { value: game }).checkIfCreator());
     const canStartGame = $derived(seatedPlayerCount >= 2);
-    const openSlotsCount = $derived.by(() => useSlotInfo(gameId, { value: game }).countOpenSlots());
+    const openSlotsCount = $derived(openSeats.length);
     const hasOpenSlots = $derived(openSlotsCount > 0);
 
     useWaitingRoomSync({
@@ -91,42 +92,32 @@
         }
     });
 
-    async function attemptJoin(name: string) {
-        if (joinLoading) return;
+    async function handleNameSubmit({ name }: { name: string }) {
+        if (joinLoading || currentPlayerId !== null) return;
+        const slotIndex = selectedSlot;
+        if (slotIndex === null || seatTaken) {
+            joinError = openSeats.length ? 'That seat is taken. Choose another seat.' : 'This game has no open seats.';
+            return;
+        }
         joinError = null;
         joinLoading = true;
         deferGameStarted = true;
 
         try {
-            const slots = game?.pendingConfiguration?.playerSlots ?? [];
-            const openSlotEntry = slots
-                .map((slot: { type?: string; slotIndex?: number }, index: number) => ({
-                    slot,
-                    slotIndex: slot.slotIndex ?? index
-                }))
-                .find(({ slot, slotIndex }) => {
-                    if (slot.type !== 'Open') return false;
-                    return !game?.players?.some((p: { slotIndex?: number }) => p.slotIndex === slotIndex);
-                });
-
-            if (!openSlotEntry) {
-                joinError = 'This game has no open slots.';
-                return;
-            }
-
+            savePlayerName(name);
             const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.joinGame(name, openSlotEntry.slotIndex);
-            if (!result.player) {
+            const result = await apiClient.joinGame(name, slotIndex);
+            if (result.player?.slotIndex !== slotIndex) {
                 joinError = 'Failed to join game';
                 return;
             }
 
-            currentPlayerId = result.player.slotIndex;
             saveGameCreator(gameId, {
                 playerId: result.player.slotIndex.toString(),
                 playerSlotIndex: result.player.slotIndex,
                 playerName: result.player.name
             });
+            currentPlayerId = slotIndex;
             stashOpeningPresentation(gameId, result.presentation);
 
             const currentGame = await apiClient.getGameState();
@@ -144,12 +135,6 @@
             deferGameStarted = false;
             joinLoading = false;
         }
-    }
-
-    function handleNameSubmit({ name }: { name: string }) {
-        playerName = name;
-        savePlayerName(name);
-        attemptJoin(name);
     }
 
     async function handleStartGame() {
@@ -195,23 +180,34 @@
             <h1>🌌 Waiting Room</h1>
         </header>
 
-        {#if joinError}
-            <div class="error">{joinError}</div>
-        {/if}
-
         {#if currentPlayerId === null}
             <div class="join-container">
+                {#if openSeats.length > 1 || seatTaken}
+                    <label>
+                        Choose seat
+                        <select bind:value={selectedSlot} disabled={joinLoading} class="min-h-11 rounded bg-gray-800 px-3">
+                            {#if seatTaken}
+                                <option value={selectedSlot} disabled>Seat taken</option>
+                            {/if}
+                            {#each openSeats as slot (slot.slotIndex)}
+                                <option value={slot.slotIndex}>{TOKEN_NAMES[getPlayerToken(slot.slotIndex)]}</option>
+                            {/each}
+                        </select>
+                    </label>
+                {/if}
                 <NameInput
-                    value={playerName}
+                    bind:value={playerName}
                     title="Join this game"
                     placeholder="Player name..."
-                    buttonText={joinLoading ? 'Joining...' : 'Join'}
+                    buttonText={joinLoading ? 'Joining...' : 'Join game'}
                     loading={joinLoading}
                     error={joinError}
                     autofocus={true}
                     onsubmit={handleNameSubmit}
                 />
             </div>
+        {:else if joinError}
+            <p class="text-red-300" role="alert">{joinError}</p>
         {/if}
 
         {#if game}
@@ -268,7 +264,9 @@
                     data-testid="start-game-btn">Start Anyway</Button
                 >
             {/if}
-            <Button variant="ghost" onclick={handleLeaveGame}>Leave Game</Button>
+            <Button variant="ghost" onclick={handleLeaveGame} disabled={joinLoading}>
+                {currentPlayerId === null ? 'Back to lobby' : 'Leave Game'}
+            </Button>
         </footer>
     </div>
 </div>
@@ -331,16 +329,6 @@
 
     .slot-name {
         flex: 1;
-    }
-
-    .error {
-        background: rgba(239, 68, 68, 0.1);
-        border: 1px solid #ef4444;
-        padding: 0.75rem;
-        margin: 1rem;
-        border-radius: 8px;
-        color: #fca5a5;
-        text-align: center;
     }
 
     .join-container {

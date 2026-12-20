@@ -21,7 +21,6 @@
     import { validateStoredCreator, validatePlayerName } from '#lib/client/stores/waitingRoomValidation.js';
     import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
-    import { findFreeOpenSlot } from '#lib/client/slots/slotUtils.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import { logger } from 'multiplayer-framework/shared';
     import type { PendingGameData } from '#lib/game/entities/gameTypes.js';
@@ -47,12 +46,23 @@
     let currentPlayerId = $state<number | null>(null);
     let isCreator = $state(false);
     let playerName = $state('');
+    let selectedSlot = $state<number | null>(null);
+    const openSeats = $derived(
+        (game?.pendingConfiguration?.playerSlots ?? []).filter(
+            slot => slot.type === 'Open' && !game?.players.some(p => p.slotIndex === slot.slotIndex)
+        )
+    );
+    const seatTaken = $derived(selectedSlot !== null && !openSeats.some(s => s.slotIndex === selectedSlot));
     let joinLoading = $state(false);
     let joinError = $state<string | null>(null);
     let hasStarted = false;
 
     function triggerGameStartedOnce() {
         if (hasStarted) return;
+        if (currentPlayerId === null) {
+            if (!joinLoading) joinError = 'This game has already started.';
+            return;
+        }
         hasStarted = true;
         dispatch('gameStarted', { gameId: currentGameId });
     }
@@ -90,23 +100,13 @@
                 // Stale or invalid creator info - clear it
                 removeGameCreator(currentGameId);
                 currentPlayerId = null;
+                manager.setCurrentPlayerId(null);
                 isCreator = false;
                 if (validation.errorMessage) {
                     joinError = validation.errorMessage;
                 }
             }
         }
-
-        function checkNameConflict() {
-            const validation = validatePlayerName(game, playerName, currentPlayerId);
-            
-            if (!validation.isValid && validation.shouldClearPlayerName) {
-                joinError = validation.errorMessage || 'Name is already taken';
-                playerName = '';
-            }
-        }
-
-        checkIfCreator();
 
         manager = new WaitingRoomManager(currentGameId, currentPlayerId);
         manager.setInitialGame(initialGame);
@@ -116,16 +116,10 @@
 
         const unsubGame = manager.game.subscribe(value => {
             game = value;
+            if (value?.status !== 'PENDING') return;
             checkStoredCreatorValidity();
-            checkNameConflict();
             checkIfCreator();
-
-            // If we navigated here via Quick Join (no stored slot), claim an open slot.
-            // Wait for game to load first so we can check for open slots
-            // Only auto-join if name is not empty (checkNameConflict may have cleared it)
-            if (currentPlayerId === null && playerName && value && !joinLoading) {
-                attemptJoin(playerName);
-            }
+            selectedSlot ??= openSeats[0]?.slotIndex ?? null;
         });
         const unsubLoading = manager.loading.subscribe(value => (loading = value));
         const unsubError = manager.error.subscribe(value => (error = value));
@@ -150,31 +144,31 @@
         }
     });
 
-    async function attemptJoin(name: string) {
-        if (joinLoading) return;
+    async function handleNameSubmit({ name }: { name: string }) {
+        if (joinLoading || currentPlayerId !== null) return;
+        const slotIndex = selectedSlot;
+        if (slotIndex === null || seatTaken) {
+            joinError = openSeats.length ? 'That seat is taken. Choose another seat.' : 'This game has no open seats.';
+            return;
+        }
+        const validation = validatePlayerName(game, name, currentPlayerId);
+        if (!validation.isValid) {
+            joinError = validation.errorMessage ?? 'Name is already taken.';
+            return;
+        }
         joinError = null;
         joinLoading = true;
 
         try {
-            // Slots keep type 'Open' after someone joins them, so only count unoccupied ones.
-            if (!findFreeOpenSlot(game)) {
-                joinError = 'This game has no open slots.';
-                return;
-            }
-
-            // Let the server pick the first free open slot from its authoritative roster; our
-            // copy may be stale (another player may have just taken the slot we would pick).
+            savePlayerName(name);
             const apiClient = new GameApiClient(currentGameId);
-            const result = await apiClient.joinGame(name);
+            const result = await apiClient.joinGame(name, slotIndex);
 
-            if (!result.player) {
+            if (result.player?.slotIndex !== slotIndex) {
                 joinError = 'Failed to join game';
                 return;
             }
 
-            currentPlayerId = result.player.slotIndex;
-            isCreator = false;
-            manager.setCurrentPlayerId(result.player.slotIndex);
             saveGameCreator(currentGameId, {
                 playerId: result.player.slotIndex.toString(),
                 playerSlotIndex: result.player.slotIndex,
@@ -182,21 +176,9 @@
                 isCreator: false
             });
 
-            // Refresh game state - if game auto-started, WebSocket will notify us
-            await manager.loadGameState({ showLoading: false });
-
-            // Check if game started (status changed to ACTIVE)
-            const updatedGame = manager.game;
-            let gameStatus: string | null = null;
-            const unsubscribe = updatedGame.subscribe(value => {
-                if (value) gameStatus = value.status;
-            });
-            unsubscribe();
-
-            if (gameStatus === 'ACTIVE') {
-                dispatch('gameStarted', { gameId: currentGameId });
-                return;
-            }
+            currentPlayerId = slotIndex;
+            manager.setCurrentPlayerId(slotIndex);
+            await fetchState();
         } catch (err) {
             const message = err instanceof Error ? err.message : 'Failed to join game';
             joinError = message;
@@ -206,12 +188,6 @@
         }
     }
 
-    function handleNameSubmit({ name }: { name: string }) {
-        playerName = name;
-        savePlayerName(name);
-        attemptJoin(name);
-    }
-
     function handleStartGame() {
         manager.startGame(() => {
             dispatch('gameStarted', { gameId: currentGameId });
@@ -219,6 +195,10 @@
     }
 
     function handleLeaveGame() {
+        if (currentPlayerId === null) {
+            dispatch('gameLeft');
+            return;
+        }
         manager.leaveGame(() => {
             dispatch('gameLeft');
         });
@@ -245,19 +225,26 @@
                 </div>
             {/if}
 
-            {#if joinError}
-                <div class="error-message">
-                    ⚠️ {joinError}
-                </div>
-            {/if}
-
             {#if currentPlayerId === null}
                 <div class="join-container">
+                    {#if openSeats.length > 1 || seatTaken}
+                        <label>
+                            Choose seat
+                            <select bind:value={selectedSlot} disabled={joinLoading} class="min-h-11 rounded bg-gray-800 px-3">
+                                {#if seatTaken}
+                                    <option value={selectedSlot} disabled>Seat taken</option>
+                                {/if}
+                                {#each openSeats as slot (slot.slotIndex)}
+                                    <option value={slot.slotIndex}>{getPlayerConfig(slot.slotIndex).defaultName}</option>
+                                {/each}
+                            </select>
+                        </label>
+                    {/if}
                     <NameInput
-                        value={playerName}
+                        bind:value={playerName}
                         title="Join this game"
                         placeholder="Player name..."
-                        buttonText={joinLoading ? 'Joining...' : 'Join'}
+                        buttonText={joinLoading ? 'Joining...' : 'Join game'}
                         loading={joinLoading}
                         error={joinError}
                         autofocus={true}
@@ -306,10 +293,10 @@
                         variant="danger"
                         size="lg"
                         onclick={handleLeaveGame}
-                        disabled={loading}
+                        disabled={loading || joinLoading}
                         data-testid="leave-game-btn"
                     >
-                        Leave Game
+                        {currentPlayerId === null ? 'Back to lobby' : 'Leave Game'}
                     </Button>
                 </div>
             {/if}

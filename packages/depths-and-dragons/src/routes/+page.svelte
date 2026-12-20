@@ -22,9 +22,7 @@
 
     let showInstructionsModal = $state(false);
     let showStats = $state(false);
-    let showJoinDialog = $state(false);
-    let pendingJoinGameId = $state<string | null>(null);
-    let pendingJoinSlotIndex = $state<number | null>(null);
+    let resolveSetup = $state<((setup: PlayerSetup | null) => void) | null>(null);
 
     const lobby = useLobbyHomePage<OpenGameDisplay>({
         storage,
@@ -32,11 +30,7 @@
         websocketConfig: WEBSOCKET_CONFIG,
         createGamesManager: () => {
             const manager = new OpenGamesManager();
-            manager.onJoinRequested = gameId => {
-                pendingJoinGameId = gameId;
-                pendingJoinSlotIndex = null;
-                showJoinDialog = true;
-            };
+            manager.onJoinRequested = handleLobbyJoin;
             return manager;
         }
     });
@@ -55,53 +49,47 @@
     }
 
     async function handleJoinByGameId(gameId: string) {
-        if (!lobby.playerName.trim() || !gameId.trim()) return;
-        lobby.error = null;
-        try {
-            const game = await GameApiClient.getGameState(gameId.trim());
-            const slot = game.players.findIndex(p => !p.name.trim());
-            const result = resolveJoinByGameIdStatus(game.status, slot);
-            if (result.type === 'goToGame') {
-                await goto(`/game/${gameId.trim()}`);
-                return;
-            }
-            if (result.type === 'error') {
-                throw new Error(result.message);
-            }
-            pendingJoinGameId = gameId.trim();
-            pendingJoinSlotIndex = result.slotIndex;
-            showJoinDialog = true;
-        } catch (e) {
-            lobby.error = getClientErrorMessage(e, 'Failed to join game');
-        }
-    }
+        const id = gameId.trim();
+        if (!id) throw new Error('Enter a game ID to join.');
+        if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
 
-    function clearPendingJoin() {
-        showJoinDialog = false;
-        pendingJoinGameId = null;
-        pendingJoinSlotIndex = null;
-    }
-
-    async function handleJoinDialogSubmit(playerSetup: PlayerSetup) {
-        if (!pendingJoinGameId) return;
-        const gameId = pendingJoinGameId;
-        const slotIndex = pendingJoinSlotIndex ?? undefined;
-        clearPendingJoin();
-        lobby.error = null;
-        if (!lobby.playerName.trim()) {
-            lobby.error = 'Enter your name first';
+        const game = await GameApiClient.getGameState(id);
+        const slot = game.players.findIndex(p => !p.name.trim());
+        const result = resolveJoinByGameIdStatus(game.status, slot);
+        if (result.type === 'goToGame') {
+            await goto(`/game/${id}`);
             return;
         }
+        if (result.type === 'error') throw new Error(result.message);
+        await joinWithCharacter(id, result.slotIndex);
+    }
+
+    function finishSetup(setup: PlayerSetup | null) {
+        resolveSetup?.(setup);
+        resolveSetup = null;
+    }
+
+    async function joinWithCharacter(gameId: string, slotIndex?: number) {
+        const playerSetup = await new Promise<PlayerSetup | null>(resolve => {
+            resolveSetup = resolve;
+        });
+        if (!playerSetup) return;
+        if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
+        const result = await GameApiClient.joinGame(gameId, playerSetup, slotIndex, crypto.randomUUID());
+        await persistSlotClaimAndNavigate(gameId, result, playerSetup);
+    }
+
+    async function handleLobbyJoin(gameId: string) {
+        lobby.error = null;
         try {
-            const result = await GameApiClient.joinGame(gameId, playerSetup, slotIndex, crypto.randomUUID());
-            await persistSlotClaimAndNavigate(gameId, result, playerSetup);
+            await joinWithCharacter(gameId);
         } catch (e) {
             lobby.error = getClientErrorMessage(e, 'Failed to join game');
         }
     }
 </script>
 
-<JoinGameDialog isOpen={showJoinDialog} playerName={lobby.playerName} onsubmit={handleJoinDialogSubmit} onclose={clearPendingJoin} />
+<JoinGameDialog isOpen={!!resolveSetup} playerName={lobby.playerName} onsubmit={finishSetup} onclose={() => finishSetup(null)} />
 
 {#if showInstructionsModal}
     <DndInstructionsModal

@@ -27,8 +27,9 @@ export function validateStoredCreator(
 
     const storedSlot = creatorInfo.playerSlotIndex;
 
-    // Check if player with this slot is actually in the game
-    const playerInGame = game.players?.some(p => p.slotIndex === storedSlot);
+    const playerInGame = game.players?.some(
+        p => p.slotIndex === storedSlot && p.name === creatorInfo.playerName
+    );
 
     if (!playerInGame) {
         // Player not in game - stale creator info

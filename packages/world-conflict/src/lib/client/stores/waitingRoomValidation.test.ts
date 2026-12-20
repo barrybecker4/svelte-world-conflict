@@ -5,6 +5,22 @@ import type { GameCreatorInfo } from './clientStorage.js';
 
 describe('waitingRoomValidation', () => {
     describe('validateStoredCreator', () => {
+        it('does not resume a seat that has been reassigned to another player', () => {
+            const game = {
+                status: 'PENDING',
+                players: [{ slotIndex: 1, name: 'New guest' }]
+            } as PendingGameData;
+
+            expect(
+                validateStoredCreator(game, {
+                    playerId: '1',
+                    playerName: 'Former guest',
+                    isCreator: false,
+                    playerSlotIndex: 1
+                }).shouldClearCreatorInfo
+            ).toBe(true);
+        });
+
         it('clears creator info when player not in game', () => {
             const game = {
                 gameId: 'test-game',

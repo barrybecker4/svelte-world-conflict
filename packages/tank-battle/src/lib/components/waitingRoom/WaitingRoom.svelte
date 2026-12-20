@@ -57,7 +57,6 @@
             }
         },
         buildSlotInfo,
-        autoJoinWithStoredName: false,
         settingsLine: game => ({
             prefix: 'Map',
             text: MAP_DEFINITIONS.find(m => m.id === game?.pendingConfiguration?.settings?.mapId)?.name ?? 'Arena'

@@ -44,6 +44,10 @@
 
     function triggerGameStartedOnce() {
         if (hasStarted) return;
+        if (currentPlayerId === null) {
+            if (!joinLoading) joinError = 'This game has already started.';
+            return;
+        }
         hasStarted = true;
         dispatch('gameStarted', { gameId });
     }
@@ -69,7 +73,12 @@
 
         const currentGameId = gameId;
         const creatorInfo = loadGameCreator(currentGameId);
-        if (creatorInfo) {
+        if (
+            creatorInfo &&
+            initialGame?.players.some(
+                player => player.slotIndex === creatorInfo.playerSlotIndex && player.name === creatorInfo.playerName
+            )
+        ) {
             currentPlayerId = creatorInfo.playerSlotIndex;
             isCreator = creatorInfo.isCreator === true;
         }
@@ -81,17 +90,10 @@
 
         // Ensure we have the latest pending configuration (slot availability)
         await refreshGame();
-
-        // If we navigated here via Quick Join (no stored slot), claim an open slot.
-        if (currentPlayerId === null) {
-            if (playerName) {
-                await attemptJoin(playerName);
-            }
-        }
     });
 
-    async function attemptJoin(name: string) {
-        if (joinLoading) return;
+    async function handleNameSubmit({ name }: { name: string }) {
+        if (joinLoading || currentPlayerId !== null) return;
         joinError = null;
         joinLoading = true;
 
@@ -109,20 +111,21 @@
                 return;
             }
 
+            savePlayerName(name);
             const result = await GameApiClient.joinGame(gameId, name);
             if (!result.success || !result.player) {
                 joinError = result.error || 'Failed to join game';
                 return;
             }
 
-            currentPlayerId = result.player.slotIndex;
-            isCreator = false;
             saveGameCreator(gameId, {
                 playerId: result.player.slotIndex.toString(),
                 playerSlotIndex: result.player.slotIndex,
                 playerName: result.player.name,
                 isCreator: false
             });
+            currentPlayerId = result.player.slotIndex;
+            isCreator = false;
 
             // If the server auto-started the game (last slot filled), transition immediately.
             if (result.gameStarted === true) {
@@ -137,12 +140,6 @@
         } finally {
             joinLoading = false;
         }
-    }
-
-    function handleNameSubmit({ name }: { name: string }) {
-        playerName = name;
-        savePlayerName(name);
-        attemptJoin(name);
     }
 
     async function refreshGame() {
@@ -236,10 +233,10 @@
             {#if currentPlayerId === null}
                 <div class="join-container">
                     <NameInput
-                        value={playerName}
+                        bind:value={playerName}
                         title="Join this game"
                         placeholder="Commander name..."
-                        buttonText={joinLoading ? 'Joining...' : 'Join'}
+                        buttonText={joinLoading ? 'Joining...' : 'Join game'}
                         loading={joinLoading}
                         error={joinError}
                         autofocus={true}
@@ -248,7 +245,7 @@
                 </div>
             {/if}
 
-            <PlayerSlotsList {playerSlots} {currentPlayerId} currentPlayerName={playerName} {filledSlots} />
+            <PlayerSlotsList {playerSlots} {currentPlayerId} {filledSlots} />
 
             <GameSettingsDisplay
                 settings={game?.pendingConfiguration?.settings || {}}
@@ -290,7 +287,9 @@
                           : 'Start Game'}
                 </button>
             {/if}
-            <button class="leave-btn" on:click={handleLeaveGame}> Leave Game </button>
+            <button class="leave-btn" on:click={handleLeaveGame} disabled={joinLoading}>
+                {currentPlayerId === null ? 'Back to lobby' : 'Leave Game'}
+            </button>
         </footer>
 
         {#if showAds}

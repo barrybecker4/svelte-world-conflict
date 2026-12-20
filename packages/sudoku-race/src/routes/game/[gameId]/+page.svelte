@@ -72,7 +72,8 @@
 
     const room = useNamedSeatGameRoom<GameRecord>({
         gameId: () => gameId,
-        storage,
+        // A remembered name prefills the form, but only a room record can resume a seat.
+        storage: { ...storage, loadPlayerName: () => null },
         fetchGame: slot => new GameApiClient(gameId).getGameState(slot ?? 0),
         joinGame: (id, name) => joinSudokuGame(storage, id, name).then(r => ({ player: r.player })),
         persistSlotOnNameMatch: true,

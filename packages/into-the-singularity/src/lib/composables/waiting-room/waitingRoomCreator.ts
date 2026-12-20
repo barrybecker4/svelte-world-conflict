@@ -1,4 +1,5 @@
 import { loadGameCreator, removeGameCreator } from '#lib/client/stores/clientStorage.js';
+import type { PlayerRecord } from '#lib/game/types.js';
 
 export interface WaitingRoomCreatorState {
     playerId: string | null;
@@ -6,9 +7,12 @@ export interface WaitingRoomCreatorState {
     isCreator: boolean;
 }
 
-export function loadWaitingRoomCreator(gameId: string): WaitingRoomCreatorState {
+export function loadWaitingRoomCreator(gameId: string, players?: PlayerRecord[]): WaitingRoomCreatorState {
     const creatorInfo = loadGameCreator(gameId);
-    if (!creatorInfo) {
+    if (
+        !creatorInfo ||
+        (players && !players.some(p => p.playerId === creatorInfo.playerId && p.slotIndex === creatorInfo.playerSlotIndex))
+    ) {
         return {
             playerId: null,
             playerSlotIndex: null,

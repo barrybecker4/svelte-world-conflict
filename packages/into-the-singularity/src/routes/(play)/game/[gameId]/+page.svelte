@@ -6,7 +6,6 @@
     import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
     import { loadGamePage } from '#lib/routes/game/loadGamePage.js';
     import type { GamePageData, PendingGamePageData } from '#lib/routes/game/loadGamePage.js';
-    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
 
     let loading = $state(true);
     let error = $state<string | null>(null);
@@ -29,14 +28,6 @@
         gameData = null;
         const id = gameId ?? '';
         const result = await loadGamePage(id, { spectate });
-
-        // Deep-linked visitor who is not part of this pending game:
-        // send them to the home quick-join, which opens the join dialog prefilled.
-        if (result.gameData?.status === 'PENDING' && !spectate && !loadGameCreator(id)) {
-            loading = false;
-            await goto(`/?join=${encodeURIComponent(id)}`);
-            return;
-        }
 
         loading = false;
         error = result.error;
@@ -69,7 +60,14 @@
         </div>
     </div>
 {:else if waitingRoomGame && gameId}
-    <WaitingRoom {gameId} initialGame={waitingRoomGame} ongameStarted={handleGameStarted} ongameLeft={handleGameLeft} />
+    <WaitingRoom
+        {gameId}
+        {spectate}
+        initialGame={waitingRoomGame}
+        ongameJoined={reloadGamePage}
+        ongameStarted={handleGameStarted}
+        ongameLeft={handleGameLeft}
+    />
 {:else if showGameView}
     <GameView />
 {:else}

@@ -1,4 +1,5 @@
 import type { WebSocketConfig } from 'multiplayer-framework/shared';
+import type { JoinMode } from '../lobby/types';
 import type { BaseSlotInfo } from '../utils/slotUtils';
 
 /** Structural minimum for a PENDING Game at the Waiting Room Shell seam. */
@@ -46,7 +47,7 @@ export type JoinGameResult = {
 
 export interface WaitingRoomGamePort<TPending extends PendingGameLike> {
     getGame(gameId: string): Promise<{ status: string } & TPending>;
-    joinGame(gameId: string, name: string): Promise<JoinGameResult>;
+    joinGame(gameId: string, name: string, slotIndex?: number): Promise<JoinGameResult>;
     startGame(gameId: string): Promise<void>;
     leaveGame(gameId: string, slotIndex: number): Promise<void>;
 }
@@ -106,11 +107,8 @@ export interface WaitingRoomAdapter<TPending extends PendingGameLike> {
      * server's start permission (e.g. any seated human may start a rematch early).
      */
     canStartGame?: (game: TPending | null, currentPlayerId: number | null) => boolean;
-    /**
-     * Default true — join automatically with the stored player name. Set false to pre-fill the
-     * name and wait for the player to confirm, so a shared browser does not join as someone else.
-     */
-    autoJoinWithStoredName?: boolean;
+    /** Visitors always confirm, even with a remembered name. */
+    joinMode?: JoinMode;
     /** Rematch lobbies: game-specific waiting copy (e.g. who must rejoin). Defaults to REMATCH_WAITING_TEXT. */
     rematchWaitingText?: (game: TPending) => string;
 }

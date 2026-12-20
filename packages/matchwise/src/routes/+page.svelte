@@ -71,13 +71,13 @@
     }
 
     async function handleJoinByGameId(gameId: string) {
-        if (!lobby.playerName.trim() || !gameId.trim()) return;
-        lobby.error = null;
+        if (!gameId.trim()) throw new Error('Enter a game ID to join.');
+        if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
         try {
             await joinMatchwiseGame(storage, gameId, lobby.playerName);
             await goto(`/game/${gameId.trim()}`);
         } catch (e) {
-            lobby.error = getErrorMessage(e) || 'Failed to join game';
+            throw new Error(getErrorMessage(e) || 'Failed to join game', { cause: e });
         }
     }
 </script>

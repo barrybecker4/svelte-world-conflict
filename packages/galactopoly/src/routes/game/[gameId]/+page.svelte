@@ -41,8 +41,6 @@
             logger.debug(`[+page.svelte] Loaded game: status=${game.status}, hasGameState=${!!game.gameState}`);
 
             if (game.status === 'PENDING') {
-                // For PENDING games, show waiting room even without player data
-                // The waiting room will handle auto-join if needed
                 gameState = 'waiting';
             } else if (game.status === 'ACTIVE') {
                 // For ACTIVE games, player data is required

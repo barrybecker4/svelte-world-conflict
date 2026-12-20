@@ -85,10 +85,6 @@
         }
 
         await refreshGame();
-
-        if (currentPlayerId === null && playerName && (adapter.autoJoinWithStoredName ?? true)) {
-            await attemptJoin(playerName);
-        }
     });
 
     // Adapter is stable for a waiting-room mount; sync options capture it once.

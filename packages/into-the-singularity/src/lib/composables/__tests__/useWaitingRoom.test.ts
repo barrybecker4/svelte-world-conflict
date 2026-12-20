@@ -94,7 +94,7 @@ describe('useWaitingRoom', () => {
         installCustomEventStub();
     });
 
-    function createComposable() {
+    function createComposable(spectate = false) {
         let game: unknown = null;
         let loading = false;
         let error: string | null = null;
@@ -107,6 +107,7 @@ describe('useWaitingRoom', () => {
 
         const waitingRoom = useWaitingRoom({
             getGameId: () => 'game-1',
+            getSpectate: () => spectate,
             getGame: () => game as never,
             dispatch,
             getOngameStarted: () => onGameStarted,
@@ -195,6 +196,32 @@ describe('useWaitingRoom', () => {
         mocks.socketInstances[0].emit('disconnected');
         expect(subject.getState().isConnected).toBe(false);
 
+        subject.waitingRoom.destroy();
+    });
+
+    it('keeps invitees in preview when another player starts and leaves without releasing a seat', async () => {
+        mocks.loadWaitingRoomCreator.mockReturnValue({ playerId: null, playerSlotIndex: null, isCreator: false });
+        mocks.fetchWaitingRoomGame.mockResolvedValue({ status: 'PENDING', players: [] });
+        const subject = createComposable();
+        await subject.waitingRoom.mount();
+        mocks.socketInstances[0].emit('gameStarted');
+        expect(subject.onGameStarted).not.toHaveBeenCalled();
+        expect(subject.getState().error).toContain('already started');
+        await subject.waitingRoom.handleLeaveGame();
+        expect(mocks.leaveWaitingRoomGame).not.toHaveBeenCalled();
+        expect(subject.onGameLeft).toHaveBeenCalledOnce();
+        subject.waitingRoom.destroy();
+    });
+
+    it('keeps explicit spectator links read-only even with a stored participant', async () => {
+        mocks.fetchWaitingRoomGame.mockResolvedValue({ status: 'PENDING', players: [] });
+        const subject = createComposable(true);
+        await subject.waitingRoom.mount();
+        expect(mocks.loadWaitingRoomCreator).not.toHaveBeenCalled();
+        mocks.socketInstances[0].emit('gameStarted');
+        expect(subject.onGameStarted).toHaveBeenCalledOnce();
+        await subject.waitingRoom.handleLeaveGame();
+        expect(mocks.leaveWaitingRoomGame).not.toHaveBeenCalled();
         subject.waitingRoom.destroy();
     });
 

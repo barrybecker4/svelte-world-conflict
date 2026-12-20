@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
     import { Modal } from 'shared-ui';
     import type { PlayerSetup, Industry, Location, StartingTier } from '#lib/game/types.js';
     import { INDUSTRIES, LOCATIONS, STARTING_TIER_OPTIONS } from '#lib/game/constants/index.js';
@@ -9,11 +8,13 @@
     interface Props {
         isOpen?: boolean;
         playerName?: string;
+        submitting?: boolean;
+        submitError?: string | null;
         onsubmit?: (setup: PlayerSetup) => void;
         onclose?: () => void;
     }
 
-    let { isOpen = false, playerName = '', onsubmit, onclose }: Props = $props();
+    let { isOpen = false, playerName = '', submitting = false, submitError = null, onsubmit, onclose }: Props = $props();
 
     let companyNameInput: HTMLInputElement;
 
@@ -60,6 +61,7 @@
     });
 
     function handleSubmit() {
+        if (!isOpen || submitting) return;
         error = null;
 
         // Validate
@@ -79,24 +81,16 @@
     }
 
     function handleCancel() {
+        if (submitting) return;
         error = null;
         onclose?.();
     }
-
-    function handleKeydown(event: KeyboardEvent) {
-        if (event.key === 'Enter' && (event.target as HTMLElement).tagName !== 'TEXTAREA') {
-            event.preventDefault();
-            handleSubmit();
-        }
-    }
 </script>
-
-<svelte:window onkeydown={handleKeydown} />
 
 <Modal {isOpen} title="Join Game - Configure Your Company" width="500px" onclose={handleCancel}>
     <div class="join-dialog-content">
-        {#if error}
-            <div class="error-message">{error}</div>
+        {#if error || submitError}
+            <div class="error-message" role="alert">{error ?? submitError}</div>
         {/if}
 
         <form
@@ -162,8 +156,10 @@
             </div>
 
             <div class="form-actions">
-                <button type="button" class="btn btn-cancel" onclick={handleCancel}> Cancel </button>
-                <button type="submit" class="btn btn-submit"> Join Game </button>
+                <button type="button" class="btn btn-cancel" disabled={submitting} onclick={handleCancel}> Cancel </button>
+                <button type="submit" class="btn btn-submit" disabled={submitting}>
+                    {submitting ? 'Joining...' : 'Join game'}
+                </button>
             </div>
         </form>
     </div>

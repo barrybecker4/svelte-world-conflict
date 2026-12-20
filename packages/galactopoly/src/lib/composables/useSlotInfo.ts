@@ -19,7 +19,7 @@ export function useSlotInfo(gameId: string | (() => string), game: { value: Pend
             return player ? { slotIndex, type: 'taken', name: player.name } : null;
         }
 
-        const slot = game.value.pendingConfiguration.playerSlots[slotIndex];
+        const slot = game.value.pendingConfiguration.playerSlots.find((s, i) => (s.slotIndex ?? i) === slotIndex);
         if (!slot) return null;
 
         if (slot.type === 'Set') {
@@ -72,14 +72,7 @@ export function useSlotInfo(gameId: string | (() => string), game: { value: Pend
         }
 
         return game.value.pendingConfiguration.playerSlots
-            .map((slot, index) => {
-                const slotInfo = getSlotInfo(index);
-                if (!slotInfo) return null;
-                return {
-                    ...slotInfo,
-                    slotIndex: slot.slotIndex ?? index
-                };
-            })
+            .map((slot, index) => getSlotInfo(slot.slotIndex ?? index))
             .filter((s): s is SlotInfo => s !== null && s.type !== null);
     }
 
@@ -90,13 +83,13 @@ export function useSlotInfo(gameId: string | (() => string), game: { value: Pend
         }
 
         let count = 0;
-        game.value.pendingConfiguration.playerSlots.forEach((slot: any, slotIndex: number) => {
+        game.value.pendingConfiguration.playerSlots.forEach((slot, index) => {
             if (slot.type === 'Set' || slot.type === 'AI') {
                 // Count Set (creator) and AI slots
                 count++;
             } else if (slot.type === 'Open') {
                 // Count if a player has joined this open slot
-                const player = game.value?.players?.find((p: any) => p.slotIndex === slotIndex);
+                const player = game.value?.players?.find(p => p.slotIndex === (slot.slotIndex ?? index));
                 if (player) {
                     count++;
                 }
@@ -109,8 +102,7 @@ export function useSlotInfo(gameId: string | (() => string), game: { value: Pend
         const currentPlayer = loadGameCreator(getGameId());
         if (game.value && currentPlayer && currentPlayer.playerSlotIndex !== undefined) {
             // Check if the current player's slot is a "Set" type slot (creator slot)
-            const slot = game.value.pendingConfiguration?.playerSlots?.[currentPlayer.playerSlotIndex];
-            return slot?.type === 'Set';
+            return getSlotInfo(currentPlayer.playerSlotIndex)?.type === 'creator';
         }
         return false;
     }

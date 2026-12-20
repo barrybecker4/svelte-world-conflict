@@ -104,8 +104,6 @@
         }),
         slotLabel: codeCrackerSlotLabel,
         rematchWaitingText: codeCrackerRematchWaitingText,
-        // Pre-fill the remembered name but let the player confirm or change it before joining.
-        autoJoinWithStoredName: false,
         copy: {
             loadingText: 'Loading Code Cracker…',
             joinTitle: 'Join this game',

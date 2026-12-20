@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { JoinMode } from '../../lobby/types';
     import Button from '../ui/Button.svelte';
     import CopyToClipboardButton from '../ui/CopyToClipboardButton.svelte';
     import { getSlotButtonVariant, formatTimeAgo, type BaseSlotInfo } from '../../utils/slotUtils';
@@ -27,7 +28,7 @@
         /** Override the per-slot header label. Defaults to "Player {slotIndex + 1}". */
         slotLabel?: (slotIndex: number) => string;
         /** 'single' shows one Join button; 'slots' shows per-slot join buttons. */
-        joinMode?: 'single' | 'slots';
+        joinMode?: JoinMode;
         /** True while a join request for this game is in flight. */
         joining?: boolean;
         /** Label shown on the join button while joining. */

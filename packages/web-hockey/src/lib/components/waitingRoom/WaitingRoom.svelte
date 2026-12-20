@@ -66,8 +66,6 @@
             }
         },
         buildSlotInfo,
-        // Confirm the stored name instead of joining silently as whoever used this browser last.
-        autoJoinWithStoredName: false,
         canStartGame: (game, currentPlayerId) =>
             canStartWebHockeyGame(game as Parameters<typeof canStartWebHockeyGame>[0], currentPlayerId),
         rematchWaitingText: game => buildRematchWaitingText(game),

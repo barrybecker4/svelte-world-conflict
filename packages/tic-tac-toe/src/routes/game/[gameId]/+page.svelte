@@ -5,12 +5,13 @@
     import {
         LoadingState,
         Button,
+        NameInput,
         GameInfoHeader,
         PlayerSlotCard,
         WaitingRoomStatusMessage,
         useWaitingRoomSync
     } from 'shared-ui';
-    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { createClientStorage, joinNamedSeatGame } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import TTTBoard from '#lib/components/TTTBoard.svelte';
@@ -23,6 +24,8 @@
     let game = $state<GameRecord | null>(null);
     let tttState = $state<TTTState | null>(null);
     let mySlotIndex = $state<number | null>(null);
+    let joining = $state(false);
+    let joinError = $state<string | null>(null);
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
 
@@ -102,7 +105,9 @@
 
             if (data.status === 'PENDING') {
                 game = data;
-                mySlotIndex = creator?.playerSlotIndex ?? null;
+                mySlotIndex = creator && data.players.some(
+                    player => player.slotIndex === creator.playerSlotIndex && player.name === creator.playerName
+                ) ? creator.playerSlotIndex : null;
                 phase = 'waiting';
                 return;
             }
@@ -129,6 +134,22 @@
                 error = e instanceof Error ? e.message : 'Failed to load game';
                 phase = 'error';
             }
+        }
+    }
+
+    async function confirmJoin({ name }: { name: string }) {
+        if (joining || mySlotIndex !== null) return;
+        joining = true;
+        joinError = null;
+        try {
+            const { player } = await joinNamedSeatGame(GameApiClient.joinGame, storage, gameId, name);
+            storage.savePlayerName(player.name);
+            mySlotIndex = player.slotIndex;
+            await loadGame();
+        } catch (e) {
+            joinError = e instanceof Error ? e.message : 'Failed to join game';
+        } finally {
+            joining = false;
         }
     }
 
@@ -190,7 +211,19 @@
                 <PlayerSlotCard slotIndex={player.slotIndex} slotInfo={getSlotInfo(player.slotIndex)} />
             {/each}
         </div>
-        <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
+        {#if mySlotIndex === null && filledCount < maxPlayers}
+            <NameInput
+                title="Join this game"
+                buttonText="Join game"
+                initialName={storage.loadPlayerName() ?? ''}
+                loading={joining}
+                error={joinError}
+                onsubmit={confirmJoin}
+            />
+        {/if}
+        <Button variant="secondary" disabled={joining} onclick={() => goto('/')}>
+            {mySlotIndex === null ? 'Back to lobby' : 'Leave'}
+        </Button>
     </div>
 {:else if (phase === 'playing' || phase === 'completed') && game && tttState}
     <div class="game-page" data-testid="game-interface">
