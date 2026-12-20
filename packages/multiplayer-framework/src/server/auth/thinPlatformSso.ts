@@ -4,11 +4,8 @@
 
 import type { AuthConfig, User } from '../../shared';
 import { parseAuthConfigFromEnv } from './authEnv';
-import {
-    absoluteReturnUrl,
-    buildAccountPlatformLoginUrl,
-    getAccountPlatformBaseUrl
-} from './accountPlatformUrl';
+import { absoluteReturnUrl, buildAccountPlatformLoginUrl, getAccountPlatformBaseUrl } from './accountPlatformUrl';
+import { canonicalGameOrigin } from './profileReturn';
 
 export function createThinGameAuthConfig(
     env: Record<string, unknown>,
@@ -46,7 +43,8 @@ export function buildPlatformSsoLayoutData(options: {
 }): PlatformSsoLayoutData {
     const { env, user, origin, returnPath = '/' } = options;
     const accountBase = getAccountPlatformBaseUrl(env, origin);
-    const returnUrl = absoluteReturnUrl(origin, returnPath);
+    const gameOrigin = canonicalGameOrigin(origin, env);
+    const returnUrl = absoluteReturnUrl(gameOrigin, returnPath);
     const signInUrl = buildAccountPlatformLoginUrl(accountBase, returnUrl);
     const accountProfileUrl = `${accountBase.replace(/\/$/, '')}/profile?next=${encodeURIComponent(returnUrl)}`;
 

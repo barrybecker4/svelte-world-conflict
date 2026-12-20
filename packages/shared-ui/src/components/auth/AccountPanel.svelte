@@ -9,6 +9,8 @@
         requirePaid?: boolean;
         /** Show display name + newsletter editors (platform account profile). */
         showProfileEditors?: boolean;
+        /** Safe absolute or relative URL to return to after a successful profile save. */
+        returnToUrl?: string | null;
         profileUrl?: string;
         newsletterUrl?: string;
         checkoutUrl?: string;
@@ -23,6 +25,7 @@
         isEntitled = false,
         requirePaid = false,
         showProfileEditors = false,
+        returnToUrl = null,
         profileUrl = '/api/auth/profile',
         newsletterUrl = '/api/auth/newsletter',
         checkoutUrl = '/api/billing/checkout',
@@ -131,6 +134,11 @@
             }
 
             onProfileSaved?.(newsletterData.user);
+            if (returnToUrl) {
+                savedMessage = 'Saved — returning to the game…';
+                window.location.assign(returnToUrl);
+                return;
+            }
             savedMessage = 'Saved';
         } catch {
             error = 'Network error';
@@ -176,11 +184,23 @@
 
                 <label class="newsletter-label">
                     <input type="checkbox" bind:checked={newsletterOptIn} />
-                    Email me product updates, including new game launches. Separate from sign-in
-                    emails. Guests can always play without an account.
+                    Email me product updates, including new game launches. Separate from sign-in emails. Guests can always
+                    play without an account.
                 </label>
 
-                <Button type="submit" loading={saving} disabled={saving || !displayName.trim()}>Save</Button>
+                <div class="profile-actions">
+                    <Button type="submit" loading={saving} disabled={saving || !displayName.trim()}>Save</Button>
+                    {#if returnToUrl}
+                        <Button
+                            variant="secondary"
+                            type="button"
+                            disabled={saving}
+                            onclick={() => window.location.assign(returnToUrl)}
+                        >
+                            Return to game
+                        </Button>
+                    {/if}
+                </div>
             </form>
         {/if}
 
@@ -210,8 +230,8 @@
         {#if onLogout}
             <div class="sign-out-block">
                 <p class="sign-out-hint">
-                    Stay signed in for normal play. Sign out only on a shared device, or when switching accounts —
-                    you can sign back in anytime with a magic link.
+                    Stay signed in for normal play. Sign out only on a shared device, or when switching accounts — you
+                    can sign back in anytime with a magic link.
                 </p>
                 <button
                     type="button"
@@ -259,6 +279,12 @@
         gap: 0.75rem;
         padding-top: 0.5rem;
         border-top: 1px solid var(--color-border, #44403c);
+    }
+    .profile-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
     }
     .field-label {
         font-size: 0.85rem;

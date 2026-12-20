@@ -75,6 +75,21 @@ describe('thinPlatformSso', () => {
         expect(data.user).toEqual({ id: 'u1', displayName: 'Ada', emailVerified: true });
         expect(data.signInUrl).toContain('https://account.barrybecker4.org/login');
         expect(data.accountProfileUrl).toContain('/profile?next=');
+        expect(data.signInUrl).toContain(encodeURIComponent('https://snake.barrybecker4.org/'));
+    });
+
+    it('buildPlatformSsoLayoutData canonicalizes pages.dev origins via AUTH_APP_BASE_URL', () => {
+        const data = buildPlatformSsoLayoutData({
+            env: {
+                ACCOUNT_PLATFORM_URL: 'https://account.barrybecker4.org',
+                AUTH_APP_BASE_URL: 'https://q-day.barrybecker4.org'
+            },
+            user: null,
+            origin: 'https://q-day.pages.dev'
+        });
+        expect(data.signInUrl).toContain(encodeURIComponent('https://q-day.barrybecker4.org/'));
+        expect(data.signInUrl).not.toContain('pages.dev');
+        expect(data.accountProfileUrl).toContain(encodeURIComponent('https://q-day.barrybecker4.org/'));
     });
 });
 

@@ -12,7 +12,8 @@ import { randomToken, sha256Hex, isValidEmail, normalizeEmail } from './crypto';
 import { createSignedSession } from './sessionHandler';
 import { type AuthPlatform, getAuthKv, isLocalDevHostname, isLocalDevRequest } from './authPlatform';
 import { appendAuthCode } from './authHandoff';
-import { isAbsoluteAuthRedirect, resolveAuthRedirect } from './safeAuthRedirect';
+import { resolvePostVerifyLocation } from './profileReturn';
+import { resolveAuthRedirect } from './safeAuthRedirect';
 
 export type { AuthPlatform };
 
@@ -215,9 +216,13 @@ export async function handleVerifyMagicLink(
     }
 
     const { cookie } = await createSignedSession(kv, userId, config, secret, request);
-    const redirectTo = resolveAuthRedirect(url.searchParams.get('next'), redirectPath);
     const baseUrl = resolveAppBaseUrl(request, config);
-    let location = isAbsoluteAuthRedirect(redirectTo) ? redirectTo : `${baseUrl}${redirectTo}`;
+    let location = resolvePostVerifyLocation({
+        next: url.searchParams.get('next'),
+        fallback: redirectPath,
+        displayName: user.displayName,
+        accountBaseUrl: baseUrl
+    });
     try {
         const targetOrigin = new URL(location).origin;
         if (targetOrigin !== new URL(request.url).origin) {

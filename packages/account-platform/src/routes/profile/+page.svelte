@@ -11,9 +11,7 @@
 
     const activity = $derived(data.activity as PlatformActivity);
     const milestones = $derived(data.milestones as PlatformMilestone[]);
-    const byGameEntries = $derived(
-        Object.entries(activity.byGame).sort(([a], [b]) => a.localeCompare(b))
-    );
+    const byGameEntries = $derived(Object.entries(activity.byGame).sort(([a], [b]) => a.localeCompare(b)));
 
     $effect(() => {
         user = data.user;
@@ -51,9 +49,15 @@
         {#if logoutError}
             <p class="logout-err">{logoutError}</p>
         {/if}
+        {#if data.returnTo}
+            <p class="return-hint" data-testid="profile-return-hint">
+                After you save, you can return to the game that sent you here.
+            </p>
+        {/if}
         <AccountPanel
             {user}
             showProfileEditors={true}
+            returnToUrl={data.returnTo}
             onLogout={logout}
             onProfileSaved={saved => {
                 user = saved;
@@ -63,8 +67,8 @@
         <section class="profile-section" data-testid="play-activity">
             <h2>Play activity</h2>
             <p class="section-hint">
-                Counts for games you started or finished while signed in. Guests still play — these
-                totals only track signed-in seats.
+                Counts for games you started or finished while signed in. Guests still play — these totals only track
+                signed-in seats.
             </p>
             <dl class="activity-totals">
                 <div>
@@ -83,9 +87,7 @@
                     {#each byGameEntries as [gameId, counts] (gameId)}
                         <li>
                             <span class="game-label">{formatGameId(gameId)}</span>
-                            <span class="game-counts"
-                                >{counts.started} started · {counts.completed} completed</span
-                            >
+                            <span class="game-counts">{counts.started} started · {counts.completed} completed</span>
                         </li>
                     {/each}
                 </ul>
@@ -108,20 +110,26 @@
         <section class="profile-section" data-testid="invite-friends">
             <h2>Invite friends</h2>
             <p class="section-hint">
-                From any waiting room, use the invite / share link button to copy a join URL. Friends
-                can open it as guests — no account required. There is no separate friend list.
+                From any waiting room, use the invite / share link button to copy a join URL. Friends can open it as
+                guests — no account required. There is no separate friend list.
             </p>
         </section>
 
         <section class="profile-section" data-testid="notify-me">
             <h2>Notify me</h2>
             <p class="section-hint">
-                Opt in to the newsletter above to hear about product updates, including new game
-                launches. Unsubscribe anytime from your profile or the email footer.
+                Opt in to the newsletter above to hear about product updates, including new game launches. Unsubscribe
+                anytime from your profile or the email footer.
             </p>
         </section>
     {/if}
-    <p class="back-link"><a href="/">Account home</a></p>
+    <p class="back-link">
+        {#if data.returnTo}
+            <a href={data.returnTo} data-testid="profile-return-link">Return to game</a>
+            <span class="back-sep" aria-hidden="true">·</span>
+        {/if}
+        <a href="/">Account home</a>
+    </p>
 </main>
 
 <style>
@@ -146,9 +154,19 @@
         margin-bottom: 1rem;
         font-size: 0.9rem;
     }
+    .return-hint {
+        margin: 0 0 1rem;
+        font-size: 0.9rem;
+        color: #94a3b8;
+        line-height: 1.45;
+    }
     .back-link {
         margin-top: 1.5rem;
         font-size: 0.9rem;
+    }
+    .back-sep {
+        margin: 0 0.4rem;
+        color: #64748b;
     }
     .profile-section {
         margin-top: 1.75rem;
