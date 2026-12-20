@@ -1,15 +1,17 @@
 <script lang="ts">
+    import { isLocalDevelopment } from 'multiplayer-framework/shared';
+    import { resolveConnectionErrorInstructions } from '../../utils/connectionErrorInstructions';
+
     interface Props {
         errorMessage: string;
+        /** When omitted, local hosts get a default npm hint; production shows none. Pass `''` to hide. */
         instructions?: string;
         retryLabel?: string;
     }
 
-    let {
-        errorMessage,
-        instructions = 'To start the WebSocket worker, run in a separate terminal:\nnpm run dev:websocket\nThen refresh this page.',
-        retryLabel = 'Retry Connection'
-    }: Props = $props();
+    let { errorMessage, instructions, retryLabel = 'Retry Connection' }: Props = $props();
+
+    const resolvedInstructions = $derived(resolveConnectionErrorInstructions(instructions, isLocalDevelopment()));
 
     function handleRetry() {
         window.location.reload();
@@ -19,9 +21,9 @@
 <div class="connection-error">
     <h2>Connection Failed</h2>
     <p>{errorMessage}</p>
-    {#if instructions}
+    {#if resolvedInstructions}
         <div class="error-instructions">
-            {#each instructions.split('\n').filter(line => line.trim()) as line}
+            {#each resolvedInstructions.split('\n').filter(line => line.trim()) as line}
                 {#if line.trim().startsWith('npm ') || line.trim().startsWith('yarn ') || line
                         .trim()
                         .startsWith('pnpm ')}

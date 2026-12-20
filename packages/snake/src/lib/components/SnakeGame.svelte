@@ -36,6 +36,7 @@
     import { COUNTDOWN_STALL_MS, shouldFlagCountdownStall } from '#lib/client/gameSession/countdownStall.js';
     import { createLocalSnakeSession, type LocalSnakeSession } from '#lib/client/gameSession/localSnakeSession.js';
     import { createResultOverlayController } from '#lib/client/gameSession/resultOverlay.js';
+    import { getRoomConnectionErrorCopy } from '#lib/client/gameSession/roomConnectionErrorCopy.js';
     import type { SnakePlayMode } from '#lib/game/playMode.js';
     import type { ImpactSpawn } from '#lib/game/rendering/index.js';
     import ArenaCanvas from '#lib/components/arena/ArenaCanvas.svelte';
@@ -45,11 +46,12 @@
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const resultOverlay = createResultOverlayController();
-    const ROOM_WORKER_INSTRUCTIONS =
-        'To start the snake room worker, run from the repo root:\nnpm run dev -w snake\nThen refresh this page.';
-    const OFFLINE_MESSAGE =
-        'Not connected to room worker (localhost:8794). Run npm run dev from packages/snake and confirm the ROOM process is up.';
-    const GAP_LOST_MESSAGE = 'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
+    const roomConnectionCopy = getRoomConnectionErrorCopy();
+    const {
+        offlineMessage: OFFLINE_MESSAGE,
+        gapLostMessage: GAP_LOST_MESSAGE,
+        instructions: ROOM_WORKER_INSTRUCTIONS
+    } = roomConnectionCopy;
 
     interface Props {
         gameId: string;
@@ -525,104 +527,107 @@
     <div class="room-error-container" data-testid="room-error">
         <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
     </div>
-{/if}
-<div
-    class="game-container"
-    data-testid="game-interface"
-    data-wrap-board={latestState.gameplaySettings.wrapBoard ? 'true' : 'false'}
->
-    <CollapsibleSidePanel bind:open={sidePanelOpen}>
-        {#snippet panel()}
-            <GameInfoPanel
-                gameState={latestState}
-                {localSlotIndex}
-                {isSpectating}
-                {hasResigned}
-                isConnected={connectionLabel === 'live'}
-                reconnecting={connectionLabel === 'reconnecting'}
-                connecting={connectionLabel === 'connecting'}
-                {reconnectingSlots}
-                {countdownText}
-                onNewGame={handleNewGame}
-                onResign={localSlotIndex !== null ? handleResignClick : undefined}
-                onLeave={handleNewGame}
-                onShowInstructions={() => {
-                    sidePanelOpen = false;
-                    showInstructionsModal = true;
-                }}
-            />
-        {/snippet}
-        {#snippet main()}
-            <div class="arena-area">
-                {#if showReconnectBanner}
-                    <div class="reconnect-banner" data-testid="reconnect-banner" role="status">
-                        {#if connectionLabel === 'connecting'}
-                            Connecting to room…
-                        {:else if connectionLabel === 'reconnecting'}
-                            Reconnecting…{reconnectAttempt > 0 ? ` (attempt ${reconnectAttempt})` : ''}
-                        {:else if inputDroppedWhileOffline && connectionLabel === 'live'}
-                            Turn not sent — connection blip
-                        {:else}
-                            Connection lost
-                            <button
-                                type="button"
-                                class="reconnect-btn"
-                                data-testid="tap-reconnect"
-                                onclick={() => roomClient.requestReconnect()}
-                            >
-                                Tap to reconnect
-                            </button>
-                        {/if}
-                    </div>
-                {/if}
-                <GameHUD
-                    state={latestState}
+{:else}
+    <div
+        class="game-container"
+        data-testid="game-interface"
+        data-wrap-board={latestState.gameplaySettings.wrapBoard ? 'true' : 'false'}
+    >
+        <CollapsibleSidePanel bind:open={sidePanelOpen}>
+            {#snippet panel()}
+                <GameInfoPanel
+                    gameState={latestState}
                     {localSlotIndex}
-                    bind:showResultOverlay
-                    {rematchBusy}
-                    {rematchError}
-                    hasRematch={!!rematchGameId}
-                    onRematch={localSlotIndex !== null ? handleRematch : undefined}
-                    onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
-                    onHome={handleNewGame}
-                    onDismissResult={handleDismissResult}
+                    {isSpectating}
+                    {hasResigned}
+                    isConnected={connectionLabel === 'live'}
+                    reconnecting={connectionLabel === 'reconnecting'}
+                    connecting={connectionLabel === 'connecting'}
+                    {reconnectingSlots}
+                    {countdownText}
+                    onNewGame={handleNewGame}
+                    onResign={localSlotIndex !== null ? handleResignClick : undefined}
+                    onLeave={handleNewGame}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
                 />
-                {#if awayBanner}
-                    <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
-                {/if}
-                <div class="arena-canvas-wrap">
-                    <ArenaCanvas
-                        gameState={latestState}
-                        overlayText={countdownText}
-                        {impactSpawns}
-                        onImpactsConsumed={() => {
-                            impactSpawns = [];
-                        }}
-                        {localSlotIndex}
-                        onTurn={submitTurn}
-                        turnEnabled={canControl}
-                        onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
-                    />
-                    {#if countdownStalled && !isLocal && !showReconnectBanner}
-                        <div class="countdown-stall" role="alert" data-testid="countdown-stall">
-                            <p>Match countdown is stuck. The room may not be advancing ticks.</p>
-                            <button type="button" class="stall-btn primary" onclick={retryCountdownSync}>
-                                Retry sync
-                            </button>
-                            <button type="button" class="stall-btn" onclick={() => location.reload()}> Reload </button>
+            {/snippet}
+            {#snippet main()}
+                <div class="arena-area">
+                    {#if showReconnectBanner}
+                        <div class="reconnect-banner" data-testid="reconnect-banner" role="status">
+                            {#if connectionLabel === 'connecting'}
+                                Connecting to room…
+                            {:else if connectionLabel === 'reconnecting'}
+                                Reconnecting…{reconnectAttempt > 0 ? ` (attempt ${reconnectAttempt})` : ''}
+                            {:else if inputDroppedWhileOffline && connectionLabel === 'live'}
+                                Turn not sent — connection blip
+                            {:else}
+                                Connection lost
+                                <button
+                                    type="button"
+                                    class="reconnect-btn"
+                                    data-testid="tap-reconnect"
+                                    onclick={() => roomClient.requestReconnect()}
+                                >
+                                    Tap to reconnect
+                                </button>
+                            {/if}
                         </div>
                     {/if}
+                    <GameHUD
+                        state={latestState}
+                        {localSlotIndex}
+                        bind:showResultOverlay
+                        {rematchBusy}
+                        {rematchError}
+                        hasRematch={!!rematchGameId}
+                        onRematch={localSlotIndex !== null ? handleRematch : undefined}
+                        onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
+                        onHome={handleNewGame}
+                        onDismissResult={handleDismissResult}
+                    />
+                    {#if awayBanner}
+                        <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
+                    {/if}
+                    <div class="arena-canvas-wrap">
+                        <ArenaCanvas
+                            gameState={latestState}
+                            overlayText={countdownText}
+                            {impactSpawns}
+                            onImpactsConsumed={() => {
+                                impactSpawns = [];
+                            }}
+                            {localSlotIndex}
+                            onTurn={submitTurn}
+                            turnEnabled={canControl}
+                            onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
+                        />
+                        {#if countdownStalled && !isLocal && !showReconnectBanner}
+                            <div class="countdown-stall" role="alert" data-testid="countdown-stall">
+                                <p>Match countdown is stuck. The room may not be advancing ticks.</p>
+                                <button type="button" class="stall-btn primary" onclick={retryCountdownSync}>
+                                    Retry sync
+                                </button>
+                                <button type="button" class="stall-btn" onclick={() => location.reload()}>
+                                    Reload
+                                </button>
+                            </div>
+                        {/if}
+                    </div>
+                    <MobileTurnControls
+                        enabled={canControl}
+                        turnAngleDegrees={latestState.gameplaySettings.turnAngleDegrees}
+                        onTurn={submitTurn}
+                        onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
+                    />
                 </div>
-                <MobileTurnControls
-                    enabled={canControl}
-                    turnAngleDegrees={latestState.gameplaySettings.turnAngleDegrees}
-                    onTurn={submitTurn}
-                    onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
-                />
-            </div>
-        {/snippet}
-    </CollapsibleSidePanel>
-</div>
+            {/snippet}
+        </CollapsibleSidePanel>
+    </div>
+{/if}
 
 {#if showInstructionsModal}
     <GameInstructionsModal
