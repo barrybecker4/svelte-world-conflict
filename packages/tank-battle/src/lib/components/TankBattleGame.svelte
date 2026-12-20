@@ -110,8 +110,11 @@
     let lastSentSteer: SteerDirection = NEUTRAL_STEER;
     let lastSentThrust: ThrustDirection = NEUTRAL_THRUST;
     let fireInputInterval: ReturnType<typeof setInterval> | null = null;
-    let inputHeartbeatInterval: ReturnType<typeof setInterval> | null = null;
     let countdownTimer: ReturnType<typeof setInterval> | null = null;
+    /** slotIndex → resignInMs from host `playerAway` (cleared on `playerBack`). */
+    let awayBySlot = $state<Record<number, number>>({});
+    let tabHidden = $state(false);
+    let removeVisibilityListener: (() => void) | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     let diagUpdateInterval: ReturnType<typeof setInterval> | null = null;
     let removeDiagKeyListener: (() => void) | null = null;
@@ -152,6 +155,35 @@
             !hasResigned
     );
 
+    const awayBanner = $derived.by(() => {
+        const entries = Object.entries(awayBySlot);
+        if (
+            entries.length === 0 &&
+            !(tabHidden && playMode === 'room' && latestState.phase !== 'finished')
+        ) {
+            return null;
+        }
+        if (tabHidden && playMode === 'room' && localSlotIndex !== null && latestState.phase !== 'finished') {
+            const mine = awayBySlot[localSlotIndex];
+            if (mine !== undefined) {
+                const secs = Math.max(1, Math.ceil(mine / 1000));
+                return `You are away — return in ${secs}s or you will be dropped from the match.`;
+            }
+            return 'Keep this tab open — backgrounding pauses presence and you may be dropped.';
+        }
+        const names = entries
+            .map(
+                ([slot]) =>
+                    latestState.players.find(p => p.slotIndex === Number(slot))?.name ??
+                    `Player ${slot}`
+            )
+            .filter(Boolean);
+        if (names.length === 0) return null;
+        return names.length === 1
+            ? `${names[0]} reconnecting…`
+            : `${names.join(', ')} reconnecting…`;
+    });
+
     function submitAction(action: TankBattleAction) {
         if (localSession) {
             localSession.submit(action);
@@ -165,7 +197,6 @@
         if (direction === lastSentSteer) return;
         lastSentSteer = direction;
         submitAction({ type: 'steer', slotIndex: localSlotIndex, direction });
-        restartInputHeartbeat();
     }
 
     function submitThrust(direction: ThrustDirection) {
@@ -173,38 +204,6 @@
         if (direction === lastSentThrust) return;
         lastSentThrust = direction;
         submitAction({ type: 'thrust', slotIndex: localSlotIndex, direction });
-        restartInputHeartbeat();
-    }
-
-    function restartInputHeartbeat() {
-        if (inputHeartbeatInterval) {
-            clearInterval(inputHeartbeatInterval);
-            inputHeartbeatInterval = null;
-        }
-
-        // Only start heartbeat if player is actively controlling (not neutral)
-        const hasActiveInput =
-            lastSentSteer !== NEUTRAL_STEER || lastSentThrust !== NEUTRAL_THRUST;
-        if (!hasActiveInput) return;
-
-        // Send periodic heartbeat while input is active, even if not changing.
-        // Prevents idle timeout when holding keys down (secondary to 60s timeout).
-        inputHeartbeatInterval = setInterval(() => {
-            if (localSlotIndex === null || latestState.phase !== 'playing') {
-                if (inputHeartbeatInterval) {
-                    clearInterval(inputHeartbeatInterval);
-                    inputHeartbeatInterval = null;
-                }
-                return;
-            }
-            // Resend current control state as heartbeat
-            if (lastSentSteer !== NEUTRAL_STEER) {
-                submitAction({ type: 'steer', slotIndex: localSlotIndex, direction: lastSentSteer });
-            }
-            if (lastSentThrust !== NEUTRAL_THRUST) {
-                submitAction({ type: 'thrust', slotIndex: localSlotIndex, direction: lastSentThrust });
-            }
-        }, 15000); // Every 15 seconds, well under the 60s action timeout
     }
 
     function submitFire() {
@@ -302,6 +301,23 @@
                 localSession.start();
             }
         } else {
+            const onVisibility = () => {
+                tabHidden = document.hidden;
+            };
+            tabHidden = document.hidden;
+            document.addEventListener('visibilitychange', onVisibility);
+            removeVisibilityListener = () => {
+                document.removeEventListener('visibilitychange', onVisibility);
+            };
+
+            roomClient.onPlayerAway((slotIndex, resignInMs) => {
+                awayBySlot = { ...awayBySlot, [slotIndex]: resignInMs };
+            });
+            roomClient.onPlayerBack(slotIndex => {
+                const next = { ...awayBySlot };
+                delete next[slotIndex];
+                awayBySlot = next;
+            });
             roomClient.onRematchCreated(id => {
                 rematchGameId = id;
             });
@@ -381,9 +397,9 @@
     onDestroy(() => {
         destroyed = true;
         removeDiagKeyListener?.();
+        removeVisibilityListener?.();
         if (rafId !== null) cancelAnimationFrame(rafId);
         if (fireInputInterval) clearInterval(fireInputInterval);
-        if (inputHeartbeatInterval) clearInterval(inputHeartbeatInterval);
         if (countdownTimer) clearInterval(countdownTimer);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         if (diagUpdateInterval) clearInterval(diagUpdateInterval);
@@ -606,6 +622,9 @@
             {/snippet}
             {#snippet main()}
                 <div class="arena-area">
+                    {#if awayBanner}
+                        <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
+                    {/if}
                     <div class="arena-canvas-wrap">
                         <ArenaCanvas
                             gameState={latestState}
@@ -746,6 +765,18 @@
         justify-content: center;
         position: relative;
         container-type: size;
+    }
+
+    .away-banner {
+        flex: 0 0 auto;
+        margin: 0 0 0.5rem;
+        padding: 0.45rem 0.75rem;
+        border-radius: 0.4rem;
+        background: color-mix(in srgb, var(--game-accent, #5eead4) 18%, #12121c);
+        border: 1px solid color-mix(in srgb, var(--game-accent, #5eead4) 45%, transparent);
+        color: #e8fff8;
+        font-size: 0.85rem;
+        text-align: center;
     }
 
     .diag-overlay {

@@ -1,9 +1,15 @@
 import type { GamePhase } from '#lib/game/constants/gameConstants.js';
 import type { SfxEvent, SplashState } from '#lib/game/entities/gameTypes.js';
 
-/** Splash has no respawn/spectate — humans always paint during play. */
-export function isPlayerSpectating(_localSlotIndex: number | null, _phase?: GamePhase): boolean {
-    return false;
+/** True after local seat resigned / idle-dropped (still watching). */
+export function isPlayerSpectating(
+    localSlotIndex: number | null,
+    phase?: GamePhase,
+    state?: SplashState | null
+): boolean {
+    if (localSlotIndex === null || phase === 'finished' || !state) return false;
+    const seat = state.seats.find(s => s.slotIndex === localSlotIndex);
+    return seat?.active === false;
 }
 
 export function formatCountdownText(

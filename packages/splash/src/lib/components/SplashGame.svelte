@@ -107,6 +107,10 @@
     let matchSession: TickRoomMatchSession<SplashAction> | null = null;
     let localSession: LocalSplashSession | null = null;
     let completeInFlight = false;
+    /** slotIndex → resignInMs from host `playerAway` (cleared on `playerBack`). */
+    let awayBySlot = $state<Record<number, number>>({});
+    let tabHidden = $state(false);
+    let removeVisibilityListener: (() => void) | null = null;
 
     const stealFeedback = new StealFeedbackTracker({
         onEmit: event => {
@@ -114,13 +118,46 @@
         }
     });
 
-    const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.phase));
+    const isSpectating = $derived(
+        isPlayerSpectating(localSlotIndex, latestState.phase, latestState)
+    );
     const countdownText = $derived(
         formatCountdownText(latestState.phase, latestState.countdownEndsAt)
     );
     const canPaint = $derived(
-        latestState.phase === 'playing' && localSlotIndex !== null && !hasResigned
+        latestState.phase === 'playing' &&
+            localSlotIndex !== null &&
+            !hasResigned &&
+            latestState.seats.find(s => s.slotIndex === localSlotIndex)?.active !== false
     );
+    const awayBanner = $derived.by(() => {
+        const entries = Object.entries(awayBySlot);
+        if (
+            entries.length === 0 &&
+            !(tabHidden && playMode === 'room' && latestState.phase !== 'finished')
+        ) {
+            return null;
+        }
+        if (tabHidden && playMode === 'room' && localSlotIndex !== null && latestState.phase !== 'finished') {
+            const mine = awayBySlot[localSlotIndex];
+            if (mine !== undefined) {
+                const secs = Math.max(1, Math.ceil(mine / 1000));
+                return `You are away — return in ${secs}s or you will be dropped from the match.`;
+            }
+            return 'Keep this tab open — backgrounding pauses presence and you may be dropped.';
+        }
+        const names = entries
+            .map(
+                ([slot]) =>
+                    latestState.players.find(p => p.slotIndex === Number(slot))?.name ??
+                    `Player ${slot}`
+            )
+            .filter(Boolean);
+        if (names.length === 0) return null;
+        return names.length === 1
+            ? `${names[0]} reconnecting…`
+            : `${names.join(', ')} reconnecting…`;
+    });
     const myPlayerName = $derived(
         localSlotIndex !== null
             ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
@@ -334,6 +371,23 @@
                 localSession.start();
             }
         } else {
+            const onVisibility = () => {
+                tabHidden = document.hidden;
+            };
+            tabHidden = document.hidden;
+            document.addEventListener('visibilitychange', onVisibility);
+            removeVisibilityListener = () => {
+                document.removeEventListener('visibilitychange', onVisibility);
+            };
+
+            roomClient.onPlayerAway((slotIndex, resignInMs) => {
+                awayBySlot = { ...awayBySlot, [slotIndex]: resignInMs };
+            });
+            roomClient.onPlayerBack(slotIndex => {
+                const next = { ...awayBySlot };
+                delete next[slotIndex];
+                awayBySlot = next;
+            });
             roomClient.onRttMeasured(rttMs => {
                 diagnostics.recordRtt(rttMs);
             });
@@ -381,6 +435,7 @@
         stealFeedback.destroy();
         if (diagUpdateInterval) clearInterval(diagUpdateInterval);
         if (handleDiagKey) document.removeEventListener('keydown', handleDiagKey);
+        removeVisibilityListener?.();
         localSession?.destroy();
         matchSession?.destroy();
         audioSystem.stopFlowLoop();
@@ -532,6 +587,9 @@
             {/snippet}
             {#snippet main()}
                 <div class="arena-area">
+                    {#if awayBanner}
+                        <div class="away-banner" data-testid="away-banner" role="status">{awayBanner}</div>
+                    {/if}
                     <ArenaCanvas
                         gameState={latestState}
                         {localSlotIndex}
@@ -579,7 +637,7 @@
 <ConfirmationModal
     isOpen={showResignConfirmModal}
     title="Resign from match?"
-    message="You will forfeit this match."
+    message="You will be dropped from this match. Others can keep playing."
     confirmText="Resign"
     onconfirm={handleConfirmResign}
     oncancel={() => (showResignConfirmModal = false)}
@@ -619,6 +677,17 @@
         min-height: 0;
         display: flex;
         flex-direction: column;
+    }
+    .away-banner {
+        flex: 0 0 auto;
+        margin: 0 0 0.5rem;
+        padding: 0.45rem 0.75rem;
+        border-radius: 0.4rem;
+        background: color-mix(in srgb, var(--game-accent, #5eead4) 18%, #12121c);
+        border: 1px solid color-mix(in srgb, var(--game-accent, #5eead4) 45%, transparent);
+        color: #e8fff8;
+        font-size: 0.85rem;
+        text-align: center;
     }
     .room-error-container {
         padding: 2rem;

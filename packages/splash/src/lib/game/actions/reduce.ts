@@ -3,7 +3,8 @@ import type { SplashState } from '#lib/game/entities/gameTypes.js';
 import { simulateHostTick } from '#lib/game/simulation/tick.js';
 import { paintOnState } from '#lib/game/simulation/paintOccupancy.js';
 import { clearHostSim } from '#lib/game/simulation/simHost.js';
-import { forfeitWinners, resolveWinners } from '#lib/game/simulation/winCondition.js';
+import { checkMatchEndByElimination, isSeatActive } from '#lib/game/simulation/elimination.js';
+import { resolveWinners } from '#lib/game/simulation/winCondition.js';
 import { adoptTickSnapshot } from '#lib/game/actions/adoptTickSnapshot.js';
 
 function clearAllPaintIndicators(state: SplashState): void {
@@ -14,6 +15,16 @@ function clearAllPaintIndicators(state: SplashState): void {
             seat.paintIndicator.active = false;
         }
     }
+}
+
+function applyResign(state: SplashState, slotIndex: number): void {
+    if (state.phase !== 'playing') return;
+    const seat = state.seats.find(s => s.slotIndex === slotIndex);
+    if (!seat || seat.active === false) return;
+
+    seat.active = false;
+    if (seat.paintIndicator) seat.paintIndicator.active = false;
+    checkMatchEndByElimination(state);
 }
 
 /**
@@ -34,17 +45,18 @@ export function reduceSplash(state: SplashState, action: SplashAction): void {
             return;
         }
         case 'paint': {
+            if (!isSeatActive(state, action.slotIndex)) return;
             paintOnState(state, action.slotIndex, action.mode, action.cells);
             return;
         }
         case 'setPaintMode': {
             const seat = state.seats.find(s => s.slotIndex === action.slotIndex);
-            if (seat) seat.paintMode = action.mode;
+            if (seat && seat.active !== false) seat.paintMode = action.mode;
             return;
         }
         case 'setPaintIndicator': {
             const seat = state.seats.find(s => s.slotIndex === action.slotIndex);
-            if (!seat) return;
+            if (!seat || seat.active === false) return;
             seat.paintIndicator = {
                 cell: action.cell,
                 mode: action.mode,
@@ -53,10 +65,7 @@ export function reduceSplash(state: SplashState, action: SplashAction): void {
             return;
         }
         case 'resign': {
-            state.phase = 'finished';
-            state.winnerSlotIndices = forfeitWinners(state, action.slotIndex);
-            clearAllPaintIndicators(state);
-            clearHostSim(state);
+            applyResign(state, action.slotIndex);
             return;
         }
         case 'idleTimeout': {

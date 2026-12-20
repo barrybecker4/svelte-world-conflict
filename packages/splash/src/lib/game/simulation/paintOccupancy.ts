@@ -95,7 +95,7 @@ export function applyOccupancyPaint(
     if (state.phase !== 'playing') return 0;
     const seat = state.seats.find(s => s.slotIndex === slotIndex);
     const builderId = builderIdForSlot(state, slotIndex);
-    if (!seat || builderId == null) return 0;
+    if (!seat || seat.active === false || builderId == null) return 0;
 
     const painted = paintOccupancyCells(
         occupancy,
