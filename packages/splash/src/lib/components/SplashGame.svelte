@@ -1,7 +1,14 @@
 <script lang="ts">
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
+    import {
+        playPath,
+        ConfirmationModal,
+        ConnectionError,
+        CollapsibleSidePanel,
+        GameInstructionsModal,
+        getRoomConnectionErrorCopy
+    } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import {
         createTickRoomMatchSession,
@@ -42,15 +49,19 @@
         type StealFloatingText
     } from '#lib/components/arena/StealFloatingTexts.svelte';
     import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
+    import { ROOM_WORKER_CONFIG } from '#lib/room-config.js';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const FLOATING_TEXT_CLEANUP_MS = 3000;
-    const ROOM_WORKER_INSTRUCTIONS =
-        'To start the splash room worker, run from the repo root:\nnpm run dev -w splash\nThen refresh this page.';
-    const OFFLINE_MESSAGE =
-        'Not connected to room worker (localhost:8796). Run npm run dev from packages/splash and confirm the ROOM process is up.';
-    const GAP_LOST_MESSAGE =
-        'Lost room WebSocket during play. Reconnect or restart the splash room worker.';
+    const {
+        offlineMessage: OFFLINE_MESSAGE,
+        gapLostMessage: GAP_LOST_MESSAGE,
+        instructions: ROOM_WORKER_INSTRUCTIONS
+    } = getRoomConnectionErrorCopy({
+        workspacePackage: 'splash',
+        workerLabel: 'splash',
+        localHost: ROOM_WORKER_CONFIG.localHost ?? 'localhost:8796'
+    });
 
     interface Props {
         gameId: string;

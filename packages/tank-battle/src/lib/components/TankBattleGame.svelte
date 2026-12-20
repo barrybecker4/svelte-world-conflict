@@ -2,7 +2,14 @@
     import { isTankBattleQuiescent } from '#lib/game/simulation/quiescence.js';
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { playPath, ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
+    import {
+        playPath,
+        ConfirmationModal,
+        ConnectionError,
+        CollapsibleSidePanel,
+        GameInstructionsModal,
+        getRoomConnectionErrorCopy
+    } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import {
         createTickRoomMatchSession,
@@ -53,14 +60,18 @@
     import GameHUD from '#lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
     import MobileTankControls from '#lib/components/MobileTankControls.svelte';
+    import { ROOM_WORKER_CONFIG } from '#lib/room-config.js';
 
     const RESULT_OVERLAY_DELAY_MS = 2000;
-    const ROOM_WORKER_INSTRUCTIONS =
-        'To start the tank battle room worker, run from the repo root:\nnpm run dev -w tank-battle\nThen refresh this page.';
-    const OFFLINE_MESSAGE =
-        'Not connected to room worker (localhost:8789). Run npm run dev from packages/tank-battle and confirm the ROOM process is up.';
-    const GAP_LOST_MESSAGE =
-        'Lost room WebSocket during play. Reconnect or restart the tank-battle room worker.';
+    const {
+        offlineMessage: OFFLINE_MESSAGE,
+        gapLostMessage: GAP_LOST_MESSAGE,
+        instructions: ROOM_WORKER_INSTRUCTIONS
+    } = getRoomConnectionErrorCopy({
+        workspacePackage: 'tank-battle',
+        workerLabel: 'tank-battle',
+        localHost: ROOM_WORKER_CONFIG.localHost ?? 'localhost:8789'
+    });
 
     interface Props {
         gameId: string;

@@ -1,3 +1,4 @@
+import { getRoomConnectionErrorCopy } from 'shared-ui';
 import { logger } from 'multiplayer-framework/shared';
 import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
 import type { WarfrontAction } from '#lib/game/actions/types.js';
@@ -14,10 +15,13 @@ import { isPlayerSpectating } from '#lib/client/gameSession/warfrontSession.js';
 import { createLocalWarfrontSession, type LocalWarfrontSession } from '#lib/client/gameSession/localWarfrontSession.js';
 import { startLocalPerfDiagnostics, type LocalPerfDiagnostics } from '#lib/client/gameSession/localPerfDiagnostics.js';
 import type { WarfrontPlayMode } from '#lib/game/playMode.js';
+import { ROOM_WORKER_CONFIG } from '#lib/room-config.js';
 
-const OFFLINE_MESSAGE =
-    'Not connected to room worker. Run npm run dev -w warfront from the repo root and confirm the ROOM process is up.';
-const GAP_LOST_MESSAGE = 'Lost room WebSocket during play. Reconnect or restart the warfront room worker.';
+const { offlineMessage: OFFLINE_MESSAGE, gapLostMessage: GAP_LOST_MESSAGE } = getRoomConnectionErrorCopy({
+    workspacePackage: 'warfront',
+    workerLabel: 'Warfront',
+    localHost: ROOM_WORKER_CONFIG.localHost ?? 'localhost:8793'
+});
 
 export interface MatchSessionHooks {
     getLocalSlotIndex: () => number | null;

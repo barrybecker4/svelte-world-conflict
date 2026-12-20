@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, FeedbackButton } from 'shared-ui';
+    import { Button, FeedbackButton, shouldShowRoomConnectionDevHints } from 'shared-ui';
     import ChatPanel from '#lib/components/chat/ChatPanel.svelte';
     import PartySheets from '#lib/components/party/PartySheets.svelte';
     import SceneImage from '#lib/components/scene/SceneImage.svelte';
@@ -142,6 +142,8 @@
         onLevelUpCommitSpells
     }: Props = $props();
 
+    const showSessionDevHints = shouldShowRoomConnectionDevHints();
+
     const ownSheet = $derived.by(() => {
         const key = resolveSheetKey(game.dnd.sheets, String(playerSlot));
         return key ? game.dnd.sheets[key] : undefined;
@@ -265,8 +267,11 @@
                 {#if sessionConnectError && !sessionConnected}
                     <p class="session-warn">
                         Live DM connection unavailable ({sessionConnectError}). Chat and actions will not reach the game
-                        master until this is fixed. From the repo root run
-                        <code>npm run dev:depths-session</code> (port 8788), then
+                        master until this is fixed.
+                        {#if showSessionDevHints}
+                            From the repo root run
+                            <code>npm run dev:depths-session</code> (port 8788), then
+                        {/if}
                         <Button variant="ghost" size="sm" onclick={onConnectSession}>Retry DM connection</Button>
                     </p>
                 {/if}
