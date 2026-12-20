@@ -476,16 +476,10 @@
                                     slotIndex={player.slotIndex}
                                     {slotInfo}
                                     slotLabel={() => roleMeta.title}
-                                    truncateName={false}
                                 />
                             </button>
                         {:else}
-                            <PlayerSlotCard
-                                slotIndex={player.slotIndex}
-                                {slotInfo}
-                                slotLabel={() => roleMeta.title}
-                                truncateName={false}
-                            />
+                            <PlayerSlotCard slotIndex={player.slotIndex} {slotInfo} slotLabel={() => roleMeta.title} />
                         {/if}
                         <span class="slot-role">{roleMeta.focus}</span>
                     </div>
@@ -609,7 +603,7 @@
         gap: 1.25rem;
     }
     .waiting-shell {
-        width: min(44rem, 100%);
+        width: min(52rem, 100%);
         display: flex;
         flex-direction: column;
         gap: 1.15rem;
@@ -722,7 +716,7 @@
     }
     .slots {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.75rem;
     }
     .slot-col {
@@ -756,13 +750,46 @@
         cursor: not-allowed;
         opacity: 0.7;
     }
-    .slot-col :global(.player-name) {
+    .slot-col :global(.player-slot) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            'avatar label you'
+            'avatar status you';
+        align-items: center;
+        column-gap: 0.5rem;
+        row-gap: 0.12rem;
+        min-width: 0;
+    }
+    .slot-col :global(.slot-avatar) {
+        grid-area: avatar;
+    }
+    .slot-col :global(.slot-label) {
+        grid-area: label;
         white-space: normal;
         overflow: visible;
         text-overflow: unset;
-        overflow-wrap: anywhere;
+        line-height: 1.2;
+    }
+    .slot-col :global(.player-name),
+    .slot-col :global(.waiting-indicator) {
+        grid-area: status;
+        min-width: 0;
         font-size: 0.82rem;
         line-height: 1.25;
+    }
+    .slot-col :global(.waiting-indicator) {
+        flex-wrap: wrap;
+    }
+    .slot-col :global(.current-indicator) {
+        grid-area: you;
+        margin-left: 0;
+        align-self: center;
+    }
+    @media (max-width: 640px) {
+        .slots {
+            grid-template-columns: 1fr;
+        }
     }
     .slot-role {
         font-size: 0.74rem;

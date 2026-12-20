@@ -220,6 +220,16 @@ export function countTotalActiveSlots(game: any): number {
     );
 }
 
+/** Open-seat labels that are status copy, not a rematch reserved player name. */
+const OPEN_SLOT_PLACEHOLDER_NAMES = new Set(['join', 'empty', 'claim seat', 'waiting']);
+
+/** True when an open seat still shows a prior player who has not rejoined. */
+export function isRematchReservedOpenName(name: string | undefined | null): boolean {
+    const trimmed = name?.trim() ?? '';
+    if (!trimmed) return false;
+    return !OPEN_SLOT_PLACEHOLDER_NAMES.has(trimmed.toLowerCase());
+}
+
 /** Waiting-room slot cards show up to this many characters (CSS ellipsis covers narrower rows). */
 export const SLOT_NAME_DISPLAY_MAX = 20;
 

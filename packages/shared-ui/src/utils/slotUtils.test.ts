@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { countActivePlayers, countTotalActiveSlots, formatSlotDisplayName, getSlotInfoFromGame } from './slotUtils';
+import {
+    countActivePlayers,
+    countTotalActiveSlots,
+    formatSlotDisplayName,
+    getSlotInfoFromGame,
+    isRematchReservedOpenName
+} from './slotUtils';
 
 describe('slotUtils', () => {
     describe('countActivePlayers', () => {
@@ -147,5 +153,21 @@ describe('getSlotInfoFromGame rematch reserved seats (#480)', () => {
             }
         };
         expect(getSlotInfoFromGame(game, 1).name).toBe('Join');
+    });
+});
+
+describe('isRematchReservedOpenName', () => {
+    it('treats rematch reserved player names as still deciding', () => {
+        expect(isRematchReservedOpenName('Alex')).toBe(true);
+        expect(isRematchReservedOpenName('  Pat  ')).toBe(true);
+    });
+
+    it('does not treat open-seat status labels as rematch reservations', () => {
+        expect(isRematchReservedOpenName('Join')).toBe(false);
+        expect(isRematchReservedOpenName('Empty')).toBe(false);
+        expect(isRematchReservedOpenName('Claim seat')).toBe(false);
+        expect(isRematchReservedOpenName('Waiting')).toBe(false);
+        expect(isRematchReservedOpenName('')).toBe(false);
+        expect(isRematchReservedOpenName(undefined)).toBe(false);
     });
 });

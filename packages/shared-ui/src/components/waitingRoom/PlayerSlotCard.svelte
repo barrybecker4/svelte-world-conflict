@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { formatSlotDisplayName, type BaseSlotInfo } from '../../utils/slotUtils';
+    import { formatSlotDisplayName, isRematchReservedOpenName, type BaseSlotInfo } from '../../utils/slotUtils';
 
     export interface PlayerSlotInfo extends BaseSlotInfo {
         color: string;
@@ -18,6 +18,10 @@
 
     /** Soft cap so crowded flex rows still show a readable name (full name in title). */
     const displayName = $derived(truncateName ? formatSlotDisplayName(slotInfo.name) : (slotInfo.name?.trim() ?? ''));
+    const rematchReserved = $derived(slotInfo.type === 'open' && isRematchReservedOpenName(slotInfo.name));
+    const openStatusName = $derived(
+        slotInfo.type === 'open' && Boolean(slotInfo.name?.trim()) && slotInfo.name?.trim() !== 'Join'
+    );
 </script>
 
 <div
@@ -59,9 +63,11 @@
     {#if slotInfo.type === 'open'}
         <span class="waiting-indicator">
             <span class="waiting-dot"></span>
-            {#if slotInfo.name && slotInfo.name !== 'Join'}
+            {#if rematchReserved}
                 <span class="player-name reserved-name" title={slotInfo.name}>{displayName}</span>
                 <span class="deciding-label">deciding</span>
+            {:else if openStatusName}
+                <span class="player-name reserved-name" title={slotInfo.name}>{displayName}</span>
             {:else}
                 Waiting
             {/if}
@@ -86,6 +92,8 @@
         padding: 0.5rem 0.625rem;
         transition: all 0.3s;
         min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
     }
 
     .player-slot.current-player {
@@ -97,8 +105,11 @@
         font-size: 0.7rem;
         color: var(--text-tertiary);
         font-weight: 600;
-        flex-shrink: 0;
+        flex-shrink: 1;
+        min-width: 0;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .current-indicator {
@@ -129,7 +140,7 @@
         flex: 1 1 auto;
         font-weight: 600;
         font-size: 0.9rem;
-        min-width: 4.5rem;
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -154,6 +165,8 @@
         font-weight: 600;
         min-width: 0;
         flex: 1 1 auto;
+        flex-wrap: wrap;
+        overflow: hidden;
     }
 
     .waiting-indicator .reserved-name {
