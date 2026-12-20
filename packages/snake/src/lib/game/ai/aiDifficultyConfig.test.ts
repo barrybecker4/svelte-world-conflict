@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAiConfig } from './aiDifficultyConfig';
+import { adjustConfigForHunger, getAiConfig } from './aiDifficultyConfig';
 
 describe('getAiConfig', () => {
     it('returns planHorizonDegrees 60 / 90 / 120 for easy / medium / hard', () => {
@@ -37,7 +37,24 @@ describe('getAiConfig', () => {
             foodBias: 0.7,
             noiseChance: 0.001,
             planHorizonDegrees: 120,
-            bodyAwayScale: 1.75
+            bodyAwayScale: 1.75,
+            threatenedFoodFloor: 0
         });
+    });
+});
+
+describe('adjustConfigForHunger', () => {
+    it('leaves calm configs unchanged at hunger 0', () => {
+        const hard = getAiConfig('hard');
+        expect(adjustConfigForHunger(hard, 0)).toBe(hard);
+    });
+
+    it('boosts food pull and lowers mutual avoidance at full hunger', () => {
+        const hard = getAiConfig('hard');
+        const hungry = adjustConfigForHunger(hard, 1);
+        expect(hungry.foodBias).toBeGreaterThan(hard.foodBias);
+        expect(hungry.noiseChance).toBeGreaterThan(hard.noiseChance);
+        expect(hungry.bodyAwayScale).toBeLessThan(hard.bodyAwayScale);
+        expect(hungry.threatenedFoodFloor).toBeGreaterThan(0.4);
     });
 });

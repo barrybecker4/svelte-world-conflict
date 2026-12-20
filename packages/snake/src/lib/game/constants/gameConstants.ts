@@ -42,6 +42,13 @@ export const SNAKE_CONSTANTS = {
     ERROR_MESSAGE_TIMEOUT_MS: 3000,
 
     /**
+     * Multiplayer: if no elimination and no food growth for this long while ≥2 snakes
+     * remain, award the round to the longest living snake (AI corner orbits / mutual
+     * avoidance must not hang a match forever).
+     */
+    STALEMATE_NO_PROGRESS_SECONDS: 90,
+
+    /**
      * Soft warn (`playerAway`) after this many ms without room WS presence.
      * Resign that seat only after IDLE_PRESENCE_TIMEOUT_MS — not the whole match.
      */

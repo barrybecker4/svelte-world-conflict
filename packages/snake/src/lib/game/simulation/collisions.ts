@@ -8,6 +8,7 @@ import {
     pointMidpoint,
     wrapPoint
 } from './geometry';
+import { noteRoundProgress } from './progress';
 
 function impactPoint(snake: SnakeEntity, override?: Point): Point {
     if (override) return { x: override.x, y: override.y };
@@ -33,6 +34,7 @@ export function killSnake(
     if (!state.deathInfo) state.deathInfo = {};
     const at = impactPoint(snake, point);
     state.deathInfo[snake.slotIndex] = { cause, x: at.x, y: at.y };
+    noteRoundProgress(state);
 }
 
 export function applyWallOrWrap(state: SnakeState, snake: SnakeEntity): void {

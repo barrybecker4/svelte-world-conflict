@@ -106,9 +106,11 @@ function preferenceScore(
     score += centerBias * thickness * 0.35;
 
     // Survival over food: mute food pull when clearance (or other snakes) is tight.
+    // Hunger raises threatenedFoodFloor so orbiting bots still chase apples.
     let foodScale = 1;
     if (minClear < clearanceMargin || minOtherClear < thickness * 3) {
-        foodScale = config.bodyAwayScale >= 1.5 ? 0 : 0.15;
+        const muted = config.bodyAwayScale >= 1.5 ? 0 : 0.15;
+        foodScale = Math.max(muted, config.threatenedFoodFloor);
     }
 
     if (foodTarget) {

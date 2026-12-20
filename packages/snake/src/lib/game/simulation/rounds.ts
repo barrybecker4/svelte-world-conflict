@@ -1,6 +1,7 @@
 import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import type { Player, SnakeEntity, SnakeState } from '#lib/game/entities/gameTypes.js';
 import { ensureFoodCount } from './food';
+import { noteRoundProgress, stalemateLimitTicks, ticksSinceProgress } from './progress';
 
 function spawnPositions(
     count: number,
@@ -51,6 +52,7 @@ export function resetRoundSnakes(state: SnakeState): void {
     state.deathInfo = {};
     state.foods = [];
     state.roundWinnerId = undefined;
+    noteRoundProgress(state);
 
     players.forEach((player, i) => {
         const spawn = spawns[i] ?? spawns[0]!;
@@ -75,6 +77,21 @@ export function livingSnakes(state: SnakeState): SnakeEntity[] {
     return Object.values(state.snakes).filter(s => s.alive);
 }
 
+/** Longest living snake wins a no-progress stalemate (peak length, then slot). */
+export function pickStalemateWinner(state: SnakeState): number | undefined {
+    const living = livingSnakes(state);
+    if (living.length === 0) return undefined;
+
+    living.sort((a, b) => {
+        if (b.length !== a.length) return b.length - a.length;
+        const peakA = state.peakLength[a.slotIndex] ?? 0;
+        const peakB = state.peakLength[b.slotIndex] ?? 0;
+        if (peakB !== peakA) return peakB - peakA;
+        return a.slotIndex - b.slotIndex;
+    });
+    return living[0]!.slotIndex;
+}
+
 export function checkRoundEnd(state: SnakeState): void {
     if (state.phase !== 'playing') return;
 
@@ -90,6 +107,12 @@ export function checkRoundEnd(state: SnakeState): void {
 
     if (living.length <= 1) {
         endRound(state, living[0]?.slotIndex);
+        return;
+    }
+
+    // ≥2 alive with no deaths or growth for too long → award longest (AI orbits).
+    if (ticksSinceProgress(state) >= stalemateLimitTicks()) {
+        endRound(state, pickStalemateWinner(state));
     }
 }
 

@@ -53,6 +53,7 @@ export function hashSnakeState(state: SnakeState): string {
         roundWinnerId: state.roundWinnerId ?? null,
         matchWinnerIds: state.matchWinnerIds ?? null,
         endReason: state.endReason ?? null,
+        lastProgressTick: state.lastProgressTick,
         nextFoodId: state.nextFoodId,
         rngState: state.rngState,
         snakes,

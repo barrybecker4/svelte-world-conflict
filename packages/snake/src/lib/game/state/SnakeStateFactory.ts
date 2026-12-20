@@ -41,6 +41,7 @@ export function createInitialState(
         totalRounds: gameplaySettings.totalRounds,
         roundWins,
         peakLength,
+        lastProgressTick: 0,
         tick: 0,
         rngSeed: rngSaved.seed,
         rngState: rngSaved.state,

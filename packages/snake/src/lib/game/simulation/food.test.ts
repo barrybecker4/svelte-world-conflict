@@ -46,6 +46,7 @@ describe('tryEatFood', () => {
         expect(state.peakLength[0]).toBe(snake.length);
         expect(state.foods.length).toBe(1); // replenished
         expect(state.foods[0]!.id).not.toBe(99);
+        expect(state.lastProgressTick).toBe(state.tick);
     });
 
     it('eats across wrap edge when wrapBoard is on', () => {

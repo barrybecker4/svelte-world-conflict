@@ -6,6 +6,7 @@ import {
     pointDistance,
     type PolylineDistanceOptions
 } from './geometry';
+import { noteRoundProgress } from './progress';
 
 function isClearOfSnakes(
     point: Point,
@@ -93,6 +94,7 @@ export function tryEatFood(state: SnakeState, snake: SnakeEntity): boolean {
         if (snake.length > peak) {
             state.peakLength[snake.slotIndex] = snake.length;
         }
+        noteRoundProgress(state);
         ensureFoodCount(state);
         return true;
     }

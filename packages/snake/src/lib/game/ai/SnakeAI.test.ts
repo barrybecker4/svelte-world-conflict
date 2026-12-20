@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { reduceSnake } from '#lib/game/actions/reduce.js';
+import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import type { Player } from '#lib/game/entities/gameTypes.js';
 import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
-import { getAiConfig } from './aiDifficultyConfig';
-import { nearestFood } from './scoring';
+import { adjustConfigForHunger, getAiConfig } from './aiDifficultyConfig';
+import { nearestFood, scoreCommittedTurn } from './scoring';
 import { processSnakeAI } from './SnakeAI';
 import { headingDelta, humanAndBot, placeBot, playingState } from './testHelpers';
 
@@ -788,6 +789,70 @@ describe('processSnakeAI', () => {
             ];
             const nearest = nearestFood(state, state.snakes[1]!.path[0]!);
             expect(nearest?.id).toBe(2);
+        });
+    });
+
+    describe('no-progress stalemate / hunger', () => {
+        it('resolves a two-AI no-food stalemate via tickFrames within the limit', () => {
+            const players: Player[] = [
+                { slotIndex: 0, name: 'Bolt', color: '#0f0', isAI: true, difficulty: 'hard' },
+                { slotIndex: 1, name: 'Phantom', color: '#0ff', isAI: true, difficulty: 'medium' }
+            ];
+            const state = createInitialState('sn-ai-stalemate', players, {
+                boardPreset: 'medium',
+                wrapBoard: false,
+                totalRounds: 1,
+                foodCount: 0,
+                turnAngleDegrees: 90
+            });
+            state.phase = 'playing';
+            state.countdownTicksRemaining = 0;
+            state.foods = [];
+            state.snakes[0]!.length = 40;
+            state.snakes[1]!.length = 24;
+            // Jump just under the limit so one more tickFrame triggers resolution.
+            const limit =
+                SNAKE_CONSTANTS.STALEMATE_NO_PROGRESS_SECONDS * SNAKE_CONSTANTS.TICK_RATE_HZ;
+            state.lastProgressTick = 0;
+            state.tick = limit - 1;
+
+            reduceSnake(state, { type: 'tickFrame' });
+
+            // totalRounds: 1 → stalemate finishes the match (not interstitial).
+            expect(state.phase).toBe('finished');
+            expect(state.roundWinnerId).toBe(0);
+            expect(state.matchWinnerIds).toEqual([0]);
+        });
+
+        it('hunger config restores food pull when other snakes are nearby', () => {
+            const state = playingState('sn-hunger-score', {
+                difficulty: 'hard',
+                turnAngleDegrees: 90,
+                wrapBoard: false,
+                boardPreset: 'medium'
+            });
+            placeBot(state, 0, { x: 400, y: 450, heading: 0, length: 30 });
+            placeBot(state, 1, { x: 400, y: 468, heading: 0, length: 30 });
+            state.players[0]!.isAI = true;
+            state.players[0]!.difficulty = 'hard';
+            // Food behind (need a left/right turn toward -x / -y).
+            state.foods = [{ id: 1, x: 200, y: 300, kind: 'apple' }];
+
+            const snake = state.snakes[1]!;
+            const food = state.foods[0]!;
+            const turnRad = Math.PI / 2;
+            const calm = getAiConfig('hard');
+            const hungry = adjustConfigForHunger(calm, 1);
+
+            const calmLeft = scoreCommittedTurn(state, snake, -1, turnRad, calm, food, 1, 1);
+            const calmStraight = scoreCommittedTurn(state, snake, 0, turnRad, calm, food, 1, 1);
+            const hungryLeft = scoreCommittedTurn(state, snake, -1, turnRad, hungry, food, 1, 1);
+            const hungryStraight = scoreCommittedTurn(state, snake, 0, turnRad, hungry, food, 1, 1);
+
+            // Hunger should improve food-aligned turn relative to straight vs calm scoring.
+            const calmGap = calmLeft.total - calmStraight.total;
+            const hungryGap = hungryLeft.total - hungryStraight.total;
+            expect(hungryGap).toBeGreaterThan(calmGap);
         });
     });
 });
