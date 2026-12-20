@@ -22,7 +22,8 @@
     import type { GameRecord } from '#lib/game/types.js';
     import { getWordsForSlot } from '#lib/game/redact.js';
     import BoggleBoard from '#lib/components/BoggleBoard.svelte';
-    import BoggleWaitingView from '#lib/components/BoggleWaitingView.svelte';
+    import BoggleWaitingRoom from '#lib/components/BoggleWaitingRoom.svelte';
+    import { LOBBY_HOME_PATH } from 'shared-ui';
     import { playWindows } from '#lib/config/playWindows.js';
     import WordEntry from '#lib/components/WordEntry.svelte';
     import BoggleResults from '#lib/components/BoggleResults.svelte';
@@ -108,7 +109,7 @@
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
         enabled: () =>
-            room.uiPhase === 'waiting' || room.uiPhase === 'playing' || room.uiPhase === 'completed',
+            room.uiPhase === 'playing' || room.uiPhase === 'completed',
         pollMode: () => room.syncPollMode(),
         fetchState: () => {
             void room.loadGame({ silent: true });
@@ -467,18 +468,11 @@
                 <Button variant="primary" onclick={() => goto('/')}>Home</Button>
             </div>
         {:else if room.uiPhase === 'waiting' && room.game}
-            <BoggleWaitingView
-                {room}
-                game={room.game}
-                {joinedCount}
-                {wsConnected}
-                {isHost}
-                {starting}
-                {storage}
-                playWindowSchedule={playWindows}
-                onHostStart={handleHostStart}
-                onShowHelp={() => (showInstructionsModal = true)}
-                onShowQuit={() => (showQuitConfirm = true)}
+            <BoggleWaitingRoom
+                {gameId}
+                initialGame={room.game}
+                onGameStarted={() => void room.loadGame({ silent: true })}
+                onGameLeft={() => void goto(LOBBY_HOME_PATH)}
             />
         {/if}
     </div>

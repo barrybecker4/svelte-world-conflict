@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { CopyToClipboardButton, buildGameInviteUrl } from 'shared-ui';
-    import { logger } from 'multiplayer-framework/shared';
+    import { goto } from '$app/navigation';
+    import { CopyToClipboardButton, buildRoomInviteUrl, playPath } from 'shared-ui';
 
     interface Props {
         game: any;
@@ -20,11 +20,11 @@
     );
 
     function handleJoin() {
-        if (!onjoin) {
-            logger.error('[GameCard] onjoin callback is not defined');
+        if (onjoin) {
+            onjoin({ gameId: game.gameId });
             return;
         }
-        onjoin({ gameId: game.gameId });
+        void goto(playPath(game.gameId));
     }
 
     function rosterLabel(slot: { slotIndex: number; type: string; name?: string }): string {
@@ -36,23 +36,25 @@
     }
 </script>
 
-<div class="game-card">
+<div class="game-card" data-game-id={game.gameId}>
     <div class="game-header">
         <div class="header-primary">
             <span class="game-name">Open game</span>
             <span class="meta-sep" aria-hidden="true">·</span>
             <span class="game-id">
-                <span class="id-prefix">ID:</span>
-                <code>{game.gameId}</code>
-                <CopyToClipboardButton
-                    size="sm"
-                    variant="default"
-                    title="Copy invite link"
-                    copiedTitle="Copied!"
-                    ariaLabel="Copy invite link"
-                    text={buildGameInviteUrl(game.gameId)}
-                    showCopiedText={true}
-                />
+                <span class="id-prefix">Room:</span>
+                <code>{game.roomCode ?? '————'}</code>
+                {#if game.roomCode}
+                    <CopyToClipboardButton
+                        size="sm"
+                        variant="default"
+                        title="Copy invite link"
+                        copiedTitle="Copied!"
+                        ariaLabel="Copy invite link"
+                        text={buildRoomInviteUrl(game.roomCode)}
+                        showCopiedText={true}
+                    />
+                {/if}
             </span>
             <span class="meta-sep" aria-hidden="true">·</span>
             <span class="player-count">
@@ -60,7 +62,9 @@
             </span>
         </div>
         {#if openSlotCount > 0}
-            <button type="button" class="join-btn" data-testid="lobby-join-button" onclick={handleJoin}> Join </button>
+            <button type="button" class="join-btn" data-testid="lobby-join-button" onclick={handleJoin}>
+                Choose seat
+            </button>
         {/if}
     </div>
     {#if playerSlots.length > 0}

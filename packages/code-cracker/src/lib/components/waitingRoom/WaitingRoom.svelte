@@ -43,6 +43,7 @@
     const adapter: WaitingRoomAdapter<CodeCrackerWaitingGame> = {
         maxPlayers: MAX_PLAYERS,
         wsConfig: WEBSOCKET_CONFIG,
+        joinMode: 'slots',
         storage: {
             loadGameCreator(id) {
                 const info = loadSeat(id);
@@ -76,8 +77,8 @@
                 const record = await api.getGameState(creator?.playerSlotIndex ?? null);
                 return toWaitingRoomPending(record);
             },
-            async joinGame(id, name) {
-                const result = await GameApiClient.joinGame(id, name);
+            async joinGame(id, name, slotIndex) {
+                const result = await GameApiClient.joinGame(id, name, slotIndex);
                 return {
                     success: result.success,
                     player: result.player,
@@ -108,12 +109,12 @@
             loadingText: 'Loading Code Cracker…',
             joinTitle: 'Join this game',
             namePlaceholder: 'Player name...',
-            startLabel: 'Start Game',
-            startAnywayLabel: 'Start Anyway',
+            startLabel: 'Start game',
+            startAnywayLabel: 'Start with AIs for empty seats',
             startAnywayHint: 'Open seats become Medium AI guessers. Seats you set to AI keep their difficulty.',
             startAnywayConfirm:
                 'Start now? Every Open seat will be filled with a Medium AI guesser, and players who have not joined yet will not be able to.',
-            leaveLabel: 'Leave'
+            leaveLabel: 'Leave game'
         }
     };
 </script>

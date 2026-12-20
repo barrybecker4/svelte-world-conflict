@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
 import { expectWaitingRoomOrGameInterface } from 'e2e-shared/helpers/concurrentJoin';
 import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
+import { gameIdFromCurrentRoom, waitForPlayRoute } from 'e2e-shared/helpers/navigation';
 
 const CREATOR_KEY = 'wf_creator';
 
@@ -103,11 +104,18 @@ export async function createWarfrontGame(page: Page, playerName: string): Promis
         await page.getByTestId('home-screen').waitFor({ state: 'visible', timeout: 10000 });
     }
 
-    await page.getByRole('button', { name: 'Configure new game' }).click();
+    await page.getByTestId('configure-new-game-btn').click();
     await page.getByTestId('create-game-button').click();
 
-    await page.waitForURL(/\/game\/.+/);
-    const gameId = page.url().split('/game/')[1] ?? '';
+    const createName = page.getByTestId('player-name-input');
+    if (await createName.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await createName.fill(playerName);
+        await page.getByTestId('player-name-submit').click();
+    }
+
+    await waitForPlayRoute(page);
+    const gameId = await gameIdFromCurrentRoom(page);
+    if (gameId) trackCreatedGame(gameId);
     return { gameId };
 }
 

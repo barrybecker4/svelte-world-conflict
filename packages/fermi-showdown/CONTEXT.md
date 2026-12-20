@@ -4,6 +4,8 @@ Party game of order-of-magnitude estimation: each **Round** asks a **Fermi quest
 
 Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
 
+Lobby join mode is **single** (**Join game**). Friends join with the 4-character **Room code**. The host waits until every seat is filled.
+
 ## Language
 
 **Fermi question**:

@@ -44,9 +44,9 @@ Player colors and board/map palettes are game-specific and stay in each game pac
   `SourceCodeLink`, `TurnBanner`,
   `ToastContainer`, `FloatingTextMessage`, `DiceDisplay`, `ConnectionStatus`, `ConnectionError`,
   `AdBanner`, `InstallBanner`, `FeedbackButton`
-- **Screens / flows**: `Home` (+ `HomeQuickJoin`), `Lobby` (+ `OpenGameRow`, `EditablePlayerName`),
+- **Screens / flows**: `Home` (+ `HomeRoomCodeJoin`), `Lobby` (+ `OpenGameRow`, `EditablePlayerName`),
   waiting room (`WaitingRoomShell`, `PlayerSlotCard`, `WaitingRoomStatusMessage`, `GameInfoHeader`,
-  `InviteLinkButton`)
+  `RoomInvitePanel`)
 - **Modals**: `GameInstructionsModal`, `ConfirmationModal`, `FeedbackDialog` (bug reports
   auto-attach a viewport screenshot), `SoundTestModal`, `HistoricalStatsModal`
 - **Charts**: `LineChart`, `PieChart`, `StackedBarChart` (Chart.js)
@@ -55,11 +55,15 @@ Player colors and board/map palettes are game-specific and stay in each game pac
 
 ## Screen inventory (every game)
 
-1. **Home** — hero title (per-game gradient), tagline, CTAs (Play Lobby / Configure New Game /
-   How to play), quick-join by game ID
-2. **Lobby** — open games list with joinable player slots, editable player name, live updates
+1. **Home** — hero title (per-game gradient), tagline, CTAs (**Join a game** / **Create game** /
+   How to play), Find room by 4-character room code. Browse without a name; ask for a name only
+   when creating or joining if the player is not signed in.
+2. **Lobby** — open games list showing room codes (never game IDs). Join mode is `single`
+   (**Join game**) or `slots` (**Choose seat**). Live updates use WebSockets.
 3. **Configure** — game options, player slots (human/AI/open), create game
-4. **Waiting room** — player slot cards, invite link, host start controls, status message
+4. **Waiting room** — explicit join confirmation, seat cards, `RoomInvitePanel` QR/share for
+   `/join/ABCD`, host start labels (**Start with AIs for empty seats** or **Start now with current
+   players**), **Leave game** / **Back to lobby**
 5. **In-game** — game-specific board/map/panels (custom per game; uses shared modals and chrome)
 6. **Game end** — victory/result modal or recap screen
 

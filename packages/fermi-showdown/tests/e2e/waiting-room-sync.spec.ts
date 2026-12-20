@@ -21,5 +21,11 @@ defineWaitingRoomSyncTests(
         joinGame: joinFermiGame,
         navigateToGame
     },
-    { hasLobby: true, lobbyInitialOpenJoinButtons: 1 }
+    {
+        hasLobby: true,
+        lobbyJoinLabel: 'Join game',
+        lobbyInitialOpenJoinButtons: 1,
+        openSlotsRemainingAfterFirstJoin: 1,
+        earlyStart: 'none'
+    }
 );

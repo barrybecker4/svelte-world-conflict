@@ -95,7 +95,7 @@
     }
 
     function handleGameLeft() {
-        goto('/');
+        goto('/?view=lobby');
     }
 
     $effect(() => {
@@ -135,7 +135,7 @@
         <button class="game-button game-button-primary" onclick={() => goto('/')}> Return Home </button>
     </div>
 {:else if pendingGame && gameId}
-    <WaitingRoom {gameId} initialGame={pendingGame} on:gameStarted={handleGameStarted} on:gameLeft={handleGameLeft} />
+    <WaitingRoom {gameId} initialGame={pendingGame} onGameStarted={handleGameStarted} onGameLeft={handleGameLeft} />
 {:else if gameState && gameId}
     <GalacticConflictGame {gameId} initialState={gameState} />
 {:else}

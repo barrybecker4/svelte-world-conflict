@@ -3,10 +3,18 @@ import { test, expect } from './fixtures/base-test';
 
 async function openMode(page: Page, mode: 'campaign' | 'lab' | 'practice' | 'coop') {
     await page.goto('/');
-    await expect(page.getByTestId('name-gate-screen')).toHaveAttribute('data-hydrated', 'true');
-    await page.getByTestId('player-name-input').fill('Robin');
-    await page.getByTestId('player-name-submit').click();
+    await expect(page.getByTestId('home-screen')).toBeVisible();
+    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
     await page.getByTestId('configure-new-game-btn').click();
+    if (
+        await page
+            .getByTestId('player-name-input')
+            .isVisible()
+            .catch(() => false)
+    ) {
+        await page.getByTestId('player-name-input').fill('Robin');
+        await page.getByTestId('player-name-submit').click();
+    }
     await page.getByTestId(`mode-${mode}`).click();
 }
 
@@ -134,17 +142,40 @@ test('Lobby co-op: two players finish together while a spectator watches', async
     test.setTimeout(60000);
     await openMode(host, 'coop');
     await host.getByTestId('config-create-coop').click();
+    if (
+        await host
+            .getByTestId('player-name-input')
+            .isVisible()
+            .catch(() => false)
+    ) {
+        await host.getByTestId('player-name-input').fill('Robin');
+        await host.getByTestId('player-name-submit').click();
+    }
     await expect(host.getByTestId('waiting-room')).toBeVisible();
     await expect(host.getByTestId('role-flavor-note')).toContainText('special ability');
-    const guest = await browser.newPage();
-    const spectator = await browser.newPage();
+    const roomCode = (await host.getByTestId('room-code').innerText()).trim();
+    const playKey = host.url().split('/play/')[1];
+    const gameId = playKey
+        ? await host.evaluate(key => sessionStorage.getItem(`shared-ui:play:${key}`), playKey)
+        : null;
+    const guestContext = await browser.newContext();
+    const spectatorContext = await browser.newContext();
+    const guest = await guestContext.newPage();
+    const spectator = await spectatorContext.newPage();
     try {
-        await guest.goto(host.url());
-        await guest.getByTestId('waiting-join-name').fill('Pat');
-        await guest.getByTestId('waiting-join-btn').click();
+        await guest.goto(`/join/${roomCode}`);
+        await guest.getByTestId('player-name-input').fill('Pat');
+        await guest.getByTestId('player-name-submit').click();
+        await guest.getByTestId('claim-seat-1').click();
+        await guest.getByTestId('join-game-btn').click();
+        const lastSeat = guest.getByText('You are taking the last open seat');
+        if (await lastSeat.isVisible().catch(() => false)) {
+            await guest.getByRole('button', { name: 'Join game', exact: true }).last().click();
+        }
         await expect(guest.getByTestId('game-interface')).toBeVisible();
         await expect(host.getByTestId('game-interface')).toBeVisible();
-        await spectator.goto(host.url());
+        if (!gameId) throw new Error('Could not resolve Q-Day game id for spectator');
+        await spectator.goto(`/game/${gameId}?spectate=1`);
         await expect(spectator.getByTestId('spectator-banner')).toBeVisible();
         await expect(spectator.getByTestId('migrate-btn')).toHaveCount(0);
         await guest.getByTestId('relay-boost-btn').click();
@@ -173,17 +204,18 @@ test('Lobby co-op: two players finish together while a spectator watches', async
         }
         await expect(spectator.getByTestId('rematch-btn')).toHaveCount(0);
         await guest.getByTestId('rematch-btn').click();
-        await expect(guest.getByTestId('waiting-room')).toBeVisible();
-        await expect(guest.getByTestId('start-anyway-btn')).toBeVisible();
+        await expect(guest.getByTestId('waiting-room')).toBeVisible({ timeout: 15000 });
+        await expect(guest.getByTestId('start-game-btn')).toBeVisible();
         await host.getByTestId('rematch-btn').click();
-        await expect(host).toHaveURL(guest.url());
+        await expect(host.getByTestId('game-interface')).toBeVisible({ timeout: 15000 });
+        await expect(guest.getByTestId('game-interface')).toBeVisible({ timeout: 15000 });
         for (const page of [host, guest]) {
             await expect(page.getByTestId('meter-epoch')).toContainText('0/6');
             await expect(page.getByTestId('seat-0')).toContainText('Robin');
             await expect(page.getByTestId('seat-1')).toContainText('Pat');
         }
     } finally {
-        await guest.close();
-        await spectator.close();
+        await guestContext.close();
+        await spectatorContext.close();
     }
 });

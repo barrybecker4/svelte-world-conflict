@@ -13,5 +13,11 @@ defineWaitingRoomSyncTests(
         joinGame: joinSudokuGame,
         navigateToGame
     },
-    { hasLobby: true, lobbyInitialOpenJoinButtons: 1 }
+    {
+        hasLobby: true,
+        lobbyJoinLabel: 'Join game',
+        lobbyInitialOpenJoinButtons: 1,
+        openSlotsRemainingAfterFirstJoin: 1,
+        earlyStart: 'current'
+    }
 );

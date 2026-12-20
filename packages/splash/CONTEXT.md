@@ -1,5 +1,7 @@
 # Splash — CONTEXT
 
+Lobby join mode is **single** (**Join game**). Friends join with the 4-character **Room code**.
+
 ## Player-facing terms
 
 - **Soup**: the packed particle fluid rendered on the arena (colored drops falling from spigots).

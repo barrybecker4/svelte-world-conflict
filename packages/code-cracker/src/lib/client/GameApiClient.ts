@@ -2,9 +2,7 @@ import type { ColorIndex, GameOptions, GameRecord, OpenGameInfo, AiDifficulty } 
 import { fetchOpenGames, postNamedSeatJoin, postJson, postRematch } from 'multiplayer-framework/shared';
 
 export type CreateGameSeat =
-    | { kind: 'human'; name: string }
-    | { kind: 'open' }
-    | { kind: 'ai'; difficulty: AiDifficulty };
+    { kind: 'human'; name: string } | { kind: 'open' } | { kind: 'ai'; difficulty: AiDifficulty };
 
 export interface CreateGameResponse {
     gameId: string;
@@ -38,19 +36,17 @@ export class GameApiClient {
 
     static async joinGame(
         gameId: string,
-        playerName: string
+        playerName: string,
+        slotIndex?: number
     ): Promise<{ success: boolean; player: { slotIndex: number; name: string }; game: GameRecord }> {
-        return postNamedSeatJoin(gameId, playerName);
+        return postNamedSeatJoin(gameId, playerName, typeof slotIndex === 'number' ? { slotIndex } : undefined);
     }
 
     async leave(playerSlotIndex: number): Promise<{ success: boolean }> {
         return postJson(`/api/game/${this.gameId}/leave`, { slotIndex: playerSlotIndex }, 'leave game');
     }
 
-    async start(
-        playerSlotIndex: number,
-        options?: { startAnyway?: boolean }
-    ): Promise<{ game: GameRecord }> {
+    async start(playerSlotIndex: number, options?: { startAnyway?: boolean }): Promise<{ game: GameRecord }> {
         return postJson(
             `/api/game/${this.gameId}/start`,
             {
@@ -70,19 +66,11 @@ export class GameApiClient {
     }
 
     async score(playerSlotIndex: number, guesserSlot: number): Promise<{ game: GameRecord }> {
-        return postJson(
-            `/api/game/${this.gameId}/score`,
-            { playerSlotIndex, guesserSlot },
-            'score guess'
-        );
+        return postJson(`/api/game/${this.gameId}/score`, { playerSlotIndex, guesserSlot }, 'score guess');
     }
 
     async tick(playerSlotIndex?: number | null): Promise<{ game: GameRecord }> {
-        return postJson(
-            `/api/game/${this.gameId}/tick`,
-            { playerSlotIndex: playerSlotIndex ?? undefined },
-            'tick'
-        );
+        return postJson(`/api/game/${this.gameId}/tick`, { playerSlotIndex: playerSlotIndex ?? undefined }, 'tick');
     }
 
     async resign(playerSlotIndex: number): Promise<{ success: boolean; game: GameRecord }> {

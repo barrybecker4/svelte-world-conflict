@@ -557,7 +557,7 @@ export function useGamePageSession(getGameId: () => string) {
 
     function leaveToHome() {
         teardown();
-        goto('/');
+        goto('/?view=lobby');
     }
 
     const session = useDndSession(
@@ -817,6 +817,7 @@ export function useGamePageSession(getGameId: () => string) {
         handlePause,
         handleResume,
         leaveToHome,
+        loadGame,
         handleReclaimSlot: (slotIndex: number) => {
             if (!pendingClaimId || !availableRejoinSlots.includes(slotIndex)) return;
             void completeSlotClaim(slotIndex, pendingClaimId);

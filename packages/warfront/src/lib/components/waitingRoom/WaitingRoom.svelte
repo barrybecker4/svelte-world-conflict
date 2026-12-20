@@ -36,6 +36,7 @@
     const adapter: WaitingRoomAdapter<PendingGameData> = {
         maxPlayers: WARFRONT_CONSTANTS.MAX_PLAYERS,
         wsConfig: WEBSOCKET_CONFIG,
+        joinMode: 'single',
         storage: {
             loadGameCreator,
             saveGameCreator,
@@ -80,10 +81,10 @@
             loadingText: 'Loading arena...',
             joinTitle: 'Join this game',
             namePlaceholder: 'Commander name...',
-            startLabel: 'Start Battle',
-            startAnywayLabel: 'Start Anyway',
+            startLabel: 'Start game',
+            startAnywayLabel: 'Start with AIs for empty seats',
             startAnywayHint: `Empty slots will be filled with ${DEFAULT_AI_DIFFICULTY} AI commanders`,
-            leaveLabel: 'Leave',
+            leaveLabel: 'Leave game',
             autoStartHint: 'The battle starts automatically as soon as every open seat is filled.'
         }
     };

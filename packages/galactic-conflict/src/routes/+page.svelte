@@ -244,6 +244,7 @@
                     {error}
                     useGameCard={true}
                     joinPrompt="join an open game"
+                    joinMode="slots"
                     onNameSubmit={handleNameSubmit}
                     onNameChange={handleNameChange}
                     onJoinGame={handleJoinGame}

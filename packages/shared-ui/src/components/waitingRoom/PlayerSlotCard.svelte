@@ -76,7 +76,7 @@
 
     <span class="player-name" class:reserved-name={slotInfo.type === 'open'} title={status}>{status}</span>
 
-    {#if slotInfo.isHost || slotInfo.type === 'creator'}
+    {#if slotInfo.isHost}
         <span class="host-indicator">Host</span>
     {/if}
     {#if slotInfo.isCurrentPlayer}

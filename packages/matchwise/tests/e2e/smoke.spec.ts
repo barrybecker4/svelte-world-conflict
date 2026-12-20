@@ -158,18 +158,13 @@ test.describe('Smoke @smoke', () => {
         await page.goto('/');
         await skipInstructions(page);
 
-        const nameInput = page.getByTestId('player-name-input');
-        await expect(nameInput).toBeVisible({ timeout: 15000 });
-        await expect(page.getByTestId('name-gate-screen')).toHaveAttribute('data-hydrated', 'true', {
-            timeout: 15000
-        });
-        await nameInput.fill(TEST_PLAYERS.PLAYER1);
-        await expect(nameInput).toHaveValue(TEST_PLAYERS.PLAYER1);
-        // type="button" Continue — avoids pre-hydration native GET to /?name=...
-        await page.getByTestId('player-name-submit').click();
-
         await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: 15000 });
         await page.getByTestId('configure-new-game-btn').click();
+        const nameInput = page.getByTestId('player-name-input');
+        if (await nameInput.isVisible().catch(() => false)) {
+            await nameInput.fill(TEST_PLAYERS.PLAYER1);
+            await page.getByTestId('player-name-submit').click();
+        }
         await expect(page.getByTestId('end-condition-select')).toBeVisible();
         await expect(page.getByTestId('hint-level-select')).toBeVisible();
         await page.getByTestId('end-condition-select').selectOption('timed');

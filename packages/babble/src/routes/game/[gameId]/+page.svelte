@@ -23,7 +23,8 @@
     import type { GameRecord, MoveRecord } from '#lib/game/types.js';
     import BabbleBoard from '#lib/components/board/BabbleBoard.svelte';
     import BabbleRack from '#lib/components/board/BabbleRack.svelte';
-    import BabbleWaitingView from '#lib/components/BabbleWaitingView.svelte';
+    import BabbleWaitingRoom from '#lib/components/BabbleWaitingRoom.svelte';
+    import { LOBBY_HOME_PATH } from 'shared-ui';
     import { playWindows } from '#lib/config/playWindows.js';
     import ScoreFloat from '#lib/components/fx/ScoreFloat.svelte';
     import GameInfoPanel from '#lib/components/panels/GameInfoPanel.svelte';
@@ -199,7 +200,7 @@
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
         enabled: () =>
-            room.uiPhase === 'waiting' || room.uiPhase === 'playing' || room.uiPhase === 'completed',
+            room.uiPhase === 'playing' || room.uiPhase === 'completed',
         pollMode: () => room.syncPollMode(),
         fetchState: () => {
             void room.loadGame({ silent: true });
@@ -649,18 +650,11 @@
     </div>
 {:else if room.game && room.uiPhase === 'waiting'}
     <div class="game-page">
-        <BabbleWaitingView
-            {room}
-            game={room.game}
-            {joinedCount}
-            {wsConnected}
-            {isHost}
-            {starting}
-            {storage}
-            playWindowSchedule={playWindows}
-            onHostStart={handleHostStart}
-            onShowHelp={() => (showInstructionsModal = true)}
-            onShowQuit={() => (showQuitConfirm = true)}
+        <BabbleWaitingRoom
+            {gameId}
+            initialGame={room.game}
+            onGameStarted={() => void room.loadGame({ silent: true })}
+            onGameLeft={() => void goto(LOBBY_HOME_PATH)}
         />
     </div>
 {:else if room.game && (room.uiPhase === 'playing' || room.uiPhase === 'completed')}

@@ -101,12 +101,11 @@
     });
 </script>
 
-{#snippet footer()}
-    <Button variant="secondary" onclick={handleClose}>Close</Button>
-{/snippet}
-
-<Modal {isOpen} title="Historical Statistics" width="900px" height="85vh" onclose={handleClose} {footer}>
+<Modal {isOpen} title="Historical Statistics" width="900px" height="85vh" onclose={handleClose}>
     <div class="stats-container">
+        <div class="stats-close">
+            <Button variant="secondary" onclick={handleClose}>Close</Button>
+        </div>
         {#if loading}
             <div class="loading-state">
                 <Spinner size="lg" />
@@ -137,6 +136,12 @@
 <style>
     .stats-container {
         min-height: 400px;
+    }
+
+    .stats-close {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 0.75rem;
     }
 
     .loading-state,

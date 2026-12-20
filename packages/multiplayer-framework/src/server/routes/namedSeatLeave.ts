@@ -94,9 +94,10 @@ export function createNamedSeatLeaveHandler<TPlatform, TGame extends NamedSeatLe
                 type?: string;
                 playerId?: string | number;
                 slotIndex?: number;
+                playerSlotIndex?: number;
             } | null;
             if (disconnect && body?.type !== 'disconnect') return jsonResponse({ ok: true });
-            const id = disconnect ? body?.playerId : body?.slotIndex;
+            const id = disconnect ? body?.playerId : (body?.slotIndex ?? body?.playerSlotIndex);
             const slot = disconnect && typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : id;
             if (typeof slot !== 'number' || !Number.isSafeInteger(slot) || slot < 0) {
                 return ignored('A valid slot index is required');

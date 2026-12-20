@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
 import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
-export { navigateToGame } from 'e2e-shared/helpers/navigation';
+export { navigateToGame, gameIdFromCurrentRoom as getGameIdFromUrl } from 'e2e-shared/helpers/navigation';
 
 const WC_CREATOR_KEY = 'wc_creator';
 
@@ -234,7 +234,7 @@ export async function createGame(page: Page) {
  */
 export async function waitForGameReady(page: Page) {
     // Wait for URL to change to game page
-    await page.waitForURL(/\/game\/[a-zA-Z0-9-]+/, {
+    await page.waitForURL(/\/(game|play)\/[a-zA-Z0-9-]+/, {
         timeout: TIMEOUTS.GAME_LOAD
     });
     const url = page.url();
@@ -287,18 +287,6 @@ export async function startGameFromWaitingRoom(page: Page) {
     // Wait for game interface to appear
     const gameInterface = page.getByTestId('game-interface');
     await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
-}
-
-/**
- * Get the current game ID from the URL
- */
-export function getGameIdFromUrl(page: Page): string {
-    const url = page.url();
-    const match = url.match(/\/game\/([a-zA-Z0-9_-]+)/); // Include underscores in game ID
-    if (!match) {
-        throw new Error('Could not extract game ID from URL: ' + url);
-    }
-    return match[1];
 }
 
 /**

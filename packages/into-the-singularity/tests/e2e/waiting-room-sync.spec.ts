@@ -19,5 +19,11 @@ defineWaitingRoomSyncTests(
         joinGameViaLobby: joinSingularityGameViaLobby,
         navigateToGame
     },
-    { hasLobby: true, lobbyInitialOpenJoinButtons: 1 }
+    {
+        hasLobby: true,
+        lobbyJoinLabel: 'Choose seat',
+        lobbyInitialOpenJoinButtons: 1,
+        openSlotsRemainingAfterFirstJoin: 1,
+        earlyStart: 'ais'
+    }
 );

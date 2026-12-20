@@ -4,6 +4,8 @@ Grand-strategy economic simulation: each **Player** runs a **Company** through w
 
 Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md). Design detail: [docs/](docs/).
 
+Lobby join mode is **slots** (**Choose seat**, then company setup). Friends join with the 4-character **Room code**.
+
 ## Core loop
 
 **Company**:

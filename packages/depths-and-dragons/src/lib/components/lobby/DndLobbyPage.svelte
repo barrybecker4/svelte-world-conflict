@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Lobby, Button, OpenGameRow, type LobbyGameRow, type LobbyGamesManagerLike } from 'shared-ui';
+    import { goto } from '$app/navigation';
+    import { Lobby, Button, OpenGameRow, playPath, type LobbyGameRow, type LobbyGamesManagerLike } from 'shared-ui';
     import { difficultyLabel } from '@dnd/game-core/game/difficulty';
     import { GAME_TITLE } from '#lib/config/gameBranding.js';
     import type { OpenGameDisplay } from '#lib/components/lobby/OpenGamesManager.js';
@@ -52,6 +53,7 @@
         {loading}
         {error}
         {wsConnected}
+        joinMode="slots"
         gamesManager={gamesManager ?? undefined}
         {onNameSubmit}
         {onNameChange}
@@ -60,8 +62,7 @@
         onbackHome={onBackHome}
         onhowToPlay={onHowToPlay}
         slotLabel={() => 'Adventurer'}
-        joinMode="single"
-        joinPrompt="join an open game"
+        joinPrompt="choose a seat"
         useGameCard={true}
         gameCardSlot={gameCard}
     />
@@ -77,7 +78,14 @@
             <p class="difficulty-line">{difficultyLabel(g.difficulty)}</p>
         {/if}
         {#if gamesManager}
-            <OpenGameRow game={g} {gamesManager} maxPlayers={6} slotLabel={() => 'Adventurer'} joinMode="single" />
+            <OpenGameRow
+                game={g}
+                {gamesManager}
+                maxPlayers={6}
+                slotLabel={() => 'Adventurer'}
+                joinMode="slots"
+                onChooseSeat={gameId => void goto(playPath(gameId))}
+            />
         {/if}
     </div>
 {/snippet}

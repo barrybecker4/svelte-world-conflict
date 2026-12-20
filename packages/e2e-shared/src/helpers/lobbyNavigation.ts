@@ -18,11 +18,8 @@ async function submitPlayerNameIfVisible(page: Page, playerName: string): Promis
     if (!(await nameInput.isVisible({ timeout: 3000 }).catch(() => false))) {
         return false;
     }
-    const nameGate = page.getByTestId('name-gate-screen');
     const nameForm = page.getByTestId('name-input');
-    if (await nameGate.isVisible({ timeout: 500 }).catch(() => false)) {
-        await expect(nameGate).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
-    } else if (await nameForm.isVisible({ timeout: 500 }).catch(() => false)) {
+    if (await nameForm.isVisible({ timeout: 500 }).catch(() => false)) {
         await expect(nameForm).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
     }
     await nameInput.fill(playerName);
@@ -108,6 +105,7 @@ export async function enterLobbyWithName(page: Page, playerName: string): Promis
 
     const browseBtn = page.getByTestId('browse-open-games-btn');
     await expect(browseBtn).toBeEnabled({ timeout: TIMEOUTS.GAME_LOAD });
+    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
     await browseBtn.click();
 
     await expect(page.getByTestId('player-name-input').or(page.getByTestId('lobby-screen'))).toBeVisible({
@@ -168,7 +166,48 @@ export async function clickJoinOnGameCard(card: Locator): Promise<void> {
     await slotJoin.click();
 }
 
-/** Join an open game from the lobby UI (Browse open games → Join). */
+async function confirmWaitingRoomJoin(page: Page, playerName: string): Promise<void> {
+    const waitingRoom = page.getByTestId('waiting-room');
+    const gameInterface = page.getByTestId('game-interface');
+    const nameInput = page.getByTestId('player-name-input');
+    await expect
+        .poll(
+            async () => {
+                if (await gameInterface.isVisible().catch(() => false)) return 'game';
+                if (await waitingRoom.isVisible().catch(() => false)) return 'waiting';
+                if (await nameInput.isVisible().catch(() => false)) return 'name';
+                return 'pending';
+            },
+            { timeout: 30000 }
+        )
+        .not.toBe('pending');
+    if (await gameInterface.isVisible().catch(() => false)) return;
+
+    if (await nameInput.isVisible().catch(() => false)) {
+        await submitPlayerNameIfVisible(page, playerName);
+    }
+
+    await expect(waitingRoom.or(gameInterface)).toBeVisible({ timeout: 30000 });
+    if (await gameInterface.isVisible().catch(() => false)) return;
+
+    const claimSeat = page.locator('[data-testid^="claim-seat-"]').first();
+    if (await claimSeat.isVisible().catch(() => false)) {
+        await claimSeat.click();
+    }
+
+    const joinBtn = page.getByTestId('join-game-btn');
+    if (await joinBtn.isVisible().catch(() => false)) {
+        await joinBtn.click();
+        const lastSeat = page.getByText('You are taking the last open seat');
+        if (await lastSeat.isVisible().catch(() => false)) {
+            await page.getByRole('button', { name: 'Join game', exact: true }).last().click();
+        }
+    }
+
+    await expect(waitingRoom.or(gameInterface)).toBeVisible({ timeout: 30000 });
+}
+
+/** Join an open game from the lobby UI (Browse open games → Join / Choose seat). */
 export async function joinGameViaLobby(page: Page, gameId: string, playerName: string): Promise<void> {
     await enterLobbyWithName(page, playerName);
     await waitForGameInLobby(page, gameId);
@@ -176,10 +215,7 @@ export async function joinGameViaLobby(page: Page, gameId: string, playerName: s
 
     const card = gameCardLocator(page, gameId);
     await clickJoinOnGameCard(card);
-
-    await expect(page.getByTestId('waiting-room').or(page.getByTestId('game-interface'))).toBeVisible({
-        timeout: 30000
-    });
+    await confirmWaitingRoomJoin(page, playerName);
 }
 
 export async function expectLobbyRosterIncludes(

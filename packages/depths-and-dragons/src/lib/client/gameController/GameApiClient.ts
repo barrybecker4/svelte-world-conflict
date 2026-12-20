@@ -158,4 +158,8 @@ export class GameApiClient {
     static async listOpenGames(): Promise<{ games: unknown[] }> {
         return getJson('/api/games/open', 'load open games');
     }
+
+    static async leaveGame(gameId: string, slotIndex: number, claimId: string): Promise<void> {
+        await postJson(`/api/game/${gameId}/leave`, { slotIndex, claimId }, 'leave game');
+    }
 }

@@ -34,6 +34,7 @@
     const adapter: WaitingRoomAdapter<PendingGameData> = {
         maxPlayers: SPACE_WAR_CONSTANTS.MAX_PLAYERS,
         wsConfig: WEBSOCKET_CONFIG,
+        joinMode: 'single',
         storage: {
             loadGameCreator,
             saveGameCreator,
@@ -72,10 +73,10 @@
             loadingText: 'Loading arena...',
             joinTitle: 'Join this game',
             namePlaceholder: 'Pilot name...',
-            startLabel: 'Start Battle',
-            startAnywayLabel: 'Start Anyway',
+            startLabel: 'Start game',
+            startAnywayLabel: 'Start with AIs for empty seats',
             startAnywayHint: 'Empty slots will be filled with medium AI',
-            leaveLabel: 'Leave'
+            leaveLabel: 'Leave game'
         }
     };
 </script>

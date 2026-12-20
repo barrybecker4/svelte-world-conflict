@@ -2,7 +2,7 @@
 
 Real-time multiplayer space conquest: all **Players** act concurrently (no turn order); **Planets** generate resources and are taken by **Armadas** of **Spaceships**. Uses the shared multiplayer platform for sync and persistence.
 
-Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
+Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md). Lobby join mode is **slots** (**Choose seat**). Friends join with the 4-character **Room code**.
 
 ## Session setup
 

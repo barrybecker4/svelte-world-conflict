@@ -229,6 +229,7 @@
             {loading}
             {error}
             {wsConnected}
+            joinMode="slots"
             {slotLabel}
             gamesManager={gamesManager ?? undefined}
             onCreateGame={goToConfigure}

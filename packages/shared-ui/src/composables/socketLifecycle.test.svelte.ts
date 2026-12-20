@@ -188,7 +188,7 @@ describe('waiting room adapter', () => {
         getGame.mockRejectedValueOnce(new Error('Roster unavailable'));
         await sockets[0].open();
         expect(document.querySelector('[role="alert"]')?.textContent).toContain('Roster unavailable');
-        expect(document.querySelector('[data-testid="start-game-btn"]')).toBeNull();
+        expect(document.querySelector('[data-testid="start-game-btn"]')).not.toBeNull();
         getGame.mockResolvedValueOnce({ ...game, hostSlotIndex: 0 });
         sockets[0].push('gameUpdate');
         await vi.advanceTimersByTimeAsync(0);

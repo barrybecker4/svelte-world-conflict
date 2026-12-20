@@ -146,6 +146,17 @@ export async function joinSingularityGameViaLobby(page: Page, gameId: string, pl
 
     await clickJoinOnGameCard(gameCardLocator(page, gameId));
 
+    await expect(page.getByTestId('waiting-room')).toBeVisible({ timeout: 15000 });
+    const nameInput = page.getByTestId('player-name-input');
+    if (await nameInput.isVisible().catch(() => false)) {
+        await nameInput.fill(playerName);
+        await page.getByTestId('player-name-submit').click();
+    }
+    const claimSeat = page.locator('[data-testid^="claim-seat-"]').first();
+    if (await claimSeat.isVisible().catch(() => false)) {
+        await claimSeat.click();
+    }
+    await page.getByTestId('join-game-btn').click();
     const joinSubmit = page.getByRole('button', { name: 'Join Game' });
     await expect(joinSubmit).toBeVisible({ timeout: 10000 });
     await joinSubmit.click();

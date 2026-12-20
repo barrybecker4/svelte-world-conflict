@@ -1,6 +1,5 @@
 <script lang="ts">
     import type { JoinMode } from '../../lobby/types';
-    import type { Snippet } from 'svelte';
     import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import type { LobbyGameRow, LobbyGamesManagerLike } from '../../lobby/types';
     import Button from '../ui/Button.svelte';
@@ -27,7 +26,7 @@
         onJoinGame?: (gameId: string, slotIndex: number) => void | Promise<void>;
         onRetry?: () => void;
         useGameCard?: boolean;
-        gameCardSlot?: Snippet<[LobbyGameRow]>;
+        gameCardSlot?: any;
         onbackHome?: () => void;
         onhowToPlay?: () => void;
         /** Override the per-slot header label inside each game row. Defaults to "Player {slotIndex + 1}". */

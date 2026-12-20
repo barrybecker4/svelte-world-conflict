@@ -13,5 +13,5 @@ defineWaitingRoomSyncTests(
         joinGame: joinQuantumGame,
         navigateToGame
     },
-    { hasLobby: false }
+    { hasLobby: true, lobbyJoinLabel: 'Choose seat', lobbyInitialOpenJoinButtons: 1, earlyStart: 'none' }
 );

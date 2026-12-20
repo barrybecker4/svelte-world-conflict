@@ -7,15 +7,13 @@
         LoadingState,
         Button,
         GameInfoHeader,
-        NameInput,
-        PlayerSlotCard,
-        WaitingRoomStatusMessage,
         useWaitingRoomSync,
         CollapsibleSidePanel,
         GameInstructionsModal,
         ConfirmationModal,
-        REMATCH_WAITING_TEXT
+        LOBBY_HOME_PATH
     } from 'shared-ui';
+    import BarricadeWaitingRoom from '#lib/components/BarricadeWaitingRoom.svelte';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
@@ -307,7 +305,7 @@
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => phase === 'waiting' || phase === 'playing' || phase === 'completed',
+        enabled: () => phase === 'playing' || phase === 'completed',
         pollMode: syncPollMode,
         fetchState: () => loadGame({ silent: true }),
         onGameUpdate: handleWsGameUpdate,
@@ -793,45 +791,15 @@
 {:else if phase === 'error'}
     <div class="game-page">
         <p class="error">{error}</p>
-        <Button variant="secondary" onclick={() => goto('/')}>Back to home</Button>
+        <Button variant="secondary" onclick={() => goto(LOBBY_HOME_PATH)}>Back to lobby</Button>
     </div>
 {:else if phase === 'waiting' && game}
-    <div class="game-page" data-testid="waiting-room">
-        <GameInfoHeader
-            {gameId}
-            playerCount={game.players.filter(p => p.name).length}
-            maxPlayers={2}
-            isConnected={wsConnected}
-        />
-        <WaitingRoomStatusMessage
-            openSlotsCount={2 - game.players.filter(p => p.name).length}
-            {gameId}
-            waitingText={game.rematchArrivedSlots !== undefined
-                ? REMATCH_WAITING_TEXT
-                : 'Waiting for the other player to join...'}
-        />
-        {#if mySlotIndex === null && game.players.some(p => !p.name)}
-            <NameInput
-                title="Join this game"
-                buttonText="Join game"
-                initialName={storage.loadPlayerName() ?? ''}
-                loading={joining}
-                error={joinError}
-                onsubmit={({ name }) => handleJoinFromDeepLink(name)}
-            />
-        {/if}
-        <div class="slots">
-            {#each [0, 1] as slotIndex}
-                <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} {slotLabel} />
-            {/each}
-        </div>
-        {#if isHost && game.rematchArrivedSlots !== undefined}
-            <Button variant="primary" onclick={handleHostStart} disabled={starting}>
-                {starting ? 'Starting…' : 'Start game'}
-            </Button>
-        {/if}
-        <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
-    </div>
+    <BarricadeWaitingRoom
+        {gameId}
+        initialGame={game}
+        onGameStarted={() => void loadGame({ silent: true })}
+        onGameLeft={() => void goto(LOBBY_HOME_PATH)}
+    />
 {:else if (phase === 'playing' || phase === 'completed') && game && barricade}
     {@const g = game}
     {@const board = barricade}

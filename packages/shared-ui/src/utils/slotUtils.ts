@@ -52,11 +52,14 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
         }
 
         if (slot.type === 'Set') {
+            const player = game.players?.find((p: any) => p.slotIndex === slotIndex);
+            const name = player?.name?.trim() || slot.name || slot.defaultName || '';
             return {
                 type: 'creator',
-                name: slot.name || slot.defaultName,
+                name,
                 canJoin: false,
-                color: '#3b82f6'
+                color: player?.color || getPlayerColor?.(slotIndex) || '#3b82f6',
+                isCurrentPlayer: isCurrentPlayer(slotIndex, name, options)
             };
         }
 

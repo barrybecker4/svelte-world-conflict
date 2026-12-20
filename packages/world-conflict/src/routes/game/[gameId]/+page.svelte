@@ -90,13 +90,12 @@
         goto('/');
     }
 
-    function handleGameStarted(event: CustomEvent) {
-        // Refresh game data to get the latest state
+    function handleGameStarted() {
         loadGameData();
     }
 
     function handleGameLeft() {
-        goto('/');
+        goto('/?view=lobby');
     }
 </script>
 
@@ -117,8 +116,8 @@
                 <WaitingRoom
                     gameId={gameIdParam}
                     initialGame={game}
-                    on:gameStarted={handleGameStarted}
-                    on:gameLeft={handleGameLeft}
+                    onGameStarted={handleGameStarted}
+                    onGameLeft={handleGameLeft}
                 />
             {/key}
         {:else if gameState === 'playing'}

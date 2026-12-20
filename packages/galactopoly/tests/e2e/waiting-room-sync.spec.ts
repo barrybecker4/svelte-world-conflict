@@ -32,7 +32,9 @@ defineWaitingRoomSyncTests(
     },
     {
         hasLobby: true,
-        lobbyInitialOpenJoinButtons: 2,
-        openSlotsRemainingAfterFirstJoin: 1
+        lobbyJoinLabel: 'Choose seat',
+        lobbyInitialOpenJoinButtons: 1,
+        openSlotsRemainingAfterFirstJoin: 1,
+        earlyStart: 'ais'
     }
 );

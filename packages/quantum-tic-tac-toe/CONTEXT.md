@@ -2,7 +2,7 @@
 
 Two-player quantum tic-tac-toe (Goff ruleset) on a 3×3 grid: **Spooky marks** link cells until **Collapse** resolves a **Cycle**. Same multiplayer shell as [Tic-Tac-Toe](../tic-tac-toe/CONTEXT.md) for **Board**, **Cell**, **Turn**, **Winner**, and **Draw** where those behave identically.
 
-Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
+Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md). Lobby join mode is **slots** (**Choose seat**). Friends join with the 4-character **Room code**.
 
 ## Quantum play
 

@@ -26,7 +26,7 @@ test.describe('Wrap board', () => {
             await page.getByTestId('home-screen').waitFor({ state: 'visible', timeout: 10000 });
         }
 
-        await page.getByRole('button', { name: /Configure new game/i }).click();
+        await page.getByTestId('configure-new-game-btn').click();
 
         await page.getByTestId('arena-settings').locator('summary').click();
         const wrap = page.getByTestId('wrap-checkbox');
@@ -43,7 +43,12 @@ test.describe('Wrap board', () => {
         }
 
         await page.getByTestId('create-game-button').click();
-        await page.waitForURL(/\/game\/.+/);
+        const createName = page.getByTestId('player-name-input');
+        if (await createName.isVisible({ timeout: 3000 }).catch(() => false)) {
+            await createName.fill('WrapHost');
+            await page.getByTestId('player-name-submit').click();
+        }
+        await page.waitForURL(/\/(game|play)\/.+/);
 
         await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
         await expect(page.getByTestId('game-interface')).toHaveAttribute('data-wrap-board', 'true');

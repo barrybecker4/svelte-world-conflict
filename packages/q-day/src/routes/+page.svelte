@@ -146,7 +146,7 @@
                 onHowToPlay={() => (showInstructionsModal = true)}
             />
             <p class="modes-blurb" data-testid="home-modes-blurb">
-                Use <strong>Configure new game</strong> to pick Campaign, Practice, Lab, or Lobby co-op.
+                Use <strong>Create game</strong> to pick Campaign, Practice, Lab, or Lobby co-op.
             </p>
         </div>
     {:else}

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
 import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
+import { gameIdFromCurrentRoom, waitForPlayRoute } from 'e2e-shared/helpers/navigation';
 
 const CREATOR_KEY = 'wh_creator';
 
@@ -106,11 +107,17 @@ export async function createWebHockeyGame(page: Page, playerName: string): Promi
         await page.getByTestId('home-screen').waitFor({ state: 'visible', timeout: 10000 });
     }
 
-    await page.getByRole('button', { name: 'Configure new game' }).click();
+    await page.getByTestId('configure-new-game-btn').click();
     await page.getByRole('button', { name: 'Create Game' }).click();
 
-    await page.waitForURL(/\/game\/.+/);
-    const gameId = page.url().split('/game/')[1] ?? '';
+    const createName = page.getByTestId('player-name-input');
+    if (await createName.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await createName.fill(playerName);
+        await page.getByTestId('player-name-submit').click();
+    }
+
+    await waitForPlayRoute(page);
+    const gameId = await gameIdFromCurrentRoom(page);
     if (gameId) {
         trackCreatedGame(gameId);
     }
@@ -222,10 +229,7 @@ export async function startWebHockeyFromWaitingRoom(page: Page): Promise<void> {
         return;
     }
 
-    const gameId = page.url().split('/game/')[1]?.split(/[?#]/)[0];
-    if (!gameId) {
-        throw new Error(`Cannot start: no gameId in URL ${page.url()}`);
-    }
+    const gameId = await gameIdFromCurrentRoom(page);
 
     const creator = await page.evaluate(id => {
         const raw = sessionStorage.getItem('wh_creator');

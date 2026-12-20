@@ -1,3 +1,4 @@
+import { getHostSlotIndex } from 'multiplayer-framework/shared';
 import { getSlotInfoFromGame } from '../utils/slotUtils';
 import type { PendingGameLike, ShellPlayerSlotInfo, WaitingRoomSlotBuilder, WaitingRoomSlotContext } from './types';
 
@@ -17,11 +18,12 @@ export function createPendingSlotInfoBuilder(opts: {
             maxPlayers: opts.maxPlayers
         });
 
-        const hostSlot = game?.hostSlotIndex ?? game?.pendingConfiguration?.hostSlotIndex;
+        const storedHost = game?.hostSlotIndex ?? game?.pendingConfiguration?.hostSlotIndex;
+        const hostSlot = getHostSlotIndex(game?.players ?? [], storedHost ?? undefined);
         return {
             ...slotInfo,
             color: slotInfo.color ?? opts.getPlayerColor(slotIndex),
-            isHost: hostSlot !== undefined ? hostSlot === slotIndex : slotInfo.type === 'creator' || slotInfo.isHost
+            isHost: hostSlot === slotIndex
         };
     };
 }

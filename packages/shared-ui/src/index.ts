@@ -87,10 +87,8 @@ export type { OpenGamesManagerDeps } from './lobby/createOpenGamesManager';
 export { useAudio, type AudioState } from './composables/useAudio';
 
 // Home Components
-export { default as HomeQuickJoin } from './components/home/HomeQuickJoin.svelte';
 export { default as HomeRoomCodeJoin } from './components/home/HomeRoomCodeJoin.svelte';
 export { default as Home } from './components/home/Home.svelte';
-export { default as NameGateScreen } from './components/home/NameGateScreen.svelte';
 
 // Play windows
 export { default as PlayWindowBanner } from './components/playWindows/PlayWindowBanner.svelte';
@@ -109,6 +107,12 @@ export { default as RoomInvitePanel } from './components/waitingRoom/RoomInviteP
 export { default as QrCode } from './components/waitingRoom/QrCode.svelte';
 export { default as WaitingRoomShell } from './components/waitingRoom/WaitingRoomShell.svelte';
 export { createPendingSlotInfoBuilder } from './waitingRoom/createPendingSlotInfoBuilder';
+export { toNamedSeatPending, type NamedSeatPlayer, type NamedSeatRecord } from './waitingRoom/toNamedSeatPending';
+export {
+    createNamedSeatWaitingAdapter,
+    type CreateNamedSeatWaitingAdapterOptions,
+    type NamedSeatWaitingGame
+} from './waitingRoom/createNamedSeatWaitingAdapter';
 export type {
     PendingGameLike,
     ShellPlayerSlotInfo,

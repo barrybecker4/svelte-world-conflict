@@ -4,6 +4,8 @@ One **Master** locks a secret **Pattern**; **Guessers** race to crack it on priv
 
 Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
 
+Lobby join mode is **slots** (**Choose seat** for Master or Guesser). Friends join with the 4-character **Room code**.
+
 ## Language
 
 **Master**:

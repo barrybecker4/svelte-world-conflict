@@ -1,9 +1,9 @@
 <script lang="ts">
     import { untrack } from 'svelte';
-    import { GameInstructionsModal, Lobby, PlatformAuthChip, useLobbyWebSocket } from 'shared-ui';
+    import { goto } from '$app/navigation';
+    import { GameInstructionsModal, Lobby, PlatformAuthChip, playPath, useLobbyWebSocket } from 'shared-ui';
     import Home from '#lib/components/home/Home.svelte';
     import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
-    import JoinGameDialog from '#lib/components/lobby/JoinGameDialog.svelte';
     import NameInputDialog from '#lib/components/lobby/NameInputDialog.svelte';
     import GameCard from '#lib/components/lobby/GameCard.svelte';
     import { asLobbyGamesForSharedUi } from '#lib/routes/home/homeLobbyWebSocket.js';
@@ -26,7 +26,6 @@
     let error = $state<string | null>(null);
     let playerName = $state('');
     let showNameInput = $state(false);
-    let showJoinDialog = $state(false);
     const lobbyGames = $derived(asLobbyGamesForSharedUi(games));
 
     function setView(next: View) {
@@ -63,9 +62,7 @@
         setUserName: name => {
             userName = name;
         },
-        setShowJoinDialog: show => {
-            showJoinDialog = show;
-        },
+        setShowJoinDialog: () => {},
         onConfigurationClose: () => {
             error = null;
             setView(targetViewAfterLeavingConfigure(previousView));
@@ -111,12 +108,6 @@
     {#if showNameInput}
         <NameInputDialog bind:playerName onSubmit={lobby.handleNameSubmit} />
     {:else}
-        <JoinGameDialog
-            isOpen={showJoinDialog}
-            {playerName}
-            onsubmit={lobby.handleJoinDialogSubmit}
-            onclose={lobby.handleJoinDialogClose}
-        />
         <Lobby
             gameTitle="Into the Singularity™"
             {playerName}
@@ -125,17 +116,18 @@
             {loading}
             {error}
             useGameCard={true}
-            joinPrompt="join an open game"
+            joinPrompt="choose a seat"
+            joinMode="slots"
             onNameSubmit={lobby.handleNameSubmit}
             onNameChange={lobby.handleNameChange}
-            onJoinGame={lobby.handleJoinGame}
+            onChooseSeat={gameId => void goto(playPath(gameId))}
             onCreateGame={() => lobby.setView('configure')}
             onRetry={lobby.loadGames}
             onbackHome={() => lobby.setView('home')}
             onhowToPlay={lobby.openHowToPlay}
         >
             {#snippet gameCardSlot(game)}
-                <GameCard {game} onjoin={e => lobby.handleJoinGame(e.gameId)} />
+                <GameCard {game} onjoin={e => void goto(playPath(e.gameId))} />
             {/snippet}
         </Lobby>
     {/if}

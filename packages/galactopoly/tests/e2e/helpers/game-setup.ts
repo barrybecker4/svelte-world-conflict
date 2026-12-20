@@ -234,11 +234,7 @@ export async function waitForAllGamesToLoad(pages: Page[]): Promise<void> {
     );
 }
 
-export function getGameIdFromUrl(page: Page): string {
-    const match = page.url().match(/\/game\/([a-zA-Z0-9_-]+)/);
-    if (!match) throw new Error('Could not extract game ID from URL: ' + page.url());
-    return match[1];
-}
+export { gameIdFromCurrentRoom as getGameIdFromUrl } from 'e2e-shared/helpers/navigation';
 
 export async function startGameAnywayFromWaitingRoom(page: Page): Promise<void> {
     const startButton = page.getByTestId('start-game-btn');

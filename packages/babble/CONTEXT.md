@@ -25,3 +25,4 @@ Babble is a multiplayer Scrabble-inspired word game: players place connected let
 
 - Uses shared `word-dictionary` (OpenList lengths 2–15).
 - Multiplayer sync via `multiplayer-framework` WebSockets + `BABBLE_KV`.
+- Lobby join mode is **single** (**Join game**). Friends join with the 4-character **Room code**.

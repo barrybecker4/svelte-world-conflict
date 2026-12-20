@@ -11,11 +11,14 @@ A playable multiplayer session identified by `gameId` that players join from a l
 _Avoid_: match, room, session (when you mean the whole game)
 
 **gameId**:
-Stable string identifier for a **Game**; used in URLs, storage keys, WebSocket routes, and notify calls.
+Internal stable string identifier for a **Game**; used in storage keys, WebSocket routes, and notify calls. Players see a **Room code** instead.
 _Avoid_: game code, room id
 
 **Room code**:
-Four-character invitation to a PENDING **Game**, unique within a **Game package**. The **Shared game-state store** reserves it for up to 20 minutes. Reserve before saving a new game or rematch, release on failed creation, and check that the resolved game is still PENDING before joining. A room code does not prove membership.
+Four-character public invitation to a PENDING **Game**, unique within a **Game package**. Alphabet excludes I/O/0/1. The **Shared game-state store** reserves it for up to 24 hours. Share and QR use `/join/ABCD`. Reserve before saving a new game or rematch, release on failed creation, and check that the resolved game is still PENDING before joining. A room code does not prove membership.
+
+**Join mode**:
+Lobby and waiting-room join UX is either **single** (interchangeable seats, **Join game**) or **slots** (**Choose seat** when the seat or role matters). A remembered name only prefills; joining always requires explicit confirmation.
 
 **Player**:
 A participant in a **Game**, usually bound to a slot or name in that game's lobby model; may be human or AI depending on the **Game package**.

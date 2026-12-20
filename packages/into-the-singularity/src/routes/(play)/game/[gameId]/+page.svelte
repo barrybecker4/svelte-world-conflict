@@ -35,7 +35,7 @@
     }
 
     function handleGameLeft() {
-        goto('/');
+        goto('/?view=lobby');
     }
 
     function isPendingGameData(data: GamePageData | null): data is PendingGamePageData {
@@ -64,9 +64,8 @@
         {gameId}
         {spectate}
         initialGame={waitingRoomGame}
-        ongameJoined={reloadGamePage}
-        ongameStarted={handleGameStarted}
-        ongameLeft={handleGameLeft}
+        onGameStarted={handleGameStarted}
+        onGameLeft={handleGameLeft}
     />
 {:else if showGameView}
     <GameView />

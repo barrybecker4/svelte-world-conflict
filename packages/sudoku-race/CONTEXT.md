@@ -1,6 +1,6 @@
 # Sudoku Race — domain glossary
 
-Multiplayer sudoku built on the shared multiplayer framework (SvelteKit + KV + game-state DO + WebSocket notify).
+Multiplayer sudoku built on the shared multiplayer framework (SvelteKit + KV + game-state DO + WebSocket notify). Lobby join mode is **single** (**Join game**). Friends join with the 4-character **Room code**.
 
 ## Product
 

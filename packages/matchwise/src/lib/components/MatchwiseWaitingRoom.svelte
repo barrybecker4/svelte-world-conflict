@@ -39,6 +39,7 @@
     const adapter: WaitingRoomAdapter<MatchwiseWaitingGame> = {
         maxPlayers: MAX_PLAYERS,
         wsConfig: WEBSOCKET_CONFIG,
+        joinMode: 'single',
         storage: {
             loadGameCreator(id) {
                 const seat = loadSeat(id);
@@ -93,10 +94,10 @@
             loadingText: 'Loading Matchwise…',
             joinTitle: 'Join this game',
             namePlaceholder: 'Player name...',
-            startLabel: 'Start Game',
-            startAnywayLabel: 'Start Anyway',
+            startLabel: 'Start game',
+            startAnywayLabel: 'Start now with current players',
             startAnywayHint: 'Play with the players already here',
-            leaveLabel: 'Leave'
+            leaveLabel: 'Leave game'
         }
     };
 </script>

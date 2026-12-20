@@ -7,7 +7,8 @@ import {
     postJsonRejectingConflict,
     postNamedSeatStart,
     postRematch,
-    postRematchArrive
+    postRematchArrive,
+    postJson
 } from 'multiplayer-framework/shared';
 
 export interface CreateGameResponse {
@@ -58,14 +59,19 @@ export class GameApiClient {
 
     static async joinGame(
         gameId: string,
-        playerName: string
+        playerName: string,
+        options?: { slotIndex?: number }
     ): Promise<{ success: boolean; player: { slotIndex: number; name: string }; game: GameRecord }> {
-        return postNamedSeatJoin(gameId, playerName);
+        return postNamedSeatJoin(gameId, playerName, options);
     }
 
     async start(playerSlotIndex: number): Promise<{ success: boolean; game: GameRecord }> {
         return postNamedSeatStart(this.gameId, playerSlotIndex);
     }
+    async leave(playerSlotIndex: number): Promise<{ success: boolean }> {
+        return postJson(`/api/game/${this.gameId}/leave`, { slotIndex: playerSlotIndex }, 'leave game');
+    }
+
 
     async setCell(body: {
         playerSlotIndex: number;

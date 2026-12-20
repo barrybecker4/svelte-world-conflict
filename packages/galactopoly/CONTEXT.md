@@ -4,6 +4,8 @@ Space-themed Monopoly-like board game: buy **Properties**, build **Colonies** an
 
 Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
 
+Lobby join mode is **slots** (**Choose seat**). Friends join with the 4-character **Room code**.
+
 ## Board and property
 
 **Board space**:

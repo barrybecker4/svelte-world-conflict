@@ -76,6 +76,7 @@ export interface Player {
 
 export interface GameRecord {
     gameId: string;
+    roomCode?: string;
     status: GameStatus;
     /** Account id of the host who created the game (for paywall / LLM entitlement) */
     hostUserId?: string;

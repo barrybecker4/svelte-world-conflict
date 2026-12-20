@@ -2,7 +2,7 @@
 
 Multiplayer word search on a shared 4×4 letter grid. Uses the shared multiplayer platform for sync and persistence.
 
-Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
+Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md). Lobby join mode is **single** (**Join game**). Friends join with the 4-character **Room code**.
 
 ## Language
 

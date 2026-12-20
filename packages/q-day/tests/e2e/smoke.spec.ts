@@ -9,17 +9,12 @@ test.describe('Smoke @smoke', () => {
     test('home screen loads', async ({ page }) => {
         await page.goto('/');
         await skipInstructions(page);
-        const nameGate = page.getByTestId('name-gate-screen');
-        if (await nameGate.isVisible({ timeout: 5000 }).catch(() => false)) {
-            await expect(nameGate).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
-            await page.getByTestId('player-name-input').fill(TEST_PLAYERS.PLAYER1);
-            await page.getByTestId('player-name-submit').click();
-        }
         await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: 30000 });
         await expect(page.getByTestId('home-toy-banner')).toBeVisible();
         await expect(page.getByTestId('home-modes-blurb')).toBeVisible();
+        await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
         await page.getByTestId('configure-new-game-btn').click();
-        await expect(page.getByTestId('play-mode-config')).toBeVisible();
+        await expect(page.getByTestId('play-mode-config')).toBeVisible({ timeout: 15000 });
         await expect(page.getByTestId('mode-campaign')).toBeVisible();
         await expect(page.getByTestId('mode-practice')).toBeVisible();
         await expect(page.getByTestId('mode-lab')).toBeVisible();

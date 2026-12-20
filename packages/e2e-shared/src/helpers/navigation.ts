@@ -2,6 +2,26 @@ import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { TIMEOUTS } from '../constants/test-players.js';
 
+export async function waitForPlayRoute(page: Page): Promise<void> {
+    await page.waitForURL(/\/(game|play)\/.+/, { timeout: TIMEOUTS.GAME_LOAD });
+}
+
+export async function gameIdFromCurrentRoom(page: Page): Promise<string> {
+    const url = page.url();
+    const play = url.match(/\/play\/([^/?#]+)/);
+    if (play) {
+        const gameId = await page.evaluate(key => {
+            return (
+                globalThis as { sessionStorage?: { getItem(name: string): string | null } }
+            ).sessionStorage?.getItem(`shared-ui:play:${key}`);
+        }, play[1]);
+        if (gameId) return gameId;
+    }
+    const game = url.match(/\/game\/([^/?#]+)/);
+    if (game) return game[1];
+    throw new Error('Could not resolve game ID from URL: ' + url);
+}
+
 export async function navigateToGame(page: Page, gameId: string): Promise<void> {
     await page.goto(`/game/${gameId}`);
     await expect(
@@ -68,7 +88,7 @@ export async function waitForAllGamesToLoad(pages: Page[]): Promise<void> {
 }
 
 export function getGameIdFromUrl(page: Page): string {
-    const match = page.url().match(/\/game\/([a-zA-Z0-9_-]+)/);
+    const match = page.url().match(/\/(?:game|play)\/([a-zA-Z0-9_-]+)/);
     if (!match) {
         throw new Error('Could not extract game ID from URL: ' + page.url());
     }

@@ -8,6 +8,24 @@ import {
 } from './slotUtils';
 
 describe('slotUtils', () => {
+    it('shows the seated player name when a Set slot has an empty configured name', () => {
+        const game = {
+            players: [
+                { slotIndex: 0, name: 'HostKim' },
+                { slotIndex: 1, name: 'Pat' }
+            ],
+            pendingConfiguration: {
+                playerSlots: [
+                    { slotIndex: 0, type: 'Set', name: '' },
+                    { slotIndex: 1, type: 'Set', name: 'Pat' }
+                ]
+            }
+        };
+
+        expect(getSlotInfoFromGame(game, 0).name).toBe('HostKim');
+        expect(getSlotInfoFromGame(game, 1).name).toBe('Pat');
+    });
+
     describe('countActivePlayers', () => {
         it('counts only host when 2 human seats and no AI (playtest case)', () => {
             const game = {

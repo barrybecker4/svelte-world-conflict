@@ -21,7 +21,7 @@
 {:else if session.uiPhase === 'error'}
     <div class="game-page">
         <p class="err">{session.error}</p>
-        <Button variant="secondary" onclick={() => goto('/')}>Back</Button>
+        <Button variant="secondary" onclick={() => goto('/?view=lobby')}>Back to lobby</Button>
     </div>
 {:else if session.uiPhase === 'waiting' && session.game}
     <FermiWaitingView {session} {gameId} />

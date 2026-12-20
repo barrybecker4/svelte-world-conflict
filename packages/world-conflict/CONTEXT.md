@@ -11,7 +11,7 @@ The home-screen browse view of joinable games still in setup (`PENDING`); not th
 _Avoid_: lobby (when you mean this list specifically; see **Waiting room**)
 
 **Waiting room**:
-Pre-start screen for one setup game: configure **Player slots**, settings, share link, and start when ready.
+Pre-start screen for one setup game: configure **Player slots**, settings, 4-character **Room code** invite, and start when ready. Lobby join mode is **slots** (**Choose seat**).
 _Avoid_: lobby (when you mean this screen), game room
 
 **Player slot**:

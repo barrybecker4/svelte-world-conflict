@@ -55,7 +55,9 @@ describe('getGamePayload', () => {
                 players: record.players,
                 pendingConfiguration: record.pendingConfiguration,
                 createdAt: 10,
-                rematchArrivedSlots: undefined
+                rematchArrivedSlots: undefined,
+                roomCode: record.roomCode,
+                hostSlotIndex: record.pendingConfiguration?.hostSlotIndex
             }
         });
         expect(storage.ensureRoomStarted).not.toHaveBeenCalled();

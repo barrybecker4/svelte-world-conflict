@@ -1,6 +1,6 @@
 # Warfront — CONTEXT
 
-Supreme Commander–inspired land RTS: streaming mass/energy, HQ elimination, and a land tech tree researched at Research Plants.
+Supreme Commander–inspired land RTS: streaming mass/energy, HQ elimination, and a land tech tree researched at Research Plants. Lobby join mode is **single** (**Join game**). Friends join with the 4-character **Room code**.
 
 ## Language
 

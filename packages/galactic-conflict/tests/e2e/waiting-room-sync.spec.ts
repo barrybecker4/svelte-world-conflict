@@ -34,7 +34,9 @@ defineWaitingRoomSyncTests(
     },
     {
         hasLobby: true,
+        lobbyJoinLabel: 'Choose seat',
         lobbyInitialOpenJoinButtons: 1,
-        openSlotsRemainingAfterFirstJoin: 1
+        openSlotsRemainingAfterFirstJoin: 1,
+        earlyStart: 'ais'
     }
 );

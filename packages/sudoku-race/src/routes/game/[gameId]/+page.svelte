@@ -21,7 +21,8 @@
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import type { GameRecord } from '#lib/game/types.js';
     import SudokuGrid from '#lib/components/SudokuGrid.svelte';
-    import SudokuWaitingView from '#lib/components/SudokuWaitingView.svelte';
+    import SudokuWaitingRoom from '#lib/components/SudokuWaitingRoom.svelte';
+    import { LOBBY_HOME_PATH } from 'shared-ui';
     import { playWindows } from '#lib/config/playWindows.js';
     import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
     import GameCompleteModal from '#lib/components/GameCompleteModal.svelte';
@@ -238,7 +239,7 @@
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
         enabled: () =>
-            room.uiPhase === 'waiting' || room.uiPhase === 'playing' || room.uiPhase === 'completed',
+            room.uiPhase === 'playing' || room.uiPhase === 'completed',
         pollMode: () => room.syncPollMode(),
         fetchState: () => {
             void room.loadGame({ silent: true });
@@ -787,16 +788,11 @@
                 <Button variant="primary" onclick={() => goto('/')}>Home</Button>
             </div>
         {:else if room.uiPhase === 'waiting' && room.game}
-            <SudokuWaitingView
-                {room}
-                game={room.game}
-                {joinedCount}
-                {wsConnected}
-                {isHost}
-                {starting}
-                {storage}
-                playWindowSchedule={playWindows}
-                onStart={handleStart}
+            <SudokuWaitingRoom
+                {gameId}
+                initialGame={room.game}
+                onGameStarted={() => void room.loadGame({ silent: true })}
+                onGameLeft={() => void goto(LOBBY_HOME_PATH)}
             />
             {#if actionError}
                 <p class="action-err">{actionError}</p>

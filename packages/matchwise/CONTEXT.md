@@ -1,6 +1,6 @@
 # Matchwise
 
-Real-time multiplayer pattern-matching card game for 1–12 players. Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
+Real-time multiplayer pattern-matching card game for 1–12 players. Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md). Lobby join mode is **single** (**Join game**). Friends join with the 4-character **Room code**.
 
 ## Language
 

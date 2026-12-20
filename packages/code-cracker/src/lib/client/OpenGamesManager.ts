@@ -24,7 +24,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Open
             mergeOptions: createMbLobbyMergeOptions(),
             getSlotInfo: (game, slotIndex) =>
                 simpleHostSlotInfo(game, slotIndex, game.maxPlayers || MAX_PLAYERS),
-            // Lobby joinMode="single" calls joinGame (not joinGameInSlot).
+            // Lobby joinMode="slots" opens the waiting room; this path is unused unless joinMode is single.
             async joinGame(gameId, { setError }) {
                 const playerName = storage.loadPlayerName()?.trim();
                 if (!playerName) {

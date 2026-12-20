@@ -2,16 +2,9 @@
     import { onMount } from 'svelte';
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
-    import {
-        LoadingState,
-        Button,
-        NameInput,
-        GameInfoHeader,
-        PlayerSlotCard,
-        WaitingRoomStatusMessage,
-        useWaitingRoomSync
-    } from 'shared-ui';
-    import { createClientStorage, joinNamedSeatGame } from 'multiplayer-framework/shared';
+    import { LoadingState, Button, useWaitingRoomSync, LOBBY_HOME_PATH } from 'shared-ui';
+    import TttWaitingRoom from '#lib/components/TttWaitingRoom.svelte';
+    import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import TTTBoard from '#lib/components/TTTBoard.svelte';
@@ -24,8 +17,6 @@
     let game = $state<GameRecord | null>(null);
     let tttState = $state<TTTState | null>(null);
     let mySlotIndex = $state<number | null>(null);
-    let joining = $state(false);
-    let joinError = $state<string | null>(null);
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
 
@@ -60,7 +51,7 @@
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => phase === 'waiting' || phase === 'playing',
+        enabled: () => phase === 'playing',
         pollMode: syncPollMode,
         fetchState: () => loadGame({ silent: true }),
         onGameUpdate: handleWsGameUpdate,
@@ -71,26 +62,6 @@
             wsConnected = connected;
         }
     });
-
-    function getSlotInfo(slotIndex: number) {
-        if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
-        const p = game.players.find(x => x.slotIndex === slotIndex);
-        if (!p?.name)
-            return {
-                type: 'open' as const,
-                name: 'Empty',
-                canJoin: false,
-                color: '#10b981',
-                isCurrentPlayer: false
-            };
-        return {
-            type: slotIndex === 0 ? ('creator' as const) : ('taken' as const),
-            name: p.name,
-            canJoin: false,
-            color: p.color,
-            isCurrentPlayer: mySlotIndex === slotIndex
-        };
-    }
 
     async function loadGame(opts?: { silent?: boolean }) {
         const silent = opts?.silent === true;
@@ -105,9 +76,13 @@
 
             if (data.status === 'PENDING') {
                 game = data;
-                mySlotIndex = creator && data.players.some(
-                    player => player.slotIndex === creator.playerSlotIndex && player.name === creator.playerName
-                ) ? creator.playerSlotIndex : null;
+                mySlotIndex =
+                    creator &&
+                    data.players.some(
+                        player => player.slotIndex === creator.playerSlotIndex && player.name === creator.playerName
+                    )
+                        ? creator.playerSlotIndex
+                        : null;
                 phase = 'waiting';
                 return;
             }
@@ -134,22 +109,6 @@
                 error = e instanceof Error ? e.message : 'Failed to load game';
                 phase = 'error';
             }
-        }
-    }
-
-    async function confirmJoin({ name }: { name: string }) {
-        if (joining || mySlotIndex !== null) return;
-        joining = true;
-        joinError = null;
-        try {
-            const { player } = await joinNamedSeatGame(GameApiClient.joinGame, storage, gameId, name);
-            storage.savePlayerName(player.name);
-            mySlotIndex = player.slotIndex;
-            await loadGame();
-        } catch (e) {
-            joinError = e instanceof Error ? e.message : 'Failed to join game';
-        } finally {
-            joining = false;
         }
     }
 
@@ -189,42 +148,15 @@
 {:else if phase === 'error'}
     <div class="game-page">
         <p class="error">{error}</p>
-        <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
+        <Button variant="secondary" onclick={() => goto(LOBBY_HOME_PATH)}>Back to lobby</Button>
     </div>
 {:else if phase === 'waiting' && game}
-    {@const filledCount = game.players.filter(p => p.name).length}
-    {@const maxPlayers = game.players.length}
-    <div class="game-page" data-testid="waiting-room">
-        <GameInfoHeader
-            {gameId}
-            playerCount={filledCount}
-            {maxPlayers}
-            isConnected={wsConnected}
-        />
-        <WaitingRoomStatusMessage
-            openSlotsCount={maxPlayers - filledCount}
-            {gameId}
-            waitingText="Waiting for the other player to join..."
-        />
-        <div class="slots">
-            {#each game.players as player (player.slotIndex)}
-                <PlayerSlotCard slotIndex={player.slotIndex} slotInfo={getSlotInfo(player.slotIndex)} />
-            {/each}
-        </div>
-        {#if mySlotIndex === null && filledCount < maxPlayers}
-            <NameInput
-                title="Join this game"
-                buttonText="Join game"
-                initialName={storage.loadPlayerName() ?? ''}
-                loading={joining}
-                error={joinError}
-                onsubmit={confirmJoin}
-            />
-        {/if}
-        <Button variant="secondary" disabled={joining} onclick={() => goto('/')}>
-            {mySlotIndex === null ? 'Back to lobby' : 'Leave'}
-        </Button>
-    </div>
+    <TttWaitingRoom
+        {gameId}
+        initialGame={game}
+        onGameStarted={() => void loadGame({ silent: true })}
+        onGameLeft={() => void goto(LOBBY_HOME_PATH)}
+    />
 {:else if (phase === 'playing' || phase === 'completed') && game && tttState}
     <div class="game-page" data-testid="game-interface">
         <TTTBoard
@@ -234,7 +166,7 @@
             disabled={phase === 'completed'}
             onPlace={handlePlace}
         />
-        <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
+        <Button variant="secondary" onclick={() => goto(LOBBY_HOME_PATH)}>Back to lobby</Button>
     </div>
 {:else}
     <div class="game-page">
@@ -254,11 +186,5 @@
     .error {
         color: #f87171;
         margin: 0;
-    }
-    .slots {
-        display: flex;
-        gap: 1rem;
-        flex-wrap: wrap;
-        justify-content: center;
     }
 </style>

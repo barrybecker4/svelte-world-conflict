@@ -15,5 +15,5 @@ defineWaitingRoomSyncTests(
         joinGame: joinDepthsGame,
         navigateToGame
     },
-    { hasLobby: false, testTimeoutMs: 180000 }
+    { hasLobby: false, testTimeoutMs: 180000, openSlotsRemainingAfterFirstJoin: 1, earlyStart: 'none' }
 );

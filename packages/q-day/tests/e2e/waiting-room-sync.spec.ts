@@ -1,4 +1,4 @@
-import { test } from './fixtures/base-test';
+import { test, expect } from './fixtures/base-test';
 import { defineWaitingRoomSyncTests } from 'e2e-shared/helpers/waitingRoomSync';
 import { createQDayGame, joinQDayGame, navigateToGame } from './helpers/game-setup';
 
@@ -13,5 +13,81 @@ defineWaitingRoomSyncTests(
         joinGame: joinQDayGame,
         navigateToGame
     },
-    { hasLobby: true, lobbyInitialOpenJoinButtons: 2, openSlotsRemainingAfterFirstJoin: 1 }
+    {
+        hasLobby: true,
+        lobbyJoinLabel: 'Choose seat',
+        lobbyInitialOpenJoinButtons: 1,
+        openSlotsRemainingAfterFirstJoin: 1,
+        earlyStart: 'ais'
+    }
 );
+
+test.describe('Q-Day seat selection @waiting-room', () => {
+    test('invite confirmation honors the chosen role seat', async ({ browser }) => {
+        const hostContext = await browser.newContext();
+        const guestContext = await browser.newContext();
+        const hostPage = await hostContext.newPage();
+        const guestPage = await guestContext.newPage();
+        try {
+            const { gameId } = await createQDayGame(hostPage, 'WRHost', { maxPlayers: 3 });
+            await navigateToGame(hostPage, gameId);
+            await expect(hostPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
+            const roomCode = (await hostPage.getByTestId('room-code').innerText()).trim();
+
+            await guestPage.goto(`/join/${roomCode}`);
+            await expect(guestPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
+            await guestPage.getByTestId('player-name-input').fill('WRJoiner');
+            await guestPage.getByTestId('player-name-submit').click();
+            await expect(guestPage.getByText('Joining as WRJoiner')).toBeVisible();
+            await guestPage.getByTestId('claim-seat-2').click();
+            await guestPage.getByTestId('join-game-btn').click();
+            await expect(guestPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
+            await expect(hostPage.getByTestId('claim-seat-2')).toHaveCount(0, { timeout: 15000 });
+            await expect(hostPage.getByTestId('waiting-room').getByText('WRJoiner', { exact: true })).toBeVisible({
+                timeout: 15000
+            });
+            await expect(hostPage.getByTestId('waiting-room').getByText('Security Researcher')).toBeVisible();
+        } finally {
+            await hostContext.close();
+            await guestContext.close();
+        }
+    });
+
+    test('losing a seat race keeps the player in the waiting room with an error', async ({ browser }) => {
+        const hostContext = await browser.newContext();
+        const firstContext = await browser.newContext();
+        const secondContext = await browser.newContext();
+        const hostPage = await hostContext.newPage();
+        const firstPage = await firstContext.newPage();
+        const secondPage = await secondContext.newPage();
+        try {
+            const { gameId } = await createQDayGame(hostPage, 'WRHost', { maxPlayers: 3 });
+            await navigateToGame(hostPage, gameId);
+            const roomCode = (await hostPage.getByTestId('room-code').innerText()).trim();
+
+            for (const [page, name] of [
+                [firstPage, 'Pat'],
+                [secondPage, 'Sam']
+            ] as const) {
+                await page.goto(`/join/${roomCode}`);
+                await expect(page.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
+                await page.getByTestId('player-name-input').fill(name);
+                await page.getByTestId('player-name-submit').click();
+                await page.getByTestId('claim-seat-2').click();
+            }
+
+            await firstPage.getByTestId('join-game-btn').click();
+            await expect(firstPage.getByTestId('waiting-room').getByText('Pat', { exact: true })).toBeVisible({
+                timeout: 15000
+            });
+            await secondPage.getByTestId('join-game-btn').click();
+            await expect(secondPage.getByRole('alert')).toBeVisible({ timeout: 10000 });
+            await expect(secondPage.getByTestId('waiting-room')).toBeVisible();
+            await expect(hostPage.getByTestId('waiting-room').getByText('Sam', { exact: true })).toHaveCount(0);
+        } finally {
+            await hostContext.close();
+            await firstContext.close();
+            await secondContext.close();
+        }
+    });
+});

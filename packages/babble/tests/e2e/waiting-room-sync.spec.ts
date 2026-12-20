@@ -15,7 +15,9 @@ defineWaitingRoomSyncTests(
     },
     {
         hasLobby: true,
+        lobbyJoinLabel: 'Join game',
         lobbyInitialOpenJoinButtons: 1,
-        openSlotsRemainingAfterFirstJoin: 1
+        openSlotsRemainingAfterFirstJoin: 1,
+        earlyStart: 'current'
     }
 );

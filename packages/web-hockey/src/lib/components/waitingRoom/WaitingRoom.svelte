@@ -38,6 +38,7 @@
     const adapter: WaitingRoomAdapter<PendingGameData> = {
         maxPlayers: WEB_HOCKEY_CONSTANTS.MAX_PLAYERS,
         wsConfig: WEBSOCKET_CONFIG,
+        joinMode: 'single',
         storage: {
             loadGameCreator,
             saveGameCreator,
@@ -85,10 +86,10 @@
             loadingText: 'Loading table...',
             joinTitle: 'Join this game',
             namePlaceholder: 'Player name...',
-            startLabel: 'Start Match',
-            startAnywayLabel: 'Start with AI for empty seats',
+            startLabel: 'Start game',
+            startAnywayLabel: 'Start with AIs for empty seats',
             startAnywayHint: 'Open seats become medium AI when you start',
-            leaveLabel: 'Leave',
+            leaveLabel: 'Leave game',
             waitingForHostText: 'Waiting for the host to start',
             inviteShareTitle: 'Join my Web Hockey game'
         }

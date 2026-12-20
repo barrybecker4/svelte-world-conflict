@@ -168,7 +168,7 @@ export function useFermiGameSession(getGameId: () => string) {
         gameId: getGameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => uiPhase === 'waiting' || uiPhase === 'playing',
+        enabled: () => uiPhase === 'playing',
         pollMode: syncPollMode,
         fetchState: () => {
             void loadGame({ silent: true });

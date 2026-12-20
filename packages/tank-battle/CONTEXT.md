@@ -1,6 +1,6 @@
 # Tank Battle — CONTEXT
 
-Real-time multiplayer tank arena inspired by classic arcade combat. Up to six players (human or AI) fight in neon-lit arenas until one tank remains.
+Real-time multiplayer tank arena inspired by classic arcade combat. Up to six players (human or AI) fight in neon-lit arenas until one tank remains. Lobby join mode is **single** (**Join game**). Friends join with the 4-character **Room code**.
 
 ## Core terms
 

@@ -13,5 +13,11 @@ defineWaitingRoomSyncTests(
         joinGame: joinTttGame,
         navigateToGame
     },
-    { hasLobby: true, lobbyInitialOpenJoinButtons: 2, openSlotsRemainingAfterFirstJoin: 1 }
+    {
+        hasLobby: true,
+        lobbyJoinLabel: 'Choose seat',
+        lobbyInitialOpenJoinButtons: 1,
+        openSlotsRemainingAfterFirstJoin: 1,
+        earlyStart: 'none'
+    }
 );

@@ -73,6 +73,10 @@ export class GameApiClient {
         return postJson(`/api/game/${this.gameId}/seat`, { playerSlotIndex, targetSlotIndex }, 'move seat');
     }
 
+    async leave(playerSlotIndex: number): Promise<{ success: boolean }> {
+        return postJson(`/api/game/${this.gameId}/leave`, { slotIndex: playerSlotIndex }, 'leave game');
+    }
+
     async action(action: CoopAction, seatIndex: number): Promise<{ success: boolean; game: GameRecord }> {
         return postJson(`/api/game/${this.gameId}/action`, { action, seatIndex }, 'apply action');
     }

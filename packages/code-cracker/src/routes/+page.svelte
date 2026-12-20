@@ -124,7 +124,7 @@
                 error={lobby.error}
                 wsConnected={lobby.wsConnected}
                 gamesManager={lobby.gamesManager ?? undefined}
-                joinMode="single"
+                joinMode="slots"
                 onCreateGame={() => (configuring = true)}
                 onNameSubmit={lobby.handleNameSubmit}
                 onNameChange={lobby.handleNameChange}

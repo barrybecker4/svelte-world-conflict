@@ -1,67 +1,108 @@
 <script lang="ts">
-    import { goto } from '$app/navigation';
-    import { Button, GameInfoHeader, PlayerSlotCard, WaitingRoomStatusMessage } from 'shared-ui';
-    import type { GameRecord } from '@dnd/game-core/types';
-    import type { SlotDisplayInfo } from '@dnd/game-core/player/slotDisplay';
+    import { WaitingRoomShell, createNamedSeatWaitingAdapter, toNamedSeatPending } from 'shared-ui';
+    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { MAX_PLAYERS, PLAYER_COLORS } from '@dnd/game-core/player/limits';
+    import type { GameRecord, PlayerSetup } from '@dnd/game-core/types';
+    import JoinGameDialog from '#lib/components/lobby/JoinGameDialog.svelte';
 
     interface Props {
         game: GameRecord;
         gameId: string;
         scenarioTitle: string;
-        joinedCount: number;
-        wsConnected: boolean;
-        getSlotInfo: (slotIndex: number) => SlotDisplayInfo;
+        joinedCount?: number;
+        wsConnected?: boolean;
+        getSlotInfo?: (slotIndex: number) => unknown;
+        onGameStarted?: () => void;
+        onGameLeft?: () => void;
     }
 
-    let { game, gameId, scenarioTitle, joinedCount, wsConnected, getSlotInfo }: Props = $props();
+    let { game, gameId, scenarioTitle, onGameStarted, onGameLeft }: Props = $props();
+
+    const storage = createClientStorage({ prefix: 'dnd_' });
+
+    type DndWaitingRecord = GameRecord & {
+        players: Array<{ slotIndex: number; name?: string | null; isAI?: boolean }>;
+        roomCode?: string;
+    };
+
+    let setupPlayerName = $state('');
+    let resolveSetup = $state<((setup: PlayerSetup | null) => void) | null>(null);
+
+    function requestSetup(name: string): Promise<PlayerSetup> {
+        setupPlayerName = name;
+        return new Promise((resolve, reject) => {
+            resolveSetup = setup => {
+                resolveSetup = null;
+                if (!setup) reject(new Error('Character setup is required to join.'));
+                else resolve(setup);
+            };
+        });
+    }
+
+    const adapter = createNamedSeatWaitingAdapter<DndWaitingRecord>({
+        gameId,
+        maxPlayers: MAX_PLAYERS,
+        wsConfig: WEBSOCKET_CONFIG,
+        storage,
+        getPlayerColor: slotIndex => PLAYER_COLORS[slotIndex % PLAYER_COLORS.length]!,
+        getGame: id => GameApiClient.getGameState(id) as Promise<DndWaitingRecord>,
+        joinGame: async (id, name, slotIndex) => {
+            const setup = await requestSetup(name);
+            const result = await GameApiClient.joinGame(id, setup, slotIndex, crypto.randomUUID());
+            storage.saveGameCreator(id, {
+                playerId: String(result.playerSlotIndex),
+                playerSlotIndex: result.playerSlotIndex,
+                playerName: setup.characterName || name,
+                claimId: result.claimId
+            });
+            return {
+                player: { slotIndex: result.playerSlotIndex, name: setup.characterName || name },
+                gameStarted: result.game.status === 'ACTIVE'
+            };
+        },
+        async startGame(id, slotIndex) {
+            const claimId = storage.loadGameCreator(id)?.claimId?.trim();
+            if (!claimId) throw new Error('Missing seat claim');
+            await GameApiClient.startGame(id, slotIndex, claimId);
+        },
+        async leaveGame(id, slotIndex) {
+            const claimId = storage.loadGameCreator(id)?.claimId?.trim();
+            if (!claimId) throw new Error('Missing seat claim');
+            await GameApiClient.leaveGame(id, slotIndex, claimId);
+        },
+        joinMode: 'slots',
+        hostCanStartWithOpenSlots: false,
+        settingsLine: () => ({ prefix: 'Adventure', text: scenarioTitle }),
+        copy: {
+            loadingText: 'Loading adventure…',
+            joinTitle: 'Join this table',
+            namePlaceholder: 'Character name',
+            startLabel: 'Start adventure',
+            startAnywayLabel: 'Start now with current players',
+            startAnywayHint: '',
+            leaveLabel: 'Leave game',
+            waitingForHostText: 'Waiting for the host to start',
+            autoStartHint: 'The adventure begins when every seat at the table is filled.',
+            inviteShareTitle: 'Join my Depths & Dragons table'
+        }
+    });
+
+    const pendingInitial = $derived(toNamedSeatPending(game as DndWaitingRecord));
 </script>
 
-<div class="game-page waiting" data-testid="waiting-room">
-    <GameInfoHeader
-        {gameId}
-        playerCount={joinedCount}
-        maxPlayers={game.maxPlayers}
-        isConnected={wsConnected}
-        headline={scenarioTitle}
-    />
-    <WaitingRoomStatusMessage
-        openSlotsCount={game.maxPlayers - joinedCount}
-        {gameId}
-        waitingText={`The adventure begins when every seat at your table is filled (all ${game.maxPlayers} slots). Share the invite link so friends can join — guests do not need to sign in.`}
-    />
-    <div class="slots">
-        {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
-            <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
-        {/each}
-    </div>
-    <div class="leave-actions">
-        <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
-    </div>
-</div>
+<JoinGameDialog
+    isOpen={!!resolveSetup}
+    playerName={setupPlayerName}
+    onsubmit={setup => resolveSetup?.(setup)}
+    onclose={() => resolveSetup?.(null)}
+/>
 
-<style>
-    .game-page {
-        min-height: 100vh;
-        padding: 1.25rem;
-        max-width: 40rem;
-        margin: 0 auto;
-        color: #f5f5f4;
-    }
-    .game-page.waiting {
-        display: flex;
-        flex-direction: column;
-        gap: 1.25rem;
-    }
-    .slots {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        justify-content: center;
-    }
-    .leave-actions {
-        display: flex;
-        justify-content: center;
-        margin-top: auto;
-        padding-top: 1.25rem;
-    }
-</style>
+<WaitingRoomShell
+    {gameId}
+    {adapter}
+    initialGame={pendingInitial}
+    onGameStarted={() => onGameStarted?.()}
+    {onGameLeft}
+/>

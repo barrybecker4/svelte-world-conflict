@@ -1,5 +1,7 @@
 # Space War — CONTEXT
 
+Lobby join mode is **single** (**Join game**). Friends join with the 4-character **Room code**.
+
 ## Player-facing terms
 
 - **Ship**: a player's spacecraft with energy, shield energy, momentum, and rotation.

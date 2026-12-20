@@ -31,9 +31,8 @@
         game={session.game}
         {gameId}
         scenarioTitle={session.scenarioTitle}
-        joinedCount={session.joinedCount}
-        wsConnected={session.wsConnected}
-        getSlotInfo={session.getSlotInfo}
+        onGameStarted={() => void session.loadGame()}
+        onGameLeft={() => session.leaveToHome()}
     />
 {:else if session.uiPhase === 'playing' && session.game}
     <GamePlayingView

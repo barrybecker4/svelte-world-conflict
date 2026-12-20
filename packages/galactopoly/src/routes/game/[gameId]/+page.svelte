@@ -71,7 +71,7 @@
     }
 
     function handleGameLeft() {
-        goto('/');
+        goto('/?view=lobby');
     }
 </script>
 
@@ -80,8 +80,8 @@
         <WaitingRoom
             gameId={page.params.gameId as string}
             initialGame={game}
-            on:gameStarted={handleGameStarted}
-            on:gameLeft={handleGameLeft}
+            onGameStarted={handleGameStarted}
+            onGameLeft={handleGameLeft}
         />
     {:else if gameState === 'playing'}
         {#key page.params.gameId}

@@ -4,6 +4,8 @@ Minimal two-player grid game used as a **Game package** template: thin rules lay
 
 Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
 
+Lobby join mode is **slots** (**Choose seat** for X or O). Friends join with the 4-character **Room code**.
+
 ## Language
 
 **Board**:

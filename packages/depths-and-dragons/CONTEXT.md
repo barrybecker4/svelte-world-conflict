@@ -4,6 +4,8 @@ Unofficial 5e-style multiplayer adventure with an LLM game master: structured tu
 
 Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Pure-rules terms (@dnd/game-core): [dnd-game-core/CONTEXT.md](../dnd-game-core/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md). Implementation guardrails: [AGENTS.md](./AGENTS.md).
 
+Lobby join mode is **slots** (**Choose seat**, then character setup). Friends join with the 4-character **Room code**.
+
 ## Structured turn
 
 **Beat**:

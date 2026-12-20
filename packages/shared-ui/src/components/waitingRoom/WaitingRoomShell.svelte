@@ -1,6 +1,6 @@
 <script lang="ts" generics="TPending extends PendingGameLike">
     import { onMount } from 'svelte';
-    import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
+    import { getHostSlotIndex, type PlayWindowSchedule } from 'multiplayer-framework/shared';
     import Button from '../ui/Button.svelte';
     import LoadingState from '../ui/LoadingState.svelte';
     import NameInput from '../ui/NameInput.svelte';
@@ -27,9 +27,23 @@
         onGameLeft?: () => void;
         /** Shown only while one player is in the waiting room. */
         playWindowSchedule?: PlayWindowSchedule;
+        // Game packages and shared-ui can resolve different Svelte copies of Snippet.
+        chrome?: any;
+        details?: any;
+        slotFooter?: any;
     }
 
-    let { gameId, adapter, initialGame = null, onGameStarted, onGameLeft, playWindowSchedule }: Props = $props();
+    let {
+        gameId,
+        adapter,
+        initialGame = null,
+        onGameStarted,
+        onGameLeft,
+        playWindowSchedule,
+        chrome,
+        details,
+        slotFooter
+    }: Props = $props();
 
     const hostCanStartWithOpenSlots = $derived(adapter.hostCanStartWithOpenSlots !== false);
     const startWithCurrentPlayers = $derived(adapter.startWithCurrentPlayers === true);
@@ -44,7 +58,11 @@
     let isConnected = $state(false);
     let seat = $state<WaitingRoomCreatorRecord | null>(null);
     const currentPlayerId = $derived(seat?.playerSlotIndex ?? null);
-    const hostSlot = $derived(game?.hostSlotIndex ?? game?.pendingConfiguration?.hostSlotIndex);
+    const hostSlot = $derived.by(() => {
+        if (!game) return undefined;
+        const stored = game.hostSlotIndex ?? game.pendingConfiguration?.hostSlotIndex;
+        return getHostSlotIndex(game.players ?? [], stored) ?? undefined;
+    });
     const canStart = $derived(
         currentPlayerId !== null &&
             (adapter.canStartGame?.(game, currentPlayerId) ??
@@ -93,8 +111,7 @@
             currentPlayerId,
             currentPlayerName: seat?.playerName ?? null
         });
-        const isHost = hostSlot !== undefined ? hostSlot === slotIndex : info.type === 'creator' || info.isHost;
-        return { ...info, isCurrentPlayer: currentPlayerId === slotIndex, isHost };
+        return { ...info, isCurrentPlayer: currentPlayerId === slotIndex, isHost: hostSlot === slotIndex };
     }
 
     function restoreSeat(snapshot: TPending) {
@@ -206,6 +223,7 @@
 
             if (!result.success || !result.player) {
                 joinError = result.error || 'Failed to join game';
+                if (/already taken/i.test(joinError)) nameConfirmed = false;
                 return;
             }
 
@@ -229,6 +247,7 @@
             await refreshGame();
         } catch (err) {
             joinError = err instanceof Error ? err.message : 'Failed to join game';
+            if (/already taken/i.test(joinError)) nameConfirmed = false;
         } finally {
             joinLoading = false;
         }
@@ -376,6 +395,17 @@
                         />
                     {:else}
                         <p class="join-as">Joining as <strong>{playerName}</strong></p>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onclick={() => {
+                                nameConfirmed = false;
+                                joinError = null;
+                            }}
+                            data-testid="change-join-name"
+                        >
+                            Change name
+                        </Button>
                         {#if joinMode === 'slots'}
                             <p class="join-hint">Choose a seat, then join.</p>
                         {/if}
@@ -396,6 +426,10 @@
                 </div>
             {/if}
 
+            {#if chrome}
+                <div class="waiting-chrome">{@render chrome()}</div>
+            {/if}
+
             {#if game && !unavailable}
                 <GameInfoHeader
                     {gameId}
@@ -407,6 +441,10 @@
                 />
 
                 <p class="settings-line">{settingsLine.prefix}: {settingsLine.text}</p>
+
+                {#if details}
+                    {@render details(game)}
+                {/if}
 
                 {#if game.roomCode}
                     <RoomInvitePanel
@@ -421,14 +459,19 @@
                     <div class="player-slots">
                         {#each configuredSlots as slot (slot.slotIndex)}
                             {@const action = seatAction(slot.slotIndex)}
-                            <PlayerSlotCard
-                                slotIndex={slot.slotIndex}
-                                slotInfo={slotInfoFor(slot.slotIndex)}
-                                slotLabel={index => adapter.slotLabel?.(index, game) ?? `Player ${index + 1}`}
-                                actionLabel={action?.label}
-                                actionDisabled={action?.disabled}
-                                onAction={action?.run}
-                            />
+                            <div class="slot-col">
+                                <PlayerSlotCard
+                                    slotIndex={slot.slotIndex}
+                                    slotInfo={slotInfoFor(slot.slotIndex)}
+                                    slotLabel={index => adapter.slotLabel?.(index, game) ?? `Player ${index + 1}`}
+                                    actionLabel={action?.label}
+                                    actionDisabled={action?.disabled}
+                                    onAction={action?.run}
+                                />
+                                {#if slotFooter}
+                                    {@render slotFooter(slot.slotIndex, game)}
+                                {/if}
+                            </div>
                         {/each}
                     </div>
                 </div>
@@ -482,7 +525,9 @@
                         </div>
                     {/if}
                     {#if currentPlayerId !== null}
-                        <Button variant="danger" size="lg" onclick={leaveGame}>Leave game</Button>
+                        <Button variant="danger" size="lg" onclick={leaveGame} data-testid="leave-game-btn"
+                            >Leave game</Button
+                        >
                     {:else}
                         <Button variant="secondary" size="lg" onclick={() => onGameLeft?.()}>Back to lobby</Button>
                     {/if}
@@ -615,6 +660,21 @@
         font-size: 0.75rem;
         color: var(--text-tertiary);
         text-align: center;
+    }
+
+    .waiting-chrome {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .slot-col {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        min-width: 0;
     }
 
     @media (max-width: 640px) {
