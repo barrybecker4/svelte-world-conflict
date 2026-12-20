@@ -93,6 +93,8 @@ export interface GameRecord {
     createdAt: number;
     lastUpdateAt: number;
     activity?: { at: number; message: string }[];
+    rematchGameId?: string;
+    rematchArrivedSlots?: number[];
 }
 
 export interface OpenGameInfo {

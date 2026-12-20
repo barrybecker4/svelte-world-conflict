@@ -72,6 +72,10 @@ export class GameStorage {
         return normalized;
     }
 
+    loadGame(gameId: string): Promise<GameRecord | null> {
+        return this.getGame(gameId);
+    }
+
     async saveGameWithRetry(gameId: string, mutate: (game: GameRecord) => void, maxAttempts = 5): Promise<GameRecord> {
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
             const game = await this.getGame(gameId);

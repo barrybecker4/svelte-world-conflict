@@ -4,8 +4,16 @@ import {
     fetchGameById,
     fetchOpenGames,
     postNamedSeatJoin,
-    postJson
+    postJson,
+    postRematch,
+    postRematchArrive
 } from 'multiplayer-framework/shared';
+
+export type RematchResponse = {
+    rematchGameId: string;
+    game: GameRecord;
+    created: boolean;
+};
 
 export interface CreateGameResponse {
     gameId: string;
@@ -52,5 +60,13 @@ export class GameApiClient {
 
     async place(cell: number, playerSlotIndex: number): Promise<{ gameState: TTTState; status: string }> {
         return postJson(`/api/game/${this.gameId}/place`, { cell, playerSlotIndex }, 'place move');
+    }
+
+    async rematch(playerSlotIndex: number): Promise<RematchResponse> {
+        return postRematch(this.gameId, playerSlotIndex);
+    }
+
+    async arrive(playerSlotIndex: number): Promise<{ started: boolean; game: GameRecord }> {
+        return postRematchArrive(this.gameId, playerSlotIndex);
     }
 }

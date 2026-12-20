@@ -30,6 +30,8 @@ export const GET: RequestHandler = handleGameIdRoute('getting game', async ({ ga
         completedAt: game.completedAt,
         winnerCompanyId: game.winnerCompanyId,
         winnerCompanyName: winnerCompanyName ?? undefined,
-        endReason: game.endReason
+        endReason: game.endReason,
+        rematchGameId: game.rematchGameId,
+        rematchArrivedSlots: game.rematchArrivedSlots
     });
 });

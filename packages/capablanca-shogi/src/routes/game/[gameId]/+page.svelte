@@ -9,6 +9,8 @@
         GameInstructionsModal,
         ConfirmationModal,
         useWaitingRoomSync,
+        RematchActions,
+        playPath,
         LOBBY_HOME_PATH
     } from 'shared-ui';
     import CapablancaWaitingRoom from '#lib/components/CapablancaWaitingRoom.svelte';
@@ -51,6 +53,9 @@
     let showVictoryOverlay = $state(false);
     let showInstructions = $state(false);
     let showResignConfirm = $state(false);
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
+    let rematchArriveSentForGameId = $state<string | null>(null);
 
     const myPlayerName = $derived(
         game && mySlotIndex !== null
@@ -78,13 +83,19 @@
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (phase === 'waiting') return 'waiting';
-        if (phase === 'playing') return 'playing';
+        if (phase === 'playing' || phase === 'completed') return 'playing';
         return 'none';
     }
 
-    function handleWsGameUpdate(raw: CSCState & { status?: string }) {
+    function handleWsGameUpdate(raw: CSCState & { status?: string; rematchGameId?: string }) {
         if (raw && typeof raw === 'object' && 'board' in raw) {
-            const { status: _s, ...gs } = raw as CSCState & { status?: string };
+            const { status: _s, rematchGameId, ...gs } = raw as CSCState & {
+                status?: string;
+                rematchGameId?: string;
+            };
+            if (rematchGameId && game) {
+                game = { ...game, rematchGameId };
+            }
             const newState = gs as CSCState;
             if (gameState) {
                 lastMove = diffBoardsForLastMove(gameState.board, newState.board);
@@ -103,7 +114,7 @@
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => phase === 'playing',
+        enabled: () => phase === 'playing' || phase === 'completed',
         pollMode: syncPollMode,
         fetchState: () => loadGame({ silent: true }),
         onGameUpdate: handleWsGameUpdate,
@@ -231,6 +242,76 @@
             }
         }
     }
+
+    function persistSeatForRematch(rematchId: string) {
+        const seat = mySlotIndex !== null ? game?.players.find(p => p.slotIndex === mySlotIndex) : undefined;
+        if (seat?.name.trim()) {
+            storage.saveGameCreator(rematchId, {
+                playerId: String(seat.slotIndex),
+                playerSlotIndex: seat.slotIndex,
+                playerName: seat.name
+            });
+            storage.savePlayerName(seat.name);
+        }
+    }
+
+    async function enterRematchGame(rematchId: string) {
+        persistSeatForRematch(rematchId);
+        rematchError = null;
+        await goto(playPath(rematchId));
+        rematchArriveSentForGameId = null;
+        await loadGame();
+    }
+
+    async function handleRematch() {
+        if (!game || mySlotIndex === null || rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const result = await new GameApiClient(gameId).rematch(mySlotIndex);
+            game = { ...game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to start rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        if (!game?.rematchGameId) {
+            rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        await handleRematch();
+    }
+
+    async function announceRematchArrival(slot: number) {
+        try {
+            const result = await new GameApiClient(gameId).arrive(slot);
+            if (result.game) {
+                game = result.game;
+                if (result.game.status === 'ACTIVE' || result.started) {
+                    gameState = result.game.gameState;
+                    phase = 'playing';
+                }
+            }
+        } catch {
+            rematchArriveSentForGameId = null;
+            await loadGame({ silent: true });
+        }
+    }
+
+    $effect(() => {
+        const g = game;
+        const slot = mySlotIndex;
+        if (!g || phase !== 'waiting' || slot === null) return;
+        if (g.status !== 'PENDING') return;
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === g.gameId) return;
+        rematchArriveSentForGameId = g.gameId;
+        void announceRematchArrival(slot);
+    });
 
     function triggerCaptureAnimation(capturedPiece: Piece, captureSquare: [number, number], capturingPlayer: Player) {
         if (!boardContainerEl) return;
@@ -552,7 +633,7 @@
         ondismiss={() => (showVictoryOverlay = false)}
         onplayagain={() => {
             showVictoryOverlay = false;
-            goto('/');
+            void (game?.rematchGameId ? handleJoinRematch() : handleRematch());
         }}
     />
 {/if}
@@ -650,6 +731,15 @@
                     onResign={mySlotIndex !== null ? requestResign : undefined}
                     onLeave={() => goto('/')}
                 />
+                {#if phase === 'completed' && mySlotIndex !== null}
+                    <RematchActions
+                        hasRematch={!!game.rematchGameId}
+                        {rematchBusy}
+                        {rematchError}
+                        onRematch={handleRematch}
+                        onJoinRematch={game.rematchGameId ? handleJoinRematch : undefined}
+                    />
+                {/if}
             </div>
         </div>
     </div>

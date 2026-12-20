@@ -28,6 +28,19 @@ export class GameStorage {
         return new GameStorage(platform.env.GALACTOPOLY_KV, platform);
     }
 
+    async loadGame(gameId: string): Promise<GameRecord | null> {
+        const kvGame = await this.getGame(gameId);
+        const doGame = await this.getGameStrong(gameId).catch(() => null);
+        if (kvGame?.status === 'PENDING') {
+            const kvStamp = kvGame.lastUpdateAt ?? kvGame.createdAt ?? 0;
+            const doStamp = doGame?.lastUpdateAt ?? doGame?.createdAt ?? 0;
+            const doIsActive = doGame?.status === 'ACTIVE' || doGame?.status === 'COMPLETED';
+            if (doIsActive && doStamp > kvStamp) return doGame;
+            return kvGame;
+        }
+        return doGame ?? kvGame;
+    }
+
     async getGame(gameId: string): Promise<GameRecord | null> {
         try {
             try {

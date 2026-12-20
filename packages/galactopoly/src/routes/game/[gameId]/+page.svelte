@@ -9,14 +9,25 @@
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import { logger } from 'multiplayer-framework/shared';
 
-    let gameState = 'loading'; // 'loading', 'waiting', 'playing', 'error'
-    let game: any = null;
-    let currentPlayer: any = null;
-    let error: string | null = null;
-    let loading = true;
+    let gameState = $state('loading'); // 'loading', 'waiting', 'playing', 'error'
+    let game: any = $state(null);
+    let currentPlayer: any = $state(null);
+    let error: string | null = $state(null);
+    let loading = $state(true);
+    let rematchArriveSentForGameId: string | null = $state(null);
+    let gameIdParam = $state(page.params.gameId as string);
 
     onMount(async () => {
         await loadGameData();
+    });
+
+    $effect(() => {
+        const id = page.params.gameId as string;
+        if (id && id !== gameIdParam) {
+            gameIdParam = id;
+            rematchArriveSentForGameId = null;
+            void loadGameData();
+        }
     });
 
     async function loadGameData() {
@@ -54,6 +65,14 @@
                     );
                 }
                 gameState = 'playing';
+            } else if (game.status === 'COMPLETED') {
+                if (!currentPlayer) {
+                    throw new Error('Player data not found. Please rejoin the game.');
+                }
+                if (!game.gameState) {
+                    throw new Error('Completed game is missing state.');
+                }
+                gameState = 'playing';
             } else {
                 throw new Error(`Unexpected game status: ${game.status}`);
             }
@@ -73,6 +92,26 @@
     function handleGameLeft() {
         goto('/?view=lobby');
     }
+
+    $effect(() => {
+        if (gameState !== 'waiting' || game?.status !== 'PENDING' || game.rematchArrivedSlots === undefined) {
+            return;
+        }
+        const id = page.params.gameId as string;
+        const creator = currentPlayer;
+        if (!id || rematchArriveSentForGameId === id || !creator || typeof creator.playerSlotIndex !== 'number') {
+            return;
+        }
+        rematchArriveSentForGameId = id;
+        void new GameApiClient(id)
+            .arrive(creator.playerSlotIndex)
+            .then(result => {
+                if (result.started) void loadGameData();
+            })
+            .catch(() => {
+                rematchArriveSentForGameId = null;
+            });
+    });
 </script>
 
 <LoadingState {loading} {error} loadingText="Loading game..." containerClass="fullscreen">

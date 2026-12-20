@@ -73,6 +73,11 @@
         onPause={() => void session.handlePause()}
         onResume={() => void session.handleResume()}
         onLeave={session.leaveToHome}
+        hasRematch={!!session.game?.rematchGameId}
+        rematchBusy={session.rematchBusy}
+        rematchError={session.rematchError}
+        onRematch={() => void session.handleRematch()}
+        onJoinRematch={session.game?.rematchGameId ? () => void session.handleJoinRematch() : undefined}
         onFeedback={() => (session.showFeedbackDialog = true)}
         onSend={session.handleSend}
         onLevelUpTakeAverage={() => void session.handleLevelUpTakeAverage()}

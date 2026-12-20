@@ -61,7 +61,8 @@
                     players: data.players ?? [],
                     pendingConfiguration: data.pendingConfiguration,
                     roomCode: data.roomCode,
-                    hostSlotIndex: (data as { hostSlotIndex?: number }).hostSlotIndex
+                    hostSlotIndex: data.hostSlotIndex,
+                    rematchArrivedSlots: data.rematchArrivedSlots
                 };
             },
             async joinGame(id, name, slotIndex) {

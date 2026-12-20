@@ -1,5 +1,9 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
+    import { goto } from '$app/navigation';
+    import { RematchActions, useWaitingRoomSync, playPath } from 'shared-ui';
+    import { loadGameCreator, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
     import type { LandingAction } from '#lib/game/mechanics/LandingHandler.js';
     import { playerEvents } from '#lib/client/stores/playerEventStore.js';
@@ -58,6 +62,80 @@
     let gameState = $state<GalactopolyGameStateData | null>(null);
     let loading = $state(true);
     let error = $state<string | null>(null);
+    let rematchGameId = $state<string | undefined>(undefined);
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
+
+    function persistSeatForRematch(rematchId: string) {
+        const seat = gameState?.players.find(p => p.slotIndex === playerSlotIndex);
+        const creator = loadGameCreator(gameId);
+        if (seat && !seat.isAI) {
+            saveGameCreator(rematchId, {
+                playerId: String(seat.slotIndex),
+                playerSlotIndex: seat.slotIndex,
+                playerName: seat.name,
+                isCreator: creator?.isCreator ?? seat.slotIndex === 0
+            });
+        }
+    }
+
+    async function enterRematch(rematchId: string) {
+        persistSeatForRematch(rematchId);
+        rematchError = null;
+        await goto(playPath(rematchId));
+    }
+
+    async function handleRematch() {
+        if (rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const result = await new GameApiClient(gameId).rematch(playerSlotIndex);
+            rematchGameId = result.rematchGameId;
+            await enterRematch(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to start rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        if (rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const result = await new GameApiClient(gameId).rematch(playerSlotIndex);
+            rematchGameId = result.rematchGameId;
+            await enterRematch(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to join rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function refreshRematchLink() {
+        try {
+            const data = await new GameApiClient(gameId).getGameState();
+            if (data?.rematchGameId) rematchGameId = data.rematchGameId;
+        } catch {
+            /* keep overlay */
+        }
+    }
+
+    useWaitingRoomSync<{ rematchGameId?: string }>({
+        gameId: () => gameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => playerId,
+        enabled: () => gameState?.status === 'COMPLETED',
+        pollMode: () => 'playing',
+        fetchState: () => refreshRematchLink(),
+        onGameUpdate: data => {
+            if (data?.rematchGameId) rematchGameId = data.rematchGameId;
+            else void refreshRematchLink();
+        }
+    });
     /** Opening AI presentation is applied only once per board mount. */
     let openingHydrated = false;
 
@@ -427,6 +505,9 @@
             await initializeAudio();
             await audioSystem.enable();
             await loadGame();
+            if (gameState?.status === 'COMPLETED') {
+                void refreshRematchLink();
+            }
             // Don't await websocket setup - it can happen in background
             websocket.setupWebSocket().then(async () => {
                 await markPlayerPresent();
@@ -790,6 +871,19 @@
         }}
     />
 
+    {#if gameState?.status === 'COMPLETED'}
+        <div class="rematch-overlay">
+            <RematchActions
+                hasRematch={!!rematchGameId}
+                {rematchBusy}
+                {rematchError}
+                onRematch={handleRematch}
+                onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
+            />
+            <button class="game-button" onclick={() => goto('/')}>Home</button>
+        </div>
+    {/if}
+
     <FeedbackDialog
         isOpen={showFeedbackDialog}
         gameName="Galactopoly™"
@@ -802,6 +896,22 @@
 </div>
 
 <style>
+    .rematch-overlay {
+        position: fixed;
+        left: 50%;
+        bottom: 1.5rem;
+        transform: translateX(-50%);
+        z-index: 40;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        align-items: center;
+        padding: 0.75rem 1rem;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        border-radius: 0.75rem;
+    }
+
     .game-container {
         width: 100%;
         min-height: 100vh;

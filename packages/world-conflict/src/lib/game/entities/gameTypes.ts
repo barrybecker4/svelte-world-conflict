@@ -32,6 +32,8 @@ export interface PendingGameData {
     gameType?: string;
     players: Array<{ slotIndex: number; name: string }>;
     pendingConfiguration?: PendingGameConfiguration;
+    rematchArrivedSlots?: number[];
+    rematchGameId?: string;
 }
 
 export interface GameSettings {

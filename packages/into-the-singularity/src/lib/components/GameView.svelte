@@ -18,7 +18,9 @@
     } from '#lib/utils/currencyFormatting.js';
     import { formatBitcoinAmountOrThrow } from '#lib/game/utils/currencyDisplay.js';
     import { formatCompactCurrency } from '#lib/utils/compactNumberFormatting.js';
-    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { loadGameCreator, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { requestRematch } from '#lib/client/rematchApi.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import type {
         GameStateData,
         GameState,
@@ -76,7 +78,16 @@
     import DealModal from './modals/DealModal.svelte';
     import AcquisitionImpactModal from './modals/AcquisitionImpactModal.svelte';
     import PolicyQuestionModal from './PolicyQuestionModal.svelte';
-    import { CollapsibleSidePanel, FeedbackDialog, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
+    import {
+        CollapsibleSidePanel,
+        FeedbackDialog,
+        GameInstructionsModal,
+        ToastContainer,
+        toast,
+        RematchActions,
+        useWaitingRoomSync,
+        playPath
+    } from 'shared-ui';
     import { getEventsToToast } from '#lib/client/toastEvents.js';
     import { findNextUnseenAcquisitionImpactForAcquirer } from '#lib/client/acquisitionImpactFromEventLog.js';
     import { computeMilestonePatentSoundDelta } from '#lib/client/gameView/milestonePatentSoundDelta.js';
@@ -216,9 +227,85 @@
 
     /** From GET /api/game / WebSocket: completion state for victory/game-over UI */
     let gameStatus = $state<string | null>(null);
+    let rematchGameId = $state<string | undefined>(undefined);
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
     let gameWinnerCompanyId = $state<string | undefined>(undefined);
     let gameWinnerCompanyName = $state<string | undefined>(undefined);
     let gameEndReason = $state<string | undefined>(undefined);
+
+    function myRematchSlot(): number | null {
+        if (!gameId) return null;
+        const creator = loadGameCreator(gameId);
+        if (typeof creator?.playerSlotIndex === 'number') return creator.playerSlotIndex;
+        const seat = players.find(p => p.playerId === playerId);
+        return typeof seat?.slotIndex === 'number' ? seat.slotIndex : null;
+    }
+
+    function persistSeatForRematch(rematchId: string) {
+        if (!gameId) return;
+        const creator = loadGameCreator(gameId);
+        const slot = myRematchSlot();
+        const seat = players.find(p => p.slotIndex === slot) ?? players.find(p => p.playerId === playerId);
+        if (!seat || slot === null) return;
+        saveGameCreator(rematchId, {
+            playerId: seat.playerId,
+            playerSlotIndex: slot,
+            playerName: seat.name,
+            isCreator: creator?.isCreator ?? slot === 0
+        });
+    }
+
+    async function enterRematch(rematchId: string) {
+        persistSeatForRematch(rematchId);
+        rematchError = null;
+        await goto(playPath(rematchId));
+    }
+
+    async function handleRematchOrJoin() {
+        if (isSpectator || rematchBusy) return;
+        const slot = myRematchSlot();
+        if (!gameId || slot === null) {
+            rematchError = 'Not seated';
+            return;
+        }
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const result = await requestRematch(gameId, slot);
+            rematchGameId = result.rematchGameId;
+            await enterRematch(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to start rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function refreshRematchLink() {
+        if (!gameId) return;
+        try {
+            const response = await fetch(`/api/game/${gameId}`);
+            if (!response.ok) return;
+            const data = (await response.json()) as { rematchGameId?: string };
+            if (data.rematchGameId) rematchGameId = data.rematchGameId;
+        } catch {
+            /* keep overlay */
+        }
+    }
+
+    useWaitingRoomSync<{ rematchGameId?: string }>({
+        gameId: () => gameId ?? '',
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => playerId ?? undefined,
+        enabled: () => gameStatus === 'COMPLETED' && !isSpectator && !!gameId,
+        pollMode: () => 'playing',
+        fetchState: () => refreshRematchLink(),
+        onGameUpdate: data => {
+            if (data?.rematchGameId) rematchGameId = data.rematchGameId;
+            else void refreshRematchLink();
+        }
+    });
 
     const gameEndSetters = {
         setGameStatus: (v: string | null) => {
@@ -824,10 +911,12 @@
                             endReason?: string;
                             completedAt?: number;
                             players?: PlayerRecord[];
+                            rematchGameId?: string;
                         };
                         updateGameEndFromRecord(gameEndSetters, j);
                         if (typeof j.completedAt === 'number') completedAtFromApi = j.completedAt;
                         if (Array.isArray(j.players)) players = j.players;
+                        if (j.rematchGameId) rematchGameId = j.rematchGameId;
                     }
                 } catch {
                     /* ignore */
@@ -1225,6 +1314,21 @@
             }}
         />
 
+        {#if gameStatus === 'COMPLETED' && !isSpectator}
+            <div class="rematch-overlay">
+                <RematchActions
+                    hasRematch={!!rematchGameId}
+                    {rematchBusy}
+                    {rematchError}
+                    onRematch={handleRematchOrJoin}
+                    onJoinRematch={rematchGameId ? handleRematchOrJoin : undefined}
+                />
+                <button type="button" class="rounded-lg bg-gray-700 px-4 py-2 text-sm" onclick={() => goto('/')}>
+                    Home
+                </button>
+            </div>
+        {/if}
+
         <VictoryDialog
             isOpen={weWon && !victoryDialogDismissed && !isSpectator}
             onClose={() => {
@@ -1241,7 +1345,7 @@
             onPlayAgain={() => {
                 playClick();
                 victoryDialogDismissed = true;
-                goto('/');
+                void handleRematchOrJoin();
             }}
         />
 
@@ -1264,7 +1368,7 @@
             onPlayAgain={() => {
                 playClick();
                 gameOverDismissed = true;
-                goto('/');
+                void handleRematchOrJoin();
             }}
             eventLog={recapEventLog}
             occurredEventIds={gameStateData?.macro?.occurredEventIds}
@@ -1292,7 +1396,7 @@
             onPlayAgain={() => {
                 playClick();
                 showGameRecap = false;
-                goto('/');
+                void handleRematchOrJoin();
             }}
             {gameId}
             {recapMacroFromState}
@@ -1326,6 +1430,22 @@
 {/if}
 
 <style>
+    .rematch-overlay {
+        position: fixed;
+        left: 50%;
+        bottom: 1.5rem;
+        transform: translateX(-50%);
+        z-index: 40;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        align-items: center;
+        padding: 0.75rem 1rem;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        border-radius: 0.75rem;
+    }
+
     :global(.singularity-sidebar-panel) {
         background: #09090b;
         border-right: 1px solid #27272a;

@@ -19,6 +19,8 @@ type BaseGamePageData = {
 export type PendingGamePageData = BaseGamePageData & {
     status: 'PENDING';
     pendingConfiguration?: PendingGameConfiguration;
+    rematchArrivedSlots?: number[];
+    rematchGameId?: string;
 };
 
 export type ActiveOrCompletedGamePageData = BaseGamePageData & {

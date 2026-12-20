@@ -152,6 +152,8 @@ export interface GameState {
      * to persisted state so the reducer is self-contained for simulation steps (ADR 0009).
      */
     simulationAccumulatedDays?: number;
+    /** Optional sim phase; rematch treats `finished` like COMPLETED. */
+    phase?: string;
 }
 
 export interface GameRecord {
@@ -170,6 +172,8 @@ export interface GameRecord {
     pendingConfiguration?: PendingGameConfiguration;
     gameType?: 'MULTIPLAYER' | 'AI';
     playerSetups?: Map<number, PlayerSetup>; // Map slotIndex to PlayerSetup for PENDING games
+    rematchGameId?: string;
+    rematchArrivedSlots?: number[];
 }
 
 export interface PlayerRecord {
@@ -206,4 +210,5 @@ export interface GameStateData {
     actionSeq?: number;
     /** Persisted fractional-day accumulator — see `GameState.simulationAccumulatedDays`. */
     simulationAccumulatedDays?: number;
+    phase?: string;
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, Panel, Section } from 'shared-ui';
+    import { Button, Panel, Section, RematchActions } from 'shared-ui';
     import type { GameStateData, Player } from '#lib/game/state/GameState.js';
     import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
     import { SYMBOLS } from '#lib/game/constants/symbols.js';
@@ -10,7 +10,12 @@
     export let gameState: GameStateData;
     export let players: Player[];
     export let winner: Player | 'DRAWN_GAME' | null = null;
-    export let onPlayAgain: () => void = () => {};
+    export let hasRematch = false;
+    export let rematchBusy = false;
+    export let rematchError: string | null = null;
+    export let onRematch: () => void = () => {};
+    export let onJoinRematch: (() => void) | undefined = undefined;
+    export let onHome: () => void = () => {};
 
     let statisticsCalculator: PlayerStatisticsCalculator;
 
@@ -140,9 +145,17 @@
             {/each}
         </Section>
 
-        <!-- Play Again Button -->
         <Section title="" borderBottom={false}>
-            <Button variant="primary" size="lg" onclick={onPlayAgain} data-testid="play-again-btn">Play Again</Button>
+            <div class="summary-actions">
+                <RematchActions
+                    {hasRematch}
+                    {rematchBusy}
+                    {rematchError}
+                    {onRematch}
+                    {onJoinRematch}
+                />
+                <Button variant="secondary" size="lg" onclick={onHome} data-testid="play-again-btn">Home</Button>
+            </div>
         </Section>
     </Panel>
 </div>
@@ -323,5 +336,12 @@
     .stat-symbol {
         color: var(--color-gray-400, #9ca3af);
         font-size: 0.7rem;
+    }
+
+    .summary-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        align-items: stretch;
     }
 </style>

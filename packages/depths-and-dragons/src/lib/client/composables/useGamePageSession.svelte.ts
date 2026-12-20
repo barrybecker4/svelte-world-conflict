@@ -1,5 +1,7 @@
 import { onDestroy, onMount } from 'svelte';
 import { goto } from '$app/navigation';
+import { playPath, useRematchNavigation } from 'shared-ui';
+import { requestRematch, requestRematchArrival } from '#lib/client/gameController/rematchApi.js';
 import { WebSocketClient } from 'multiplayer-framework/client';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
@@ -72,6 +74,8 @@ export function useGamePageSession(getGameId: () => string) {
     let levelUpHpRollTotal = $state<number | null>(null);
     let levelUpHpRolling = $state(false);
     let pendingLevelUpResyncKey = $state<string | null>(null);
+    let rematchArriveSentForGameId = $state<string | null>(null);
+    let loadedGameId = $state<string | null>(null);
 
     const errorReporter = {
         onBackgroundWarning: (message: string) => {
@@ -370,6 +374,9 @@ export function useGamePageSession(getGameId: () => string) {
                     uiPhase = 'waiting';
                     connectLobbyWebSocket();
                     syncPoll.syncIfNeeded();
+                    if (g.rematchArrivedSlots !== undefined && action.savedSlot != null) {
+                        void announceRematchArrival(action.savedSlot);
+                    }
                     return;
                 case 'applyPlaying':
                     applyGameState(action.game);
@@ -560,6 +567,46 @@ export function useGamePageSession(getGameId: () => string) {
         goto('/?view=lobby');
     }
 
+    const rematch = useRematchNavigation({
+        createRematch: async () => {
+            const result = await requestRematch(getGameId(), playerSlot);
+            return result.rematchGameId;
+        },
+        getRematchGameId: () => game?.rematchGameId,
+        persistSeat: rematchId => {
+            const saved = storage.loadGameCreator(getGameId());
+            const seat = game?.players.find(p => p.slotIndex === playerSlot);
+            storage.saveGameCreator(rematchId, {
+                playerId: String(playerSlot),
+                playerSlotIndex: playerSlot,
+                playerName: seat?.name || saved?.playerName || '',
+                claimId: saved?.claimId || crypto.randomUUID()
+            });
+        },
+        gotoGame: rematchId => goto(playPath(rematchId)),
+        afterEnter: async () => {
+            rematchArriveSentForGameId = null;
+            loadedGameId = null;
+            teardown();
+            await loadGame();
+        },
+        onRematchLinked: rematchGameId => {
+            if (game) game = { ...game, rematchGameId };
+        }
+    });
+
+    async function announceRematchArrival(slot: number) {
+        const gameId = getGameId();
+        if (rematchArriveSentForGameId === gameId) return;
+        rematchArriveSentForGameId = gameId;
+        try {
+            await requestRematchArrival(gameId, slot);
+            await loadGame({ silent: true });
+        } catch {
+            rematchArriveSentForGameId = null;
+        }
+    }
+
     const session = useDndSession(
         () => String(playerSlot),
         createDmSessionCallbacks({
@@ -696,6 +743,16 @@ export function useGamePageSession(getGameId: () => string) {
         }
         void initializeDndAudio();
         await loadGame();
+        loadedGameId = getGameId();
+    });
+
+    $effect(() => {
+        const id = getGameId();
+        if (!id || loadedGameId === null || id === loadedGameId) return;
+        rematchArriveSentForGameId = null;
+        loadedGameId = id;
+        teardown();
+        void loadGame();
     });
 
     onDestroy(() => {
@@ -818,6 +875,14 @@ export function useGamePageSession(getGameId: () => string) {
         handleResume,
         leaveToHome,
         loadGame,
+        get rematchBusy() {
+            return rematch.rematchBusy;
+        },
+        get rematchError() {
+            return rematch.rematchError;
+        },
+        handleRematch: rematch.handleRematch,
+        handleJoinRematch: rematch.handleJoinRematch,
         handleReclaimSlot: (slotIndex: number) => {
             if (!pendingClaimId || !availableRejoinSlots.includes(slotIndex)) return;
             void completeSlotClaim(slotIndex, pendingClaimId);

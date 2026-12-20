@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, Modal } from 'shared-ui';
+    import { Button, Modal, RematchActions } from 'shared-ui';
     import type { GameRecord } from '#lib/game/types.js';
     import {
         buildEndgameSummaryRows,
@@ -12,10 +12,23 @@
         open: boolean;
         game: GameRecord;
         onclose: () => void;
-        onPlayAgain?: () => void;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
     }
 
-    let { open, game, onclose, onPlayAgain }: Props = $props();
+    let {
+        open,
+        game,
+        onclose,
+        rematchBusy = false,
+        rematchError = null,
+        onRematch,
+        onJoinRematch
+    }: Props = $props();
+
+    const hasRematch = $derived(!!game.rematchGameId);
 
     const rows = $derived(buildEndgameSummaryRows(game));
     const winners = $derived(
@@ -105,15 +118,14 @@
         </div>
 
         <div class="actions">
-            {#if onPlayAgain}
-                <Button
-                    variant="primary"
-                    size="md"
-                    onclick={onPlayAgain}
-                    data-testid="babble-game-summary-play-again"
-                >
-                    Play Again
-                </Button>
+            {#if onRematch}
+                <RematchActions
+                    {hasRematch}
+                    {rematchBusy}
+                    {rematchError}
+                    {onRematch}
+                    onJoinRematch={hasRematch ? onJoinRematch : undefined}
+                />
             {/if}
             <Button
                 variant="secondary"

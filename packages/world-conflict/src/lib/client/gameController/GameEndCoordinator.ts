@@ -4,8 +4,6 @@ import { checkGameEnd } from '#lib/game/mechanics/endGameLogic.js';
 import type { Player, GameStateData } from '#lib/game/entities/gameTypes.js';
 import { ModalManager } from './ModalManager';
 import { TurnTimerCoordinator } from './TurnTimerCoordinator';
-import { removeGameCreator } from '#lib/client/stores/clientStorage.js';
-
 /**
  * Coordinates game end detection and presentation
  */
@@ -52,9 +50,6 @@ export class GameEndCoordinator {
             }
 
             this.turnTimerCoordinator.stopTimer();
-
-            // Clean up localStorage entry for this game since it's completed
-            removeGameCreator(this.gameId);
 
             const isWinner = endResult.winner !== 'DRAWN_GAME' && endResult.winner?.slotIndex === this.playerSlotIndex;
 

@@ -81,6 +81,11 @@
         onPause: () => void;
         onResume: () => void;
         onLeave: () => void;
+        hasRematch?: boolean;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
         onFeedback: () => void;
         onSend: (
             text: string,
@@ -133,6 +138,11 @@
         onPause,
         onResume,
         onLeave,
+        hasRematch = false,
+        rematchBusy = false,
+        rematchError = null,
+        onRematch,
+        onJoinRematch,
         onFeedback,
         onSend,
         onLevelUpTakeAverage,
@@ -219,7 +229,16 @@
         <DndInstructionsModal isOpen={showInstructionsModal} userName={myDisplayName} onClose={onCloseInstructions} />
     {/if}
     {#if isGameCompleted && displayOutcome}
-        <GameEndOverlay outcome={displayOutcome} {scenarioTitle} {onLeave} />
+        <GameEndOverlay
+            outcome={displayOutcome}
+            {scenarioTitle}
+            {onLeave}
+            {hasRematch}
+            {rematchBusy}
+            {rematchError}
+            {onRematch}
+            {onJoinRematch}
+        />
     {/if}
     {#if levelUpCeremonyActive && ownPendingLevelUp && ownSheet}
         <LevelUpCeremonyOverlay

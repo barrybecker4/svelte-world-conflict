@@ -34,8 +34,15 @@ export interface GameRecord {
         playerSlots: Array<{
             slotIndex: number;
             type: PlayerSlotType;
-            name: string;
+            name?: string;
             customName?: string;
+            reservedFor?: string;
+            defaultName?: string;
+            color?: string;
+            colorStart?: string;
+            colorEnd?: string;
+            highlightStart?: string;
+            highlightEnd?: string;
         }>;
         settings?: {
             mapSize: string;
@@ -44,6 +51,13 @@ export interface GameRecord {
             timeLimit?: number;
         };
     };
+
+    /** Sibling rematch game id; set on the COMPLETED source. */
+    rematchGameId?: string;
+    /** Human seats that opened a rematch lobby. */
+    rematchArrivedSlots?: number[];
+    /** OCC version used by the shared rematch kit; mirrors lastMoveAt. */
+    lastUpdateAt?: number;
 }
 
 /** Summary info for listing open games */

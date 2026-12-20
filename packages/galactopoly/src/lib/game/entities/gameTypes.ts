@@ -128,6 +128,8 @@ export interface PendingGameData {
     gameType?: string;
     players: Array<{ slotIndex: number; name: string }>;
     pendingConfiguration?: PendingGameConfiguration;
+    rematchArrivedSlots?: number[];
+    rematchGameId?: string;
 }
 
 export interface Building {
@@ -144,6 +146,8 @@ export interface JailStatus {
 export interface GalactopolyGameStateData {
     gameId: string;
     status: GameStatus;
+    /** Optional sim phase; rematch treats `finished` like COMPLETED. */
+    phase?: string;
     players: Player[];
     currentPlayerSlot: number;
     turnNumber: number;
@@ -245,6 +249,8 @@ export interface GameRecord {
      * can return presentation even if the create/start HTTP stash was missed.
      */
     openingPresentation?: GalactopolyActionPresentation;
+    rematchGameId?: string;
+    rematchArrivedSlots?: number[];
 }
 
 export type PlayerEventType =

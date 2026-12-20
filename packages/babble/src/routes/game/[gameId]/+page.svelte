@@ -11,6 +11,8 @@
         TurnBanner,
         useNamedSeatGameRoom,
         useWaitingRoomSync,
+        useRematchNavigation,
+        playPath,
         type TurnBannerPlayer
     } from 'shared-ui';
     import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
@@ -68,6 +70,7 @@
     let showGameSummary = $state(false);
     let sidePanelOpen = $state(false);
     let exchanging = $state(false);
+    let rematchArriveSentForGameId = $state<string | null>(null);
 
     /** Private draft: cell key -> tile + blankAs */
     let draft = $state<DraftMap>({});
@@ -164,6 +167,62 @@
             syncRackOrderFromGame(game);
             refreshHints(game);
         }
+    });
+
+    const rematch = useRematchNavigation({
+        createRematch: async () => {
+            if (room.mySlotIndex === null) throw new Error('Not seated');
+            const result = await new GameApiClient(gameId).rematch(room.mySlotIndex);
+            return result.rematchGameId;
+        },
+        getRematchGameId: () => room.game?.rematchGameId,
+        persistSeat: rematchId => {
+            const slot = room.mySlotIndex;
+            const seat = slot !== null ? room.game?.players.find(p => p.slotIndex === slot) : undefined;
+            if (seat?.name.trim()) {
+                storage.saveGameCreator(rematchId, {
+                    playerId: String(seat.slotIndex),
+                    playerSlotIndex: seat.slotIndex,
+                    playerName: seat.name
+                });
+            }
+        },
+        gotoGame: rematchId => goto(playPath(rematchId)),
+        afterEnter: async () => {
+            rematchArriveSentForGameId = null;
+            showGameSummary = false;
+            await room.loadGame();
+        },
+        onRematchLinked: rematchGameId => {
+            if (room.game) room.game = { ...room.game, rematchGameId };
+        },
+        onRematchFailed: () => {
+            showGameSummary = true;
+        }
+    });
+
+    async function announceRematchArrival(slot: number) {
+        try {
+            const result = await new GameApiClient(gameId).arrive(slot);
+            if (result.game) {
+                room.game = result.game;
+            }
+            await room.loadGame({ silent: true });
+        } catch {
+            rematchArriveSentForGameId = null;
+            await room.loadGame({ silent: true });
+        }
+    }
+
+    $effect(() => {
+        const g = room.game;
+        const slot = room.mySlotIndex;
+        if (!g || room.uiPhase !== 'waiting' || slot === null) return;
+        if (g.status !== 'PENDING') return;
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === g.gameId) return;
+        rematchArriveSentForGameId = g.gameId;
+        void announceRematchArrival(slot);
     });
 
     const isHost = $derived(
@@ -612,7 +671,10 @@
         open={showGameSummary}
         game={room.game}
         onclose={() => (showGameSummary = false)}
-        onPlayAgain={() => goto('/')}
+        rematchBusy={rematch.rematchBusy}
+        rematchError={rematch.rematchError}
+        onRematch={() => void rematch.handleRematch()}
+        onJoinRematch={room.game.rematchGameId ? () => void rematch.handleJoinRematch() : undefined}
     />
 {/if}
 
@@ -690,6 +752,12 @@
                         showGameSummary = true;
                     }}
                     onLeave={() => goto('/')}
+                    rematchBusy={rematch.rematchBusy}
+                    rematchError={rematch.rematchError}
+                    onRematch={isGameOver ? () => void rematch.handleRematch() : undefined}
+                    onJoinRematch={
+                        isGameOver && g.rematchGameId ? () => void rematch.handleJoinRematch() : undefined
+                    }
                 />
             {/snippet}
             {#snippet main()}

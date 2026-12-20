@@ -65,6 +65,8 @@ export interface GameRecord {
     lastUpdateAt: number;
     currentPlayerSlot: number;
     hostSlotIndex?: 0 | 1;
+    rematchGameId?: string;
+    rematchArrivedSlots?: number[];
 }
 
 export interface OpenGameInfo {

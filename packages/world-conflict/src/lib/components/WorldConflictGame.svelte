@@ -8,7 +8,9 @@
         GameInstructionsModal,
         ConfirmationModal,
         TurnBanner,
-        CollapsibleSidePanel
+        CollapsibleSidePanel,
+        useWaitingRoomSync,
+        playPath
     } from 'shared-ui';
     import GameInfoPanel from './GameInfoPanel.svelte';
     import GameSummaryPanel from './GameSummaryPanel.svelte';
@@ -25,6 +27,9 @@
     import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { audioSystem } from '#lib/client/audio/AudioSystem.js';
     import { SOUNDS, SOUND_ICONS } from '#lib/client/audio/sounds.js';
+    import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
+    import { loadGameCreator, saveGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
     export let gameId: string;
     export let playerId: string;
@@ -63,6 +68,9 @@
     let showSoundTestModal = false;
     let showResignConfirmModal = false;
     let sidePanelOpen = false;
+    let rematchGameId: string | undefined;
+    let rematchBusy = false;
+    let rematchError: string | null = null;
 
     // Ad configuration
     $: adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
@@ -144,10 +152,83 @@
         controller.destroy();
     });
 
-    function handlePlayAgain() {
-        controller.destroy();
-        window.location.href = '/';
+    function persistSeatForRematch(rematchId: string) {
+        const seat = $players.find(p => p.slotIndex === playerSlotIndex);
+        const creator = loadGameCreator(gameId);
+        if (seat && !seat.isAI) {
+            saveGameCreator(rematchId, {
+                playerId: String(seat.slotIndex),
+                playerSlotIndex: seat.slotIndex,
+                playerName: seat.name,
+                isCreator: creator?.isCreator ?? seat.slotIndex === 0
+            });
+        }
     }
+
+    async function enterRematch(rematchId: string) {
+        persistSeatForRematch(rematchId);
+        controller.destroy();
+        rematchError = null;
+        await goto(playPath(rematchId));
+    }
+
+    async function handleRematch() {
+        if (rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const result = await new GameApiClient(gameId).rematch(playerSlotIndex);
+            rematchGameId = result.rematchGameId;
+            await enterRematch(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to start rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        if (rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const result = await new GameApiClient(gameId).rematch(playerSlotIndex);
+            rematchGameId = result.rematchGameId;
+            await enterRematch(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to join rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    function handleHome() {
+        controller.destroy();
+        void goto('/');
+    }
+
+    async function refreshRematchLink() {
+        try {
+            const data = await new GameApiClient(gameId).getGameState();
+            if (data.rematchGameId) rematchGameId = data.rematchGameId;
+        } catch {
+            /* keep the current overlay if the refresh fails */
+        }
+    }
+
+    useWaitingRoomSync<{ gameData?: { rematchGameId?: string } }>({
+        gameId: () => gameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => playerId,
+        enabled: () => true,
+        pollMode: () => 'playing',
+        fetchState: () => refreshRematchLink(),
+        onGameUpdate: data => {
+            const linked = data?.gameData?.rematchGameId;
+            if (linked) rematchGameId = linked;
+            else void refreshRematchLink();
+        }
+    });
 
     function handleVictoryBannerComplete() {
         showVictoryBanner = false;
@@ -173,7 +254,12 @@
                                 gameState={$gameState}
                                 players={$players}
                                 winner={gameWinner}
-                                onPlayAgain={handlePlayAgain}
+                                hasRematch={!!rematchGameId}
+                                {rematchBusy}
+                                {rematchError}
+                                onRematch={handleRematch}
+                                onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
+                                onHome={handleHome}
                             />
                         {:else if inBuildMode && buildRegion !== null}
                             <TempleUpgradePanel

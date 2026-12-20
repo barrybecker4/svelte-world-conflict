@@ -96,6 +96,8 @@ export interface GameRecord {
     connectedAt?: Record<string, number>;
     createdAt: number;
     lastUpdateAt?: number;
+    rematchGameId?: string;
+    rematchArrivedSlots?: number[];
 }
 
 export interface OpenGameInfo {

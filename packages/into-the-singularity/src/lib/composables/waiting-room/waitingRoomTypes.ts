@@ -6,6 +6,8 @@ export interface WaitingRoomGame {
     hostSlotIndex?: number;
     players: PlayerRecord[];
     pendingConfiguration?: PendingGameConfiguration;
+    rematchArrivedSlots?: number[];
+    rematchGameId?: string;
 }
 
 export interface WaitingRoomLeaveResult {

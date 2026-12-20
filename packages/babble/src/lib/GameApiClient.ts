@@ -7,8 +7,16 @@ import {
     postNamedSeatJoin,
     postJson,
     postJsonRejectingConflict,
-    postNamedSeatStart
+    postNamedSeatStart,
+    postRematch,
+    postRematchArrive
 } from 'multiplayer-framework/shared';
+
+export type RematchResponse = {
+    rematchGameId: string;
+    game: GameRecord;
+    created: boolean;
+};
 
 export interface CreateGameResponse {
     gameId: string;
@@ -87,5 +95,13 @@ export class GameApiClient {
 
     async exchange(body: { playerSlotIndex: number; tileIds: string[] }): Promise<ActionResponse> {
         return postJson(`/api/game/${this.gameId}/exchange`, body, 'exchange');
+    }
+
+    async rematch(playerSlotIndex: number): Promise<RematchResponse> {
+        return postRematch(this.gameId, playerSlotIndex);
+    }
+
+    async arrive(playerSlotIndex: number): Promise<{ started: boolean; game: GameRecord }> {
+        return postRematchArrive(this.gameId, playerSlotIndex);
     }
 }

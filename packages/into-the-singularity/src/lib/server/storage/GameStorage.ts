@@ -141,6 +141,10 @@ export class GameStorage {
         return fromKv ?? null;
     }
 
+    loadGame(gameId: string): Promise<GameRecord | null> {
+        return this.getGame(gameId);
+    }
+
     /** Ensure the GameRoom DO tick loop is running for an ACTIVE game (e.g. after refresh). */
     async ensureGameRoomStarted(game: GameRecord): Promise<boolean> {
         if (game.status !== 'ACTIVE' || !game.gameState) {

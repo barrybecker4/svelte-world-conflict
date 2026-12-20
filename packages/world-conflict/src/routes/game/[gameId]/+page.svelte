@@ -8,34 +8,34 @@
     import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
 
-    let gameState = 'loading'; // 'loading', 'waiting', 'playing', 'error'
-    let game: any = null;
-    let currentPlayer: any = null;
-    let error: string | null = null;
-    let loading = true;
-    let prevGameId: string | null = null;
-    let mounted = false;
+    let gameState = $state('loading'); // 'loading', 'waiting', 'playing', 'error'
+    let game: any = $state(null);
+    let currentPlayer: any = $state(null);
+    let error: string | null = $state(null);
+    let loading = $state(true);
+    let rematchArriveSentForGameId: string | null = $state(null);
+    let loadedGameId = $state<string | null>(null);
 
-    $: gameIdParam = page.params.gameId as string;
+    const gameIdParam = $derived(page.params.gameId as string);
 
-    // Reload when gameId param changes after mount (e.g. new game after resign + create).
-    // Initial load is in onMount to avoid fetch during SSR.
-    $: if (mounted && gameIdParam && gameIdParam !== prevGameId) {
-        prevGameId = gameIdParam;
+    onMount(() => {
+        if (gameIdParam) {
+            loadedGameId = gameIdParam;
+            void loadGameData();
+        }
+    });
+
+    $effect(() => {
+        const id = gameIdParam;
+        if (!id || loadedGameId === null || id === loadedGameId) return;
+        loadedGameId = id;
         game = null;
         currentPlayer = null;
         error = null;
         gameState = 'loading';
         loading = true;
-        loadGameData();
-    }
-
-    onMount(() => {
-        if (gameIdParam) {
-            prevGameId = gameIdParam;
-            mounted = true;
-            loadGameData();
-        }
+        rematchArriveSentForGameId = null;
+        void loadGameData();
     });
 
     async function loadGameData() {
@@ -46,11 +46,9 @@
         try {
             currentPlayer = loadGameCreator(gameId);
 
-            // Load game state
             const apiClient = new GameApiClient(gameId);
             const data = await apiClient.getGameState();
 
-            // Only apply if we're still on the same game (avoid stale load overwriting new game)
             if (page.params.gameId !== gameId) {
                 return;
             }
@@ -60,14 +58,15 @@
             if (game.status === 'PENDING') {
                 gameState = 'waiting';
             } else if (game.status === 'ACTIVE') {
-                // For ACTIVE games, player data is required
                 if (!currentPlayer) {
                     throw new Error('Player data not found. Please rejoin the game.');
                 }
                 gameState = 'playing';
             } else if (game.status === 'COMPLETED') {
-                // Resigned or finished game - don't show as "in progress"
-                throw new Error('This game has ended. Return home to start a new game.');
+                if (!currentPlayer) {
+                    throw new Error('Player data not found. Please rejoin the game.');
+                }
+                gameState = 'playing';
             } else {
                 throw new Error(`Unexpected game status: ${game.status}`);
             }
@@ -83,7 +82,7 @@
     }
 
     function handleRetry() {
-        loadGameData();
+        void loadGameData();
     }
 
     function handleReturnHome() {
@@ -91,12 +90,32 @@
     }
 
     function handleGameStarted() {
-        loadGameData();
+        void loadGameData();
     }
 
     function handleGameLeft() {
         goto('/?view=lobby');
     }
+
+    $effect(() => {
+        if (gameState !== 'waiting' || game?.status !== 'PENDING' || game.rematchArrivedSlots === undefined) {
+            return;
+        }
+        const id = gameIdParam;
+        const creator = currentPlayer;
+        if (!id || rematchArriveSentForGameId === id || !creator || typeof creator.playerSlotIndex !== 'number') {
+            return;
+        }
+        rematchArriveSentForGameId = id;
+        void new GameApiClient(id)
+            .arrive(creator.playerSlotIndex)
+            .then(result => {
+                if (result.started) void loadGameData();
+            })
+            .catch(() => {
+                rematchArriveSentForGameId = null;
+            });
+    });
 </script>
 
 <LoadingState

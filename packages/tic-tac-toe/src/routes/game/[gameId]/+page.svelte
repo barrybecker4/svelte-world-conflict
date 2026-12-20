@@ -2,7 +2,14 @@
     import { onMount } from 'svelte';
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
-    import { LoadingState, Button, useWaitingRoomSync, LOBBY_HOME_PATH } from 'shared-ui';
+    import {
+        playPath,
+        LoadingState,
+        Button,
+        RematchActions,
+        useWaitingRoomSync,
+        LOBBY_HOME_PATH
+    } from 'shared-ui';
     import TttWaitingRoom from '#lib/components/TttWaitingRoom.svelte';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
@@ -19,39 +26,43 @@
     let mySlotIndex = $state<number | null>(null);
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
+    let rematchArriveSentForGameId = $state<string | null>(null);
+    let loadedGameId: string | null = null;
 
     const gameId = $derived(page.params.gameId as string);
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (phase === 'waiting') return 'waiting';
-        if (phase === 'playing') return 'playing';
+        if (phase === 'playing' || phase === 'completed') return 'playing';
         return 'none';
     }
 
-    function handleWsGameUpdate(state: TTTState & { status?: string }) {
-        if (state && typeof state === 'object' && 'board' in state) {
-            const newState = state as TTTState;
+    function handleWsGameUpdate(raw: TTTState & { status?: string; rematchGameId?: string }) {
+        if (raw && typeof raw === 'object' && 'board' in raw) {
+            const { status: _wsStatus, rematchGameId, ...rest } = raw;
+            const newState = rest as TTTState;
             tttState = newState;
-            if (
-                phase === 'playing' &&
-                newState.winner !== null &&
-                newState.winner !== 'draw' &&
-                mySlotIndex !== null &&
-                typeof window !== 'undefined'
-            ) {
+            if (rematchGameId && game) {
+                game = { ...game, rematchGameId };
+            }
+            if (phase === 'playing' && newState.winner !== null && mySlotIndex !== null) {
                 phase = 'completed';
                 if (game) game = { ...game, status: 'COMPLETED', tttState: newState };
-                const sound = mySlotIndex === newState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
-                audioSystem.playSound(sound).catch(() => {});
+                if (newState.winner !== 'draw') {
+                    const sound = mySlotIndex === newState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
+                    audioSystem.playSound(sound).catch(() => {});
+                }
             }
         }
     }
 
-    useWaitingRoomSync<TTTState & { status?: string }>({
+    useWaitingRoomSync<TTTState & { status?: string; rematchGameId?: string }>({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => phase === 'playing',
+        enabled: () => phase === 'playing' || phase === 'completed',
         pollMode: syncPollMode,
         fetchState: () => loadGame({ silent: true }),
         onGameUpdate: handleWsGameUpdate,
@@ -121,12 +132,7 @@
             if (res.status === 'COMPLETED') {
                 game = { ...game, status: 'COMPLETED', tttState: res.gameState };
                 phase = 'completed';
-                if (
-                    res.gameState.winner !== null &&
-                    res.gameState.winner !== 'draw' &&
-                    mySlotIndex !== null &&
-                    typeof window !== 'undefined'
-                ) {
+                if (res.gameState.winner !== null && res.gameState.winner !== 'draw' && mySlotIndex !== null) {
                     const sound = mySlotIndex === res.gameState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
                     audioSystem.playSound(sound).catch(() => {});
                 }
@@ -136,8 +142,106 @@
         }
     }
 
+    function persistSeatForRematch(rematchId: string) {
+        const seat =
+            mySlotIndex !== null ? game?.players.find(p => p.slotIndex === mySlotIndex) : undefined;
+        if (seat?.name.trim()) {
+            storage.saveGameCreator(rematchId, {
+                playerId: String(seat.slotIndex),
+                playerSlotIndex: seat.slotIndex,
+                playerName: seat.name
+            });
+            storage.savePlayerName(seat.name);
+        }
+    }
+
+    async function enterRematchGame(rematchId: string) {
+        persistSeatForRematch(rematchId);
+        rematchError = null;
+        await goto(playPath(rematchId));
+        loadedGameId = rematchId;
+        rematchArriveSentForGameId = null;
+        await loadGame();
+    }
+
+    async function handleRematch() {
+        if (!game || mySlotIndex === null || rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(mySlotIndex);
+            game = { ...game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to start rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        if (!game || mySlotIndex === null || rematchBusy) {
+            if (!game?.rematchGameId) rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        if (!game.rematchGameId) {
+            rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(mySlotIndex);
+            game = { ...game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to join rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function announceRematchArrival(slot: number) {
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.arrive(slot);
+            if (result.game) {
+                game = result.game;
+                if (result.game.status === 'ACTIVE' || result.started) {
+                    tttState = result.game.tttState;
+                    phase = 'playing';
+                }
+            }
+        } catch {
+            rematchArriveSentForGameId = null;
+            await loadGame({ silent: true });
+        }
+    }
+
+    $effect(() => {
+        const g = game;
+        const slot = mySlotIndex;
+        if (!g || phase !== 'waiting' || slot === null) return;
+        if (g.status !== 'PENDING') return;
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === g.gameId) return;
+        rematchArriveSentForGameId = g.gameId;
+        void announceRematchArrival(slot);
+    });
+
+    $effect(() => {
+        const id = gameId;
+        if (!id || id === loadedGameId) return;
+        loadedGameId = id;
+        rematchArriveSentForGameId = null;
+        void loadGame();
+    });
+
     onMount(() => {
-        loadGame();
+        loadedGameId = gameId;
+        void loadGame();
     });
 </script>
 
@@ -166,6 +270,15 @@
             disabled={phase === 'completed'}
             onPlace={handlePlace}
         />
+        {#if phase === 'completed' && mySlotIndex !== null}
+            <RematchActions
+                hasRematch={!!game.rematchGameId}
+                {rematchBusy}
+                {rematchError}
+                onRematch={handleRematch}
+                onJoinRematch={game.rematchGameId ? handleJoinRematch : undefined}
+            />
+        {/if}
         <Button variant="secondary" onclick={() => goto(LOBBY_HOME_PATH)}>Back to lobby</Button>
     </div>
 {:else}

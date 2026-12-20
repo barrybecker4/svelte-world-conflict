@@ -49,6 +49,9 @@ export interface GameStateResponse {
     pendingConfiguration?: {
         playerSlots: PlayerSlot[];
     };
+    rematchGameId?: string;
+    rematchArrivedSlots?: number[];
+    hostSlotIndex?: number;
 }
 
 export interface CreateGameConfig {
@@ -248,6 +251,24 @@ export class GameApiClient {
         });
 
         return GameApiClient.handleResponse<ResignResponse>(response, 'resign from game');
+    }
+
+    async rematch(playerSlotIndex: number): Promise<{ rematchGameId: string; created: boolean }> {
+        const response = await fetch(`/api/game/${this.gameId}/rematch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerSlotIndex })
+        });
+        return GameApiClient.handleResponse(response, 'create rematch');
+    }
+
+    async arrive(playerSlotIndex: number): Promise<{ started: boolean }> {
+        const response = await fetch(`/api/game/${this.gameId}/arrive`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerSlotIndex })
+        });
+        return GameApiClient.handleResponse(response, 'record rematch arrival');
     }
 
     /**

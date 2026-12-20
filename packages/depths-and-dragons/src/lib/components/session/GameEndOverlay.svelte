@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { Button, useDraggableModal } from 'shared-ui';
+    import { Button, RematchActions, useDraggableModal } from 'shared-ui';
     import { dndAudioSystem } from '#lib/client/audio/DndAudioSystem.js';
     import { SOUNDS } from '#lib/client/audio/sounds.js';
 
@@ -8,9 +8,23 @@
         outcome: 'success' | 'failure';
         scenarioTitle: string;
         onLeave: () => void;
+        hasRematch?: boolean;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
     }
 
-    let { outcome, scenarioTitle, onLeave }: Props = $props();
+    let {
+        outcome,
+        scenarioTitle,
+        onLeave,
+        hasRematch = false,
+        rematchBusy = false,
+        rematchError = null,
+        onRematch,
+        onJoinRematch
+    }: Props = $props();
 
     const headline = $derived(outcome === 'success' ? 'Adventure complete' : 'Adventure ended in defeat');
 
@@ -42,7 +56,16 @@
                     The party could not overcome the challenges of <em>{scenarioTitle}</em>. The tale ends here.
                 {/if}
             </p>
-            <Button variant="primary" class="mt-4" onclick={onLeave}>Play again</Button>
+            <div class="mt-4 flex flex-col gap-2">
+                <RematchActions
+                    {hasRematch}
+                    {rematchBusy}
+                    {rematchError}
+                    {onRematch}
+                    {onJoinRematch}
+                />
+                <Button variant="secondary" onclick={onLeave}>Home</Button>
+            </div>
         </div>
     </div>
 </div>

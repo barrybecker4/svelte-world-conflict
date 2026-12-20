@@ -76,14 +76,22 @@ export class GameStorage {
             const merged = mergeNamedSeatKvAndRemote(kvVersioned, remoteGame);
             if (!merged) return null;
             const { lastUpdateAt, ...rest } = merged;
-            return { ...rest, lastMoveAt: lastUpdateAt ?? merged.lastMoveAt };
+            const version = lastUpdateAt ?? merged.lastMoveAt;
+            return { ...rest, lastMoveAt: version, lastUpdateAt: version };
         } catch (error) {
             logger.error(`Error getting World Conflict game ${gameId}:`, error);
             return null;
         }
     }
 
+    async loadGame(gameId: string): Promise<GameRecord | null> {
+        return this.getGame(gameId);
+    }
+
     saveGame(game: GameRecord, expectedLastMoveAt?: number): Promise<void> {
+        if (typeof game.lastUpdateAt === 'number') {
+            game.lastMoveAt = game.lastUpdateAt;
+        }
         if (game.worldConflictState?.endResult != null && game.status !== 'COMPLETED') {
             logger.warn(`Game ${game.gameId} has endResult but status is ${game.status}. Auto-fixing to COMPLETED.`);
             game.status = 'COMPLETED';

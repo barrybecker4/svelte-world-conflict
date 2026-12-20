@@ -119,12 +119,14 @@ async function gameUpdate(game: GameRecord): Promise<void> {
         endReason?: string;
         lastUpdateAt?: number;
         players: typeof game.players;
+        rematchGameId?: string;
     } = {
         type: 'gameUpdate',
         gameId: game.gameId,
         gameState: gameStateData,
         lastUpdateAt: game.lastUpdateAt,
         players: game.players,
+        ...(game.rematchGameId ? { rematchGameId: game.rematchGameId } : {}),
         ...(game.status && { status: game.status }),
         ...(game.winnerCompanyId && { winnerCompanyId: game.winnerCompanyId }),
         ...(winnerCompanyName && { winnerCompanyName }),
@@ -216,7 +218,9 @@ async function playerLeft(gameId: string, playerId: string, game: GameRecord): P
     await notifyClients(gameId, message);
 }
 
-function gameRecordToLobbySummary(gameRecord: GameRecord): LobbyGameSummary & { hostSlotIndex?: number } {
+function gameRecordToLobbySummary(
+    gameRecord: GameRecord
+): LobbyGameSummary & { hostSlotIndex?: number; rematchArrivedSlots?: number[]; rematchGameId?: string } {
     const slotsLen = gameRecord.pendingConfiguration?.playerSlots?.length;
     const configMax = gameRecord.gameState?.config?.maxPlayers;
     return {
@@ -228,7 +232,9 @@ function gameRecordToLobbySummary(gameRecord: GameRecord): LobbyGameSummary & { 
         maxPlayers: slotsLen ?? configMax ?? MAX_PLAYERS_LIMIT,
         createdAt: gameRecord.createdAt,
         players: gameRecord.players,
-        pendingConfiguration: gameRecord.pendingConfiguration
+        pendingConfiguration: gameRecord.pendingConfiguration,
+        rematchArrivedSlots: gameRecord.rematchArrivedSlots,
+        rematchGameId: gameRecord.rematchGameId
     };
 }
 

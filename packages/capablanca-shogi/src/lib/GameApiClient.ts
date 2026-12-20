@@ -4,7 +4,9 @@ import {
     fetchGameById,
     fetchOpenGames,
     postNamedSeatJoin,
-    postJson
+    postJson,
+    postRematch,
+    postRematchArrive
 } from 'multiplayer-framework/shared';
 
 export type CreateGameSeat =
@@ -80,5 +82,13 @@ export class GameApiClient {
 
     async resign(playerSlotIndex: number): Promise<{ gameState: CSCState; status: string }> {
         return postJson(`/api/game/${this.gameId}/resign`, { playerSlotIndex }, 'resign');
+    }
+
+    async rematch(playerSlotIndex: number): Promise<{ rematchGameId: string; game: GameRecord; created: boolean }> {
+        return postRematch(this.gameId, playerSlotIndex);
+    }
+
+    async arrive(playerSlotIndex: number): Promise<{ started: boolean; game: GameRecord }> {
+        return postRematchArrive(this.gameId, playerSlotIndex);
     }
 }

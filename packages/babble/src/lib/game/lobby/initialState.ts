@@ -2,7 +2,7 @@ import { PLAYER_COLORS, type PlayMode } from '../constants';
 import { createEmptyBoard, createFullBag, premiumGrid } from '../board/tiles';
 import type { BabbleGameState, GameRecord, Player } from '../types';
 
-function createInitialBabbleState(opts: {
+export function createInitialBabbleState(opts: {
     playMode: PlayMode;
     hintsEnabled: boolean;
     turnSeconds: number | null;

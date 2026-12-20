@@ -94,4 +94,28 @@ export class GameApiClient {
     placeAuctionBid = auctionActions.placeAuctionBid;
     passOnAuction = auctionActions.passOnAuction;
     endAuction = auctionActions.endAuction;
+
+    async rematch(playerSlotIndex: number): Promise<{ rematchGameId: string; created: boolean }> {
+        return GameApiClient.makeApiRequest(
+            `/api/game/${this.gameId}/rematch`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerSlotIndex })
+            },
+            'Failed to create rematch'
+        );
+    }
+
+    async arrive(playerSlotIndex: number): Promise<{ started: boolean }> {
+        return GameApiClient.makeApiRequest(
+            `/api/game/${this.gameId}/arrive`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerSlotIndex })
+            },
+            'Failed to record rematch arrival'
+        );
+    }
 }

@@ -46,7 +46,9 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 lastMoveAt: game.lastMoveAt,
                 currentPlayerSlot: game.currentPlayerSlot,
                 pendingConfiguration: game.pendingConfiguration,
-                gameType: game.gameType
+                gameType: game.gameType,
+                rematchGameId: game.rematchGameId,
+                rematchArrivedSlots: game.rematchArrivedSlots
             },
             { headers: { 'Cache-Control': 'no-store' } }
         );

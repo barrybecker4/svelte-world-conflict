@@ -1,6 +1,6 @@
 import { onDestroy, onMount, untrack } from 'svelte';
 import { goto } from '$app/navigation';
-import { useWaitingRoomSync, useLoadSeqGuard } from 'shared-ui';
+import { useWaitingRoomSync, useLoadSeqGuard, useRematchNavigation, playPath } from 'shared-ui';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { GameApiClient } from '#lib/GameApiClient.js';
 import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
@@ -41,6 +41,7 @@ export function useFermiGameSession(getGameId: () => string) {
     let showInstructionsModal = $state(false);
     let joining = $state(false);
     let joinError = $state<string | null>(null);
+    let rematchArriveSentForGameId = $state<string | null>(null);
     let lastAnsweringDraftKey: string | null = null;
     const { beginLoad, isCurrentLoad } = useLoadSeqGuard();
 
@@ -87,7 +88,7 @@ export function useFermiGameSession(getGameId: () => string) {
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (uiPhase === 'waiting') return 'waiting';
-        if (uiPhase === 'playing') return 'playing';
+        if (uiPhase === 'playing' || uiPhase === 'completed') return 'playing';
         return 'none';
     }
 
@@ -168,7 +169,7 @@ export function useFermiGameSession(getGameId: () => string) {
         gameId: getGameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => uiPhase === 'playing',
+        enabled: () => uiPhase === 'playing' || uiPhase === 'completed',
         pollMode: syncPollMode,
         fetchState: () => {
             void loadGame({ silent: true });
@@ -253,6 +254,56 @@ export function useFermiGameSession(getGameId: () => string) {
         showQuitConfirm = false;
         goto('/');
     }
+
+    const rematch = useRematchNavigation({
+        createRematch: async () => {
+            if (mySlotIndex === null) throw new Error('Not seated');
+            const result = await new GameApiClient(getGameId()).rematch(mySlotIndex);
+            return result.rematchGameId;
+        },
+        getRematchGameId: () => game?.rematchGameId,
+        persistSeat: rematchId => {
+            const slot = mySlotIndex;
+            const seat = slot !== null ? game?.players.find(p => p.slotIndex === slot) : undefined;
+            if (seat?.name.trim()) {
+                storage.saveGameCreator(rematchId, {
+                    playerId: String(seat.slotIndex),
+                    playerSlotIndex: seat.slotIndex,
+                    playerName: seat.name
+                });
+            }
+        },
+        gotoGame: rematchId => goto(playPath(rematchId)),
+        afterEnter: async () => {
+            rematchArriveSentForGameId = null;
+            await loadGame();
+        },
+        onRematchLinked: rematchGameId => {
+            if (game) game = { ...game, rematchGameId };
+        }
+    });
+
+    async function announceRematchArrival(slot: number) {
+        try {
+            const result = await new GameApiClient(getGameId()).arrive(slot);
+            if (result.game) game = result.game;
+            await loadGame({ silent: true });
+        } catch {
+            rematchArriveSentForGameId = null;
+            await loadGame({ silent: true });
+        }
+    }
+
+    $effect(() => {
+        const g = game;
+        const slot = mySlotIndex;
+        if (!g || uiPhase !== 'waiting' || slot === null) return;
+        if (g.status !== 'PENDING') return;
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === g.gameId) return;
+        rematchArriveSentForGameId = g.gameId;
+        void announceRematchArrival(slot);
+    });
 
     function getSlotInfo(slotIndex: number) {
         if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
@@ -444,7 +495,15 @@ export function useFermiGameSession(getGameId: () => string) {
         handleRevealDwellDone,
         handleReadyToReveal,
         handleJoinFromDeepLink,
-        leaveToHome
+        leaveToHome,
+        get rematchBusy() {
+            return rematch.rematchBusy;
+        },
+        get rematchError() {
+            return rematch.rematchError;
+        },
+        handleRematch: () => rematch.handleRematch(),
+        handleJoinRematch: () => rematch.handleJoinRematch()
     };
 }
 

@@ -11,7 +11,8 @@
         ConnectionStatus,
         FeedbackButton,
         FeedbackDialog,
-        IconButton
+        IconButton,
+        RematchActions
     } from 'shared-ui';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
     import HintsPanel from './HintsPanel.svelte';
@@ -39,6 +40,10 @@
         onResign?: () => void;
         onShowResults?: () => void;
         onLeave?: () => void;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
     }
 
     let {
@@ -58,8 +63,14 @@
         onShowInstructions = undefined,
         onResign = undefined,
         onShowResults = undefined,
-        onLeave = undefined
+        onLeave = undefined,
+        rematchBusy = false,
+        rematchError = null,
+        onRematch = undefined,
+        onJoinRematch = undefined
     }: Props = $props();
+
+    const hasRematch = $derived(!!game.rematchGameId);
 
     function displayScore(slot: number): number {
         const key = String(slot);
@@ -303,15 +314,24 @@
                     Results
                 </Button>
             {/if}
+            {#if isGameOver && onRematch}
+                <RematchActions
+                    {hasRematch}
+                    {rematchBusy}
+                    {rematchError}
+                    {onRematch}
+                    onJoinRematch={hasRematch ? onJoinRematch : undefined}
+                />
+            {/if}
             {#if onLeave}
                 <Button
-                    variant="primary"
+                    variant="secondary"
                     size="md"
                     onclick={onLeave}
                     customClass="leave-btn"
                     data-testid="leave-btn"
                 >
-                    Play Again
+                    Home
                 </Button>
             {/if}
         </div>

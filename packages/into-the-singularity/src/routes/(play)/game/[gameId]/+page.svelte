@@ -6,16 +6,27 @@
     import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
     import { loadGamePage } from '#lib/routes/game/loadGamePage.js';
     import type { GamePageData, PendingGamePageData } from '#lib/routes/game/loadGamePage.js';
+    import { loadGameCreator } from '#lib/client/stores/clientStorage.js';
+    import { requestRematchArrival } from '#lib/client/rematchApi.js';
 
     let loading = $state(true);
     let error = $state<string | null>(null);
     let gameData = $state<import('#lib/routes/game/loadGamePage.js').GamePageData | null>(null);
+    let rematchArriveSentForGameId = $state<string | null>(null);
+    let loadedGameId = $state<string | null>(null);
 
     const gameId = $derived(page.params.gameId);
     const spectate = $derived(page.url.searchParams.get('spectate') === '1');
 
     onMount(async () => {
         await reloadGamePage();
+    });
+
+    $effect(() => {
+        const id = gameId ?? '';
+        if (!id || loadedGameId === null || id === loadedGameId) return;
+        rematchArriveSentForGameId = null;
+        void reloadGamePage();
     });
 
     async function handleGameStarted() {
@@ -32,6 +43,7 @@
         loading = false;
         error = result.error;
         gameData = result.gameData;
+        loadedGameId = id;
     }
 
     function handleGameLeft() {
@@ -44,6 +56,23 @@
 
     const waitingRoomGame = $derived(isPendingGameData(gameData) ? gameData : null);
     const showGameView = $derived(gameData && (gameData.status === 'ACTIVE' || gameData.status === 'COMPLETED'));
+
+    $effect(() => {
+        if (!waitingRoomGame || waitingRoomGame.rematchArrivedSlots === undefined) return;
+        const id = gameId ?? '';
+        const creator = id ? loadGameCreator(id) : null;
+        if (!id || rematchArriveSentForGameId === id || !creator || typeof creator.playerSlotIndex !== 'number') {
+            return;
+        }
+        rematchArriveSentForGameId = id;
+        void requestRematchArrival(id, creator.playerSlotIndex)
+            .then(result => {
+                if (result.started) void reloadGamePage();
+            })
+            .catch(() => {
+                rematchArriveSentForGameId = null;
+            });
+    });
 </script>
 
 {#if loading}
@@ -68,7 +97,9 @@
         onGameLeft={handleGameLeft}
     />
 {:else if showGameView}
-    <GameView />
+    {#key gameId}
+        <GameView />
+    {/key}
 {:else}
     <div class="flex h-screen items-center justify-center bg-gray-900 text-white">
         <div class="text-center">

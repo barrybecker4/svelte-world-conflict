@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, GameInfoHeader, ConfirmationModal, GameInstructionsModal } from 'shared-ui';
+    import { Button, GameInfoHeader, ConfirmationModal, GameInstructionsModal, RematchActions } from 'shared-ui';
     import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
     import { VERSION } from '#lib/version.js';
     import LogEstimateSliders from '#lib/components/LogEstimateSliders.svelte';
@@ -274,7 +274,14 @@
                     customClass="quit-inline-touch"
                     onclick={() => (session.showInstructionsModal = true)}>Help</Button
                 >
-                <Button variant="primary" size="sm" onclick={session.leaveToHome}>Play again</Button>
+                <RematchActions
+                    hasRematch={!!game.rematchGameId}
+                    rematchBusy={session.rematchBusy}
+                    rematchError={session.rematchError}
+                    onRematch={() => void session.handleRematch()}
+                    onJoinRematch={game.rematchGameId ? () => void session.handleJoinRematch() : undefined}
+                />
+                <Button variant="secondary" size="sm" onclick={session.leaveToHome}>Home</Button>
             </div>
         </div>
     {:else if session.standaloneFooterQuit}
