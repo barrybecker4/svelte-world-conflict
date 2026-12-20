@@ -5,5 +5,5 @@ export const SPLASH_COPY = {
     matchOver: 'Match over',
     resignTitle: 'Resign from match?',
     resignMessage: 'You will forfeit this match.',
-    howToPaint: 'Drag on the arena to build or destroy structures (tinted in your color). Toggle mode in the side panel.'
+    howToPaint: 'Drag on the arena to build or destroy structures (tinted in your color). Toggle mode on the HUD.'
 } as const;

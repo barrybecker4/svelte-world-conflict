@@ -1,7 +1,9 @@
 <script lang="ts">
     import type { SplashState } from '#lib/game/entities/gameTypes.js';
+    import type { PaintMode } from '#lib/game/constants/gameConstants.js';
     import { formatCountdownText, formatMatchClock } from '#lib/client/gameSession/splashSession.js';
     import { RematchActions } from 'shared-ui';
+    import PaintModeToggle from './PaintModeToggle.svelte';
 
     interface Props {
         gameState: SplashState;
@@ -11,6 +13,10 @@
         rematchBusy?: boolean;
         rematchError?: string | null;
         hasRematch?: boolean;
+        paintMode?: PaintMode;
+        showPaintMode?: boolean;
+        paintModeDisabled?: boolean;
+        onSetPaintMode?: (mode: PaintMode) => void;
         onRematch?: () => void;
         onJoinRematch?: () => void;
         onHome?: () => void;
@@ -18,12 +24,16 @@
 
     let {
         gameState,
-        localSlotIndex: _localSlotIndex,
+        localSlotIndex,
         countdownText = '',
         showResultOverlay = $bindable(false),
         rematchBusy = false,
         rematchError = null,
         hasRematch = false,
+        paintMode = 'build',
+        showPaintMode = false,
+        paintModeDisabled = false,
+        onSetPaintMode,
         onRematch,
         onJoinRematch,
         onHome
@@ -74,6 +84,18 @@
         {#if gameState.phase === 'finished' && !showResultOverlay}
             <div class="winner" data-testid="winner-banner">{winnerLabel}</div>
         {/if}
+
+        {#if showPaintMode && localSlotIndex !== null}
+            <div class="paint-mode">
+                <PaintModeToggle
+                    {paintMode}
+                    compact
+                    disabled={paintModeDisabled}
+                    testIdPrefix="hud-"
+                    {onSetPaintMode}
+                />
+            </div>
+        {/if}
     </div>
 
     {#if gameState.phase === 'finished' && showResultOverlay}
@@ -117,8 +139,8 @@
     }
     .hud-panel {
         position: absolute;
-        top: 0.75rem;
-        right: 0.75rem;
+        top: calc(0.75rem + env(safe-area-inset-top, 0px));
+        right: calc(0.75rem + env(safe-area-inset-right, 0px));
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
@@ -127,6 +149,10 @@
         border-radius: 8px;
         font-size: 0.85rem;
         min-width: 10rem;
+        max-width: min(16rem, calc(100vw - 5.5rem));
+    }
+    .paint-mode {
+        pointer-events: auto;
     }
     .countdown {
         font-size: 2rem;
@@ -145,6 +171,11 @@
     .value {
         color: var(--game-accent);
         font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 1024px) {
+        .hud-panel {
+            top: calc(1rem + env(safe-area-inset-top, 0px));
+        }
     }
     .winner {
         text-align: center;

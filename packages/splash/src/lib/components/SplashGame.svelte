@@ -539,6 +539,10 @@
                         {rematchBusy}
                         {rematchError}
                         hasRematch={!!rematchGameId}
+                        paintMode={localPaintMode}
+                        showPaintMode={localSlotIndex !== null && latestState.phase !== 'finished'}
+                        paintModeDisabled={!canPaint}
+                        onSetPaintMode={handleSetPaintMode}
                         onRematch={localSlotIndex !== null ? handleRematch : undefined}
                         onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
                         onHome={handleNewGame}

@@ -16,6 +16,6 @@ npm run dev -w splash
 
 - **Lobby**: shared multiplayer worker (8787)
 - **In-match**: `SplashRoom` Durable Object at 10 Hz (8796), or browser-local for ≤1 human
-- **Client**: full-arena paint canvas; build/destroy + power in the side panel
+- **Client**: full-arena paint canvas; Build/Destroy on the HUD (mirrored in the side panel) + power in the side panel
 
 See [CONTEXT.md](CONTEXT.md) for domain terms.

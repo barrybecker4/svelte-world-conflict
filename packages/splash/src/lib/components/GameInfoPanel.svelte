@@ -8,6 +8,7 @@
     import { VERSION } from '#lib/version.js';
     import { SPLASH_COPY } from '#lib/game/constants/splashCopy.js';
     import PlayerLeaderboard from './info-panel/PlayerLeaderboard.svelte';
+    import PaintModeToggle from './arena/PaintModeToggle.svelte';
 
     interface Props {
         gameState: SplashState;
@@ -81,28 +82,7 @@
                 </div>
                 <span class="power-val">{Math.round(localSeat.power)}</span>
             </div>
-            <div class="mode-toggle" data-testid="paint-mode-toggle">
-                <button
-                    type="button"
-                    class="mode-btn"
-                    class:active={paintMode === 'build'}
-                    disabled={!onSetPaintMode}
-                    data-testid="paint-mode-build"
-                    onclick={() => onSetPaintMode?.('build')}
-                >
-                    Build
-                </button>
-                <button
-                    type="button"
-                    class="mode-btn"
-                    class:active={paintMode === 'destroy'}
-                    disabled={!onSetPaintMode}
-                    data-testid="paint-mode-destroy"
-                    onclick={() => onSetPaintMode?.('destroy')}
-                >
-                    Destroy
-                </button>
-            </div>
+            <PaintModeToggle {paintMode} disabled={!onSetPaintMode} {onSetPaintMode} />
         </div>
     {/if}
 
@@ -218,29 +198,6 @@
         text-align: right;
         font-variant-numeric: tabular-nums;
         color: var(--game-accent);
-    }
-    .mode-toggle {
-        display: flex;
-        gap: 0.35rem;
-    }
-    .mode-btn {
-        flex: 1;
-        padding: 0.35rem 0.5rem;
-        font-size: 0.75rem;
-        border-radius: 4px;
-        border: 1px solid #374151;
-        background: rgba(255, 255, 255, 0.05);
-        color: var(--text-secondary);
-        cursor: pointer;
-    }
-    .mode-btn.active {
-        border-color: var(--game-accent);
-        background: color-mix(in srgb, var(--game-accent) 20%, transparent);
-        color: var(--game-accent-soft);
-    }
-    .mode-btn:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
     }
     .action-section {
         padding-top: 0.75rem;
