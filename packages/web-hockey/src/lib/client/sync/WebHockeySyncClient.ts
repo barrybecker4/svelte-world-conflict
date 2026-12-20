@@ -45,6 +45,7 @@ export function cloneGameState(state: WebHockeyState): WebHockeyState {
         scores: { ...state.scores },
         lastTouchSlot: state.lastTouchSlot,
         sfxEvents: state.sfxEvents.map(e => ({ ...e })),
+        puckStillTicks: state.puckStillTicks,
         eliminated: state.eliminated.slice(),
         winnerId: state.winnerId,
         endReason: state.endReason,

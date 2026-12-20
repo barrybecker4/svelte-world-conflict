@@ -55,22 +55,46 @@ describe('dead-puck rule (#290)', () => {
         state.puck.vy = 0;
         state.puckStillTicks = DEAD_PUCK_TICKS - 1;
 
+        expect(isPuckReachable(state)).toBe(false);
         expect(applyDeadPuckRule(state)).toBe('nudge');
         expect(state.puck.vx).toBeLessThan(0);
+        expect(state.puckStillTicks).toBe(0);
     });
 
-    it('leaves a stopped puck alone when a player can reach it in open play', () => {
+    it('nudges a stopped puck in a reachable zone after DEAD_PUCK_TICKS (#507)', () => {
         const state = playingState(2);
-        state.puck.x = state.table.centerX;
+        state.puck.x = state.table.centerX + 40;
         state.puck.y = state.table.centerY;
         state.puck.vx = 0;
         state.puck.vy = 0;
         expect(isPuckInCrease(state)).toBe(false);
         expect(isPuckReachable(state)).toBe(true);
 
-        for (let i = 0; i < DEAD_PUCK_TICKS * 2; i++) {
+        for (let i = 0; i < DEAD_PUCK_TICKS - 1; i++) {
             expect(applyDeadPuckRule(state)).toBe('none');
         }
+        expect(state.puckStillTicks).toBe(DEAD_PUCK_TICKS - 1);
+
+        expect(applyDeadPuckRule(state)).toBe('nudge');
+        expect(state.puck.vx).toBeLessThan(0);
+        expect(state.puckStillTicks).toBe(0);
+        expect(state.lastTouchSlot).toBeNull();
+    });
+
+    it('keeps nudging if the puck stops again while still reachable', () => {
+        const state = playingState(2);
+        state.puck.x = state.table.centerX + 40;
+        state.puck.y = state.table.centerY;
+        state.puck.vx = 0;
+        state.puck.vy = 0;
+        state.puckStillTicks = DEAD_PUCK_TICKS - 1;
+        expect(isPuckReachable(state)).toBe(true);
+
+        expect(applyDeadPuckRule(state)).toBe('nudge');
+        state.puck.vx = 0;
+        state.puck.vy = 0;
+        state.puckStillTicks = DEAD_PUCK_TICKS - 1;
+        expect(applyDeadPuckRule(state)).toBe('nudge');
     });
 
     it('resets the timer whenever the puck is moving', () => {

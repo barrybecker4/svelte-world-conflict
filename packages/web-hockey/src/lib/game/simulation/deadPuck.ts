@@ -5,7 +5,7 @@ import { beginFaceoff } from '#lib/game/simulation/faceoff.js';
 
 /** Puck slower than this (px/s) counts as stopped. */
 export const DEAD_PUCK_SPEED = 20;
-/** How long a stopped puck may sit in a crease or out of reach before it is nudged. */
+/** How long a stopped puck may sit before it is nudged or restarted (including in a reachable zone). */
 export const DEAD_PUCK_TICKS = 3 * WEB_HOCKEY_CONSTANTS.TICK_RATE_HZ;
 export const DEAD_PUCK_NUDGE_SPEED = 160;
 
@@ -44,7 +44,8 @@ export function isPuckReachable(state: WebHockeyState): boolean {
  * Dead-puck rule, applied after DEAD_PUCK_TICKS of a nearly stopped puck:
  * - stuck in a goal crease → face-off restart (no score); a push would bounce off the owner's
  *   mallet straight back into that goal,
- * - anywhere no mallet can reach → gentle push toward the table center.
+ * - otherwise (reachable or not) → gentle push toward the table center so idle/AFK zones
+ *   cannot stall a match indefinitely.
  * Returns what happened.
  */
 export function applyDeadPuckRule(state: WebHockeyState): 'none' | 'faceoff' | 'nudge' {
@@ -62,7 +63,6 @@ export function applyDeadPuckRule(state: WebHockeyState): 'none' | 'faceoff' | '
         beginFaceoff(state);
         return 'faceoff';
     }
-    if (isPuckReachable(state)) return 'none';
 
     let dx = state.table.centerX - puck.x;
     let dy = state.table.centerY - puck.y;

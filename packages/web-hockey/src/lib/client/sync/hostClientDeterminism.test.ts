@@ -56,6 +56,12 @@ function poseKey(s: WebHockeyState): string {
 }
 
 describe('host vs client reduce determinism', () => {
+    it('cloneGameState preserves puckStillTicks so dead-puck nudges stay deterministic', () => {
+        const state = bootPlaying();
+        state.puckStillTicks = 42;
+        expect(cloneGameState(state).puckStillTicks).toBe(42);
+    });
+
     it('in-place host and JSON-clone clients stay identical over 600 ticks + mallet samples', () => {
         let host = bootPlaying();
         let clientA = cloneGameState(host);
