@@ -73,6 +73,7 @@
     let connectionLabel = $state<ConnectionLabel>('connecting');
     const connectionTracker = new ConnectionLabelTracker(label => (connectionLabel = label));
     let reconnectAttempt = $state(0);
+    let wsReconnecting = $state(false);
     let roomError = $state<string | null>(null);
     let countdownStalled = $state(false);
     let lastCountdownTicks = $state(untrack(() => initialState.countdownTicksRemaining));
@@ -278,6 +279,7 @@
             });
             roomClient.onReconnectStatus(status => {
                 reconnectAttempt = status.attempt;
+                wsReconnecting = status.reconnecting;
             });
             roomClient.onRematchCreated(id => {
                 rematchGameId = id;
@@ -558,7 +560,7 @@
                     <div class="reconnect-banner" data-testid="reconnect-banner" role="status">
                         {#if connectionLabel === 'connecting'}
                             Connecting to room…
-                        {:else if connectionLabel === 'reconnecting'}
+                        {:else if connectionLabel === 'reconnecting' || wsReconnecting}
                             Reconnecting…{reconnectAttempt > 0 ? ` (attempt ${reconnectAttempt})` : ''}
                         {:else if inputDroppedWhileOffline && connectionLabel === 'live'}
                             Turn not sent — connection blip

@@ -80,7 +80,9 @@ export function createTickRoomMatchSession<
     TState extends TickRoomMatchPhaseState,
     TAction extends { type: string; atTick?: number }
 >(config: TickRoomMatchSessionConfig<TState, TAction>): TickRoomMatchSession<TAction> {
-    const { room, sync, offlineMessage, gapLostMessage, onConnected, onRoomError, clientDrive } = config;
+    const { room, sync, gapLostMessage, onConnected, onRoomError, clientDrive } = config;
+    // `offlineMessage` remains on the config for game UIs / API stability; terminal offline
+    // overlay is no longer raised on initial connect failure (auto-reconnect owns recovery).
 
     let started = false;
     let snapshotResyncInFlight = false;
@@ -340,13 +342,15 @@ export function createTickRoomMatchSession<
             try {
                 await room.connect(gameId, localSlotIndex);
             } catch (error) {
-                onRoomError(
-                    `Room WebSocket connect failed: ${error instanceof Error ? error.message : 'unknown error'}`
+                // Do not surface a terminal Connection Failed here. WebSocketClient keeps
+                // auto-reconnecting; a premature onRoomError freezes the UI on "Retry"
+                // (full reload) and hides Tap to reconnect while handshakes are still retrying.
+                logger.error(
+                    `[TickRoomMatchSession] Initial room connect failed: ${
+                        error instanceof Error ? error.message : 'unknown error'
+                    }`
                 );
-            }
-
-            if (!room.isConnected()) {
-                onRoomError(offlineMessage);
+                onConnected(false);
             }
 
             room.startPingInterval();

@@ -859,6 +859,140 @@ describe('WebSocketClient', () => {
             vi.advanceTimersByTime(20);
             expect(client.isConnected()).toBe(true);
         });
+
+        it('requestReconnect aborts a stuck CONNECTING handshake instead of coalescing', async () => {
+            const client = new WebSocketClient(mockConfig, undefined, true, () => 0);
+
+            const originalWebSocket = global.WebSocket;
+            let socketCount = 0;
+            class StuckThenOpenWebSocket {
+                static CONNECTING = 0;
+                static OPEN = 1;
+                static CLOSING = 2;
+                static CLOSED = 3;
+                readyState = StuckThenOpenWebSocket.CONNECTING;
+                url: string;
+                onopen: ((event: Event) => void) | null = null;
+                onclose: ((event: CloseEvent) => void) | null = null;
+                onerror: ((event: Event) => void) | null = null;
+                onmessage: ((event: MessageEvent) => void) | null = null;
+                readonly index: number;
+                constructor(url: string) {
+                    this.url = url;
+                    this.index = ++socketCount;
+                    // First handshake never opens (simulates "closed before established" storms).
+                    // Later sockets open normally so tap-to-reconnect can recover.
+                    if (this.index > 1) {
+                        setTimeout(() => {
+                            if (this.readyState === StuckThenOpenWebSocket.CONNECTING) {
+                                this.readyState = StuckThenOpenWebSocket.OPEN;
+                                this.onopen?.(new Event('open'));
+                            }
+                        }, 10);
+                    }
+                }
+                send(): void {}
+                close(code?: number, reason?: string): void {
+                    if (
+                        this.readyState === StuckThenOpenWebSocket.CLOSED ||
+                        this.readyState === StuckThenOpenWebSocket.CLOSING
+                    ) {
+                        return;
+                    }
+                    this.readyState = StuckThenOpenWebSocket.CLOSING;
+                    const closeCode = code ?? 1000;
+                    const closeReason = reason ?? '';
+                    setTimeout(() => {
+                        this.readyState = StuckThenOpenWebSocket.CLOSED;
+                        this.onclose?.(new CloseEvent('close', { code: closeCode, reason: closeReason }));
+                    }, 0);
+                }
+            }
+            global.WebSocket = StuckThenOpenWebSocket as any;
+
+            const first = client.connect('test-game');
+            const firstRejected = expect(first).rejects.toThrow();
+            await Promise.resolve();
+            expect(socketCount).toBe(1);
+            expect(client.isConnected()).toBe(false);
+
+            // Tap-to-reconnect must tear down the stuck CONNECTING socket and start a new one.
+            client.requestReconnect();
+            await firstRejected;
+            await vi.advanceTimersByTimeAsync(0);
+            await Promise.resolve();
+            await Promise.resolve();
+            await vi.advanceTimersByTimeAsync(20);
+
+            expect(socketCount).toBeGreaterThanOrEqual(2);
+            expect(client.isConnected()).toBe(true);
+
+            global.WebSocket = originalWebSocket;
+            client.disconnect();
+        });
+
+        it('cleans up a failed CONNECTING socket so the next connect does not close it mid-handshake', async () => {
+            const client = new WebSocketClient(mockConfig, undefined, true, () => 0);
+            const originalWebSocket = global.WebSocket;
+            const closedWhileConnecting: string[] = [];
+            let created = 0;
+
+            class FailOnFirstWebSocket {
+                static CONNECTING = 0;
+                static OPEN = 1;
+                static CLOSING = 2;
+                static CLOSED = 3;
+                readyState = FailOnFirstWebSocket.CONNECTING;
+                url: string;
+                onopen: ((event: Event) => void) | null = null;
+                onclose: ((event: CloseEvent) => void) | null = null;
+                onerror: ((event: Event) => void) | null = null;
+                onmessage: ((event: MessageEvent) => void) | null = null;
+                constructor(url: string) {
+                    this.url = url;
+                    created += 1;
+                    const n = created;
+                    setTimeout(() => {
+                        if (n === 1) {
+                            this.onerror?.(new Event('error'));
+                            this.readyState = FailOnFirstWebSocket.CLOSED;
+                            this.onclose?.(new CloseEvent('close', { code: 1006, reason: 'failed' }));
+                        } else if (this.readyState === FailOnFirstWebSocket.CONNECTING) {
+                            this.readyState = FailOnFirstWebSocket.OPEN;
+                            this.onopen?.(new Event('open'));
+                        }
+                    }, 5);
+                }
+                send(): void {}
+                close(): void {
+                    if (this.readyState === FailOnFirstWebSocket.CONNECTING) {
+                        closedWhileConnecting.push(this.url);
+                    }
+                    this.readyState = FailOnFirstWebSocket.CLOSED;
+                }
+            }
+            global.WebSocket = FailOnFirstWebSocket as any;
+
+            const first = client.connect('test-game');
+            const firstRejected = expect(first).rejects.toThrow();
+            await vi.advanceTimersByTimeAsync(10);
+            await firstRejected;
+            // Failure path detaches the socket; flush the deferred scheduleReconnect microtask.
+            await Promise.resolve();
+            await Promise.resolve();
+
+            // Next scheduled reconnect should not need to close a leftover CONNECTING socket.
+            await vi.advanceTimersByTimeAsync(50);
+            await Promise.resolve();
+            await vi.advanceTimersByTimeAsync(20);
+
+            expect(closedWhileConnecting).toEqual([]);
+            expect(created).toBeGreaterThanOrEqual(2);
+            expect(client.isConnected()).toBe(true);
+
+            global.WebSocket = originalWebSocket;
+            client.disconnect();
+        });
     });
 
     describe('computeReconnectDelayMs', () => {

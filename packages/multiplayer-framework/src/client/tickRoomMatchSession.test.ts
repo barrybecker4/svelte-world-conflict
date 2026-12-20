@@ -173,47 +173,53 @@ describe('createTickRoomMatchSession', () => {
         expect(onRoomError).toHaveBeenCalledWith(null);
     });
 
-    it('surfaces offlineMessage when connect leaves the room disconnected', async () => {
+    it('does not surface a terminal offlineMessage when connect leaves the room disconnected', async () => {
         const room = createFakeRoom();
         room.connect = vi.fn(async () => {
             room.connected = false;
         });
         const sync = createFakeSync({ phase: 'playing', actionSeq: 0 });
         const onRoomError = vi.fn();
+        const onConnected = vi.fn();
         const session = createTickRoomMatchSession({
             room,
             sync,
             offlineMessage,
             gapLostMessage,
-            onConnected: vi.fn(),
+            onConnected,
             onRoomError
         });
 
         await session.start('game-1', null);
 
-        expect(onRoomError).toHaveBeenCalledWith(offlineMessage);
+        // Auto-reconnect owns recovery; a terminal Connection Failed overlay would hide
+        // Tap to reconnect while handshakes are still retrying.
+        expect(onRoomError).not.toHaveBeenCalled();
+        expect(room.startPingInterval).toHaveBeenCalledOnce();
     });
 
-    it('surfaces connect failures', async () => {
+    it('treats connect throw as non-terminal and keeps ping/reconnect alive', async () => {
         const room = createFakeRoom();
         room.connect = vi.fn(async () => {
             throw new Error('boom');
         });
         const sync = createFakeSync({ phase: 'playing', actionSeq: 0 });
         const onRoomError = vi.fn();
+        const onConnected = vi.fn();
         const session = createTickRoomMatchSession({
             room,
             sync,
             offlineMessage,
             gapLostMessage,
-            onConnected: vi.fn(),
+            onConnected,
             onRoomError
         });
 
         await session.start('game-1', 0);
 
-        expect(onRoomError).toHaveBeenCalledWith('Room WebSocket connect failed: boom');
-        expect(onRoomError).toHaveBeenCalledWith(offlineMessage);
+        expect(onRoomError).not.toHaveBeenCalled();
+        expect(onConnected).toHaveBeenCalledWith(false);
+        expect(room.startPingInterval).toHaveBeenCalledOnce();
     });
 
     it('requests one room snapshot on seq gap and never retries while in flight', async () => {

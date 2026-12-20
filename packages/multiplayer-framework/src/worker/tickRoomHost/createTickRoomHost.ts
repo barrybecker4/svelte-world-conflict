@@ -198,11 +198,16 @@ export function createTickRoomHost<
         }
 
         const state = gameRecord.gameState!;
-        gameRecord.lastUpdateAt = now();
-        await persistGameRecord();
+        const t = now();
+        gameRecord.lastUpdateAt = t;
+        // Broadcast before durable persist — awaiting storage.put on every turn blocked the
+        // DO behind multiplayer input (and delayed ping/pong), which contributed to clients
+        // seeing premature WebSocket drops under load.
         broadcastGameAction(stamped, state.actionSeq);
+        maybePersistDoThrottled(t);
 
         if (state.phase === 'finished') {
+            await persistGameRecord();
             await broadcastSnapshot();
             await finishGame();
         }
@@ -578,6 +583,11 @@ export function createTickRoomHost<
         void storage.put(TICK_ROOM_STORAGE_KEY, gameRecord).catch(error => {
             console.error(`[${log}] DO persist failed gameId=${ports.gameId}`, error);
         });
+        if (isClientDrive && clientDrive) {
+            void persistClientDrive().catch(error => {
+                console.error(`[${log}] clientDrive persist failed gameId=${ports.gameId}:`, error);
+            });
+        }
     }
 
     /** Room WS only — no shared-worker notify (ticks are high-rate). */
