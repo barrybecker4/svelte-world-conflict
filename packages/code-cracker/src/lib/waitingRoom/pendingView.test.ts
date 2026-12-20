@@ -51,6 +51,11 @@ const openGuesser: Player = {
 };
 
 describe('toWaitingRoomPending', () => {
+    it('keeps the public room code on the waiting-room view', () => {
+        const view = toWaitingRoomPending({ ...makePending([host, openGuesser]), roomCode: 'ABCD' });
+        expect(view.roomCode).toBe('ABCD');
+    });
+
     it('exposes empty seats as open slots for the shared Start Anyway button', () => {
         const view = toWaitingRoomPending(makePending([host, openGuesser]));
 
@@ -59,6 +64,7 @@ describe('toWaitingRoomPending', () => {
         expect(countTotalActiveSlots(view)).toBe(2);
         expect(view.pendingConfiguration.playerSlots.map(slot => slot.type)).toEqual(['Set', 'Open']);
         expect(view.players.map(player => player.slotIndex)).toEqual([0]);
+        expect(view.roomCode).toBeUndefined();
         expect(view.pendingConfiguration.settings).toMatchObject({
             positions: 4,
             numColors: 6,

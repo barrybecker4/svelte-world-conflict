@@ -189,4 +189,22 @@ describe('handleJoinGame', () => {
         expect(mocks.lobbyGameUpdated).not.toHaveBeenCalled();
         expect(mocks.lobbyGameRemoved).toHaveBeenCalledWith('its-join');
     });
+
+    it('starts when the last human seat fills and unused seats are Off', async () => {
+        const game = pendingGameWithOpenSlots(1);
+        game.pendingConfiguration!.playerSlots.push(
+            { slotIndex: 2, type: 'Off', name: '' },
+            { slotIndex: 3, type: 'Off', name: '' }
+        );
+        mocks.getGame.mockResolvedValue(game);
+        const res = await handleJoinGame(
+            { playerName: 'Bob', playerSetup: validSetup, slotIndex: 1 },
+            'its-join',
+            platform()
+        );
+        expect(res.status).toBe(200);
+        expect(mocks.startGameRoom).toHaveBeenCalled();
+        expect(mocks.gameStarted).toHaveBeenCalled();
+        expect(mocks.lobbyGameRemoved).toHaveBeenCalledWith('its-join');
+    });
 });

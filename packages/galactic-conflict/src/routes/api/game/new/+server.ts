@@ -205,7 +205,7 @@ function determineGameAttributes(
             gameStatus = 'PENDING';
             finalGameType = 'MULTIPLAYER';
         } else {
-            const activeSlots = playerSlots.filter(slot => slot.type !== 'Disabled');
+            const activeSlots = playerSlots.filter(slot => slot.type !== 'Disabled' && slot.type !== 'Off');
 
             if (activeSlots.length < 2) {
                 throw new Error('At least 2 players are required');

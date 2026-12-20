@@ -20,7 +20,7 @@
     "dev:usage-stats": "npm run dev:wrangler -w usage-stats",
     "dev:websocket": "cd packages/multiplayer-framework/src/worker && wrangler dev --log-level warn",
     "dev:websocket:restart": "for p in $(lsof -tiTCP:8787 -sTCP:LISTEN 2>/dev/null); do kill -9 \"$p\" $(ps -o ppid= -p \"$p\" 2>/dev/null) 2>/dev/null; done; sleep 1; npm run dev:websocket",
-    "dev:kill": "pkill -9 -f workerd 2>/dev/null; pkill -9 -f 'wrangler dev' 2>/dev/null; pkill -9 -f 'wrangler pages dev' 2>/dev/null; pkill -9 -f 'vite dev' 2>/dev/null; echo done",
+    "dev:kill": "pkill -9 -f workerd 2>/dev/null; pkill -9 -f 'wrangler-dist/cli.js' 2>/dev/null; pkill -9 -f 'wrangler dev' 2>/dev/null; pkill -9 -f 'wrangler pages' 2>/dev/null; pkill -9 -f 'vite dev' 2>/dev/null; echo done",
     "dev:splash-room": "wrangler dev -c packages/splash/worker/wrangler.toml --port 8796",
     "deploy:splash": "npm run deploy -w splash",
     "deploy:splash-room": "wrangler deploy --env production -c packages/splash/worker/wrangler.toml",

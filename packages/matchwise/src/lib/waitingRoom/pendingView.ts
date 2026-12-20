@@ -6,6 +6,7 @@ export type WaitingSlotType = 'Set' | 'Open' | 'Human';
 export type MatchwiseWaitingGame = {
     status: string;
     hostSlotIndex: number;
+    roomCode?: string;
     rematchArrivedSlots?: number[];
     players: Array<{ slotIndex: number; name: string }>;
     pendingConfiguration: {
@@ -26,6 +27,7 @@ export function toWaitingRoomPending(game: GameRecord): MatchwiseWaitingGame {
     return {
         status: game.status,
         hostSlotIndex: game.hostSlotIndex,
+        roomCode: game.roomCode,
         ...(game.rematchArrivedSlots !== undefined ? { rematchArrivedSlots: game.rematchArrivedSlots } : {}),
         players: game.players
             .filter(player => player.name.trim().length > 0)

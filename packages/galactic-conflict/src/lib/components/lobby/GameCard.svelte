@@ -1,6 +1,6 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
-    import { CopyToClipboardButton, buildGameInviteUrl } from 'shared-ui';
+    import { CopyToClipboardButton, buildRoomInviteUrl } from 'shared-ui';
     import { formatTimeAgo } from 'shared-ui';
 
     const dispatch = createEventDispatcher<{ join: { gameId: string } }>();
@@ -30,19 +30,21 @@
     }
 </script>
 
-<div class="game-card">
+<div class="game-card" data-game-id={game.gameId}>
     <div class="game-header">
         <div class="header-primary">
             <span class="game-id">
-                Game: {game.gameId}
-                <CopyToClipboardButton
-                    size="sm"
-                    variant="default"
-                    aria-label="Copy invite link"
-                    title="Copy invite link"
-                    copiedTitle="Copied!"
-                    text={buildGameInviteUrl(game.gameId)}
-                />
+                {#if game.roomCode}
+                    <code class="room-code-chip" data-testid="lobby-room-code">{game.roomCode}</code>
+                    <CopyToClipboardButton
+                        size="sm"
+                        variant="default"
+                        aria-label="Copy invite link"
+                        title="Copy invite link"
+                        copiedTitle="Copied!"
+                        text={buildRoomInviteUrl(game.roomCode)}
+                    />
+                {/if}
             </span>
             <span class="meta-sep" aria-hidden="true">·</span>
             <span class="player-count">
@@ -50,7 +52,9 @@
             </span>
         </div>
         {#if openSlots.length > 0}
-            <button type="button" class="join-btn" data-testid="lobby-join-button" on:click={handleJoin}> Join </button>
+            <button type="button" class="join-btn" data-testid="lobby-join-button" on:click={handleJoin}>
+                Choose seat
+            </button>
         {/if}
     </div>
     <div class="settings-preview">

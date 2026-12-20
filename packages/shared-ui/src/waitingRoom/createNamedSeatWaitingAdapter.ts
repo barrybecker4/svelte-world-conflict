@@ -54,14 +54,19 @@ export function createNamedSeatWaitingAdapter<T extends NamedSeatRecord>(
                     playerId: info.playerId ?? String(info.playerSlotIndex),
                     playerSlotIndex: info.playerSlotIndex,
                     playerName: info.playerName,
-                    isCreator: Boolean((info as { isCreator?: boolean }).isCreator)
+                    isCreator: Boolean((info as { isCreator?: boolean }).isCreator),
+                    ...(info.claimId ? { claimId: info.claimId } : {})
                 };
             },
             saveGameCreator(id, record) {
+                const existing = options.storage.loadGameCreator(id);
                 options.storage.saveGameCreator(id, {
                     playerId: record.playerId,
                     playerSlotIndex: record.playerSlotIndex,
-                    playerName: record.playerName
+                    playerName: record.playerName,
+                    ...(record.claimId || existing?.claimId
+                        ? { claimId: record.claimId ?? existing?.claimId }
+                        : {})
                 });
             },
             clearGameCreator() {

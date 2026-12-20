@@ -67,7 +67,7 @@ export const WebSocketNotifications = {
     },
 
     async gameUpdate(game: GameRecord, env?: NotifyEnv): Promise<void> {
-        await notifyGameEvent('gameUpdate', game, lobbySnapshot(game), env, getSessionWorkerUrl(env), getMultiplayerWorkerUrl(env));
+        await notifyGameEvent('gameUpdate', game, game, env, getSessionWorkerUrl(env), getMultiplayerWorkerUrl(env), lobbySnapshot(game));
     },
 
     async gameStarted(game: GameRecord, env?: NotifyEnv): Promise<void> {

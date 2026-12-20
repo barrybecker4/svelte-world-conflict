@@ -103,7 +103,9 @@ export function canGameStart(game: GameRecord): boolean {
     }
 
     return game.pendingConfiguration.playerSlots.every(slot =>
-        slot.type === 'AI' || slot.type === 'Disabled' ||
+        slot.type === 'AI' ||
+        slot.type === 'Disabled' ||
+        slot.type === 'Off' ||
         (slot.type === 'Set' && game.players.some(player => player.slotIndex === slot.slotIndex && !player.isAI) &&
             (!game.rematchArrivedSlots || game.rematchArrivedSlots.includes(slot.slotIndex)))
     );

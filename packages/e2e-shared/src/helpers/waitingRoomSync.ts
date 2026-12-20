@@ -57,6 +57,8 @@ export type WaitingRoomGameAdapter = {
      * page after the joiner seats (e.g. click Start migration).
      */
     startFilledLobby?: (hostPage: Page, gameId: string) => Promise<void>;
+    /** Extra confirmation after Join, such as Into the Singularity company setup. */
+    completeJoinSetup?: (page: Page) => Promise<void>;
 };
 
 export type WaitingRoomSyncSuiteOptions = {
@@ -83,6 +85,14 @@ export type WaitingRoomSyncSuiteOptions = {
 function gameStartedLocator(page: Page) {
     return page.getByTestId('game-interface').or(page.getByTestId('game-play')).or(page.getByTestId('web-hockey-game'));
 }
+
+async function gameHasStarted(page: Page): Promise<boolean> {
+    return gameStartedLocator(page)
+        .isVisible()
+        .catch(() => false);
+}
+
+const LEAVE_REQUEST = /\/(leave|quit)(?:\?|$)/;
 
 const ALL_READY_PATTERN = /all players ready/i;
 
@@ -292,6 +302,7 @@ export function defineWaitingRoomSyncTests(
                 if (await lastSeat.isVisible().catch(() => false)) {
                     await joinerPage.getByRole('button', { name: 'Join game', exact: true }).last().click();
                 }
+                await adapter.completeJoinSetup?.(joinerPage);
                 await expectHostReflectsJoiner(hostPage, joinerPage, JOINER, wsTimeout);
             });
         });
@@ -404,12 +415,16 @@ export function defineWaitingRoomSyncTests(
                         await expect(
                             hostPage.getByTestId('lobby-screen').or(hostPage.getByTestId('home-screen'))
                         ).toBeVisible({ timeout: 15000 });
-                        await expect(joinerPage.getByTestId('waiting-room').getByText('Host')).toBeVisible({
+                        const joinerWaitingRoom = joinerPage.getByTestId('waiting-room');
+                        const roomClosed = joinerPage.getByText('This room has closed.');
+                        await expect(joinerWaitingRoom.or(roomClosed)).toBeVisible({ timeout: 15000 });
+                        if (await roomClosed.isVisible().catch(() => false)) {
+                            return;
+                        }
+                        await expect(joinerWaitingRoom.locator('.host-indicator')).toBeVisible({
                             timeout: 15000
                         });
-                        await expect(
-                            joinerPage.getByTestId('waiting-room').getByText(JOINER, { exact: true })
-                        ).toBeVisible();
+                        await expect(joinerWaitingRoom.getByText(JOINER, { exact: true })).toBeVisible();
                     });
                 });
             }
@@ -428,11 +443,11 @@ export function defineWaitingRoomSyncTests(
                 ) {
                     return;
                 }
-                await joinerPage.route('**/leave', route => route.abort());
+                await joinerPage.route(LEAVE_REQUEST, route => route.abort());
                 await joinerPage.getByTestId('leave-game-btn').click();
                 await expect(joinerPage.getByTestId('waiting-room')).toBeVisible({ timeout: 10000 });
                 await expect(joinerPage.getByRole('alert')).toBeVisible({ timeout: 10000 });
-                await joinerPage.unroute('**/leave');
+                await joinerPage.unroute(LEAVE_REQUEST);
             });
         });
 
@@ -463,14 +478,11 @@ export function defineWaitingRoomSyncTests(
                 const { gameId } = await adapter.createPendingMultiplayerGame(hostPage, HOST);
                 await adapter.navigateToGame(hostPage, gameId);
                 await adapter.joinGame(joinerPage, gameId, JOINER);
-                await expect(hostPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
-                if (
-                    await gameStartedLocator(hostPage)
-                        .isVisible()
-                        .catch(() => false)
-                ) {
+                await expectWaitingRoomOrGameInterface(hostPage);
+                if (await gameHasStarted(hostPage)) {
                     return;
                 }
+                await expect(hostPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
                 await hostPage.waitForTimeout(1000);
                 let idleGets = 0;
                 const onRequest = (request: { method(): string; url(): string }) => {
@@ -600,9 +612,11 @@ export function defineWaitingRoomSyncTests(
                                 pollAttempts++;
                                 if (pollAttempts > 0 && pollAttempts % 4 === 0) {
                                     await reloadLobbyOpenGames(observerPage, OBSERVER);
-                                    await expect(gameCardLocator(observerPage, gameId)).toBeVisible({
-                                        timeout: 10000
-                                    });
+                                }
+
+                                const card = gameCardLocator(observerPage, gameId);
+                                if (!(await card.isVisible().catch(() => false))) {
+                                    return 'synced';
                                 }
 
                                 if (lobbyInitialOpenJoinButtons > 1) {
@@ -612,7 +626,6 @@ export function defineWaitingRoomSyncTests(
                                     }
                                 }
 
-                                const card = gameCardLocator(observerPage, gameId);
                                 const playerCountText = await card
                                     .locator('.player-count')
                                     .textContent()

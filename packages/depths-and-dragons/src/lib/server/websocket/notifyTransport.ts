@@ -67,11 +67,12 @@ export async function notifyGameEvent(
     gameState: unknown,
     env: NotifyEnv | undefined,
     sessionUrl: string,
-    multiplayerUrl: string
+    multiplayerUrl: string,
+    clientGameState: unknown = gameState
 ): Promise<void> {
-    const payload = { type, gameState, timestamp: Date.now() };
+    const timestamp = Date.now();
     await Promise.all([
-        postNotify(sessionUrl, game.gameId, payload, 'session', env),
-        postNotify(multiplayerUrl, game.gameId, payload, 'multiplayer', env)
+        postNotify(sessionUrl, game.gameId, { type, gameState, timestamp }, 'session', env),
+        postNotify(multiplayerUrl, game.gameId, { type, gameState: clientGameState, timestamp }, 'multiplayer', env)
     ]);
 }

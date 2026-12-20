@@ -6,6 +6,7 @@ export type WaitingSlotType = 'Set' | 'AI' | 'Open' | 'Human';
 export type CodeCrackerWaitingGame = {
     status: string;
     hostSlotIndex: number;
+    roomCode?: string;
     masterSlotIndex: number;
     rematchArrivedSlots?: number[];
     /** Rematch lobbies: name the absent Master's seat is held for. */
@@ -50,6 +51,7 @@ export function toWaitingRoomPending(game: GameRecord): CodeCrackerWaitingGame {
     return {
         status: game.status,
         hostSlotIndex: game.hostSlotIndex,
+        roomCode: game.roomCode,
         masterSlotIndex: game.masterSlotIndex,
         ...(game.rematchArrivedSlots !== undefined
             ? { rematchArrivedSlots: game.rematchArrivedSlots }

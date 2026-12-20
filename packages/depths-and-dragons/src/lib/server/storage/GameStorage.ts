@@ -19,7 +19,24 @@ import { OpenGamesIndex } from './openGamesIndex';
 export { GAME_PREFIX, VersionConflictError };
 export type { PruneExpiredGamesResult };
 
-export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'depths-and-dragons', import.meta.env.DEV);
+let useLocalMultiplayerWorker = !!(import.meta.env.DEV ?? false);
+
+function bindMultiplayerWorkerTarget(platform: App.Platform): void {
+    const bound = platform.env?.MULTIPLAYER_WORKER_URL?.trim();
+    if (!bound) return;
+    try {
+        const host = new URL(bound).hostname;
+        useLocalMultiplayerWorker = host === 'localhost' || host === '127.0.0.1';
+    } catch {
+        /* keep the previous local/production choice */
+    }
+}
+
+export const roomCodes = createRoomCodeRegistry(
+    WEBSOCKET_CONFIG,
+    'depths-and-dragons',
+    () => useLocalMultiplayerWorker
+);
 
 export class GameStorage {
     private readonly platform: App.Platform;
@@ -29,8 +46,9 @@ export class GameStorage {
 
     constructor(platform: App.Platform) {
         this.platform = platform;
+        bindMultiplayerWorkerTarget(platform);
         this.kv = new KVStorage(platform);
-        this.remote = new WebSocketWorkerGameRecordStore();
+        this.remote = new WebSocketWorkerGameRecordStore(platform);
         this.openGames = new OpenGamesIndex(this.kv);
     }
 

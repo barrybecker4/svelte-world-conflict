@@ -90,7 +90,7 @@ export interface PlayerSetup {
     startingTier: StartingTier;
 }
 
-export type PlayerSlotType = 'Set' | 'AI' | 'Open';
+export type PlayerSlotType = 'Set' | 'AI' | 'Open' | 'Off' | 'Disabled';
 
 export type { AiDifficulty, AiStance, AiCompanyPreset } from './core';
 

@@ -36,12 +36,20 @@ export async function withRoomCode<T extends { gameId: string; status: string; r
  * Server-side client for one game package. Reserve before publishing a PENDING game,
  * release on failed creation, and verify the resolved game is still joinable.
  */
-export function createRoomCodeRegistry(config: WebSocketConfig, scope: string, useLocal: boolean): RoomCodeRegistry {
-    const endpoint = new URL('/room-code', getWorkerHttpUrl(config, useLocal));
-    endpoint.searchParams.set('scope', scope);
+export function createRoomCodeRegistry(
+    config: WebSocketConfig,
+    scope: string,
+    useLocal: boolean | (() => boolean)
+): RoomCodeRegistry {
+    function endpoint(): URL {
+        const local = typeof useLocal === 'function' ? useLocal() : useLocal;
+        const url = new URL('/room-code', getWorkerHttpUrl(config, local));
+        url.searchParams.set('scope', scope);
+        return url;
+    }
 
     async function request(method: 'GET' | 'PUT' | 'DELETE', value: string): Promise<Response> {
-        const url = new URL(endpoint);
+        const url = endpoint();
         url.searchParams.set(method === 'GET' ? 'code' : 'gameId', value);
         const response = await fetch(url.toString(), { method, signal: AbortSignal.timeout(3000) });
         if (!response.ok) throw new Error(`Room code ${method} failed (${response.status})`);

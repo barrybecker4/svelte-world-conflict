@@ -3,6 +3,7 @@ import type { DndWorkerEnv } from '../env';
 import { loadGame } from '../persistence/loadGame';
 import { persistGameRecord } from '../persistence/saveGame';
 import { pullGameFromPagesApp } from '../persistence/pagesGameSync';
+import { preserveLobbySecrets } from '../persistence/preserveLobbySecrets';
 import { dndLog, dndWarn } from '../dndLog';
 
 export class SessionGameCache {
@@ -16,10 +17,12 @@ export class SessionGameCache {
     }
 
     async persistNotifiedGameState(game: GameRecord): Promise<void> {
-        this.rememberGame(game);
+        const existing = this.cache.get(game.gameId) ?? (await loadGame(this.env, game.gameId));
+        const persisted = preserveLobbySecrets(game, existing);
+        this.rememberGame(persisted);
         try {
-            await persistGameRecord(this.env, game);
-            dndLog(game.gameId, 'notify_persisted', { status: game.status });
+            await persistGameRecord(this.env, persisted);
+            dndLog(game.gameId, 'notify_persisted', { status: persisted.status });
         } catch (e) {
             dndWarn(game.gameId, 'notify_persist_failed', {
                 error: e instanceof Error ? e.message : String(e)

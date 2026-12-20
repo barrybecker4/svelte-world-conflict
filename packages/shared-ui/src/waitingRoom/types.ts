@@ -30,6 +30,7 @@ export type WaitingRoomCreatorRecord = {
     playerSlotIndex: number;
     playerName: string;
     isCreator: boolean;
+    claimId?: string;
 };
 
 export interface WaitingRoomSeatStorage {

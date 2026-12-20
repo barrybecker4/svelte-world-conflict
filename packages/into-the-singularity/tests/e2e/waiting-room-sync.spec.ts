@@ -1,4 +1,4 @@
-import { test } from './fixtures/base-test';
+import { expect, test } from './fixtures/base-test';
 import { defineWaitingRoomSyncTests } from 'e2e-shared/helpers/waitingRoomSync';
 import {
     createSingularityGame,
@@ -17,6 +17,11 @@ defineWaitingRoomSyncTests(
         },
         joinGame: joinSingularityGame,
         joinGameViaLobby: joinSingularityGameViaLobby,
+        completeJoinSetup: async page => {
+            const joinSubmit = page.getByRole('button', { name: 'Join Game' });
+            await expect(joinSubmit).toBeVisible({ timeout: 10000 });
+            await joinSubmit.click();
+        },
         navigateToGame
     },
     {

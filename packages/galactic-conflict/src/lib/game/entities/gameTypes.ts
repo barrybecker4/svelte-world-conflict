@@ -30,7 +30,7 @@ export interface Player {
 
 export interface PlayerSlot {
     slotIndex: number;
-    type: 'Set' | 'AI' | 'Open' | 'Disabled';
+    type: 'Set' | 'AI' | 'Open' | 'Disabled' | 'Off';
     name?: string;
     personality?: string; // AI personality
     difficulty?: AiDifficulty; // AI difficulty level

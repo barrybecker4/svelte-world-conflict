@@ -1,4 +1,4 @@
-import { test } from './fixtures/base-test';
+import { expect, test } from './fixtures/base-test';
 import { defineWaitingRoomSyncTests } from 'e2e-shared/helpers/waitingRoomSync';
 import { createDepthsGame, joinDepthsGame, navigateToGame } from './helpers/game-setup';
 
@@ -13,6 +13,11 @@ defineWaitingRoomSyncTests(
             return { gameId };
         },
         joinGame: joinDepthsGame,
+        completeJoinSetup: async page => {
+            const joinSubmit = page.getByRole('button', { name: 'Join game' });
+            await expect(joinSubmit).toBeVisible({ timeout: 10000 });
+            await joinSubmit.click();
+        },
         navigateToGame
     },
     { hasLobby: false, testTimeoutMs: 180000, openSlotsRemainingAfterFirstJoin: 1, earlyStart: 'none' }

@@ -19,7 +19,10 @@ export function convertSlotsToActive(playerSlots: PlayerSlot[], players: PlayerR
         if (typeof p.slotIndex === 'number') playerBySlot.set(p.slotIndex, p);
     }
     return playerSlots
-        .filter(s => s.type !== 'Open' || playerBySlot.has(s.slotIndex))
+        .filter(s => {
+            if (s.type === 'Off' || s.type === 'Disabled') return false;
+            return s.type !== 'Open' || playerBySlot.has(s.slotIndex);
+        })
         .map(s => {
             if (s.type === 'Open' && playerBySlot.has(s.slotIndex)) {
                 const slotPlayer = playerBySlot.get(s.slotIndex);
@@ -150,9 +153,15 @@ export function shouldAutoStartGame(game: GameRecord): boolean {
         return false;
     }
 
-    return game.players.length >= 2 && game.pendingConfiguration.playerSlots.every(slot =>
-        slot.type === 'AI' ||
-        (game.players.some(p => !p.isAI && p.slotIndex === slot.slotIndex) && game.playerSetups?.has(slot.slotIndex))
+    return (
+        game.players.length >= 2 &&
+        game.pendingConfiguration.playerSlots.every(slot => {
+            if (slot.type === 'AI' || slot.type === 'Off' || slot.type === 'Disabled') return true;
+            return (
+                game.players.some(p => !p.isAI && p.slotIndex === slot.slotIndex) &&
+                !!game.playerSetups?.has(slot.slotIndex)
+            );
+        })
     );
 }
 

@@ -19,6 +19,12 @@ describe('toWaitingRoomPending', () => {
         const pending = toWaitingRoomPending(lobby());
         expect(pending.pendingConfiguration.playerSlots.map(s => s.type)).toEqual(['Set', 'Human', 'Open']);
         expect(pending.players.map(p => p.name)).toEqual(['Host', 'Guest']);
+        expect(pending.roomCode).toBeUndefined();
+    });
+
+    it('keeps the public room code on the waiting-room view', () => {
+        const pending = toWaitingRoomPending({ ...lobby(), roomCode: 'WXYZ' });
+        expect(pending.roomCode).toBe('WXYZ');
     });
 
     it('summarizes settings', () => {

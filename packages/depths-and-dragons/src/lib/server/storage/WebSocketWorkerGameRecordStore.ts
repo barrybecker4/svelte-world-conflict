@@ -1,13 +1,19 @@
 import type { GameRecord } from '@dnd/game-core/types';
 import { logger, getWorkerHttpUrl } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import { getMultiplayerWorkerUrl } from '../websocket/notifyUrls';
 import { isConnectionError } from '../networkUtils';
 import { WorkerLoadFailedError, WorkerUnreachableError } from './workerErrors';
 
 export class WebSocketWorkerGameRecordStore {
     private readonly timeoutMs = 3000;
 
+    constructor(private readonly platform?: App.Platform) {}
+
     private getWorkerBaseUrl(): string {
+        if (this.platform?.env) {
+            return getMultiplayerWorkerUrl(this.platform.env);
+        }
         const isLocal = import.meta.env.DEV ?? false;
         return getWorkerHttpUrl(WEBSOCKET_CONFIG, isLocal);
     }
