@@ -135,6 +135,11 @@ export interface SnakeState {
     matchWinnerIds?: number[];
     /** Set when the room force-finishes for AFK / abandoned humans. */
     endReason?: 'idle_timeout';
+    /**
+     * Sim tick of the last meaningful round progress (elimination or food growth).
+     * Used for AI hunger escalation and no-progress stalemate resolution.
+     */
+    lastProgressTick: number;
     tick: number;
     rngSeed: string;
     rngState: unknown;

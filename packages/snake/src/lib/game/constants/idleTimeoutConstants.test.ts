@@ -10,4 +10,9 @@ describe('Snake idle timeout constants', () => {
     it('does not define action idle (straight-line play sends no turns)', () => {
         expect('IDLE_ACTION_TIMEOUT_MS' in SNAKE_CONSTANTS).toBe(false);
     });
+
+    it('caps no-progress multiplayer rounds before multi-minute AI orbits', () => {
+        expect(SNAKE_CONSTANTS.STALEMATE_NO_PROGRESS_SECONDS).toBeGreaterThanOrEqual(60);
+        expect(SNAKE_CONSTANTS.STALEMATE_NO_PROGRESS_SECONDS).toBeLessThanOrEqual(120);
+    });
 });

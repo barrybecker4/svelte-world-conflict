@@ -1,7 +1,8 @@
 import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import type { AiDifficulty, SnakeEntity, SnakeState } from '#lib/game/entities/gameTypes.js';
+import { stalemateHungerScale } from '#lib/game/simulation/progress.js';
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { getAiConfig, type AiConfig } from './aiDifficultyConfig';
+import { adjustConfigForHunger, getAiConfig, type AiConfig } from './aiDifficultyConfig';
 import { bodyAwayBonus, wallAwayBonus } from './clearance';
 import { nextTurnIsImmediateSuicide } from './probe';
 import {
@@ -350,7 +351,10 @@ export function decideAiTurn(
         snake.aiTurnCooldown = cooldown - 1;
     }
 
-    const config = getAiConfig(difficulty ?? 'easy');
+    const config = adjustConfigForHunger(
+        getAiConfig(difficulty ?? 'easy'),
+        stalemateHungerScale(state)
+    );
     const head = snake.path[0]!;
     const food = nearestFood(state, head);
     const planTurns = maxPlanTurns(config, turnAngleDegrees);

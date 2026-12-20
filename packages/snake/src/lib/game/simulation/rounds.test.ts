@@ -3,10 +3,12 @@ import { SNAKE_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import type { Player } from '#lib/game/entities/gameTypes.js';
 import { createInitialState } from '#lib/game/state/SnakeStateFactory.js';
 import { killSnake } from './collisions';
+import { stalemateLimitTicks } from './progress';
 import {
     advanceFromInterstitial,
     checkRoundEnd,
-    livingSnakes
+    livingSnakes,
+    pickStalemateWinner
 } from './rounds';
 
 const twoPlayers: Player[] = [
@@ -72,5 +74,52 @@ describe('rounds', () => {
         expect(state.countdownTicksRemaining).toBe(
             SNAKE_CONSTANTS.COUNTDOWN_SECONDS * SNAKE_CONSTANTS.TICK_RATE_HZ
         );
+    });
+
+    it('pickStalemateWinner prefers longer living snakes then peak then slot', () => {
+        const state = playing('sn-stale-pick', twoPlayers, 1);
+        state.snakes[0]!.length = 40;
+        state.snakes[1]!.length = 80;
+        expect(pickStalemateWinner(state)).toBe(1);
+
+        state.snakes[0]!.length = 80;
+        state.peakLength[0] = 200;
+        state.peakLength[1] = 90;
+        expect(pickStalemateWinner(state)).toBe(0);
+    });
+
+    it('ends the round on no-progress stalemate and awards the longest snake', () => {
+        const state = playing('sn-stale-end', twoPlayers, 3);
+        state.snakes[0]!.length = 30;
+        state.snakes[1]!.length = 55;
+        state.lastProgressTick = 10;
+        state.tick = 10 + stalemateLimitTicks() - 1;
+
+        checkRoundEnd(state);
+        expect(state.phase).toBe('playing');
+
+        state.tick += 1;
+        checkRoundEnd(state);
+        expect(state.phase).toBe('interstitial');
+        expect(state.roundWinnerId).toBe(1);
+        expect(state.roundWins[1]).toBe(1);
+    });
+
+    it('does not apply stalemate to solo survival', () => {
+        const state = playing('sn-stale-solo', solo, 1);
+        state.lastProgressTick = 0;
+        state.tick = stalemateLimitTicks() + 100;
+        checkRoundEnd(state);
+        expect(state.phase).toBe('playing');
+    });
+
+    it('resets progress clock when a new round starts', () => {
+        const state = playing('sn-stale-reset', twoPlayers, 3);
+        state.tick = 500;
+        state.lastProgressTick = 10;
+        killSnake(state, state.snakes[0]!, 'self');
+        checkRoundEnd(state);
+        advanceFromInterstitial(state);
+        expect(state.lastProgressTick).toBe(state.tick);
     });
 });
