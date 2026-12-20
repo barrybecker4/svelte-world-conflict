@@ -177,7 +177,7 @@ npm run test:e2e:prod:smoke -w tank-battle && npm run test:e2e:prod:playthrough 
 ## CI
 
 - [`.github/workflows/e2e-smoke.yml`](.github/workflows/e2e-smoke.yml) — smoke matrix (manual trigger only)
-- [`.github/workflows/e2e-waiting-room.yml`](.github/workflows/e2e-waiting-room.yml) — waiting room sync matrix (manual trigger only)
+- [`.github/workflows/e2e-waiting-room.yml`](.github/workflows/e2e-waiting-room.yml) — waiting room sync matrix for every game with `test:e2e:waiting-room` (manual trigger only)
 - **Triggering E2E workflows**: Go to the Actions tab, select the workflow, click 'Run workflow', choose a branch and optionally select a specific game package. Or use the CLI: `gh workflow run e2e-smoke.yml --ref <branch>` or `gh workflow run e2e-waiting-room.yml --ref <branch>`.
 - **Cloudflare Pages deploy builds** — [`scripts/pages-build.mjs`](../scripts/pages-build.mjs) runs Vitest on `CF_PAGES=1`, but **skips Playwright** (wrangler-based E2E is unreliable in the Pages build VM). Browser E2E gates are manual GitHub Actions smoke/waiting-room workflows, or local `npm run build:ci` / `VERIFY_BUILD=1` (without `CF_PAGES`). See [DEPLOYMENT.md](../DEPLOYMENT.md#deploy-build-test-gates).
 
