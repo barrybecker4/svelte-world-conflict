@@ -2,6 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
     import {
+        playPath,
         GameInstructionsModal,
         Lobby,
         NameInput,
@@ -152,7 +153,7 @@
                 isCreator: true
             });
 
-            await goto(`/game/${result.gameId}`);
+            await goto(playPath(result.gameId));
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to create game';
             logger.error(error);

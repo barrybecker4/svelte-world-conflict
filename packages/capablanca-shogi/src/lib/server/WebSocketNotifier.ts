@@ -12,6 +12,7 @@ export const WebSocketNotifications = createRedactedGameWebSocketNotifier<GameRe
     toWire: game => ({ ...game.gameState, status: game.status }),
     toLobbySummary: game => ({
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         playerCount: game.players.filter(p => p.name).length,
         maxPlayers: 2,

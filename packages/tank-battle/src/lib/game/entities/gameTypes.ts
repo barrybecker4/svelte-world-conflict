@@ -115,6 +115,7 @@ export interface TankBattleState {
 export interface PendingGameData {
     status: 'PENDING';
     gameId: string;
+    roomCode?: string;
     players: Array<{ slotIndex: number; name: string }>;
     pendingConfiguration?: PendingGameConfiguration;
     createdAt?: number;

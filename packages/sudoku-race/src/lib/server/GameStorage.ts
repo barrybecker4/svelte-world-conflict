@@ -2,6 +2,8 @@ import {
     logger,
     assertPendingVersionUnchanged,
     VersionConflictError as FrameworkVersionConflictError,
+    createRoomCodeRegistry,
+    withRoomCode,
     createWorkerGameRecordStore,
     createNamedSeatHybridGameLoader,
     persistPendingLobbyRecord,
@@ -27,6 +29,8 @@ export class VersionConflictError extends FrameworkVersionConflictError {
         this.gameId = gameId;
     }
 }
+
+export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'sudoku-race', import.meta.env.DEV);
 
 export class GameStorage {
     private kv: KVStorage;
@@ -98,6 +102,10 @@ export class GameStorage {
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        return withRoomCode(roomCodes, game, () => this.persistGame(game, expectedLastUpdateAt));
+    }
+
+    private async persistGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = this.gameKey(game.gameId);
         const existingKv = await this.getKvGame(game.gameId);
 
@@ -243,6 +251,7 @@ export class GameStorage {
         const s = game.sudoku.settings;
         return {
             gameId: game.gameId,
+            roomCode: game.roomCode,
             status: game.status,
             createdAt: game.createdAt,
             playerCount: game.players.filter(p => p.name).length,
@@ -271,6 +280,7 @@ export class GameStorage {
         } catch {
             /* ignore */
         }
+        await roomCodes.release(gameId);
         await GameStatsService.create(this.platform).recordGameAbandoned(gameId);
     }
 }

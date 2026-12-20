@@ -6,6 +6,7 @@ export function gameRecordToLobbySummary(game: GameRecord): LobbyGameSummary & {
     const activeSlots = game.pendingConfiguration?.playerSlots?.filter(s => s.type !== 'Disabled').length;
     return {
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         playerCount: game.players.length,
         maxPlayers: activeSlots ?? GALACTOPOLY_CONSTANTS.MAX_PLAYERS,

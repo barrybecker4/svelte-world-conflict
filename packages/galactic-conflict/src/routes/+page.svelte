@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import { AdBanner, applyLobbyUpdate, GameInstructionsModal, Lobby, PlatformAuthChip, useLobbyWebSocket } from 'shared-ui';
+    import { playPath, AdBanner, applyLobbyUpdate, GameInstructionsModal, Lobby, PlatformAuthChip, useLobbyWebSocket } from 'shared-ui';
     import Home from '#lib/components/home/Home.svelte';
     import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
     import GameCard from '#lib/components/lobby/GameCard.svelte';
@@ -109,7 +109,7 @@
                     playerName: result.player.name,
                     isCreator: false
                 });
-                await goto(`/game/${gameId}`);
+                await goto(playPath(gameId));
             }
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to join game';
@@ -158,7 +158,7 @@
             isCreator: true
         });
 
-        await goto(`/game/${result.gameId}`);
+        await goto(playPath(result.gameId));
     }
 
     function extractHumanPlayer(gameConfig: any) {

@@ -39,4 +39,14 @@ describe('roomCodeIndex', () => {
         expect(storage._map.has(roomCodeStorageKey(code))).toBe(false);
         expect(storage._map.has(gameRoomCodeStorageKey('wh-abc'))).toBe(false);
     });
+
+    it('rejects partial matches and leaves a reassigned code alone during stale cleanup', async () => {
+        const storage = memoryStorage();
+        await storage.put(roomCodeStorageKey('ABCD'), { gameId: 'new' });
+        await storage.put(gameRoomCodeStorageKey('old'), { code: 'ABCD' });
+        expect(await resolveGameIdForRoomCode(storage, 'ABCD-1234')).toBeNull();
+        await clearRoomCodeIndexForGame(storage, 'old', 'ABCD');
+        expect(await resolveGameIdForRoomCode(storage, 'ABCD')).toBe('new');
+        expect(storage._map.has(gameRoomCodeStorageKey('old'))).toBe(false);
+    });
 });

@@ -1,4 +1,5 @@
-import type { GameRecord, PlayerSetup, GameDifficulty } from '@dnd/game-core/types';
+import type { PlayerSetup, GameDifficulty } from '@dnd/game-core/types';
+import type { GameRecord } from '#lib/roomTypes.js';
 
 const API_TIMEOUT_MS = 12000;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
@@ -90,6 +91,7 @@ export class GameApiClient {
         narrativeModel?: string;
     }): Promise<{
         gameId: string;
+        roomCode?: string;
         playerSlotIndex: number;
         claimId: string;
         game: GameRecord;

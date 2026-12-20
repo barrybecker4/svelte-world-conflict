@@ -119,6 +119,7 @@ export interface PendingGameConfiguration {
 
 export interface PendingGameData {
     gameId: string;
+    roomCode?: string;
     status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
     creator?: string;
     playerCount?: number;
@@ -231,6 +232,7 @@ export interface MovementReplay {
 
 export interface GameRecord {
     gameId: string;
+    roomCode?: string;
     status: GameStatus;
     players: Player[];
     gameState?: GalactopolyGameStateData;

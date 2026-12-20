@@ -109,7 +109,7 @@
 </script>
 
 <svelte:head>
-    <title>Web Hockey - {gameId}</title>
+    <title>Web Hockey</title>
 </svelte:head>
 
 {#if loading}

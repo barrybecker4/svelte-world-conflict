@@ -41,6 +41,7 @@ describe('summaryToOpenGameDisplay', () => {
     it('maps summary fields and prefers explicit creator', () => {
         const display = summaryToOpenGameDisplay({
             gameId: 'dnd-2',
+            roomCode: 'ABCD',
             status: 'PENDING',
             playerCount: 2,
             maxPlayers: 4,
@@ -54,6 +55,7 @@ describe('summaryToOpenGameDisplay', () => {
             ]
         } as never);
         expect(display.creator).toBe('Listed Host');
+        expect(display.roomCode).toBe('ABCD');
         expect(display.scenarioTitle).toBe('Lost Mine');
         expect(display.difficulty).toBe('normal');
     });
@@ -64,6 +66,7 @@ describe('createDndLobbyMergeOptions', () => {
         const current = [
             toOpenGameDisplay({
                 gameId: 'dnd-1',
+                roomCode: 'ABCD',
                 status: 'PENDING',
                 playerCount: 1,
                 maxPlayers: 3,
@@ -93,6 +96,7 @@ describe('createDndLobbyMergeOptions', () => {
         );
         expect(next[0].players?.[1]?.name).toBe('Guest');
         expect(next[0].playerCount).toBe(2);
+        expect(next[0].roomCode).toBe('ABCD');
     });
 
     it('removes a game that is no longer in the lobby', () => {

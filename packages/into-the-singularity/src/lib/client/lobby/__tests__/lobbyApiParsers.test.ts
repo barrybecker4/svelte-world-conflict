@@ -63,9 +63,9 @@ describe('parseJoinResponse', () => {
 });
 
 describe('parseCreateGameResponse', () => {
-    it('returns gameId, playerId, playerSlotIndex from valid response', () => {
-        const data = { gameId: 'g1', playerId: 'p1', playerSlotIndex: 0 };
-        expect(parseCreateGameResponse(data)).toEqual({ gameId: 'g1', playerId: 'p1', playerSlotIndex: 0 });
+    it('preserves the pending room code and creator identifiers', () => {
+        const data = { gameId: 'g1', roomCode: 'ABCD', playerId: 'p1', playerSlotIndex: 0 };
+        expect(parseCreateGameResponse(data)).toEqual(data);
     });
 
     it('returns defaults for missing fields', () => {

@@ -6,7 +6,8 @@
  */
 import { createLobbyNotifier, getLobbyChannelId } from 'multiplayer-framework/shared';
 import type { LobbyGameSummary } from 'multiplayer-framework/shared';
-import type { GameDifficulty, GameRecord } from '@dnd/game-core/types';
+import type { GameDifficulty } from '@dnd/game-core/types';
+import type { GameRecord } from '#lib/roomTypes.js';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { GAME_IDENTIFIER } from '#lib/config/gameBranding.js';
 import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
@@ -27,6 +28,7 @@ function gameRecordToLobbySummary(
     const scenario = getScenarioById(game.dnd.scenarioId);
     return {
         gameId: game.gameId,
+        roomCode: game.status === 'PENDING' ? game.roomCode : undefined,
         status: game.status,
         playerCount: game.players.filter(p => p.name.trim()).length,
         maxPlayers: game.maxPlayers,

@@ -6,6 +6,7 @@ export function gameRecordToLobbySummary(game: GameRecord): LobbyGameSummary {
     const configuredMax = maxPlayersFromConfiguredSlots(game.pendingConfiguration?.playerSlots);
     return {
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         playerCount: game.players.length,
         maxPlayers: configuredMax ?? game.players.length,

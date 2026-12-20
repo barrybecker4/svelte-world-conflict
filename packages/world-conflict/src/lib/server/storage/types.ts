@@ -17,6 +17,7 @@ export interface MoveMetadata {
 /** Game record stored in KV storage */
 export interface GameRecord {
     gameId: string;
+    roomCode?: string;
     status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
     players: Player[];
     worldConflictState: GameStateData;
@@ -48,6 +49,7 @@ export interface GameRecord {
 /** Summary info for listing open games */
 export interface OpenGameInfo {
     gameId: string;
+    roomCode?: string;
     status: string;
     createdAt: number;
     playerCount: number;

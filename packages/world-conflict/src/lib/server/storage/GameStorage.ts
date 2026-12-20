@@ -1,9 +1,11 @@
+import { roomCodes } from './roomCodes';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './GameStatsService';
 import { cleanupOldGames } from './GameCleanup';
 import type { Player } from '#lib/game/state/GameState.js';
 import {
     logger,
+    withRoomCode,
     createWorkerGameRecordStore,
     mergeNamedSeatKvAndRemote,
     type WorkerGameRecordStore
@@ -81,17 +83,16 @@ export class GameStorage {
         }
     }
 
-    async saveGame(game: GameRecord): Promise<void> {
-        try {
-            // SAFETY CHECK: If game has endResult but status is not COMPLETED, fix it
-            const hasEndResult = game.worldConflictState?.endResult != null;
-            if (hasEndResult && game.status !== 'COMPLETED') {
-                logger.warn(
-                    `Game ${game.gameId} has endResult but status is ${game.status}. Auto-fixing to COMPLETED.`
-                );
-                game.status = 'COMPLETED';
-            }
+    saveGame(game: GameRecord): Promise<void> {
+        if (game.worldConflictState?.endResult != null && game.status !== 'COMPLETED') {
+            logger.warn(`Game ${game.gameId} has endResult but status is ${game.status}. Auto-fixing to COMPLETED.`);
+            game.status = 'COMPLETED';
+        }
+        return withRoomCode(roomCodes, game, () => this.persistGame(game));
+    }
 
+    private async persistGame(game: GameRecord): Promise<void> {
+        try {
             logger.debug(`Saving game ${game.gameId} with status: ${game.status}`);
 
             // Get previous game state to check if status changed
@@ -176,6 +177,7 @@ export class GameStorage {
             // The list now contains all the info needed for the lobby display (players, pendingConfiguration).
             const minimalGames: GameRecord[] = openGamesList.games.map(gameInfo => ({
                 gameId: gameInfo.gameId,
+                roomCode: gameInfo.roomCode,
                 status: gameInfo.status as 'PENDING' | 'ACTIVE' | 'COMPLETED',
                 createdAt: gameInfo.createdAt,
                 lastMoveAt: gameInfo.createdAt, // Use createdAt as fallback
@@ -226,6 +228,7 @@ export class GameStorage {
 
             const gameInfo: OpenGameInfo = {
                 gameId: game.gameId,
+                roomCode: game.roomCode,
                 status: game.status,
                 createdAt: game.createdAt,
                 playerCount: game.players.length,
@@ -268,7 +271,7 @@ export class GameStorage {
     async deleteGame(gameId: string): Promise<void> {
         try {
             const game = await this.getGame(gameId);
-            if (!game) return;
+            if (!game) return roomCodes.release(gameId);
 
             // Record as abandoned if game was not completed
             if (game.status !== 'COMPLETED') {
@@ -284,7 +287,7 @@ export class GameStorage {
                 logger.warn(`[GameStorage] remote delete failed for ${gameId}:`, error);
             }
             await this.kv.delete(`wc_game:${gameId}`);
-            await this.removeFromOpenGamesList(gameId);
+            await Promise.all([this.removeFromOpenGamesList(gameId), roomCodes.release(gameId)]);
         } catch (error) {
             logger.error(`Error deleting World Conflict game ${gameId}:`, error);
             throw error;

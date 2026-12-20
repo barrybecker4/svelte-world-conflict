@@ -36,6 +36,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         return json(
             {
                 gameId: game.gameId,
+                roomCode: game.roomCode,
                 status: game.status,
                 players: game.players,
                 worldConflictState: game.worldConflictState,

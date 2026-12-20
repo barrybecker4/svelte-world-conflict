@@ -57,6 +57,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 
         return json({
             gameId: gameRecord.gameId,
+            roomCode: gameRecord.roomCode,
             status: gameRecord.status,
             playMode: gameRecord.playMode,
             player: creatorPlayer,

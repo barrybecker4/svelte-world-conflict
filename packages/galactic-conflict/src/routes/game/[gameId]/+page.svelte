@@ -120,7 +120,7 @@
 </script>
 
 <svelte:head>
-    <title>Galactic Conflict - Game {gameId}</title>
+    <title>Galactic Conflict</title>
 </svelte:head>
 
 {#if loading}

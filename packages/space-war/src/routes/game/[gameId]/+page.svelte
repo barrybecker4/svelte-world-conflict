@@ -111,7 +111,7 @@
 </script>
 
 <svelte:head>
-    <title>Space War - {gameId}</title>
+    <title>Space War</title>
 </svelte:head>
 
 {#if loading}

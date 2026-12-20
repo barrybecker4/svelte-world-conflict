@@ -4,7 +4,13 @@
 
 import type { Player } from '#lib/game/entities/gameTypes.js';
 import { KVStorage } from './KVStorage';
-import { createWorkerGameRecordStore, type WorkerGameRecordStore, logger } from 'multiplayer-framework/shared';
+import {
+    createRoomCodeRegistry,
+    createWorkerGameRecordStore,
+    type WorkerGameRecordStore,
+    logger,
+    withRoomCode
+} from 'multiplayer-framework/shared';
 import { createTickRoomPagesStorage, type TickRoomPagesStorage } from 'multiplayer-framework/server';
 import {
     addPlayerToGame as addPlayerToGameOp,
@@ -22,6 +28,8 @@ import { getOpenGames } from './openGamesListing';
 const GAME_KEY_PREFIX = 'splash_game:';
 
 export type { GameRecord };
+
+export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'splash', import.meta.env.DEV);
 
 export class GameStorage {
     private storage: KVStorage;
@@ -66,7 +74,7 @@ export class GameStorage {
     }
 
     saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
-        return this.hybrid.saveGame(game, expectedLastUpdateAt);
+        return withRoomCode(roomCodes, game, () => this.hybrid.saveGame(game, expectedLastUpdateAt));
     }
 
     ensureRoomStarted(gameId: string): Promise<boolean> {
@@ -91,7 +99,7 @@ export class GameStorage {
         }
 
         await this.storage.delete(key);
-        await this.cacheCoordinator.onGameDeleted(gameId);
+        await Promise.all([this.cacheCoordinator.onGameDeleted(gameId), roomCodes.release(gameId)]);
     }
 
     getOpenGames(): Promise<GameRecord[]> {

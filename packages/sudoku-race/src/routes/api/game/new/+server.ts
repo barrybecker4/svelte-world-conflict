@@ -70,6 +70,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 
         return json({
             gameId,
+            roomCode: game.roomCode,
             playerSlotIndex: 0,
             player: game.players[0],
             game: game.status === 'ACTIVE' ? redactGameForApi(game, 0) : game,

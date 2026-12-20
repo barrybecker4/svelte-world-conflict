@@ -6,6 +6,8 @@ import { readOpenGames, removeOpenGame, upsertOpenGame } from './openGamesList';
 import { WebSocketNotifications } from './WebSocketNotifier';
 import {
     assertPendingVersionUnchanged,
+    createRoomCodeRegistry,
+    withRoomCode,
     createWorkerGameRecordStore,
     logger,
     mergeNamedSeatKvAndRemote,
@@ -16,6 +18,8 @@ import {
 import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 
 const GAME_KEY_PREFIX = 'bar_game:';
+
+export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'barricade', import.meta.env.DEV);
 
 export class GameStorage {
     private kv: KVStorage;
@@ -115,6 +119,10 @@ export class GameStorage {
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        return withRoomCode(roomCodes, game, () => this.persistGame(game, expectedLastUpdateAt));
+    }
+
+    private async persistGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         if (expectedLastUpdateAt !== undefined) {
             const current = await this.fetchMergedGame(game.gameId);
             assertPendingVersionUnchanged(expectedLastUpdateAt, current);
@@ -186,5 +194,6 @@ export class GameStorage {
         } catch {
             /* ignore */
         }
+        await roomCodes.release(gameId);
     }
 }

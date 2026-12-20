@@ -1,4 +1,5 @@
 import { getCorsHeaders, createErrorResponse } from './http-utils';
+import type { RoomCodeStore } from './RoomCodeStore';
 
 /**
  * Request body for PUT operations
@@ -10,11 +11,17 @@ interface PutRequestBody {
 
 /** Storage keys for one request's game. */
 interface StateKeys {
+    gameId: string;
     storageKey: string;
     metaKey: string;
 }
 
-/** Key for lightweight metadata (lastUpdateAt only) to avoid loading full record when not needed */
+export interface GameStateMeta {
+    lastUpdateAt: number;
+    roomClosed?: boolean;
+}
+
+/** Lightweight metadata avoids loading the full record for version and room checks. */
 const META_KEY_SUFFIX = '_meta';
 
 /**
@@ -38,6 +45,11 @@ const STATE_LOG_EVERY_N = 60;
 
 /** Storage key prefix for shared game-state DO (one DO, many keys). */
 export const RECORD_KEY_PREFIX = 'record:';
+
+export function gameStateKeys(gameId: string): StateKeys {
+    const storageKey = `${RECORD_KEY_PREFIX}${gameId}`;
+    return { gameId, storageKey, metaKey: storageKey + META_KEY_SUFFIX };
+}
 
 /**
  * Attempt to log worker heap usage. Works in wrangler local dev (Node.js process);
@@ -67,7 +79,10 @@ export class GameStateStore {
     private readonly corsHeaders: Record<string, string>;
     private requestCount = 0;
 
-    constructor(private storage: DurableObjectStorage) {
+    constructor(
+        private storage: DurableObjectStorage,
+        private readonly roomCodes?: RoomCodeStore
+    ) {
         this.corsHeaders = getCorsHeaders('GET, PUT, DELETE, OPTIONS');
     }
 
@@ -87,8 +102,7 @@ export class GameStateStore {
         // Keys are per request, never instance state: one SharedGameStateDO serves every game, and
         // requests interleave at awaits (e.g. reading the body), so a shared field could be
         // overwritten by another game's request and this request would read/write the wrong record.
-        const storageKey = `${RECORD_KEY_PREFIX}${gameId}`;
-        const keys: StateKeys = { storageKey, metaKey: storageKey + META_KEY_SUFFIX };
+        const keys = gameStateKeys(gameId);
 
         // Preflight handled in worker, but safe to keep here too
         if (request.method === 'OPTIONS') {
@@ -170,7 +184,7 @@ export class GameStateStore {
     /**
      * Handle PUT request - store or update game record with optimistic locking
      */
-    private async handlePut(body: PutRequestBody, { storageKey, metaKey }: StateKeys): Promise<Response> {
+    private async handlePut(body: PutRequestBody, { gameId, storageKey, metaKey }: StateKeys): Promise<Response> {
         if (!body?.gameRecord || typeof body.gameRecord !== 'object') {
             return new Response(JSON.stringify({ error: 'Missing gameRecord' }), {
                 status: 400,
@@ -179,8 +193,8 @@ export class GameStateStore {
         }
 
         // Use meta-only read for optimistic locking to avoid loading the full game record into
-        // V8 heap on every PUT (which happens every tick). The metaKey stores only { lastUpdateAt }.
-        const existingMeta = await this.storage.get<{ lastUpdateAt: number }>(metaKey);
+        // V8 heap on every PUT (which happens every tick).
+        const existingMeta = await this.storage.get<GameStateMeta>(metaKey);
         const expected = body.expectedLastUpdateAt;
 
         if (expected !== undefined && existingMeta?.lastUpdateAt !== undefined) {
@@ -209,8 +223,13 @@ export class GameStateStore {
         const lastUpdateAt = isFirstWrite && preserved ? preserved : now;
         body.gameRecord.lastUpdateAt = lastUpdateAt;
 
-        await this.storage.put(storageKey, body.gameRecord);
-        await this.storage.put(metaKey, { lastUpdateAt });
+        const meta: GameStateMeta = { lastUpdateAt };
+        // Submit cleanup and both writes without an intervening await so the DO commits them together.
+        if (body.gameRecord.status === 'ACTIVE' || body.gameRecord.status === 'COMPLETED') {
+            meta.roomClosed = true;
+            if (!existingMeta?.roomClosed) this.roomCodes?.releaseForState(gameId);
+        }
+        await Promise.all([this.storage.put(storageKey, body.gameRecord), this.storage.put(metaKey, meta)]);
         this.requestCount++;
         const shouldLog = this.requestCount % STATE_LOG_EVERY_N === 0;
         const sizeKB = shouldLog ? Math.round(JSON.stringify(body.gameRecord).length / 1024) : 0;
@@ -232,9 +251,9 @@ export class GameStateStore {
     /**
      * Handle DELETE request - remove game record
      */
-    private async handleDelete({ storageKey, metaKey }: StateKeys): Promise<Response> {
-        await this.storage.delete(storageKey);
-        await this.storage.delete(metaKey);
+    private async handleDelete({ gameId, storageKey, metaKey }: StateKeys): Promise<Response> {
+        this.roomCodes?.releaseForState(gameId);
+        await Promise.all([this.storage.delete(storageKey), this.storage.delete(metaKey)]);
         return new Response(JSON.stringify({ success: true }), {
             status: 200,
             headers: this.corsHeaders

@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mergeGameUpdateIntoGames } from 'multiplayer-framework/shared';
+import { reroute } from '../../../../hooks';
 
 const mocks = vi.hoisted(() => ({
     joinGame: vi.fn(),
@@ -44,6 +46,15 @@ import {
     submitCreateGame,
     type LobbyGame
 } from '../lobbyState';
+
+afterEach(() => sessionStorage.clear());
+
+function expectPlayNavigation(gameId: string) {
+    expect(mocks.goto).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\/play\/[^/]+$/));
+    const url = new URL(mocks.goto.mock.calls[0][0], location.origin);
+    expect(url.pathname).not.toContain(gameId);
+    expect(reroute({ url })).toBe(`/game/${gameId}`);
+}
 
 describe('isGameCreatedMessage', () => {
     it('matches optimistic gameCreated payloads', () => {
@@ -161,7 +172,7 @@ describe('submitJoinGame', () => {
             playerName: 'Alice',
             isCreator: false
         });
-        expect(mocks.goto).toHaveBeenCalledWith('/game/its-1');
+        expectPlayNavigation('its-1');
     });
 
     it('returns error message on failure', async () => {
@@ -176,6 +187,7 @@ describe('submitJoinGame', () => {
             1
         );
         expect(result.error).toBe('Slot taken');
+        expect(mocks.goto).not.toHaveBeenCalled();
     });
 });
 
@@ -197,6 +209,6 @@ describe('submitCreateGame', () => {
         const result = await submitCreateGame({ playerSetup } as never);
         expect(result.error).toBeNull();
         expect(mocks.savePlayerSetupDraft).toHaveBeenCalledWith(playerSetup);
-        expect(mocks.goto).toHaveBeenCalledWith('/game/its-new');
+        expectPlayNavigation('its-new');
     });
 });

@@ -40,9 +40,6 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         }
         const plat = requirePlatform(platform);
         const gameStorage = GameStorage.create(plat);
-        if (gameRecord.status === 'PENDING') {
-            await gameStorage.assignRoomCode(gameRecord);
-        }
         await gameStorage.saveGame(gameRecord);
         void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'web-hockey', 'started');
 

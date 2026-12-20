@@ -44,6 +44,7 @@ export interface GameStateResponse {
     worldConflictState?: GameStateData;
     status?: 'PENDING' | 'ACTIVE' | 'COMPLETED';
     gameId?: string;
+    roomCode?: string;
     players?: Array<{ slotIndex: number; name: string }>;
     pendingConfiguration?: {
         playerSlots: PlayerSlot[];
@@ -65,6 +66,7 @@ export interface CreateGameConfig {
 
 export interface CreateGameResponse {
     gameId: string;
+    roomCode?: string;
     player: {
         slotIndex: number;
         name: string;
@@ -76,6 +78,7 @@ export interface CreateGameResponse {
 
 export interface OpenGame {
     gameId: string;
+    roomCode?: string;
     status: string;
     creator: string;
     playerCount: number;

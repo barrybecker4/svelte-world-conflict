@@ -3,8 +3,15 @@
  * Handles persistence of game state in Cloudflare KV
  */
 import type { GameRecord, GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
-import { logger } from 'multiplayer-framework/shared';
+import { createRoomCodeRegistry, logger, withRoomCode } from 'multiplayer-framework/shared';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { GameStateStoreClient } from '#lib/server/storage/GameStateStoreClient.js';
+
+export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'galactopoly', import.meta.env.DEV);
+
+type OpenGamesList = {
+    games: Pick<GameRecord, 'gameId' | 'roomCode' | 'createdAt' | 'players' | 'pendingConfiguration'>[];
+};
 
 export class GameStorage {
     private kv: App.Platform['env']['GALACTOPOLY_KV'];
@@ -47,7 +54,11 @@ export class GameStorage {
         return await this.stateStoreClient.getGameRecord(gameId);
     }
 
-    async saveGame(game: GameRecord): Promise<void> {
+    saveGame(game: GameRecord): Promise<void> {
+        return withRoomCode(roomCodes, game, () => this.persistGame(game));
+    }
+
+    private async persistGame(game: GameRecord): Promise<void> {
         try {
             if (game.status === 'PENDING') {
                 try {
@@ -95,6 +106,10 @@ export class GameStorage {
             return { lastUpdateAt: game.lastUpdateAt ?? Date.now() };
         }
 
+        return withRoomCode(roomCodes, game, () => this.persistGameStrong(game, expectedLastUpdateAt));
+    }
+
+    private async persistGameStrong(game: GameRecord, expectedLastUpdateAt?: number): Promise<{ lastUpdateAt: number }> {
         const { lastUpdateAt } = await this.stateStoreClient.putGameRecord(game.gameId, game, expectedLastUpdateAt);
         game.lastUpdateAt = lastUpdateAt;
 
@@ -119,12 +134,11 @@ export class GameStorage {
             const openGamesList = await this.kv.get('galactopoly_games:open');
             if (!openGamesList) return [];
 
-            const list = JSON.parse(openGamesList) as {
-                games: Array<{ gameId: string; createdAt: number; players: any[]; pendingConfiguration?: any }>;
-            };
+            const list = JSON.parse(openGamesList) as OpenGamesList;
 
             return list.games.map(gameInfo => ({
                 gameId: gameInfo.gameId,
+                roomCode: gameInfo.roomCode,
                 status: 'PENDING' as const,
                 createdAt: gameInfo.createdAt,
                 lastUpdateAt: gameInfo.createdAt,
@@ -141,9 +155,7 @@ export class GameStorage {
     private async addToOpenGamesList(game: GameRecord): Promise<void> {
         try {
             const listData = await this.kv.get('galactopoly_games:open');
-            let list: {
-                games: Array<{ gameId: string; createdAt: number; players: any[]; pendingConfiguration?: any }>;
-            };
+            let list: OpenGamesList;
 
             if (listData) {
                 list = JSON.parse(listData);
@@ -157,6 +169,7 @@ export class GameStorage {
             // Add to front
             list.games.unshift({
                 gameId: game.gameId,
+                roomCode: game.roomCode,
                 createdAt: game.createdAt,
                 players: game.players,
                 pendingConfiguration: game.pendingConfiguration
@@ -198,9 +211,7 @@ export class GameStorage {
 
         // Delete from KV (for PENDING games, or as cleanup)
         await this.kv.delete(`galactopoly_game:${gameId}`);
-
-        // Remove from open games list
-        await this.removeFromOpenGamesList(gameId);
+        await Promise.all([this.removeFromOpenGamesList(gameId), roomCodes.release(gameId)]);
 
         logger.debug(`Deleted Galactopoly game: ${gameId}`);
     }

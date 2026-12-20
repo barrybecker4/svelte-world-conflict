@@ -3,6 +3,8 @@ import {
     assertPendingVersionUnchanged,
     VersionConflictError as FrameworkVersionConflictError,
     withPendingGameSaveLock,
+    createRoomCodeRegistry,
+    withRoomCode,
     createWorkerGameRecordStore,
     createNamedSeatHybridGameLoader,
     persistPendingLobbyRecord,
@@ -29,6 +31,8 @@ export class VersionConflictError extends FrameworkVersionConflictError {
         this.gameId = gameId;
     }
 }
+
+export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'fermi-showdown', import.meta.env.DEV);
 
 export class GameStorage {
     private kv: KVStorage;
@@ -139,6 +143,10 @@ export class GameStorage {
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        return withRoomCode(roomCodes, game, () => this.persistGame(game, expectedLastUpdateAt));
+    }
+
+    private async persistGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = this.gameKey(game.gameId);
         const existingKv = await this.getKvGame(game.gameId);
         const existing = await this.fetchGame(game.gameId);
@@ -246,6 +254,7 @@ export class GameStorage {
         } catch {
             /* ignore */
         }
+        await roomCodes.release(gameId);
     }
 
     private async syncOpenGamesList(game: GameRecord): Promise<void> {
@@ -264,6 +273,7 @@ export class GameStorage {
         };
         const info: OpenGameInfo = {
             gameId: game.gameId,
+            roomCode: game.roomCode,
             status: game.status,
             createdAt: game.createdAt,
             playerCount: game.players.filter(p => p.name).length,

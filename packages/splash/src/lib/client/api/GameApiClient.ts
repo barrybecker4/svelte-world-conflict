@@ -5,6 +5,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
 
 export interface CreateGameResponse {
     gameId: string;
+    roomCode?: string;
     status: string;
     playMode?: SplashPlayMode;
     player: Player;

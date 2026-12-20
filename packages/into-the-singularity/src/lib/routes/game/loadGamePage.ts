@@ -11,6 +11,7 @@ import { validateGameId } from '#lib/utils/gameId.js';
 
 type BaseGamePageData = {
     gameId?: string;
+    roomCode?: string;
     players: PlayerRecord[];
     [key: string]: unknown;
 };

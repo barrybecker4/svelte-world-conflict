@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { useLobbyHomePage, Home, Button } from 'shared-ui';
+    import { playPath, useLobbyHomePage, Home, Button } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
     import { OpenGamesManager, type OpenGameDisplay } from '#lib/components/lobby/OpenGamesManager.js';
@@ -57,7 +57,7 @@
         const slot = game.players.findIndex(p => !p.name.trim());
         const result = resolveJoinByGameIdStatus(game.status, slot);
         if (result.type === 'goToGame') {
-            await goto(`/game/${id}`);
+            await goto(playPath(id));
             return;
         }
         if (result.type === 'error') throw new Error(result.message);

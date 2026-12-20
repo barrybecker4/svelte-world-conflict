@@ -54,7 +54,7 @@ export class GameApiClient {
         return this.makeApiRequest<{ games: Record<string, unknown>[] }>('/api/games/open');
     }
 
-    static async resolveRoomCode(code: string): Promise<{ gameId: string; roomCode: string }> {
+    static async resolveRoomCode(code: string): Promise<{ gameId: string }> {
         return this.makeApiRequest(
             `/api/games/code/${encodeURIComponent(code)}`,
             undefined,

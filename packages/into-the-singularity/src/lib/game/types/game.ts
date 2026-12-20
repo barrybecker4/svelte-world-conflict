@@ -156,6 +156,7 @@ export interface GameState {
 
 export interface GameRecord {
     gameId: string;
+    roomCode?: string;
     status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
     players: PlayerRecord[];
     gameState: GameState | null; // null for PENDING games

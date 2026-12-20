@@ -20,6 +20,7 @@ export const GET: RequestHandler = handleGameIdRoute('getting game', async ({ ga
 
     return json({
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         players: game.players,
         pendingConfiguration: game.pendingConfiguration,

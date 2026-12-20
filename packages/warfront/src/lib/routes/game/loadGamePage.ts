@@ -16,6 +16,7 @@ function asPending(data: GetGameResponse, gameId: string): PendingGameData {
     return {
         status: 'PENDING',
         gameId: data.gameId ?? gameId,
+        roomCode: data.roomCode,
         players: (data.players ?? []) as PendingGameData['players'],
         pendingConfiguration: data.pendingConfiguration as PendingGameData['pendingConfiguration'],
         createdAt: data.createdAt as number | undefined,

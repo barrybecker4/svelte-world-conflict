@@ -2,6 +2,8 @@ import { KVStorage } from './KVStorage';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
 import {
     assertPendingVersionUnchanged,
+    createRoomCodeRegistry,
+    withRoomCode,
     createWorkerGameRecordStore,
     mergeNamedSeatKvAndRemote,
     persistPendingLobbyRecord,
@@ -12,6 +14,8 @@ import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 const OPEN_GAMES_KEY = 'qd_open_games';
 const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000; // 20 minutes
 const GAME_KEY_PREFIX = 'qd_game:';
+
+export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'q-day', import.meta.env.DEV);
 
 export class GameStorage {
     private kv: KVStorage;
@@ -49,6 +53,10 @@ export class GameStorage {
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        return withRoomCode(roomCodes, game, () => this.persistGame(game, expectedLastUpdateAt));
+    }
+
+    private async persistGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         if (expectedLastUpdateAt !== undefined) {
             const current = await this.loadGame(game.gameId);
             assertPendingVersionUnchanged(expectedLastUpdateAt, current);
@@ -105,12 +113,12 @@ export class GameStorage {
             }
         }
         for (const gameId of toPrune) {
-            await this.pruneStaleGame(gameId);
+            await this.deleteGame(gameId);
         }
         return recent;
     }
 
-    private async pruneStaleGame(gameId: string): Promise<void> {
+    async deleteGame(gameId: string): Promise<void> {
         await this.removeFromOpenGamesList(gameId);
         await this.kv.delete(`${GAME_KEY_PREFIX}${gameId}`);
         try {
@@ -118,6 +126,7 @@ export class GameStorage {
         } catch {
             /* ignore */
         }
+        await roomCodes.release(gameId);
     }
 
     private async addToOpenGamesList(game: GameRecord): Promise<void> {
@@ -129,6 +138,7 @@ export class GameStorage {
         const players = Array.isArray(game.players) ? game.players : [];
         const info: OpenGameInfo = {
             gameId: game.gameId,
+            roomCode: game.roomCode,
             status: game.status,
             createdAt: game.createdAt,
             playerCount: players.filter(p => p.name).length,

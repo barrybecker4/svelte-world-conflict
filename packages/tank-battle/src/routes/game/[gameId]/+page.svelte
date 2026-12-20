@@ -112,7 +112,7 @@
 </script>
 
 <svelte:head>
-    <title>Tank Battle - {gameId}</title>
+    <title>Tank Battle</title>
 </svelte:head>
 
 {#if loading}

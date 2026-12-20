@@ -3,6 +3,7 @@ import type { WarfrontPlayMode } from '#lib/game/playMode.js';
 
 export interface CreateGameResponse {
     gameId: string;
+    roomCode?: string;
     status: string;
     playMode?: WarfrontPlayMode;
     player: Player;
@@ -20,6 +21,7 @@ export interface JoinGameResponse {
 
 export interface GetGameResponse {
     gameId?: string;
+    roomCode?: string;
     status?: string;
     gameState?: WarfrontState;
     playMode?: WarfrontPlayMode;

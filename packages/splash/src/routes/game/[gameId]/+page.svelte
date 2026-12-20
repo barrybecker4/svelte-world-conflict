@@ -95,7 +95,7 @@
 </script>
 
 <svelte:head>
-    <title>Splash - {gameId}</title>
+    <title>Splash</title>
 </svelte:head>
 
 {#if loading}

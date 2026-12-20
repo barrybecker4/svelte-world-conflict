@@ -54,6 +54,7 @@ export interface PendingGameConfiguration {
 /** Lobby / waiting-room payload before the match becomes ACTIVE. */
 export interface PendingGameData {
     gameId: string;
+    roomCode?: string;
     status: 'PENDING';
     players: Player[];
     pendingConfiguration?: PendingGameConfiguration;

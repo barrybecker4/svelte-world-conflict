@@ -3,6 +3,7 @@
  */
 
 import { goto } from '$app/navigation';
+import { playPath } from 'shared-ui';
 import {
     fetchGamesList,
     joinGame,
@@ -81,11 +82,6 @@ function buildCreatorInfo(
     return { playerId, playerSlotIndex, playerName, isCreator };
 }
 
-async function saveCreatorAndGoto(gameId: string, creatorInfo: CreatorInfo, path: string): Promise<void> {
-    saveGameCreator(gameId, creatorInfo);
-    await goto(path);
-}
-
 export async function submitJoinGame(
     gameId: string,
     playerName: string,
@@ -96,7 +92,8 @@ export async function submitJoinGame(
         const result = await joinGame(gameId, playerName, playerSetup, slotIndex);
         const displayName = playerName || 'Player';
         const creatorInfo = buildCreatorInfo(result.playerId, result.playerSlotIndex, displayName, false);
-        await saveCreatorAndGoto(gameId, creatorInfo, `/game/${gameId}`);
+        saveGameCreator(gameId, creatorInfo);
+        await goto(playPath(gameId));
         return { error: null };
     } catch (error) {
         logger.error('Failed to join game:', error);
@@ -115,7 +112,7 @@ export async function submitCreateGame(payload: GameCreatedPayload): Promise<{ e
         if (result.status === 'ACTIVE' && result.gameState) {
             initializeGameState(result.gameState as GameStateData, result.playerId, result.gameId);
         }
-        await goto(`/game/${result.gameId}`);
+        await goto(playPath(result.gameId));
         return { error: null };
     } catch (error) {
         logger.error('Failed to create game:', error);

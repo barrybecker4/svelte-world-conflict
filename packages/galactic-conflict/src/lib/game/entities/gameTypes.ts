@@ -279,6 +279,7 @@ export interface GameSettings {
 
 export interface PendingGameData {
     gameId: string;
+    roomCode?: string;
     status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
     creator?: string;
     playerCount?: number;
@@ -323,6 +324,7 @@ export interface CreateGameRequest {
 
 export interface CreateGameResponse {
     gameId: string;
+    roomCode?: string;
     status: GameStatus;
     player: { slotIndex: number; name: string };
 }

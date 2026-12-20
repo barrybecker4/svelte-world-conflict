@@ -1,4 +1,5 @@
 import { goto } from '$app/navigation';
+import { playPath } from 'shared-ui';
 import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
 import { buildCreateGameRequest, type CreateGameFormState } from './createGameRequest';
 import { getClientErrorMessage, persistSlotClaim } from '#lib/client/game/slotClaimNavigation.js';
@@ -11,7 +12,7 @@ export async function createGameAndNavigate(form: CreateGameFormState, claimId: 
         { playerSlotIndex: result.playerSlotIndex, claimId: result.claimId },
         request.playerSetup
     );
-    await goto(`/game/${result.gameId}`);
+    await goto(playPath(result.gameId));
 }
 
 export function getCreateGameErrorMessage(error: unknown): string {

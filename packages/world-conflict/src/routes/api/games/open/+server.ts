@@ -35,6 +35,7 @@ export const GET: RequestHandler = createStaleOpenGamesHandler({
     deleteExpired: (storage, gameId) => storage.deleteGame(gameId),
     formatGame: (game, now) => ({
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         creator: getCreatorName(game),
         playerCount: countActivePlayers(game),

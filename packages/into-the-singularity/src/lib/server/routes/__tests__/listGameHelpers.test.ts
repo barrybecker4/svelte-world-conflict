@@ -69,11 +69,13 @@ describe('mapGameToListEntry', () => {
     it('maps game to list entry with default maxPlayers when no config or slots', () => {
         const game = minimalGameRecord({
             gameId: 'its-1',
+            roomCode: 'ABCD',
             status: 'PENDING',
             players: [{ playerId: 'p1', name: 'A', isAI: false, joinedAt: 0 }]
         });
         const entry = mapGameToListEntry(game);
         expect(entry.gameId).toBe('its-1');
+        expect(entry.roomCode).toBe('ABCD');
         expect(entry.status).toBe('PENDING');
         expect(entry.playerCount).toBe(1);
         expect(entry.maxPlayers).toBe(20);

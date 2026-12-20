@@ -6,7 +6,7 @@
     let { children } = $props();
 
     // Hide during a match so the compact bar never covers arena chrome (same as Web Hockey).
-    const showInstallBanner = $derived(!page.url.pathname.startsWith('/game/'));
+    const showInstallBanner = $derived(!page.params.gameId);
 </script>
 
 <div class="app-shell">

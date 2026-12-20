@@ -34,7 +34,7 @@
 </script>
 
 <svelte:head>
-    <title>Snake - {gameId}</title>
+    <title>Snake</title>
 </svelte:head>
 
 {#if load.loading}

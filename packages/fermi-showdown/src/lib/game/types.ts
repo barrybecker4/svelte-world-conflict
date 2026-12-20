@@ -84,6 +84,7 @@ export interface FermiGameState {
 
 export interface GameRecord {
     gameId: string;
+    roomCode?: string;
     status: GameStatus;
     hostSlotIndex: number;
     maxPlayers: number;
@@ -96,6 +97,7 @@ export interface GameRecord {
 
 export interface OpenGameInfo {
     gameId: string;
+    roomCode?: string;
     status: string;
     createdAt: number;
     playerCount: number;

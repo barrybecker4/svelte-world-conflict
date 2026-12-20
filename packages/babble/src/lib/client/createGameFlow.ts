@@ -1,4 +1,5 @@
 import { goto } from '$app/navigation';
+import { playPath } from 'shared-ui';
 import { GameApiClient } from '#lib/GameApiClient.js';
 import type { CreateGameOptions } from '#lib/game/lobby/gameOptions.js';
 import { saveBabblePlayerSession } from '#lib/client/playerSession.js';
@@ -13,5 +14,5 @@ export async function createBabbleGameAndGoto(
 ): Promise<void> {
     const result = await GameApiClient.createGame(playerName, opts);
     saveBabblePlayerSession(storage, result.gameId, result.player);
-    await goto(`/game/${result.gameId}`);
+    await goto(playPath(result.gameId));
 }

@@ -1,4 +1,5 @@
-import type { GameRecord, OpenGameInfo, OpenGamesList } from '@dnd/game-core/types';
+import type { OpenGamesList } from '@dnd/game-core/types';
+import type { GameRecord, OpenGameInfo } from '#lib/roomTypes.js';
 import { ABANDONED_RETENTION_MS } from '@dnd/game-core/game/retention';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import type { KVStorage } from './KVStorage';
@@ -8,6 +9,7 @@ function openGameInfoFromRecord(game: GameRecord): OpenGameInfo {
     const scenario = getScenarioById(game.dnd.scenarioId);
     return {
         gameId: game.gameId,
+        roomCode: game.status === 'PENDING' ? game.roomCode : undefined,
         status: game.status,
         createdAt: game.createdAt,
         playerCount: game.players.filter(p => p.name).length,

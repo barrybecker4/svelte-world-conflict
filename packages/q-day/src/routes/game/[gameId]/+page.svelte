@@ -3,6 +3,7 @@
     import { goto } from '$app/navigation';
     import { onDestroy, untrack } from 'svelte';
     import {
+        playPath,
         LoadingState,
         Button,
         GameInfoHeader,
@@ -291,7 +292,7 @@
                 playerSlotIndex: mySlotIndex,
                 playerName: seat.name
             });
-            await goto(`/game/${result.rematchGameId}`);
+            await goto(playPath(result.rematchGameId));
         } catch (e) {
             actionError = e instanceof Error ? e.message : 'Rematch failed';
         } finally {

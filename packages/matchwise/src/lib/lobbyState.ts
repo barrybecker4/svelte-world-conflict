@@ -10,6 +10,7 @@ import {
 export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
     return {
         gameId: g.gameId,
+        roomCode: g.roomCode,
         status: g.status,
         creator: g.players?.[0]?.name ?? '—',
         playerCount: g.playerCount ?? g.players?.filter(p => p.name).length ?? 0,
@@ -20,7 +21,7 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
 }
 
 export function summaryToOpenGameDisplay(summary: Parameters<typeof summaryToNamedSeatLobbyRow>[0]): OpenGameDisplay {
-    return summaryToNamedSeatLobbyRow(summary);
+    return { ...summaryToNamedSeatLobbyRow(summary), roomCode: summary.roomCode };
 }
 
 export function createMatchwiseLobbyMergeOptions(): LobbyMergeOptions<OpenGameDisplay> {

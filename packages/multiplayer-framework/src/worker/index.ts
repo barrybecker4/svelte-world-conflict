@@ -55,8 +55,8 @@ export default {
             });
         }
 
-        // Route game state to singleton DO (frees blob on DELETE; no accumulation of old games)
-        if (url.pathname === '/state') {
+        // Room reservations and game lifecycle changes share a single storage authority.
+        if (url.pathname === '/state' || url.pathname === '/room-code') {
             return handleSharedStateRequest(request, env);
         }
 
@@ -73,7 +73,7 @@ export default {
 };
 
 /**
- * Route /state to the singleton SharedGameStateDO (storage keys record:${gameId}).
+ * Route /state and /room-code to the singleton SharedGameStateDO.
  */
 async function handleSharedStateRequest(request: Request, env: WorkerEnv): Promise<Response> {
     try {
@@ -125,8 +125,7 @@ async function handleDurableObjectRequest(request: Request, env: WorkerEnv): Pro
         const isLocalDev = isLocalDevelopment(url);
 
         const proc = (globalThis as Record<string, unknown>).process as
-            | { env?: Record<string, string | undefined> }
-            | undefined;
+            { env?: Record<string, string | undefined> } | undefined;
         const verbose =
             typeof proc !== 'undefined' &&
             proc != null &&

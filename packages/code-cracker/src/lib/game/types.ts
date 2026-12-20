@@ -85,6 +85,7 @@ export interface RematchPendingSlot {
 
 export interface GameRecord {
     gameId: string;
+    roomCode?: string;
     status: GameStatus;
     players: Player[];
     codeCracker: CodeCrackerState;
@@ -106,6 +107,7 @@ export interface GameRecord {
 
 export interface OpenGameInfo {
     gameId: string;
+    roomCode?: string;
     status: string;
     createdAt: number;
     playerCount: number;

@@ -1,6 +1,7 @@
 /**
  * Utility for cleaning up old game entries from KV storage
  */
+import { roomCodes } from './roomCodes';
 import { KVStorage } from './KVStorage';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -98,6 +99,7 @@ export async function cleanupOldGames(
                 } else {
                     try {
                         await kv.delete(key);
+                        await roomCodes.release(gameId);
                         logger.info(`Deleted: ${key} (age: ${formatAge(now - timestamp)})`);
                         result.deletedKeys.push(key);
                         result.deleted++;

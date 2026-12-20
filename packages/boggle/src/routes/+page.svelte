@@ -1,7 +1,7 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
+    import { playPath, Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
     import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
     import {
         DEFAULT_BOARD_SIZE,
@@ -64,7 +64,7 @@
             });
             showNewGameDialog = false;
             saveBogglePlayerSession(storage, result.gameId, result.player);
-            await goto(`/game/${result.gameId}`);
+            await goto(playPath(result.gameId));
         } catch (e) {
             lobby.error = getErrorMessage(e) || 'Failed to create game';
         }
@@ -75,7 +75,7 @@
         if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
         try {
             await joinBoggleGame(storage, gameId, lobby.playerName);
-            await goto(`/game/${gameId.trim()}`);
+            await goto(playPath(gameId.trim()));
         } catch (e) {
             throw new Error(getErrorMessage(e) || 'Failed to join game', { cause: e });
         }

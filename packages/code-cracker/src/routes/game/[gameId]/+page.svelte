@@ -4,7 +4,7 @@
     import { goto } from '$app/navigation';
     import { solveResult } from '#lib/client/matchResult.js';
     import { rematchDestinationId } from '#lib/client/rematchEntry.js';
-    import { LoadingState, Button, useWaitingRoomSync } from 'shared-ui';
+    import { playPath, LoadingState, Button, useWaitingRoomSync } from 'shared-ui';
     import WaitingRoom from '#lib/components/waitingRoom/WaitingRoom.svelte';
     import GamePlayView from '#lib/components/play/GamePlayView.svelte';
     import { creatorRecordWithHostFlag } from '#lib/waitingRoom/pendingView.js';
@@ -265,7 +265,7 @@
                 })
             );
             resetLocalMatchUi();
-            await goto(`/game/${nextId}`);
+            await goto(playPath(nextId));
             await loadGame({ id: nextId });
         } catch (e) {
             error = e instanceof Error ? e.message : 'Rematch failed';

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { AdBanner, GameInstructionsModal, Lobby, PlatformAuthChip, resolveLobbyPlayerName, useLobbyWebSocket } from 'shared-ui';
+    import { playPath, AdBanner, GameInstructionsModal, Lobby, PlatformAuthChip, resolveLobbyPlayerName, useLobbyWebSocket } from 'shared-ui';
     import Home from '#lib/components/home/Home.svelte';
     import GameConfiguration from '#lib/components/configuration/GameConfiguration.svelte';
     import { useAudio } from '#lib/client/audio/useAudio.js';
@@ -161,7 +161,7 @@
         });
 
         // Navigate to game - will show WaitingRoom for PENDING games, WorldConflictGame for ACTIVE games
-        await goto(`/game/${result.gameId}`);
+        await goto(playPath(result.gameId));
     }
 
     function extractHumanPlayer(gameConfig: any) {

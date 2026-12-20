@@ -1,4 +1,4 @@
-import { OpenGamesManager as BaseOpenGamesManager, simpleHostSlotInfo } from 'shared-ui';
+import { playPath, OpenGamesManager as BaseOpenGamesManager, simpleHostSlotInfo } from 'shared-ui';
 import { GameApiClient } from '#lib/GameApiClient.js';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
@@ -8,6 +8,7 @@ import { createMatchwiseLobbyMergeOptions, mergeFetchedOpenGamesWithExisting, to
 
 export interface OpenGameDisplay {
     gameId: string;
+    roomCode?: string;
     status: string;
     creator: string;
     playerCount: number;
@@ -35,7 +36,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Open
                 setError(null);
                 try {
                     await joinMatchwiseGame(storage, gameId, playerName);
-                    await goto(`/game/${gameId}`);
+                    await goto(playPath(gameId));
                 } catch (e) {
                     setError(e instanceof Error ? e.message : 'Failed to join');
                 }

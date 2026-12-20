@@ -2,7 +2,7 @@
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
-    import { Home, Button } from 'shared-ui';
+    import { playPath, Home, Button } from 'shared-ui';
     import JoinGameDialog from '#lib/components/lobby/JoinGameDialog.svelte';
     import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
     import { saveGameCreator, loadPlayerName } from '#lib/client/stores/clientStorage.js';
@@ -95,7 +95,7 @@
             const status = typeof data.status === 'string' ? data.status : '';
 
             if (status === 'ACTIVE') {
-                await goto(`/game/${id}`);
+                await goto(playPath(id));
                 return;
             }
 
@@ -179,7 +179,7 @@
             pendingJoinGameId = null;
             pendingJoinSlotIndex = null;
 
-            await goto(`/game/${gameId}`);
+            await goto(playPath(gameId));
         } catch (error) {
             joinError = error instanceof Error ? error.message : 'Failed to join game';
         } finally {

@@ -11,6 +11,7 @@ export const OPEN_GAMES_KEY = 'its_open_games';
 export interface OpenGamesList {
     games: Array<{
         gameId: string;
+        roomCode?: string;
         status: 'PENDING';
         playerCount: number;
         maxPlayers: number;
@@ -24,6 +25,7 @@ export interface OpenGamesList {
 function createGameInfo(game: GameRecord): OpenGamesList['games'][0] {
     return {
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: 'PENDING',
         playerCount: game.players.length,
         maxPlayers: game.pendingConfiguration?.playerSlots?.length ?? 100,

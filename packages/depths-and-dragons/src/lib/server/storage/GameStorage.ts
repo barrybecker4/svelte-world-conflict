@@ -1,7 +1,8 @@
-import { logger } from 'multiplayer-framework/shared';
+import { createRoomCodeRegistry, logger, withRoomCode } from 'multiplayer-framework/shared';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { KVStorage } from './KVStorage';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
-import type { GameRecord, OpenGameInfo } from '@dnd/game-core/types';
+import type { GameRecord, OpenGameInfo } from '#lib/roomTypes.js';
 import { isGameExpired } from '@dnd/game-core/game/retention';
 import { isDndGameRecord } from '@dnd/game-core/game/guards';
 import { normalizeGameRecord } from '@dnd/game-core/game/normalizeGameRecord';
@@ -17,6 +18,8 @@ import { OpenGamesIndex } from './openGamesIndex';
 
 export { GAME_PREFIX, VersionConflictError };
 export type { PruneExpiredGamesResult };
+
+export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'depths-and-dragons', import.meta.env.DEV);
 
 export class GameStorage {
     private readonly platform: App.Platform;
@@ -69,6 +72,10 @@ export class GameStorage {
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        return withRoomCode(roomCodes, game, () => this.persistGame(game, expectedLastUpdateAt));
+    }
+
+    private async persistGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const existing = await this.fetchGame(game.gameId);
         const statusBefore = existing?.status;
 
@@ -84,9 +91,17 @@ export class GameStorage {
     }
 
     async deleteGame(gameId: string, existing?: GameRecord): Promise<boolean> {
-        return deleteGameRecord(gameId, this.platform, this.kv, this.remote, this.openGames, existing, id =>
-            this.fetchGame(id)
+        const deleted = await deleteGameRecord(
+            gameId,
+            this.platform,
+            this.kv,
+            this.remote,
+            this.openGames,
+            existing,
+            id => this.fetchGame(id)
         );
+        if (deleted) await roomCodes.release(gameId);
+        return deleted;
     }
 
     async pruneExpiredGames(options?: { dryRun?: boolean }): Promise<PruneExpiredGamesResult> {

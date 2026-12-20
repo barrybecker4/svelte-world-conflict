@@ -1,4 +1,4 @@
-import { OpenGamesManager as BaseOpenGamesManager, getDefaultPlayerName, getSlotInfoFromGame } from 'shared-ui';
+import { playPath, OpenGamesManager as BaseOpenGamesManager, getDefaultPlayerName, getSlotInfoFromGame } from 'shared-ui';
 import { loadPlayerName, saveGameCreator } from '#lib/client/stores/clientStorage.js';
 import { stashOpeningPresentation } from '#lib/client/stores/pendingOpeningPresentation.js';
 import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
@@ -14,6 +14,7 @@ import {
 // Re-export OpenGame type for consumers that import from this file
 export type OpenGame = {
     gameId: string;
+    roomCode?: string;
     status: string;
     creator: string;
     playerCount: number;
@@ -84,7 +85,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGame> {
                         `Saved to localStorage - playerSlotIndex: ${player.slotIndex}, playerName: ${player.name}`
                     );
 
-                    await goto(`/game/${gameId}`);
+                    await goto(playPath(gameId));
                 } catch (err) {
                     const errorMsg = err instanceof Error ? err.message : 'Network error joining game';
                     logger.error('Error joining game:', err);

@@ -2,7 +2,7 @@
     import { isTankBattleQuiescent } from '#lib/game/simulation/quiescence.js';
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
+    import { playPath, ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import {
         createTickRoomMatchSession,
@@ -491,7 +491,7 @@
         }
         rematchError = null;
         showResultOverlay = false;
-        location.assign(`/game/${rematchId}`);
+        location.assign(playPath(rematchId));
     }
 
     async function handleRematch() {

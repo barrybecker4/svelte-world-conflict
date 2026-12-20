@@ -137,7 +137,9 @@ export * from './utils/connectionLabel';
 export * from './utils/gameInfo';
 export * from './utils/gameId';
 export * from './utils/roomCode';
-export * from './utils/inviteLink';
+export { buildRoomInviteUrl, buildGameInviteUrl } from './utils/inviteLink';
+export { playPath, rerouteRoom } from './utils/playPath';
+export { findRoom, loadRoomEntry } from './utils/roomNavigation';
 export * from './utils/playerHistory';
 export {
     isGenericPlayerLabel,

@@ -11,6 +11,7 @@ function getCreatorName(game: GameRecord): string {
 
 type OpenGameRow = {
     gameId: string;
+    roomCode?: string;
     status: string;
     creator: string;
     playerCount: number;
@@ -39,6 +40,7 @@ export const GET: RequestHandler = createStaleOpenGamesHandler<App.Platform, Gam
     },
     formatGame: game => ({
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         creator: getCreatorName(game),
         playerCount: game.players.length,

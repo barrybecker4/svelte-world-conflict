@@ -7,7 +7,7 @@
 
     // Not during a match: the banner would shrink the table, and dismissing it moved the top-bar
     // controls (e.g. Resign) under the cursor. Home and lobby still offer the install.
-    const showInstallBanner = $derived(!page.url.pathname.startsWith('/game/'));
+    const showInstallBanner = $derived(!page.params.gameId);
 </script>
 
 <div class="app-shell">

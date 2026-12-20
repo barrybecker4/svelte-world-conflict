@@ -10,6 +10,7 @@ export interface CreateGameRequest {
 
 export interface CreateGameResponse {
     gameId: string;
+    roomCode?: string;
     status: string;
     playMode?: SnakePlayMode;
     player: { slotIndex: number; name: string };
@@ -85,7 +86,7 @@ export class GameApiClient {
         return this.request('/api/games/open');
     }
 
-    static resolveRoomCode(code: string): Promise<{ gameId: string; roomCode: string }> {
+    static resolveRoomCode(code: string): Promise<{ gameId: string }> {
         return this.request(`/api/games/code/${encodeURIComponent(code)}`, undefined, 'Failed to look up room code');
     }
 

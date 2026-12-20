@@ -10,7 +10,7 @@ import type { HomeView } from '#lib/routes/home/homeView.js';
 import { shouldEnableLobbyWs } from '#lib/routes/home/lobbyEnablement.js';
 import { joinByRoomCode } from '#lib/client/partyStart.js';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
-import { resolveLobbyPlayerName } from 'shared-ui';
+import { playPath, resolveLobbyPlayerName } from 'shared-ui';
 
 export type { HomeView };
 
@@ -135,7 +135,7 @@ export function useHomeLobbyPage(platformDisplayName: string | null = null) {
         } catch (err) {
             throw new Error(describeJoinFailure(gameId, err));
         }
-        await goto(`/game/${gameId}`);
+        await goto(playPath(gameId));
     }
 
     async function handleGameCreated(detail: CreateGameDetail) {

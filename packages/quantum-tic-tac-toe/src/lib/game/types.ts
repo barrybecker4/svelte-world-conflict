@@ -68,6 +68,7 @@ export type GameEndReason = 'RESIGNATION';
 
 export interface GameRecord {
     gameId: string;
+    roomCode?: string;
     status: GameStatus;
     players: Player[];
     quantumState: QuantumTTTState;
@@ -91,6 +92,7 @@ export interface GameRecord {
 
 export interface OpenGameInfo {
     gameId: string;
+    roomCode?: string;
     status: string;
     createdAt: number;
     playerCount: number;

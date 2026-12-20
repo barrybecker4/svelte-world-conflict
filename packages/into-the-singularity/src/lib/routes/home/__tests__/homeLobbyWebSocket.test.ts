@@ -13,10 +13,18 @@ describe('reduceLobbyGamesAfterWebSocketMessage', () => {
         ];
         const next = reduceLobbyGamesAfterWebSocketMessage(currentGames, {
             event: 'gameCreated',
-            game: { gameId: 'its-2', status: 'PENDING', playerCount: 1, maxPlayers: 4, createdAt: 200 }
+            game: {
+                gameId: 'its-2',
+                roomCode: 'ABCD',
+                status: 'PENDING',
+                playerCount: 1,
+                maxPlayers: 4,
+                createdAt: 200
+            }
         } as never);
 
         expect(next.map(game => game.gameId)).toEqual(['its-2', 'its-1']);
+        expect(asLobbyGamesForSharedUi(next)[0].roomCode).toBe('ABCD');
     });
 
     it('returns current games when message is not gameCreated', () => {

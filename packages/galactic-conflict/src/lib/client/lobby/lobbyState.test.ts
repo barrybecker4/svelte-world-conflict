@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { apiRowToGalacticLobbyGame } from './lobbyState';
+import { apiRowToGalacticLobbyGame, summaryToGalacticLobbyGame } from './lobbyState';
 
 describe('apiRowToGalacticLobbyGame', () => {
+    it('keeps the room code from both HTTP and WebSocket lobby rows', () => {
+        const row = {
+            gameId: 'gc-1',
+            roomCode: 'ABCD',
+            status: 'PENDING',
+            createdAt: 1,
+            playerCount: 1,
+            maxPlayers: 2
+        };
+        expect(apiRowToGalacticLobbyGame(row).roomCode).toBe('ABCD');
+        expect(summaryToGalacticLobbyGame(row).roomCode).toBe('ABCD');
+    });
+
     it('reads playerSlots from pendingConfiguration when absent on row', () => {
         const game = apiRowToGalacticLobbyGame({
             gameId: 'gc-abc123',

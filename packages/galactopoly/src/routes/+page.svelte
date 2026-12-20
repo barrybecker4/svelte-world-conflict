@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { AdBanner, GameInstructionsModal, Lobby, PlatformAuthChip, resolveLobbyPlayerName, useLobbyWebSocket } from 'shared-ui';
+    import { playPath, AdBanner, GameInstructionsModal, Lobby, PlatformAuthChip, resolveLobbyPlayerName, useLobbyWebSocket } from 'shared-ui';
 
     let { data } = $props();
     import Home from '#lib/components/home/Home.svelte';
@@ -175,7 +175,7 @@
 
             stashOpeningPresentation(result.gameId, result.presentation);
 
-            await goto(`/game/${result.gameId}`);
+            await goto(playPath(result.gameId));
         } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
             logger.error('Failed to create game:', err);

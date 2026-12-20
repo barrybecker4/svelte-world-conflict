@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { goto } from '$app/navigation';
+import { reroute } from '../hooks';
 import { OpenGamesManager } from './OpenGamesManager.js';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
-vi.mock('shared-ui', () => import('../../../shared-ui/src/lobby/createOpenGamesManager'));
+vi.mock('shared-ui', async () => ({
+    ...(await import('../../../shared-ui/src/lobby/createOpenGamesManager')),
+    ...(await import('../../../shared-ui/src/utils/playPath'))
+}));
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -15,6 +19,13 @@ describe('Q-Day lobby seat selection', () => {
     async function joinLastSeat(response: Response) {
         const setItem = vi.fn();
         const request = vi.fn<typeof fetch>().mockResolvedValue(response);
+        const tab = new Map<string, string>();
+        vi.stubGlobal('window', {
+            sessionStorage: {
+                getItem: (key: string) => tab.get(key) ?? null,
+                setItem: (key: string, value: string) => tab.set(key, value)
+            }
+        });
         vi.stubGlobal('localStorage', { getItem: () => 'Sam', setItem });
         vi.stubGlobal('fetch', request);
         const manager = new OpenGamesManager();
@@ -45,7 +56,10 @@ describe('Q-Day lobby seat selection', () => {
 
         expect(get(manager.error)).toBeNull();
         expect(JSON.parse(setItem.mock.calls[0][1]).playerSlotIndex).toBe(3);
-        expect(goto).toHaveBeenCalledWith('/game/room');
+        expect(goto).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\/play\/[^/]+$/));
+        const url = new URL(vi.mocked(goto).mock.calls[0][0], 'https://example.org');
+        expect(url.pathname).not.toContain('room');
+        expect(reroute({ url })).toBe('/game/room');
     });
 
     it('reports a lost seat race without retrying, saving a seat or navigating', async () => {

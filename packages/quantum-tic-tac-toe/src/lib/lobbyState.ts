@@ -18,6 +18,7 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
             : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
     return {
         gameId: g.gameId,
+        roomCode: g.roomCode,
         status: g.status,
         creator: creatorName,
         playerCount: g.playerCount ?? players?.filter(p => p.name).length ?? 0,
@@ -39,6 +40,7 @@ export function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDis
             : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
     return {
         gameId: summary.gameId,
+        roomCode: summary.roomCode,
         status: summary.status,
         creator: creatorName,
         playerCount: summary.playerCount,

@@ -2,6 +2,7 @@
     import { onMount, onDestroy, untrack } from 'svelte';
     import { beforeNavigate, goto } from '$app/navigation';
     import {
+        playPath,
         ConfirmationModal,
         ConnectionError,
         ConnectionLabelTracker,
@@ -486,7 +487,7 @@
         session?.destroy();
         rematchError = null;
         showResultOverlay = false;
-        location.assign(`/game/${rematchId}`);
+        location.assign(playPath(rematchId));
     }
 
     async function handleRematch(): Promise<void> {

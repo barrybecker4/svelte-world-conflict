@@ -393,9 +393,8 @@
     );
     let endGameMyStats = $derived(isSpectator ? null : getMyEndStats(company));
 
-    let shareGameUrl = $derived(
-        browser && gameId && typeof window !== 'undefined' ? `${window.location.origin}/game/${gameId}` : ''
-    );
+    // Completed rooms no longer accept invitations; a play URL is private to this tab.
+    const shareGameUrl = browser ? window.location.origin : '';
 
     let recapMacroFromState = $derived.by((): RecapMacroFromState | null => {
         const m = gameStateData?.macro;

@@ -160,6 +160,7 @@ async function playerJoined(gameId: string, game: GameRecord): Promise<void> {
     // WebSocket MessageHandler invokes onPlayerJoined (it only passes message.gameState).
     const pendingSnapshot = {
         players: game.players,
+        roomCode: game.roomCode,
         pendingConfiguration: game.pendingConfiguration
     };
     const message = {
@@ -201,6 +202,7 @@ async function playerLeft(gameId: string, playerId: string, game: GameRecord): P
         gameId,
         playerId,
         players: game.players,
+        roomCode: game.roomCode,
         pendingConfiguration: game.pendingConfiguration
     };
 
@@ -212,6 +214,7 @@ function gameRecordToLobbySummary(gameRecord: GameRecord): LobbyGameSummary {
     const configMax = gameRecord.gameState?.config?.maxPlayers;
     return {
         gameId: gameRecord.gameId,
+        roomCode: gameRecord.roomCode,
         status: gameRecord.status,
         playerCount: gameRecord.players.length,
         maxPlayers: slotsLen ?? configMax ?? MAX_PLAYERS_LIMIT,

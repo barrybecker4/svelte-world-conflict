@@ -10,7 +10,8 @@ import { defaultScenarioId, getScenarioById } from '@dnd/game-core/scenario/scen
 import { setPlayerSetup } from '@dnd/game-core/player/playerSetups';
 import { validatePlayerSetup } from '#lib/server/players/validatePlayerSetup.js';
 import { assignSlotClaim } from '@dnd/game-core/player/slotClaims';
-import type { GameDifficulty, GameRecord, NarrativeVerbosity, PlayerSetup } from '@dnd/game-core/types';
+import type { GameDifficulty, NarrativeVerbosity, PlayerSetup } from '@dnd/game-core/types';
+import type { GameRecord } from '#lib/roomTypes.js';
 import { sceneImageSizeFromLargeFlag } from '@dnd/game-core/sceneImage/config';
 import { DEFAULT_GAME_DIFFICULTY, parseGameDifficulty } from '@dnd/game-core/game/difficulty';
 import { parseNarrativeVerbosity } from '@dnd/game-core/game/narrativeVerbosity';
@@ -148,6 +149,7 @@ export async function persistAndNotifyNewGame(
 
     return json({
         gameId,
+        roomCode: game.roomCode,
         playerSlotIndex: 0,
         claimId,
         player: game.players[0],

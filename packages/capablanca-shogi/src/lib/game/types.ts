@@ -55,6 +55,7 @@ export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
 
 export interface GameRecord {
     gameId: string;
+    roomCode?: string;
     status: GameStatus;
     players: Player_[];
     gameState: CSCState;
@@ -68,6 +69,7 @@ export interface GameRecord {
 
 export interface OpenGameInfo {
     gameId: string;
+    roomCode?: string;
     status: string;
     createdAt: number;
     playerCount: number;

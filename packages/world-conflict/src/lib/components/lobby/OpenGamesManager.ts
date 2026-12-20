@@ -1,4 +1,4 @@
-import { OpenGamesManager as BaseOpenGamesManager, getDefaultPlayerName, getSlotInfoFromGame } from 'shared-ui';
+import { playPath, OpenGamesManager as BaseOpenGamesManager, getDefaultPlayerName, getSlotInfoFromGame } from 'shared-ui';
 import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { loadPlayerName, saveGameCreator } from '#lib/client/stores/clientStorage.js';
 import { getPlayerConfig } from '#lib/game/constants/playerConfigs.js';
@@ -56,7 +56,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGame> {
                         isCreator: false
                     });
 
-                    await goto(`/game/${gameId}`);
+                    await goto(playPath(gameId));
                 } catch (err) {
                     const errorMsg = err instanceof Error ? err.message : 'Network error joining game';
                     logger.error('Error joining game:', err);

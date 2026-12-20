@@ -6,6 +6,7 @@ export type GetGamePayload =
     | {
           status: 'PENDING';
           gameId: string;
+          roomCode?: string;
           players: GameRecord['players'];
           pendingConfiguration: GameRecord['pendingConfiguration'];
           createdAt: number;
@@ -39,6 +40,7 @@ export async function getGamePayload(
             payload: {
                 status: 'PENDING',
                 gameId: gameRecord.gameId,
+                roomCode: gameRecord.roomCode,
                 players: gameRecord.players,
                 pendingConfiguration: gameRecord.pendingConfiguration,
                 createdAt: gameRecord.createdAt,

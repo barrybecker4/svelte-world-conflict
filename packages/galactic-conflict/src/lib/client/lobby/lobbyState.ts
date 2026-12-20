@@ -8,6 +8,7 @@ import {
 
 export type GalacticLobbyGame = {
     gameId: string;
+    roomCode?: string;
     status: string;
     createdAt: number;
     playerCount: number;
@@ -25,6 +26,7 @@ export function summaryToGalacticLobbyGame(summary: LobbyGameSummary): GalacticL
     const pending = summary.pendingConfiguration as { playerSlots?: unknown[]; settings?: unknown } | undefined;
     return {
         gameId: summary.gameId,
+        roomCode: summary.roomCode,
         status: summary.status,
         createdAt: summary.createdAt,
         playerCount: summary.playerCount,
@@ -75,6 +77,7 @@ export function apiRowToGalacticLobbyGame(row: Record<string, unknown>): Galacti
     const human = players.find(p => p.name);
     return {
         gameId: String(row.gameId),
+        roomCode: typeof row.roomCode === 'string' ? row.roomCode : undefined,
         status: String(row.status ?? 'PENDING'),
         createdAt: Number(row.createdAt ?? 0),
         playerCount: players.length,

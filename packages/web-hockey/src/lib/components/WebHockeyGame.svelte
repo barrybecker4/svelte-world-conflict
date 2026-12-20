@@ -2,6 +2,7 @@
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
     import {
+        playPath,
         AudioButton,
         Button,
         ConfirmationModal,
@@ -475,7 +476,7 @@
         }
         rematchError = null;
         showResultOverlay = false;
-        location.assign(`/game/${rematchId}`);
+        location.assign(playPath(rematchId));
     }
 
     async function handleRematch() {

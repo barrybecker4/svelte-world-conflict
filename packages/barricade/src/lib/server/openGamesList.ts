@@ -7,6 +7,7 @@ export const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000;
 export function toOpenGameInfo(game: GameRecord): OpenGameInfo {
     return {
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         createdAt: game.createdAt,
         playerCount: game.players.filter(p => p.name).length,

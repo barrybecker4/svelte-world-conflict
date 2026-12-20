@@ -1,7 +1,7 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
+    import { playPath, Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
     import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
     import {
         DEFAULT_HINTS_ENABLED,
@@ -72,7 +72,7 @@
         if (!lobby.playerName.trim()) throw new Error('Enter your name first.');
         try {
             await joinBabbleGame(storage, gameId, lobby.playerName);
-            await goto(`/game/${gameId.trim()}`);
+            await goto(playPath(gameId.trim()));
         } catch (e) {
             throw new Error(getErrorMessage(e) || 'Failed to join game', { cause: e });
         }

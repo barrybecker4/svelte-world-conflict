@@ -3,6 +3,8 @@ import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js
 import { GameStatsService } from './storage/GameStatsService';
 import {
     assertPendingVersionUnchanged,
+    createRoomCodeRegistry,
+    withRoomCode,
     createWorkerGameRecordStore,
     mergeNamedSeatKvAndRemote,
     persistPendingLobbyRecord,
@@ -13,6 +15,8 @@ import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 const OPEN_GAMES_KEY = 'csc_open_games';
 const GAME_KEY_PREFIX = 'csc_game:';
 const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000;
+
+export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'capablanca-shogi', import.meta.env.DEV);
 
 export class GameStorage {
     private kv: KVStorage;
@@ -56,6 +60,10 @@ export class GameStorage {
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        return withRoomCode(roomCodes, game, () => this.persistGame(game, expectedLastUpdateAt));
+    }
+
+    private async persistGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         if (expectedLastUpdateAt !== undefined) {
             const current = await this.loadGame(game.gameId);
             assertPendingVersionUnchanged(expectedLastUpdateAt, current);
@@ -136,6 +144,7 @@ export class GameStorage {
         } catch {
             /* ignore */
         }
+        await roomCodes.release(gameId);
         await this.removeFromOpenGamesList(gameId);
     }
 
@@ -147,6 +156,7 @@ export class GameStorage {
         };
         const info: OpenGameInfo = {
             gameId: game.gameId,
+            roomCode: game.roomCode,
             status: game.status,
             createdAt: game.createdAt,
             playerCount: game.players.filter(p => p.name).length,

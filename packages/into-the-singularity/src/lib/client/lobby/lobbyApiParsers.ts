@@ -47,5 +47,6 @@ export function parseCreateGameResponse(data: unknown): CreateGameResult {
     const playerId = typeof data.playerId === 'string' ? data.playerId : '';
     const status = typeof data.status === 'string' ? data.status : undefined;
     const gameState = data.gameState;
-    return { gameId, playerId, playerSlotIndex, status, gameState };
+    const roomCode = typeof data.roomCode === 'string' ? data.roomCode : undefined;
+    return { gameId, roomCode, playerId, playerSlotIndex, status, gameState };
 }

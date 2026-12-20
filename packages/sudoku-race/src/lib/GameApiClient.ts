@@ -12,6 +12,7 @@ import {
 
 export interface CreateGameResponse {
     gameId: string;
+    roomCode?: string;
     playerSlotIndex: number;
     player: GameRecord['players'][0];
     game: GameRecord;

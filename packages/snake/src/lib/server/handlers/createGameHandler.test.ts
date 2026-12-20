@@ -1,16 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const saveGame = vi.fn();
-const assignRoomCode = vi.fn(async (game: { roomCode?: string }) => {
-    game.roomCode = 'ABCD';
-    return 'ABCD';
+const saveGame = vi.fn(async (game: { roomCode?: string; status: string }) => {
+    if (game.status === 'PENDING') game.roomCode = 'ABCD';
 });
 const lobbyGameCreated = vi.fn();
 const requirePlatform = vi.fn((platform: unknown) => platform);
 
 vi.mock('#lib/server/storage/GameStorage.js', () => ({
     GameStorage: {
-        create: () => ({ saveGame, assignRoomCode })
+        create: () => ({ saveGame })
     }
 }));
 
@@ -29,11 +27,9 @@ import { createGameFromRequest } from './createGameHandler';
 
 describe('createGameFromRequest', () => {
     beforeEach(() => {
-        saveGame.mockReset();
-        assignRoomCode.mockClear();
+        saveGame.mockClear();
         lobbyGameCreated.mockReset();
         requirePlatform.mockClear();
-        saveGame.mockResolvedValue(undefined);
         lobbyGameCreated.mockResolvedValue(undefined);
     });
 
@@ -58,14 +54,16 @@ describe('createGameFromRequest', () => {
         const body = (await response.json()) as {
             status: string;
             gameId: string;
+            roomCode: string;
             player: { name: string };
         };
         expect(body.status).toBe('PENDING');
         expect(body.player.name).toBe('Alpha');
         expect(typeof body.gameId).toBe('string');
-        expect(assignRoomCode).toHaveBeenCalledOnce();
+        expect(body.roomCode).toBe('ABCD');
         expect(saveGame).toHaveBeenCalledOnce();
-        expect(lobbyGameCreated).toHaveBeenCalledOnce();
+        expect(lobbyGameCreated).toHaveBeenCalledWith(expect.objectContaining({ roomCode: 'ABCD' }));
+        expect(saveGame).toHaveBeenCalledBefore(lobbyGameCreated);
     });
 
     it('continues when lobby notify fails', async () => {

@@ -5,6 +5,7 @@ export function gameRecordToLobbySummary(game: GameRecord): LobbyGameSummary {
     const slotsLen = game.pendingConfiguration?.playerSlots?.filter(s => s.type !== 'Disabled').length;
     return {
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         playerCount: game.players.length,
         maxPlayers: slotsLen ?? game.players.length,

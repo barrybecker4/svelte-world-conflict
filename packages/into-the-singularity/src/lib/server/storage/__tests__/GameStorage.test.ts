@@ -3,7 +3,12 @@ import { GameStorage } from '../GameStorage';
 import { toStoredGameRecord } from '../gameRecordSerialization';
 import type { GameRecord } from '#lib/game/types.js';
 
-vi.mock('multiplayer-framework/shared', () => ({
+vi.mock('multiplayer-framework/shared', async importOriginal => ({
+    ...(await importOriginal<typeof import('multiplayer-framework/shared')>()),
+    createRoomCodeRegistry: () => ({
+        assign: vi.fn().mockResolvedValue('ABCD'),
+        release: vi.fn().mockResolvedValue(undefined)
+    }),
     logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }
 }));
 
@@ -107,8 +112,8 @@ describe('GameStorage', () => {
             } as GameRecord;
             await gameStorage.saveGame(game);
             const inKv = await storage.get('its_game:g1');
-            expect(inKv).not.toBeNull();
-            expect((inKv as { gameId: string }).gameId).toBe('g1');
+            expect(inKv).toMatchObject({ gameId: 'g1', roomCode: 'ABCD' });
+            expect((await gameStorage.getGame('g1'))?.roomCode).toBe('ABCD');
             expect(updateOpenGamesCache).toHaveBeenCalledWith(game, expect.anything());
         });
 
@@ -161,7 +166,7 @@ describe('GameStorage', () => {
             const { getOpenGamesCache } = await import('../OpenGamesCache');
             vi.mocked(getOpenGamesCache).mockResolvedValue({
                 lastUpdated: 999,
-                games: [{ gameId: 'cache-1', createdAt: 30, players: [] }]
+                games: [{ gameId: 'cache-1', roomCode: 'ABCD', createdAt: 30, players: [] }]
             } as any);
             const remoteStore = (gameStorage as any).remoteContext.remoteStore;
             remoteStore.loadLobbyRegistry.mockResolvedValue({ gameIds: ['do-1'] });
@@ -187,6 +192,7 @@ describe('GameStorage', () => {
 
             const result = await gameStorage.listOpenGames();
             expect(result.map(g => g.gameId)).toEqual(['do-1', 'kv-1', 'cache-1']);
+            expect(result[2].roomCode).toBe('ABCD');
         });
     });
 });

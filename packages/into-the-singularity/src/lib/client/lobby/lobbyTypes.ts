@@ -6,6 +6,7 @@ import type { GameConfiguration, PlayerSetup, PlayerSlot } from '#lib/game/types
 
 export interface LobbyGame {
     gameId: string;
+    roomCode?: string;
     status: string;
     playerCount: number;
     maxPlayers: number;
@@ -29,6 +30,7 @@ export interface JoinGameResult {
 
 export interface CreateGameResult {
     gameId: string;
+    roomCode?: string;
     playerId: string;
     playerSlotIndex: number;
     status?: string;

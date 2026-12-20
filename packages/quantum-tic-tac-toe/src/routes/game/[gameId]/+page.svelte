@@ -3,6 +3,7 @@
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import {
+        playPath,
         LoadingState,
         Button,
         GameInfoHeader,
@@ -406,7 +407,7 @@
     async function enterRematchGame(rematchId: string) {
         persistSeatForRematch(rematchId);
         rematchError = null;
-        await goto(`/game/${rematchId}`);
+        await goto(playPath(rematchId));
         loadedGameId = rematchId;
         resetClientPlayState();
         await loadGame();

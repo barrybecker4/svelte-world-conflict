@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Home } from 'shared-ui';
+    import { playPath, Home } from 'shared-ui';
     import HistoricalStatsModal from '#lib/components/modals/HistoricalStatsModal.svelte';
     import { Button } from 'shared-ui';
 
@@ -16,7 +16,7 @@
     let showStats = $state(false);
 
     async function handleJoin(gameId: string) {
-        await goto(`/game/${gameId}`);
+        await goto(playPath(gameId));
     }
 </script>
 

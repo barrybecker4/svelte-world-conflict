@@ -14,6 +14,7 @@ export function summaryToOpenGame(summary: LobbyGameSummary & { gameType?: strin
     const now = Date.now();
     return {
         gameId: summary.gameId,
+        roomCode: summary.roomCode,
         status: summary.status,
         creator: human?.name ?? players[0]?.name ?? 'Unknown',
         playerCount: summary.playerCount,

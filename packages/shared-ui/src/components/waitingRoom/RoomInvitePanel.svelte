@@ -1,8 +1,7 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
     import InviteLinkButton from './InviteLinkButton.svelte';
     import QrCode from './QrCode.svelte';
-    import { buildGameInviteUrl } from '../../utils/inviteLink';
+    import { buildRoomInviteUrl } from '../../utils/inviteLink';
 
     interface Props {
         gameId: string;
@@ -12,10 +11,7 @@
 
     let { gameId, roomCode, shareTitle = 'Join my game' }: Props = $props();
 
-    let inviteUrl = $state('');
-    onMount(() => {
-        inviteUrl = buildGameInviteUrl(gameId);
-    });
+    const inviteUrl = $derived(buildRoomInviteUrl(roomCode));
 </script>
 
 <section class="room-invite" data-testid="room-invite-panel" aria-label="Invite friends">

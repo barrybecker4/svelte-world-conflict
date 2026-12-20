@@ -26,6 +26,7 @@ export function mergeOpenGamesFromCache(byGameId: Map<string, GameRecord>, cache
         if (byGameId.has(game.gameId)) continue;
         byGameId.set(game.gameId, {
             gameId: game.gameId,
+            roomCode: game.roomCode,
             status: 'PENDING',
             players: game.players ?? [],
             createdAt: game.createdAt,

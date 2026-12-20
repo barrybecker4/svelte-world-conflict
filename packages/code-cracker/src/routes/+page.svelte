@@ -2,6 +2,7 @@
     import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
     import {
+        playPath,
         Lobby,
         Home,
         GameInstructionsModal,
@@ -51,7 +52,7 @@
                 playerSlotIndex: result.playerSlotIndex,
                 playerName: result.player.name
             });
-            await goto(`/game/${result.gameId}`);
+            await goto(playPath(result.gameId));
         } catch (e) {
             createError = e instanceof Error ? e.message : 'Failed to create game';
         } finally {
@@ -70,7 +71,7 @@
             playerSlotIndex: result.player.slotIndex,
             playerName: result.player.name
         });
-        await goto(`/game/${id}`);
+        await goto(playPath(id));
     }
 </script>
 

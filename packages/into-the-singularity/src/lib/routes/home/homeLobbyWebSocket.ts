@@ -17,6 +17,7 @@ export function reduceLobbyGamesAfterWebSocketMessage(
 export function asLobbyGamesForSharedUi(games: LobbyGame[]): LobbyGameRow[] {
     return games.map(game => ({
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         playerCount: game.playerCount,
         maxPlayers: game.maxPlayers,

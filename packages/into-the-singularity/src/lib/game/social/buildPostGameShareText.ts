@@ -68,8 +68,10 @@ export function buildPostGameShareText(payload: PostGameSharePayload): string {
         }
     }
 
-    lines.push('');
-    lines.push(`Spectate / replay: ${payload.gameUrl}?spectate=1`);
+    if (payload.gameUrl && new URL(payload.gameUrl).pathname !== '/') {
+        lines.push('');
+        lines.push(`Spectate / replay: ${payload.gameUrl}?spectate=1`);
+    }
 
     return lines.join('\n');
 }

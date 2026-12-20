@@ -1,5 +1,7 @@
 import type { CacheStorage } from './cacheStorage';
-import { generateRoomCode, isValidRoomCode, normalizeRoomCode } from '../lobby/roomCode';
+import { generateRoomCode, normalizeRoomCode, parseRoomCode } from '../lobby/roomCode';
+
+export const ROOM_CODE_ALLOCATION_ATTEMPTS = 24;
 
 export const ROOM_CODE_KEY_PREFIX = 'room-code:';
 export const GAME_ROOM_CODE_KEY_PREFIX = 'game-room-code:';
@@ -21,9 +23,13 @@ export function gameRoomCodeStorageKey(gameId: string): string {
 }
 
 /**
- * Allocate a unique short room code and write both KV index directions.
+ * @deprecated KV cannot atomically reserve a code. Use createRoomCodeRegistry instead.
  */
-export async function allocateRoomCode(storage: CacheStorage, gameId: string, maxAttempts = 24): Promise<string> {
+export async function allocateRoomCode(
+    storage: CacheStorage,
+    gameId: string,
+    maxAttempts = ROOM_CODE_ALLOCATION_ATTEMPTS
+): Promise<string> {
     for (let i = 0; i < maxAttempts; i++) {
         const code = generateRoomCode();
         const key = roomCodeStorageKey(code);
@@ -37,16 +43,16 @@ export async function allocateRoomCode(storage: CacheStorage, gameId: string, ma
 }
 
 export async function resolveGameIdForRoomCode(storage: CacheStorage, rawCode: string): Promise<string | null> {
-    const code = normalizeRoomCode(rawCode);
-    if (!isValidRoomCode(code)) return null;
+    const code = parseRoomCode(rawCode);
+    if (!code) return null;
     const entry = await storage.get<RoomCodeIndexEntry>(roomCodeStorageKey(code));
     return entry?.gameId ?? null;
 }
 
 export async function clearRoomCodeIndex(storage: CacheStorage, code: string | undefined | null): Promise<void> {
     if (!code) return;
-    const normalized = normalizeRoomCode(code);
-    if (!isValidRoomCode(normalized)) return;
+    const normalized = parseRoomCode(code);
+    if (!normalized) return;
     const entry = await storage.get<RoomCodeIndexEntry>(roomCodeStorageKey(normalized));
     await storage.delete(roomCodeStorageKey(normalized));
     if (entry?.gameId) {
@@ -59,15 +65,11 @@ export async function clearRoomCodeIndexForGame(
     gameId: string,
     roomCode?: string | null
 ): Promise<void> {
-    if (roomCode) {
-        await clearRoomCodeIndex(storage, roomCode);
-        return;
+    const key = gameRoomCodeStorageKey(gameId);
+    const entry = await storage.get<GameRoomCodeEntry>(key);
+    const code = parseRoomCode(roomCode ?? entry?.code ?? '');
+    if (code && (await resolveGameIdForRoomCode(storage, code)) === gameId) {
+        await storage.delete(roomCodeStorageKey(code));
     }
-    const entry = await storage.get<GameRoomCodeEntry>(gameRoomCodeStorageKey(gameId));
-    if (!entry?.code) {
-        await storage.delete(gameRoomCodeStorageKey(gameId));
-        return;
-    }
-    await storage.delete(roomCodeStorageKey(entry.code));
-    await storage.delete(gameRoomCodeStorageKey(gameId));
+    if (entry?.code === code) await storage.delete(key);
 }

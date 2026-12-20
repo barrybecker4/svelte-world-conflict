@@ -16,6 +16,7 @@ export async function createGame(data: {
     settings: GameSettings;
 }): Promise<{
     gameId: string;
+    roomCode?: string;
     player: { slotIndex: number; name: string };
     gameState?: any;
     presentation?: GalactopolyActionPresentation;
@@ -23,6 +24,7 @@ export async function createGame(data: {
     const { GameApiClient } = await import('../GameApiClient');
     const result = await GameApiClient.makeApiRequest<{
         gameId: string;
+        roomCode?: string;
         player: { slotIndex: number; name: string };
         gameState?: any;
         presentation?: GalactopolyActionPresentation;
@@ -44,6 +46,7 @@ export async function createGame(data: {
 export async function getOpenGames(): Promise<
     Array<{
         gameId: string;
+        roomCode?: string;
         status: string;
         creator: string;
         playerCount: number;
@@ -57,6 +60,7 @@ export async function getOpenGames(): Promise<
     const { GameApiClient } = await import('../GameApiClient');
     const result = await GameApiClient.makeApiRequest<{ games: Array<{
         gameId: string;
+        roomCode?: string;
         status: string;
         creator: string;
         playerCount: number;

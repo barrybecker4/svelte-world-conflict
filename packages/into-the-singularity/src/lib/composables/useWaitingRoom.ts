@@ -137,6 +137,7 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
         if (!data || typeof data !== 'object') return;
         const snap = data as {
             players?: PlayerRecord[];
+            roomCode?: string;
             pendingConfiguration?: WaitingRoomGame['pendingConfiguration'];
         };
         if (!Array.isArray(snap.players)) return;
@@ -145,6 +146,7 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
             setGame({
                 ...current,
                 players: snap.players,
+                roomCode: snap.roomCode ?? current.roomCode,
                 pendingConfiguration: snap.pendingConfiguration ?? current.pendingConfiguration
             });
             return;
@@ -152,6 +154,7 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
         setGame({
             status: 'PENDING',
             players: snap.players,
+            roomCode: snap.roomCode,
             pendingConfiguration: snap.pendingConfiguration
         });
     }

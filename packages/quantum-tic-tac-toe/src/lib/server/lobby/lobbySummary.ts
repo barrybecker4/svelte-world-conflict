@@ -8,6 +8,7 @@ function countSeatedPlayers(players: GameRecord['players']): number {
 export function gameRecordToLobbySummary(game: GameRecord): LobbyGameSummary {
     return {
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         playerCount: countSeatedPlayers(game.players),
         maxPlayers: game.players.length,

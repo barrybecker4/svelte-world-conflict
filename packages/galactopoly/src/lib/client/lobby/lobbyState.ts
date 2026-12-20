@@ -9,6 +9,7 @@ import {
 
 export function apiRowToOpenGame(row: {
     gameId: string;
+    roomCode?: string;
     status: string;
     creator: string;
     playerCount: number;
@@ -20,6 +21,7 @@ export function apiRowToOpenGame(row: {
 }): OpenGame {
     return {
         gameId: row.gameId,
+        roomCode: row.roomCode,
         status: row.status,
         creator: row.creator,
         playerCount: row.playerCount,
@@ -36,6 +38,7 @@ export function summaryToOpenGame(summary: LobbyGameSummary & { gameType?: strin
     const human = players.find(p => p.isAI !== true);
     return {
         gameId: summary.gameId,
+        roomCode: summary.roomCode,
         status: summary.status,
         creator: human?.name ?? players[0]?.name ?? 'Unknown',
         playerCount: summary.playerCount,

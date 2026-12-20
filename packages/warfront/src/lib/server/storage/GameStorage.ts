@@ -8,6 +8,8 @@ import { WARFRONT_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import {
     logger,
     VersionConflictError as FrameworkVersionConflictError,
+    createRoomCodeRegistry,
+    withRoomCode,
     createWorkerGameRecordStore,
     type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
@@ -36,6 +38,8 @@ import { recordGameStatsAfterSave } from './gameStatsAfterSave';
 const GAME_KEY_PREFIX = 'wf_game:';
 
 export type { GameRecord };
+
+export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'warfront', import.meta.env.DEV);
 
 export class GameStorage {
     private storage: KVStorage;
@@ -74,7 +78,7 @@ export class GameStorage {
     }
 
     saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
-        return this.hybrid.saveGame(game, expectedLastUpdateAt);
+        return withRoomCode(roomCodes, game, () => this.hybrid.saveGame(game, expectedLastUpdateAt));
     }
 
     ensureRoomStarted(gameId: string): Promise<boolean> {
@@ -125,7 +129,7 @@ export class GameStorage {
 
         // Delete from KV (for PENDING games, or as cleanup)
         await this.storage.delete(key);
-        await this.cacheCoordinator.onGameDeleted(gameId);
+        await Promise.all([this.cacheCoordinator.onGameDeleted(gameId), roomCodes.release(gameId)]);
     }
 
     /**
@@ -177,6 +181,7 @@ export class GameStorage {
     private createGameRecordFromCache(gameInfo: OpenGamesList['games'][0]): GameRecord {
         return {
             gameId: gameInfo.gameId,
+            roomCode: gameInfo.roomCode,
             status: 'PENDING',
             createdAt: gameInfo.createdAt,
             lastUpdateAt: gameInfo.createdAt,

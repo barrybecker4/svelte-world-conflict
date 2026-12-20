@@ -1,7 +1,7 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Lobby, Home, GameInstructionsModal, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
+    import { playPath, Lobby, Home, GameInstructionsModal, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { OpenGamesManager, type OpenGameDisplay } from '#lib/OpenGamesManager.js';
@@ -34,7 +34,7 @@
                 playerSlotIndex: result.playerSlotIndex,
                 playerName: result.player.name
             });
-            await goto(`/game/${result.gameId}`);
+            await goto(playPath(result.gameId));
         } catch (e) {
             lobby.error = e instanceof Error ? e.message : 'Failed to create game';
         }
@@ -51,7 +51,7 @@
             playerSlotIndex: result.player.slotIndex,
             playerName: result.player.name
         });
-        await goto(`/game/${id}`);
+        await goto(playPath(id));
     }
 </script>
 

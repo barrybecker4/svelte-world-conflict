@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, BackToGamesLink, PlatformAuthChip, resolveLobbyPlayerName } from 'shared-ui';
+    import { playPath, Lobby, useLobbyWebSocket, Home, GameInstructionsModal, BackToGamesLink, PlatformAuthChip, resolveLobbyPlayerName } from 'shared-ui';
 
     let { data } = $props();
     import { Button } from 'shared-ui';
@@ -116,7 +116,7 @@
                 playerSlotIndex: result.playerSlotIndex,
                 playerName: result.player.name
             });
-            await goto(`/game/${result.gameId}`);
+            await goto(playPath(result.gameId));
         } catch (e) {
             error = e instanceof Error ? e.message : 'Failed to create game';
         } finally {
@@ -135,7 +135,7 @@
             playerSlotIndex: result.player.slotIndex,
             playerName: result.player.name
         });
-        await goto(`/game/${id}`);
+        await goto(playPath(id));
     }
 </script>
 

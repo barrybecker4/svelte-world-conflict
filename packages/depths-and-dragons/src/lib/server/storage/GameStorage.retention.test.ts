@@ -47,10 +47,11 @@ vi.mock('./KVStorage', () => ({
 }));
 
 vi.mock('multiplayer-framework/shared', () => ({
+    createRoomCodeRegistry: () => ({ release: vi.fn() }),
     logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }
 }));
 
-import { GameStorage, GAME_PREFIX } from './GameStorage';
+import { GameStorage, GAME_PREFIX, roomCodes } from './GameStorage';
 
 const platform = { env: {} } as App.Platform;
 
@@ -82,6 +83,7 @@ describe('GameStorage retention', () => {
         mockKV.clear();
         remoteDelete.mockReset();
         sessionDelete.mockReset();
+        vi.mocked(roomCodes.release).mockClear();
     });
 
     it('deleteGame removes KV and calls remote and session cleanup', async () => {
@@ -94,6 +96,7 @@ describe('GameStorage retention', () => {
         expect(mockKV.has(`${GAME_PREFIX}${game.gameId}`)).toBe(false);
         expect(remoteDelete).toHaveBeenCalledWith(game.gameId);
         expect(sessionDelete).toHaveBeenCalledWith(game.gameId, platform);
+        expect(roomCodes.release).toHaveBeenCalledWith(game.gameId);
     });
 
     it('getGame returns null and deletes expired ACTIVE game', async () => {
@@ -122,6 +125,7 @@ describe('GameStorage retention', () => {
         expect(result.deletedGameIds).toContain(game.gameId);
         expect(mockKV.has(`${GAME_PREFIX}${game.gameId}`)).toBe(true);
         expect(remoteDelete).not.toHaveBeenCalled();
+        expect(roomCodes.release).not.toHaveBeenCalled();
     });
 
     it('pruneExpiredGames deletes expired PAUSED after 14 days', async () => {

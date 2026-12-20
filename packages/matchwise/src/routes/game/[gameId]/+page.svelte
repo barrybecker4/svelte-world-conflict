@@ -3,6 +3,7 @@
     import { goto } from '$app/navigation';
     import { untrack } from 'svelte';
     import {
+        playPath,
         LoadingState,
         Button,
         CollapsibleSidePanel,
@@ -487,7 +488,7 @@
 
         showGameSummary = false;
         rematchError = null;
-        await goto(`/game/${rematchId}`);
+        await goto(playPath(rematchId));
         loadedGameId = rematchId;
         resetClientPlayState();
         await room.loadGame();

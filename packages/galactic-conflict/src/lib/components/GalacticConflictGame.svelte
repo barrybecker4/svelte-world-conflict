@@ -2,7 +2,7 @@
     import { onMount, onDestroy, untrack } from 'svelte';
     import { get } from 'svelte/store';
     import { goto } from '$app/navigation';
-    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
+    import { playPath, ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
     import type { GalacticGameStateData, Planet } from '#lib/game/entities/gameTypes.js';
     import GalaxyMap from './galaxy/GalaxyMap.svelte';
     import GameInfoPanel from './GameInfoPanel.svelte';
@@ -521,7 +521,7 @@
         }
         wsClient.disconnect();
         rematchError = null;
-        location.assign(`/game/${rematchId}`);
+        location.assign(playPath(rematchId));
     }
 
     async function handleRematch() {

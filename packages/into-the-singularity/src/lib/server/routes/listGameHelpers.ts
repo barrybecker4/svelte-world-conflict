@@ -16,6 +16,7 @@ export function mapGameToListEntry(game: GameRecord): Record<string, unknown> {
     const maxPlayers = slots?.length ?? maxPlayersFromConfig;
     return {
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         playerCount: game.players.length,
         maxPlayers,

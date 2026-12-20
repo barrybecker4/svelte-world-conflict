@@ -9,6 +9,7 @@ import {
 
 export interface CreateGameResponse {
     gameId: string;
+    roomCode?: string;
     playerSlotIndex: number;
     player: { slotIndex: number; name: string; color: string; isAI: boolean };
     gameState: TTTState;

@@ -1,4 +1,4 @@
-import { OpenGamesManager as BaseOpenGamesManager, hostSlotAwareSlotInfo } from 'shared-ui';
+import { playPath, OpenGamesManager as BaseOpenGamesManager, hostSlotAwareSlotInfo } from 'shared-ui';
 import { GameApiClient } from '#lib/GameApiClient.js';
 import type { OpenGameInfo } from '#lib/game/types.js';
 import {
@@ -27,6 +27,7 @@ function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
             : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
     return {
         gameId: g.gameId,
+        roomCode: g.roomCode,
         status: g.status,
         creator: creatorName,
         playerCount: g.playerCount ?? players?.filter(p => p.name).length ?? 0,
@@ -47,6 +48,7 @@ function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDisplay {
             : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
     return {
         gameId: summary.gameId,
+        roomCode: summary.roomCode,
         status: summary.status,
         creator: creatorName,
         playerCount: summary.playerCount,
@@ -106,7 +108,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Open
                         playerSlotIndex: result.player.slotIndex,
                         playerName: result.player.name
                     });
-                    await goto(`/game/${gameId}`);
+                    await goto(playPath(gameId));
                 } catch (e) {
                     setError(e instanceof Error ? e.message : 'Failed to join');
                 }

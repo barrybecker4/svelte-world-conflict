@@ -11,6 +11,7 @@ function asPending(data: Extract<GetGameResponse, { status: 'PENDING' }>, gameId
     return {
         status: 'PENDING',
         gameId: data.gameId ?? gameId,
+        roomCode: data.roomCode,
         players: data.players ?? [],
         pendingConfiguration: data.pendingConfiguration,
         createdAt: data.createdAt,

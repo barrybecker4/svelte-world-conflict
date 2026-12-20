@@ -14,6 +14,7 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
     const hostIdx = g.hostSlotIndex ?? 0;
     return {
         gameId: g.gameId,
+        roomCode: g.roomCode,
         status: g.status,
         creator: lobbyCreatorName(players, hostIdx),
         playerCount: g.playerCount ?? players?.filter(p => p.name).length ?? 0,
@@ -30,6 +31,7 @@ export function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDis
     const hostIdx: 0 | 1 = rawHostIdx === 1 ? 1 : 0;
     return {
         gameId: summary.gameId,
+        roomCode: summary.roomCode,
         status: summary.status,
         creator: lobbyCreatorName(players, hostIdx),
         playerCount: summary.playerCount,

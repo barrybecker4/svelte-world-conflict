@@ -6,6 +6,7 @@ import type { Player, GalacticGameStateData, PendingGameConfiguration } from '#l
 /** Game record stored in KV storage */
 export interface GameRecord {
     gameId: string;
+    roomCode?: string;
     status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
     players: Player[];
     gameState?: GalacticGameStateData;

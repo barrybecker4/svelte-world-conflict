@@ -33,7 +33,7 @@ vi.mock('./KVStorage', () => ({
     }
 }));
 
-import { GameStorage } from './GameStorage.js';
+import { GameStorage, roomCodes } from './GameStorage.js';
 import { KVStorage } from './KVStorage.js';
 
 function sampleGame(status: GameRecord['status'] = 'ACTIVE'): GameRecord {
@@ -77,5 +77,17 @@ describe('GameStorage fail-loud remote I/O', () => {
         remote.saveGame.mockRejectedValueOnce(new Error('save failed'));
         const storage = new GameStorage(new KVStorage({} as App.Platform));
         await expect(storage.saveGame(sampleGame('ACTIVE'))).rejects.toThrow(/save failed/);
+    });
+
+    it('releases an unpublished room code if the first remote save fails', async () => {
+        vi.spyOn(roomCodes, 'assign').mockResolvedValue('ABCD');
+        const release = vi.spyOn(roomCodes, 'release').mockResolvedValue(undefined);
+        remote.saveGame.mockRejectedValueOnce(new Error('save failed'));
+        const storage = new GameStorage(new KVStorage({} as App.Platform));
+        const game = sampleGame('PENDING');
+        await expect(storage.saveGame(game)).rejects.toThrow(/save failed/);
+        expect(release).toHaveBeenCalledExactlyOnceWith(game.gameId);
+        expect(game.roomCode).toBeUndefined();
+        expect(await storage.getOpenGames()).toEqual([]);
     });
 });

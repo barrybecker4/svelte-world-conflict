@@ -12,6 +12,8 @@ import {
     bumpPendingLastUpdateAt,
     VersionConflictError as FrameworkVersionConflictError,
     withPendingGameSaveLock,
+    createRoomCodeRegistry,
+    withRoomCode,
     createWorkerGameRecordStore,
     persistPendingLobbyRecord,
     type WorkerGameRecordStore
@@ -38,6 +40,8 @@ import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 const GAME_KEY_PREFIX = 'gc_game:';
 
 export type { GameRecord };
+
+export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'galactic-conflict', import.meta.env.DEV);
 
 export class GameStorage {
     private storage: KVStorage;
@@ -87,7 +91,11 @@ export class GameStorage {
      * - ACTIVE games: Stored in DO only (strongly consistent)
      * - COMPLETED games: Stored in KV only, DO cleared (reduces DO compute/storage; loadGame finds via KV)
      */
-    async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+    saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        return withRoomCode(roomCodes, game, () => this.persistGame(game, expectedLastUpdateAt));
+    }
+
+    private async persistGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${game.gameId}`;
         const existingKv = await this.loadGameFromKVOnly(game.gameId);
 
@@ -199,7 +207,7 @@ export class GameStorage {
 
         // Delete from KV (for PENDING games, or as cleanup)
         await this.storage.delete(key);
-        await this.cacheCoordinator.onGameDeleted(gameId);
+        await Promise.all([this.cacheCoordinator.onGameDeleted(gameId), roomCodes.release(gameId)]);
     }
 
     /**
@@ -265,6 +273,7 @@ export class GameStorage {
     private createGameRecordFromCache(gameInfo: OpenGamesList['games'][0]): GameRecord {
         return {
             gameId: gameInfo.gameId,
+            roomCode: gameInfo.roomCode,
             status: 'PENDING',
             createdAt: gameInfo.createdAt,
             lastUpdateAt: gameInfo.createdAt,

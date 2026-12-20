@@ -7,7 +7,8 @@
 
 import { KVStorageAdapter } from 'multiplayer-framework/server';
 import type { GameRecord, PlayerRecord } from '#lib/game/types.js';
-import { logger } from 'multiplayer-framework/shared';
+import { createRoomCodeRegistry, logger, withRoomCode } from 'multiplayer-framework/shared';
+import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
 import { hydrateStoredRecord } from './hydrateStoredRecord';
 import { toStoredGameRecord, type StoredGameRecord } from './gameRecordSerialization';
 
@@ -40,6 +41,8 @@ export interface GameStorageRemoteContext {
     platform: App.Platform | null;
     remoteStore: WebSocketWorkerGameRecordStore;
 }
+
+export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'into-the-singularity', import.meta.env?.DEV ?? false);
 
 export class GameStorage {
     private readonly storage: KVStorageAdapter;
@@ -171,7 +174,11 @@ export class GameStorage {
      *
      * @param expectedLastUpdateAt Optional timestamp for optimistic locking (prevents lost updates)
      */
-    async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+    saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        return withRoomCode(roomCodes, game, () => this.persistGame(game, expectedLastUpdateAt));
+    }
+
+    private async persistGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         let previousStatus: string | undefined;
         if (game.status === 'COMPLETED') {
             const existingGame = await this.getGame(game.gameId);
@@ -193,6 +200,7 @@ export class GameStorage {
         scheduleStopGameRoom(gameId, this.remoteContext.platform ?? undefined);
         await this.recordAbandonedIfNotCompleted(gameId);
         await this.deleteGameFromAllStores(gameId);
+        await roomCodes.release(gameId);
     }
 
     private async recordAbandonedIfNotCompleted(gameId: string): Promise<void> {

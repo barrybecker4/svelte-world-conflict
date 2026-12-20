@@ -1,4 +1,5 @@
 import { goto } from '$app/navigation';
+import { playPath } from 'shared-ui';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import type { PlayerSetup } from '@dnd/game-core/types';
 
@@ -28,5 +29,5 @@ export async function persistSlotClaimAndNavigate(
     playerSetup: PlayerSetup
 ): Promise<void> {
     persistSlotClaim(gameId, result, playerSetup);
-    await goto(`/game/${gameId}`);
+    await goto(playPath(gameId));
 }

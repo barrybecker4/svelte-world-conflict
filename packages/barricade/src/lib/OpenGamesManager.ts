@@ -1,4 +1,4 @@
-import { OpenGamesManager as BaseOpenGamesManager, hostSlotAwareSlotInfo } from 'shared-ui';
+import { playPath, OpenGamesManager as BaseOpenGamesManager, hostSlotAwareSlotInfo } from 'shared-ui';
 import { GameApiClient } from '#lib/GameApiClient.js';
 import type { OpenGameInfo, Player } from '#lib/game/types.js';
 import { createClientStorage } from 'multiplayer-framework/shared';
@@ -11,6 +11,7 @@ import {
 
 export interface OpenGameDisplay {
     gameId: string;
+    roomCode?: string;
     status: string;
     creator: string;
     playerCount: number;
@@ -44,7 +45,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Open
                         playerSlotIndex: result.player.slotIndex,
                         playerName: result.player.name
                     });
-                    await goto(`/game/${gameId}`);
+                    await goto(playPath(gameId));
                 } catch (e) {
                     setError(e instanceof Error ? e.message : 'Failed to join');
                 }

@@ -10,6 +10,7 @@ export function gameRecordToLobbySummary(game: GameRecord): LobbyGameSummary {
     const players = Array.isArray(game.players) ? game.players : [];
     return {
         gameId: game.gameId,
+        roomCode: game.roomCode,
         status: game.status,
         playerCount: countSeatedPlayers(players),
         maxPlayers: players.length,

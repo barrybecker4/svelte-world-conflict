@@ -14,6 +14,9 @@ _Avoid_: match, room, session (when you mean the whole game)
 Stable string identifier for a **Game**; used in URLs, storage keys, WebSocket routes, and notify calls.
 _Avoid_: game code, room id
 
+**Room code**:
+Four-character invitation to a PENDING **Game**, unique within a **Game package**. The **Shared game-state store** reserves it for up to 20 minutes. Reserve before saving a new game or rematch, release on failed creation, and check that the resolved game is still PENDING before joining. A room code does not prove membership.
+
 **Player**:
 A participant in a **Game**, usually bound to a slot or name in that game's lobby model; may be human or AI depending on the **Game package**.
 _Avoid_: user (unless discussing auth account), client

@@ -14,6 +14,7 @@ export type CreateGameSeat =
 
 export interface CreateGameResponse {
     gameId: string;
+    roomCode?: string;
     playerSlotIndex: number;
     player: { slotIndex: number; name: string; color: string; isAI: boolean; aiDifficulty?: AiDifficulty };
     gameState: CSCState;

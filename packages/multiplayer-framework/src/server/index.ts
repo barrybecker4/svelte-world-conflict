@@ -31,6 +31,7 @@ export {
 export * from './email/emailService';
 export { getEnv } from './envLoader';
 export { jsonResponse } from './jsonResponse';
+export { createRoomCodeLookupHandler } from './routes/roomCodeLookup';
 export { requirePlatform } from './platform';
 export { handleFeedback, type FeedbackPlatform } from './feedback/feedbackHandler';
 export { normalizeVerifyRedirectLocation } from './auth/normalizeVerifyRedirect';

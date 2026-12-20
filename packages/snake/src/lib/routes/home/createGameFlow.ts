@@ -1,4 +1,5 @@
 import { goto } from '$app/navigation';
+import { playPath } from 'shared-ui';
 import { GameApiClient, type CreateGameResponse } from '#lib/client/api/GameApiClient.js';
 import { saveGameCreator } from '#lib/client/stores/clientStorage.js';
 import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
@@ -39,7 +40,7 @@ export async function createAndEnterGame(
             isCreator: true
         });
 
-        await navigate(`/game/${result.gameId}`);
+        await navigate(playPath(result.gameId));
         return { ok: true, result };
     } catch (err) {
         const error = err instanceof Error ? err.message : 'Failed to create game';

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { GameStorage, VersionConflictError } from './GameStorage';
+import { GameStorage, roomCodes, VersionConflictError } from './GameStorage';
 import type { GameRecord } from '@dnd/game-core/types';
 
 vi.mock('./SessionWorkerCleanup', () => ({
@@ -41,18 +41,21 @@ function storageInternals(platform: App.Platform = { env: {} } as App.Platform):
 describe('GameStorage.saveGame status branches', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
+        vi.spyOn(roomCodes, 'release').mockResolvedValue(undefined);
     });
 
     it('PENDING writes to KV and syncs open games', async () => {
         const game = minimalGame('PENDING');
         const storage = storageInternals();
+        vi.spyOn(roomCodes, 'assign').mockResolvedValue('ABCD');
+        vi.spyOn(storage.remote, 'saveGame').mockResolvedValue(undefined);
         const kvPut = vi.spyOn(storage.kv, 'put').mockResolvedValue(undefined);
         const syncSpy = vi.spyOn(storage.openGames, 'syncForGame').mockResolvedValue(undefined);
         vi.spyOn(storage, 'fetchGame').mockResolvedValue(null);
 
         await storage.saveGame(game);
 
-        expect(kvPut).toHaveBeenCalled();
+        expect(kvPut).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ roomCode: 'ABCD' }));
         expect(syncSpy).toHaveBeenCalledWith(game);
     });
 

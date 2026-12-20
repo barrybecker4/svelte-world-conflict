@@ -51,6 +51,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         if (game.status === 'PENDING') {
             return json({
                 gameId: game.gameId,
+                roomCode: game.roomCode,
                 status: game.status,
                 players: game.players,
                 pendingConfiguration: (game as any).pendingConfiguration,

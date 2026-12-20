@@ -8,6 +8,7 @@ describe('parseGetGameResponse', () => {
         const result = parseGetGameResponse('sn_1', {
             status: 'PENDING',
             gameId: 'sn_1',
+            roomCode: 'ABCD',
             players: [{ slotIndex: 0, name: 'Host' }],
             createdAt: 1
         });
@@ -16,6 +17,7 @@ describe('parseGetGameResponse', () => {
             pending: {
                 status: 'PENDING',
                 gameId: 'sn_1',
+                roomCode: 'ABCD',
                 players: [{ slotIndex: 0, name: 'Host' }],
                 pendingConfiguration: undefined,
                 createdAt: 1

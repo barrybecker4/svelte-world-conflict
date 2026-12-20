@@ -23,6 +23,7 @@ export interface PendingGameConfiguration {
  */
 export interface PendingGameData {
     gameId: string;
+    roomCode?: string;
     status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
     creator?: string;
     playerCount?: number;

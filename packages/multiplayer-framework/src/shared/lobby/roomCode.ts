@@ -30,7 +30,7 @@ export function generateRoomCode(length: number = ROOM_CODE_LENGTH): string {
 }
 
 /**
- * Uppercase and keep only ambiguous-safe alphabet characters.
+ * Lossy input formatting only. Use parseRoomCode for lookups.
  */
 export function normalizeRoomCode(input: string): string {
     return input
@@ -47,9 +47,9 @@ export function isValidRoomCode(code: string): boolean {
 }
 
 /**
- * Normalize then validate. Returns the code or null.
+ * Validate the entire input without stripping characters or truncating IDs and URLs.
  */
 export function parseRoomCode(input: string): string | null {
-    const code = normalizeRoomCode(input);
+    const code = input.trim().toUpperCase();
     return isValidRoomCode(code) ? code : null;
 }

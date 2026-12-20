@@ -9,6 +9,7 @@ import {
 
 export interface OpenGameDisplay {
     gameId: string;
+    roomCode?: string;
     status: string;
     creator: string;
     playerCount: number;
@@ -35,6 +36,7 @@ export function toOpenGameDisplay(raw: Record<string, unknown>): OpenGameDisplay
     }));
     return {
         gameId: String(raw.gameId),
+        roomCode: typeof raw.roomCode === 'string' ? raw.roomCode : undefined,
         status: String(raw.status ?? 'PENDING'),
         creator: (players?.[0]?.name?.trim() || (raw.creator as string | undefined)) ?? '—',
         playerCount: Number(raw.playerCount ?? 0),
@@ -54,6 +56,7 @@ function preserveDndDisplay(prev: OpenGameDisplay, updated: OpenGameDisplay): Op
     return {
         ...prev,
         ...updated,
+        roomCode: updated.status === 'PENDING' ? updated.roomCode ?? prev.roomCode : undefined,
         players: updated.players ?? prev.players,
         scenarioTitle: updated.scenarioTitle ?? prev.scenarioTitle,
         difficulty: updated.difficulty ?? prev.difficulty
@@ -65,6 +68,7 @@ export function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDis
     const players = (summary.players as OpenGameDisplay['players']) ?? undefined;
     return {
         gameId: summary.gameId,
+        roomCode: summary.roomCode,
         status: summary.status,
         creator: extra.creator ?? players?.[0]?.name?.trim() ?? '—',
         playerCount: summary.playerCount,

@@ -3,6 +3,7 @@ import type { TankBattlePlayMode } from '#lib/game/playMode.js';
 
 export interface GameRecord {
     gameId: string;
+    roomCode?: string;
     status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
     players: Player[];
     gameState?: TankBattleState;

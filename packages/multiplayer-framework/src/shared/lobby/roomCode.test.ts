@@ -28,10 +28,14 @@ describe('roomCode', () => {
         expect(isValidRoomCode('ABCDE')).toBe(false);
     });
 
-    it('normalizes casing and strips invalid characters', () => {
+    it('keeps the input-formatting helper separate from parsing', () => {
         expect(normalizeRoomCode(' ab-cd ')).toBe('ABCD');
         expect(normalizeRoomCode('a1b0ci')).toBe('ABC');
-        expect(parseRoomCode('wxyz')).toBe('WXYZ');
-        expect(parseRoomCode('ab')).toBeNull();
+        expect(parseRoomCode(' \twxYz\n')).toBe('WXYZ');
     });
+
+    it.each(['ab', 'ABCDE', 'ab-cd', 'ab cd', 'a1b0cd', 'ABCD-1234', 'https://example.com/join/ABCD'])(
+        'rejects the entire invalid input %s',
+        input => expect(parseRoomCode(input)).toBeNull()
+    );
 });

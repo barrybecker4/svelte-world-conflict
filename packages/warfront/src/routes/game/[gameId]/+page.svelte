@@ -41,7 +41,7 @@
 </script>
 
 <svelte:head>
-    <title>Warfront - {gameId}</title>
+    <title>Warfront</title>
 </svelte:head>
 
 {#if load.loading}

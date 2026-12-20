@@ -134,6 +134,7 @@ export async function handleCreateNewGame(
         gameId,
         playerId,
         status: gameRecord.status,
+        roomCode: gameRecord.roomCode,
         playerSlotIndex: 0,
         gameState: serializedState,
         pendingConfiguration

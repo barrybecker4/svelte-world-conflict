@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { GameStorage } from './GameStorage';
+import { GameStorage, roomCodes } from './GameStorage';
 import { createNewGameRecord } from '#lib/game/lifecycle/createGameRecord.js';
 import { activateGameFromLobby } from '#lib/game/lifecycle/startFromLobby.js';
 import { PLAYER_COLORS, STALE_GAME_TIMEOUT_MS } from '#lib/game/constants.js';
@@ -60,6 +60,7 @@ function getKv(storage: GameStorage): KvMock {
 describe('GameStorage.getOpenGames', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
+        vi.spyOn(roomCodes, 'release').mockResolvedValue(undefined);
     });
 
     it('lists PENDING games with open seats from the open-games index', async () => {
@@ -113,6 +114,7 @@ describe('GameStorage.getOpenGames', () => {
 
         expect(open.map(g => g.gameId)).toEqual(['sudoku-fresh']);
         expect(deleteSpy).toHaveBeenCalledWith(`${GAME_PREFIX}sudoku-stale`);
+        expect(roomCodes.release).toHaveBeenCalledExactlyOnceWith('sudoku-stale');
         expect(putSpy).toHaveBeenCalledWith(
             OPEN_GAMES_KEY,
             expect.objectContaining({
@@ -153,9 +155,10 @@ describe('GameStorage.getOpenGames', () => {
 
     it('saveGame adds PENDING open games to the index', async () => {
         const game = pendingGame('sudoku-new', 'Host');
+        vi.spyOn(roomCodes, 'assign').mockResolvedValue('ABCD');
         const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
         const kv = getKv(storage);
-        const remote = (storage as unknown as { remote: { deleteGame: (id: string) => Promise<void> } }).remote;
+        const remote = (storage as unknown as { remote: { saveGame: () => Promise<void> } }).remote;
 
         let openList: OpenGamesList | null = null;
         vi.spyOn(kv, 'get').mockImplementation(async (key: string) => {
@@ -168,20 +171,21 @@ describe('GameStorage.getOpenGames', () => {
                 openList = value as OpenGamesList;
             }
         });
-        vi.spyOn(remote, 'deleteGame').mockResolvedValue(undefined);
+        vi.spyOn(remote, 'saveGame').mockResolvedValue(undefined);
 
         await storage.saveGame(game);
 
         expect(putSpy).toHaveBeenCalledWith(
             OPEN_GAMES_KEY,
             expect.objectContaining({
-                games: [expect.objectContaining({ gameId: 'sudoku-new', status: 'PENDING' })]
+                games: [expect.objectContaining({ gameId: 'sudoku-new', status: 'PENDING', roomCode: 'ABCD' })]
             })
         );
     });
 
     it('saveGame removes games from the index when they leave the lobby', async () => {
         const game = pendingGame('sudoku-start', 'Host');
+        game.roomCode = 'ABCD';
         activateGameFromLobby(game, Date.now());
         const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
         const kv = getKv(storage);
@@ -218,5 +222,6 @@ describe('GameStorage.getOpenGames', () => {
         await storage.saveGame(game);
 
         expect(openList.games.map(g => g.gameId)).not.toContain('sudoku-start');
+        expect(roomCodes.release).toHaveBeenCalledExactlyOnceWith('sudoku-start');
     });
 });

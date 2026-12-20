@@ -39,6 +39,7 @@ vi.mock('./GameCleanup', () => ({
 
 import { GameStorage } from './GameStorage';
 import { KVStorage } from './KVStorage';
+import { roomCodes } from './roomCodes';
 
 function pendingGame(overrides: Partial<GameRecord> = {}): GameRecord {
     return {
@@ -65,6 +66,9 @@ function pendingGame(overrides: Partial<GameRecord> = {}): GameRecord {
 describe('GameStorage open games list', () => {
     beforeEach(() => {
         mockKVData.clear();
+        vi.restoreAllMocks();
+        vi.spyOn(roomCodes, 'assign').mockResolvedValue('ABCD');
+        vi.spyOn(roomCodes, 'release').mockResolvedValue(undefined);
     });
 
     it('refreshes open games cache when a PENDING roster changes without status change', async () => {
@@ -75,8 +79,11 @@ describe('GameStorage open games list', () => {
         const afterCreate = mockKVData.get('wc_games:open') as OpenGamesList;
         expect(afterCreate.games).toHaveLength(1);
         expect(afterCreate.games[0].playerCount).toBe(1);
+        expect(created.roomCode).toBe('ABCD');
+        expect(afterCreate.games[0].roomCode).toBe('ABCD');
 
         const afterJoin = pendingGame({
+            roomCode: created.roomCode,
             players: [
                 { name: 'Host', slotIndex: 0, color: 'blue', isAI: false } as never,
                 { name: 'Joiner', slotIndex: 1, color: 'red', isAI: false } as never
@@ -98,14 +105,29 @@ describe('GameStorage open games list', () => {
         expect(open.games[0].playerCount).toBe(2);
         expect(open.games[0].players?.map(p => p.name)).toEqual(['Host', 'Joiner']);
         expect(open.games[0].pendingConfiguration?.playerSlots[1].type).toBe('Set');
+        expect(roomCodes.assign).toHaveBeenCalledOnce();
+        expect((await storage.getOpenGames())[0].roomCode).toBe('ABCD');
     });
 
     it('removes from open games when PENDING becomes ACTIVE', async () => {
         const storage = new GameStorage(new KVStorage({} as App.Platform));
-        await storage.saveGame(pendingGame());
-        await storage.saveGame(pendingGame({ status: 'ACTIVE', lastMoveAt: 3 }));
+        const game = pendingGame();
+        await storage.saveGame(game);
+        await storage.saveGame({ ...game, status: 'ACTIVE', lastMoveAt: 3 });
 
         const open = mockKVData.get('wc_games:open') as OpenGamesList;
         expect(open.games).toHaveLength(0);
+        expect(roomCodes.release).toHaveBeenCalledWith(game.gameId);
+    });
+
+    it('releases the code when an end result overrides a stale pending status', async () => {
+        const storage = new GameStorage(new KVStorage({} as App.Platform));
+        const game = pendingGame({ roomCode: 'ABCD' });
+        game.worldConflictState.endResult = 'DRAWN_GAME';
+        await storage.saveGame(game);
+
+        expect(game.status).toBe('COMPLETED');
+        expect((await storage.getGame(game.gameId))?.roomCode).toBeUndefined();
+        expect(roomCodes.release).toHaveBeenCalledWith(game.gameId);
     });
 });

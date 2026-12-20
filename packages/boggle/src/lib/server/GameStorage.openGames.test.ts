@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { GameStorage } from './GameStorage';
+import { GameStorage, roomCodes } from './GameStorage';
+import { gameRecordToLobbySummary } from './lobby/lobbySummary';
+import { summaryToOpenGameDisplay, toOpenGameDisplay } from '#lib/lobbyState.js';
 import { createNewGameRecord } from '#lib/game/initialState.js';
 import { activateGameFromLobby } from '#lib/game/startFromLobby.js';
 import { PLAYER_COLORS } from '#lib/game/constants.js';
@@ -103,11 +105,18 @@ describe('GameStorage.getOpenGames', () => {
 describe('GameStorage.saveGame open-games cache', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
+        vi.spyOn(roomCodes, 'release').mockResolvedValue(undefined);
     });
 
     it('adds a new PENDING game to the open-games cache on save', async () => {
         const game = pendingGame('boggle-new', 'Alice');
+        vi.spyOn(roomCodes, 'assign').mockResolvedValue('ABCD');
         const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
+        const remote = (
+            storage as unknown as { remote: { loadGame: () => Promise<null>; saveGame: () => Promise<void> } }
+        ).remote;
+        vi.spyOn(remote, 'loadGame').mockResolvedValue(null);
+        vi.spyOn(remote, 'saveGame').mockResolvedValue(undefined);
         const kv = (
             storage as unknown as {
                 kv: {
@@ -131,6 +140,8 @@ describe('GameStorage.saveGame open-games cache', () => {
 
         expect(cacheWrites).toHaveLength(1);
         expect(cacheWrites[0]?.games.map(g => g.gameId)).toEqual(['boggle-new']);
+        expect(toOpenGameDisplay(cacheWrites[0]!.games[0]!).roomCode).toBe('ABCD');
+        expect(summaryToOpenGameDisplay(gameRecordToLobbySummary(game)).roomCode).toBe('ABCD');
     });
 
     it('removes a game from the open-games cache when it becomes ACTIVE', async () => {

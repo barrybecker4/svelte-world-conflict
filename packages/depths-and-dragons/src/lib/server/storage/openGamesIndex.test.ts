@@ -16,10 +16,11 @@ describe('OpenGamesIndex', () => {
 
     it('upserts and reads open games', async () => {
         const game = createNewGameRecord('dnd-open', 'Host', 2, PLAYER_COLORS);
-        await index.upsert(game);
+        await index.upsert({ ...game, roomCode: 'ABCD' });
         const games = await index.readOpenGames();
         expect(games).toHaveLength(1);
         expect(games[0]!.gameId).toBe('dnd-open');
+        expect(games[0]!.roomCode).toBe('ABCD');
     });
 
     it('removes games from the index', async () => {
@@ -27,6 +28,14 @@ describe('OpenGamesIndex', () => {
         await index.upsert(game);
         await index.remove('dnd-open');
         expect(await index.readOpenGames()).toEqual([]);
+    });
+
+    it('keeps paused adventures listed without advertising a released invitation', async () => {
+        const game = createNewGameRecord('dnd-open', 'Host', 2, PLAYER_COLORS);
+        await index.syncForGame({ ...game, status: 'PAUSED', roomCode: 'ABCD' });
+        const [row] = await index.readOpenGames();
+        expect(row.status).toBe('PAUSED');
+        expect(row.roomCode).toBeUndefined();
     });
 
     it('syncForGame removes non-lobby statuses', async () => {

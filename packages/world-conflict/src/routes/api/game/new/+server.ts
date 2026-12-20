@@ -79,6 +79,7 @@ function buildNewGameResponse(
     const safeGameState = JSON.parse(JSON.stringify(gameState));
     const responseData: Record<string, unknown> = {
         gameId: gameRecord.gameId,
+        roomCode: gameRecord.roomCode,
         status: gameRecord.status,
         player: {
             slotIndex: creatorPlayer.slotIndex,
