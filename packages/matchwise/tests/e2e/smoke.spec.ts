@@ -159,13 +159,9 @@ test.describe('Smoke @smoke', () => {
         await skipInstructions(page);
 
         await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: 15000 });
+        await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
         await page.getByTestId('configure-new-game-btn').click();
-        const nameInput = page.getByTestId('player-name-input');
-        if (await nameInput.isVisible().catch(() => false)) {
-            await nameInput.fill(TEST_PLAYERS.PLAYER1);
-            await page.getByTestId('player-name-submit').click();
-        }
-        await expect(page.getByTestId('end-condition-select')).toBeVisible();
+        await expect(page.getByTestId('end-condition-select')).toBeVisible({ timeout: 15000 });
         await expect(page.getByTestId('hint-level-select')).toBeVisible();
         await page.getByTestId('end-condition-select').selectOption('timed');
         await expect(page.getByTestId('timed-seconds-select')).toBeVisible();

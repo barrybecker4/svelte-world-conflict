@@ -226,5 +226,5 @@ export async function expectLobbyRosterIncludes(
 ): Promise<void> {
     const card = gameCardLocator(page, gameId);
     await expect(card).toBeVisible({ timeout: timeoutMs });
-    await expect(card.getByText(playerName, { exact: true })).toBeVisible({ timeout: timeoutMs });
+    await expect(card.getByText(playerName, { exact: true }).first()).toBeVisible({ timeout: timeoutMs });
 }

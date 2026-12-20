@@ -108,11 +108,17 @@ export async function createTankBattleGame(page: Page, playerName: string): Prom
         await page.getByTestId('home-screen').waitFor({ state: 'visible', timeout: 10000 });
     }
 
+    await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: 10000 });
+    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
     await page.getByTestId('configure-new-game-btn').click();
-    await page.getByRole('button', { name: 'Create Game' }).click();
+    await expect(page.getByTestId('create-game-btn')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('create-game-btn').click();
 
     const createName = page.getByTestId('player-name-input');
     if (await createName.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await expect(page.getByTestId('name-input')).toHaveAttribute('data-hydrated', 'true', {
+            timeout: 30000
+        });
         await createName.fill(playerName);
         await page.getByTestId('player-name-submit').click();
     }
