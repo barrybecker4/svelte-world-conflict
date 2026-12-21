@@ -1,5 +1,5 @@
 import type { GameState } from '#lib/game/types.js';
-import { getAIMonthlyCost } from '#lib/game/constants/index.js';
+import { AI_TIERS, getAIMonthlyCost } from '#lib/game/constants/index.js';
 import { applyBitcoinStandardToNominalAmount } from './bitcoinNumeraireMultiplier';
 
 /** Minimum weekly AI cost per unit (numeraire) so decayed costs do not explode headcount targets. */
@@ -53,10 +53,10 @@ export function distributeAITiers(
 
     let hiringCash = Math.max(0, availableCash);
 
-    const workersAvailable = gameYear >= 2027;
-    const assistantsAvailable = gameYear >= 2024;
-    const managersAvailable = gameYear >= 2035;
-    const executivesAvailable = gameYear >= 2037;
+    const workersAvailable = gameYear >= AI_TIERS.worker.availableFrom;
+    const assistantsAvailable = gameYear >= AI_TIERS.assistant.availableFrom;
+    const managersAvailable = gameYear >= AI_TIERS.manager.availableFrom;
+    const executivesAvailable = gameYear >= AI_TIERS.executive.availableFrom;
 
     let assistantEquiv: number;
     let workerEquiv: number;

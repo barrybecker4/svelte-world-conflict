@@ -22,9 +22,9 @@ const MIN_COMBINED_TECH_EVENT_FACTOR = 0.28;
  */
 const GLOBAL_PROGRESS_DIFFICULTY_EXPONENT = 0.88;
 /** Caps per-milestone daily gain so macro multipliers cannot sprint 0→100 in a handful of days. */
-const MAX_DAILY_GLOBAL_MILESTONE_PROGRESS = 0.12;
+const MAX_DAILY_GLOBAL_MILESTONE_PROGRESS = 0.175;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const MIN_MAJOR_UNLOCK_COOLDOWN_DAYS = 24;
+const MIN_MAJOR_UNLOCK_COOLDOWN_DAYS = 12;
 
 /** Whole days since config startDate for the current simulation calendar day. */
 export function simulationDayIndexFromStart(startDate: Date, gameDate: Date): number {
@@ -41,7 +41,7 @@ export function simulationDayIndexFromStart(startDate: Date, gameDate: Date): nu
  * Easy milestones also have **low `difficulty`**, so `impulse / difficulty` stays high. The lagging
  * frontier bonus (`techTree.ts`) nudges the lowest-progress eligible node.
  */
-const DAILY_PROGRESS_BASE_SCALE = 122;
+const DAILY_PROGRESS_BASE_SCALE = 145;
 /**
  * Final multiplier on **global milestone** tech impulse only (`computeMacroTechImpulseCore`).
  * Momentum + AI population + GDP terms stack multiplicatively on top of `DAILY_PROGRESS_BASE_SCALE`, so
@@ -50,7 +50,7 @@ const DAILY_PROGRESS_BASE_SCALE = 122;
  * Primary “whole tree” slowdown vs implicit 1.0 (pairs with `DAILY_PROGRESS_BASE_SCALE` and
  * `treeDepthImpulseEnvelope`).
  */
-export const GLOBAL_MILESTONE_PROGRESS_IMPULSE_SCALE = 0.925;
+export const GLOBAL_MILESTONE_PROGRESS_IMPULSE_SCALE = 1.35;
 const TECH_POLICY_CLIMATE_IMPULSE_EXPONENT = 0.9;
 const MIN_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 0.27;
 const MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 1.58;
@@ -106,22 +106,22 @@ function cumulativeTechMomentumBonus(achievedCount: number): number {
  */
 /** Baseline matches the last balance-passing envelope; tune these (not scattered early/late hacks). */
 /** Milestone count where early ramp reaches full strength; higher usually speeds progress by sustaining ramp longer. */
-const TREE_DEPTH_ENVELOPE_EARLY_RAMP_FULL = 30;
+const TREE_DEPTH_ENVELOPE_EARLY_RAMP_FULL = 18;
 /** Starting value of early ramp at zero milestones; higher usually speeds very-early progress. */
-const TREE_DEPTH_ENVELOPE_EARLY_START = 0.17;
+const TREE_DEPTH_ENVELOPE_EARLY_START = 0.42;
 /** Base throttle for parallel unlocking pressure; higher usually speeds progress by allowing more early parallelism. */
-const TREE_DEPTH_ENVELOPE_PARALLEL_BASE = 0.35;
+const TREE_DEPTH_ENVELOPE_PARALLEL_BASE = 0.55;
 /** Per-milestone increase to parallel throttle; higher usually speeds progress as the tree fills. */
-const TREE_DEPTH_ENVELOPE_PARALLEL_SLOPE = 0.015;
+const TREE_DEPTH_ENVELOPE_PARALLEL_SLOPE = 0.02;
 /** Milestone cutoff where opening throttle no longer applies; higher usually speeds progress by extending opening boost. */
-const TREE_DEPTH_ENVELOPE_OPENING_UNTIL = 20;
+const TREE_DEPTH_ENVELOPE_OPENING_UNTIL = 12;
 /** Opening throttle baseline at zero milestones; higher usually speeds very-early progress. */
-const TREE_DEPTH_ENVELOPE_OPENING_BASE = 0.49;
+const TREE_DEPTH_ENVELOPE_OPENING_BASE = 0.72;
 /** Per-milestone increase to opening throttle before cutoff; higher usually speeds early/mid opening progress. */
-const TREE_DEPTH_ENVELOPE_OPENING_SLOPE = 0.023;
-const TREE_DEPTH_ENVELOPE_LATE_START = 20;
-const TREE_DEPTH_ENVELOPE_LATE_END = 48;
-const TREE_DEPTH_ENVELOPE_LATE_FLOOR = 0.88;
+const TREE_DEPTH_ENVELOPE_OPENING_SLOPE = 0.03;
+const TREE_DEPTH_ENVELOPE_LATE_START = 28;
+const TREE_DEPTH_ENVELOPE_LATE_END = 55;
+const TREE_DEPTH_ENVELOPE_LATE_FLOOR = 0.92;
 
 function treeDepthImpulseEnvelope(achievedCount: number): number {
     const n = achievedCount;
@@ -377,15 +377,15 @@ export function laggingFrontierBonusPolicyScale(macro: MacroState): number {
  * This keeps policy trajectories from collapsing into the same calendar year.
  */
 function backlogMonthlyMajorLimit(blockedAt100Count: number): number {
-    // Keep major milestones mostly at one unlock per month; allow a second slot only
-    // when pressure is extreme so queues can still drain.
-    if (blockedAt100Count >= 10) return 2;
-    return 1;
+    // Shorter campaigns need higher unlock throughput so critical-path nodes are not starved by side branches.
+    if (blockedAt100Count >= 6) return 3;
+    if (blockedAt100Count >= 1) return 2;
+    return 2;
 }
 
 /**
  * Under strong anti-tech policy, backlog pressure is an *artifact* of too-fast underlying progress —
- * unlocking 2/month anyway would erase the player's stated intent. Gate the second slot on a
+ * unlocking multiple/month anyway would erase the player's stated intent. Gate extra slots on a
  * non-restrictive climate so anti-tech policy keeps the cap at 1/month even when the queue is long.
  */
 function monthlyMajorGlobalTechUnlockLimit(macro: MacroState, blockedAt100Count: number): number {
@@ -393,21 +393,21 @@ function monthlyMajorGlobalTechUnlockLimit(macro: MacroState, blockedAt100Count:
     const fear = macro.fearIndex ?? 20;
     const stability = macro.politicalStability ?? 0.8;
     const gdp = macro.gdpGrowthRate ?? 0.02;
-    const fastTrackReady = avgMult >= 1.2 && fear <= 35 && stability >= 0.62 && gdp >= 0.02;
+    const fastTrackReady = avgMult >= 1.1 && fear <= 45 && stability >= 0.55 && gdp >= 0.01;
     const baseLimit = backlogMonthlyMajorLimit(blockedAt100Count);
-    const policyLimit = fastTrackReady && blockedAt100Count >= 10 ? 2 : 1;
+    const policyLimit = fastTrackReady ? (blockedAt100Count >= 4 ? 3 : 2) : 2;
     const raw = Math.max(baseLimit, policyLimit);
     // Hard floor of 1/month whenever the tech climate is restrictive (avgMult < 0.85) — backlog
-    // alone should not be able to double unlock throughput against player policy choice.
-    if (raw > 1 && avgMult < 0.85) return 1;
+    // alone should not be able to raise unlock throughput against player policy choice.
+    if (avgMult < 0.85) return 1;
     return raw;
 }
 
 function backlogMajorUnlockCooldownDays(blockedAt100Count: number): number {
-    if (blockedAt100Count >= 10) return 18;
-    if (blockedAt100Count >= 6) return 24;
-    if (blockedAt100Count >= 3) return 30;
-    return 42;
+    if (blockedAt100Count >= 6) return 8;
+    if (blockedAt100Count >= 3) return 10;
+    if (blockedAt100Count >= 1) return 12;
+    return 14;
 }
 
 /**
@@ -429,7 +429,7 @@ function majorUnlockCooldownDays(macro: MacroState, blockedAt100Count: number): 
     const cooldownScale = clamp(1 - policyPressure * 0.6 + slowdownPressure * 0.45, 0.72, 1.75);
     const scaled = Math.round(baseCooldown * cooldownScale);
     // Enforce a stricter floor under anti-tech: backlog can accelerate, but only so far.
-    const antiTechFloor = avgMult < 0.85 ? 28 : MIN_MAJOR_UNLOCK_COOLDOWN_DAYS;
+    const antiTechFloor = avgMult < 0.85 ? 32 : MIN_MAJOR_UNLOCK_COOLDOWN_DAYS;
     return Math.max(antiTechFloor, scaled);
 }
 
@@ -461,22 +461,22 @@ export function monthlyMajorGlobalTechUnlockAllows(
     return daysSince >= cooldownDays;
 }
 
-const MIN_EFFECTIVE_MIN_DAYS_AFTER_PREREQ = 45;
+const MIN_EFFECTIVE_MIN_DAYS_AFTER_PREREQ = 30;
 
 function difficultyBandMinDaysCap(difficulty: number): number {
-    if (difficulty <= 16) return 55;
-    if (difficulty <= 22) return 75;
-    if (difficulty <= 28) return 95;
-    if (difficulty <= 34) return 120;
-    if (difficulty <= 40) return 140;
-    return 165;
+    if (difficulty <= 16) return 40;
+    if (difficulty <= 22) return 55;
+    if (difficulty <= 28) return 70;
+    if (difficulty <= 34) return 90;
+    if (difficulty <= 40) return 110;
+    return 130;
 }
 
 function stageMinDaysCap(achievedCount: number): number {
-    if (achievedCount <= 10) return 150;
-    if (achievedCount <= 20) return 120;
-    if (achievedCount <= 35) return 95;
-    return 80;
+    if (achievedCount <= 10) return 110;
+    if (achievedCount <= 20) return 90;
+    if (achievedCount <= 35) return 70;
+    return 55;
 }
 
 function blockedAt100MinDaysMultiplier(blockedAt100Count: number): number {
@@ -506,6 +506,10 @@ export function effectiveMinDaysAfterPrereq(
     const backlogScale = blockedAt100MinDaysMultiplier(blockedAt100Count);
     let scaled = Math.round(Math.min(raw, difficultyCap, chapterCap) * scale * backlogScale);
     const minEffective = milestone.minEffectiveDaysAfterPrereq ?? MIN_EFFECTIVE_MIN_DAYS_AFTER_PREREQ;
+    // Colonization / megastructure waits keep their configured floor even under unlock backlog.
+    if (milestone.category === 'space' && milestone.minEffectiveDaysAfterPrereq != null) {
+        return Math.max(minEffective, scaled);
+    }
     if (blockedAt100Count >= 7) {
         return Math.max(14, scaled);
     }

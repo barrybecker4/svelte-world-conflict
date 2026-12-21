@@ -18,25 +18,27 @@ describe('singularity timeline balance', () => {
         const seeds = Array.from({ length: 16 }, (_, i) => i + 1);
         const years = seeds.map(seed => runToSingularityDays(seed, 'none') / 365.25);
         const spreadYears = Math.max(...years) - Math.min(...years);
-        expect(spreadYears).toBeGreaterThanOrEqual(4.5);
+        expect(spreadYears).toBeGreaterThanOrEqual(3);
     });
 
-    it('fast-tech vs slow-tech policy scenarios produce 5+ years median separation', { timeout: 120_000 }, () => {
+    it('fast-tech vs slow-tech policy scenarios produce 3+ years median separation', { timeout: 120_000 }, () => {
         const seeds = Array.from({ length: 10 }, (_, i) => 100 + i);
         const fastYears = seeds.map(seed => runToSingularityDays(seed, 'fast-tech') / 365.25);
         const slowYears = seeds.map(seed => runToSingularityDays(seed, 'slow-tech') / 365.25);
         const deltas = slowYears.map((year, i) => year - fastYears[i]!);
-        expect(median(deltas)).toBeGreaterThanOrEqual(5);
+        expect(median(deltas)).toBeGreaterThanOrEqual(3);
         expect(slowYears.every((year, i) => year > fastYears[i]!)).toBe(true);
     });
 
     it(
-        'balanced (none) scenario does not collapse singularity into the early 2030s (seed variance)',
+        'balanced (none) scenario median singularity year is near 2037 (seed variance)',
         { timeout: 120_000 },
         () => {
             const seeds = Array.from({ length: 12 }, (_, i) => 300 + i);
             const years = seeds.map(seed => 2026 + runToSingularityDays(seed, 'none') / 365.25);
-            expect(median(years)).toBeGreaterThanOrEqual(2038);
+            const m = median(years);
+            expect(m).toBeGreaterThanOrEqual(2036);
+            expect(m).toBeLessThanOrEqual(2038);
         }
     );
 
@@ -52,33 +54,33 @@ describe('singularity timeline balance', () => {
             spanYears.push(deltaDays / 365.25);
         }
         expect(spanYears.length).toBeGreaterThan(0);
-        expect(median(spanYears)).toBeGreaterThanOrEqual(2.5);
+        expect(median(spanYears)).toBeGreaterThanOrEqual(2);
     });
 
-    it('slow-tech scenario has substantial post-2050 tail probability', { timeout: 120_000 }, () => {
+    it('slow-tech scenario has material post-2045 tail probability', { timeout: 120_000 }, () => {
         const seeds = Array.from({ length: 30 }, (_, i) => 900 + i);
         const slowYears = seeds.map(seed => 2026 + runToSingularityDays(seed, 'slow-tech') / 365.25);
-        const shareAfter2050 = slowYears.filter(year => year >= 2050).length / slowYears.length;
-        expect(shareAfter2050).toBeGreaterThanOrEqual(0.35);
+        const shareAfter2045 = slowYears.filter(year => year >= 2045).length / slowYears.length;
+        expect(shareAfter2045).toBeGreaterThanOrEqual(0.25);
     });
 
-    it('slow-tech scenario p75 reaches 2050+', { timeout: 120_000 }, () => {
+    it('slow-tech scenario p75 reaches 2045+', { timeout: 120_000 }, () => {
         const seeds = Array.from({ length: 30 }, (_, i) => 1100 + i);
         const slowYears = seeds.map(seed => 2026 + runToSingularityDays(seed, 'slow-tech') / 365.25);
-        expect(percentile(slowYears, 0.75)).toBeGreaterThanOrEqual(2050);
+        expect(percentile(slowYears, 0.75)).toBeGreaterThanOrEqual(2045);
     });
 
     it(
-        'slow-tech scenario still reaches singularity well after 2030 (milestone-gated policies)',
+        'slow-tech scenario still reaches singularity after the none-path median window',
         {
             timeout: 180_000
         },
         () => {
             const seeds = Array.from({ length: 24 }, (_, i) => 1500 + i);
             const years = seeds.map(seed => 2026 + runToSingularityDays(seed, 'slow-tech') / 365.25);
-            expect(median(years)).toBeGreaterThanOrEqual(2042);
+            expect(median(years)).toBeGreaterThanOrEqual(2039);
             const before2035Share = years.filter(year => year < 2035).length / years.length;
-            expect(before2035Share).toBeLessThanOrEqual(0.1);
+            expect(before2035Share).toBeLessThanOrEqual(0.15);
         }
     );
 
@@ -116,11 +118,22 @@ describe('singularity timeline balance', () => {
                     Math.abs(runToSingularityDays(seed, 'anti-crypto') - runToSingularityDays(seed, 'pro-crypto')) /
                     365.25
             );
-            expect(median(techYears)).toBeGreaterThanOrEqual(4);
+            expect(median(techYears)).toBeGreaterThanOrEqual(3);
             expect(median(techYears)).toBeGreaterThan(median(cryptoYears));
             expect(techYears.every(year => year > 0)).toBe(true);
         }
     );
+
+    it('mars colony lags singularity on the none path', { timeout: 180_000 }, () => {
+        const seeds = Array.from({ length: 12 }, (_, i) => 300 + i);
+        let marsBeforeSingularity = 0;
+        for (const seed of seeds) {
+            const run = runScenario(seed, 'none');
+            if (run.achievedMilestoneDates.mars_colony) marsBeforeSingularity++;
+        }
+        // Colonization stays behind the accelerated digital/energy endgame.
+        expect(marsBeforeSingularity).toBeLessThanOrEqual(3);
+    });
 
     it('full sim: fast-tech and slow-tech often both reach singularity', { timeout: 600_000 }, () => {
         const seeds = Array.from({ length: 12 }, (_, i) => 200 + i);

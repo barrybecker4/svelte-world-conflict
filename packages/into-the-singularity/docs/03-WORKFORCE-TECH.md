@@ -28,7 +28,7 @@ Global AI population and its effect on macro (e.g. GDP, displacement) are in **`
 
 ### 9.2 Tech Milestones Catalog
 
-The full list of milestones (AI, robotics, energy, biotech, neurotech, quantum, space, economic) with ids, names, years, prerequisites, and effects is the single source of truth in **`src/lib/game/techTree/techTreeMilestonesData.ts`** (`TECH_MILESTONES`), re-exported from **`src/lib/game/techTree/techTreeMilestones.ts`**.
+The full list of milestones (AI, robotics, energy, biotech, neurotech, quantum, space, economic) with ids, names, prerequisites, and effects is the single source of truth in **`src/lib/game/techTree/techTreeMilestonesData.ts`** (`TECH_MILESTONES`), re-exported from **`src/lib/game/techTree/techTreeMilestones.ts`**. Calendar timing comes from difficulty, wait floors, and shared progress pacing in **`techProgress.ts`** / **`techTree.ts`** — default (`none`) runs target a median singularity near **2037**, with software/science/math faster than space colonization.
 
 ### 9.3 Player R&D Investment
 

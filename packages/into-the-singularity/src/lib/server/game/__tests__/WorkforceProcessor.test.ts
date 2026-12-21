@@ -181,16 +181,16 @@ describe('distributeAITiers', () => {
 
     it('keeps managers and executives at zero before unlock years', () => {
         const macro = minimalMacro();
-        const r2034 = distributeAITiers(20_000, 2034, 10_000_000, macro);
-        expect(r2034.managers).toBe(0);
-        expect(r2034.executives).toBe(0);
+        const r2029 = distributeAITiers(20_000, 2029, 10_000_000, macro);
+        expect(r2029.managers).toBe(0);
+        expect(r2029.executives).toBe(0);
 
-        const r2036 = distributeAITiers(20_000, 2036, 10_000_000, macro);
-        expect(r2036.managers).toBeGreaterThan(0);
-        expect(r2036.executives).toBe(0);
+        const r2031 = distributeAITiers(20_000, 2031, 10_000_000, macro);
+        expect(r2031.managers).toBeGreaterThan(0);
+        expect(r2031.executives).toBe(0);
 
-        const r2038 = distributeAITiers(20_000, 2038, 10_000_000, macro);
-        expect(r2038.executives).toBeGreaterThan(0);
+        const r2033 = distributeAITiers(20_000, 2033, 10_000_000, macro);
+        expect(r2033.executives).toBeGreaterThan(0);
     });
 });
 

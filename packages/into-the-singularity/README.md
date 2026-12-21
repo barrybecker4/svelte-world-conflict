@@ -32,7 +32,7 @@ Weekly: Set budget allocations → Daily: Simulation ticks → Observe: Updates 
 
 - **2-20 players** (humans + AI bots)
 - **Real-time simulation** at 0-10 game-days per second (0.1 step)
-- **~20-30 years** of gameplay (current date → singularity)
+- **~10-12 years** of gameplay (current date → singularity; default median near 2037)
 - **Bitcoin standard transition** mechanics
 - **Tech tree** with AI, robotics, energy, biotech, quantum, space milestones
 - **Black swan events** with cascading consequences

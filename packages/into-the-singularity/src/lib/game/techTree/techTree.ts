@@ -117,22 +117,22 @@ function laggingFrontierBonusScale(achievedCount: number): number {
  * Max global milestone achievements per in-game day (raised as more milestones are achieved so
  * parallel branches do not queue indefinitely at 99.99% while the tree is wide).
  */
-const MAX_GLOBAL_MILESTONE_UNLOCKS_PER_DAY_CAP = 2;
+const MAX_GLOBAL_MILESTONE_UNLOCKS_PER_DAY_CAP = 3;
 /** +1 unlock slot per this many achieved milestones (first slot always available). */
-const UNLOCK_BUDGET_EXTRA_EVERY_N_ACHIEVEMENTS = 24;
+const UNLOCK_BUDGET_EXTRA_EVERY_N_ACHIEVEMENTS = 16;
 
-const PARALLEL_FRONTIER_DAMP_MIN = 0.22;
-const PARALLEL_FRONTIER_DAMP_POWER = 0.33;
-const LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN = 0.68;
-const DEEP_LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN = 0.78;
-const LATE_GAME_PARALLEL_FRONTIER_DAMP_START_ACHIEVEMENTS = 18;
-const LATE_GAME_PARALLEL_FRONTIER_DAMP_MAX_GRINDING = 8;
-/** Extra multiplier on parallel damp while achievement count is low (many open frontiers, slow the rush). */
-const EARLY_PARALLEL_BREADTH_SLOWDOWN_START = 17;
+const PARALLEL_FRONTIER_DAMP_MIN = 0.35;
+const PARALLEL_FRONTIER_DAMP_POWER = 0.28;
+const LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN = 0.75;
+const DEEP_LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN = 0.85;
+const LATE_GAME_PARALLEL_FRONTIER_DAMP_START_ACHIEVEMENTS = 14;
+const LATE_GAME_PARALLEL_FRONTIER_DAMP_MAX_GRINDING = 10;
+/** Extra multiplier on parallel damp while achievement count is low (many open frontiers, soft early throttle). */
+const EARLY_PARALLEL_BREADTH_SLOWDOWN_START = 10;
 
 function earlyParallelBreadthSlowdown(achievedCount: number): number {
     if (achievedCount >= EARLY_PARALLEL_BREADTH_SLOWDOWN_START) return 1;
-    return Math.min(1, 0.755 + achievedCount * 0.017);
+    return Math.min(1, 0.88 + achievedCount * 0.014);
 }
 
 /**
@@ -287,6 +287,36 @@ function countBackloggedGlobalMilestones(macro: MacroState, milestoneCatalog: re
     return count;
 }
 
+/** Prefer singularity-critical branches so side trees do not starve endgame unlocks for years. */
+const SINGULARITY_CRITICAL_MILESTONE_IDS = new Set([
+    'ai_workers_viable',
+    'multimodal_agents',
+    'proto_agi',
+    'agi',
+    'asi',
+    'fusion_net_gain',
+    'fusion_commercial_magnets',
+    'fusion_1_percent',
+    'solid_state_batteries_sustainable',
+    'fusion_10_percent',
+    'fusion_40_percent',
+    'solar_orbital_power',
+    'energy_free',
+    'quantum_10_qubits',
+    'quantum_100_qubits',
+    'quantum_1000_qubits',
+    'consumer_bci',
+    'cognitive_enhancement',
+    'memory_expansion',
+    'consciousness_upload',
+    'singularity',
+    'graphene_industrial'
+]);
+
+function singularityCriticalSortKey(milestone: TechMilestone): number {
+    return SINGULARITY_CRITICAL_MILESTONE_IDS.has(milestone.id) ? 0 : 1;
+}
+
 /**
  * Advance global tech progress
  * Called daily in simulation
@@ -301,9 +331,17 @@ export function advanceGlobalTech(
         ? computeParallelFrontierDamp(macro, milestoneCatalog, simulationDayIndex)
         : 1;
     const unlockBudget = { remaining: maxGlobalMilestoneUnlocksPerDay(macro) };
-    for (const milestone of milestoneCatalog) {
-        if (macro.achievedMilestones.includes(milestone.id)) continue;
-        if (!prerequisitesMetForMacro(milestone, macro)) continue;
+    const eligible = milestoneCatalog
+        .map((milestone, index) => ({ milestone, index }))
+        .filter(
+            ({ milestone }) =>
+                !macro.achievedMilestones.includes(milestone.id) && prerequisitesMetForMacro(milestone, macro)
+        )
+        .sort((a, b) => {
+            const crit = singularityCriticalSortKey(a.milestone) - singularityCriticalSortKey(b.milestone);
+            return crit !== 0 ? crit : a.index - b.index;
+        });
+    for (const { milestone } of eligible) {
         stepGlobalMilestoneProgress(
             milestone,
             milestoneCatalog,

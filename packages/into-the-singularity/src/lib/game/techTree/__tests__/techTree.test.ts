@@ -109,7 +109,7 @@ describe('advanceGlobalTech', () => {
         expect(secondCount).toBe(1);
     });
 
-    it('anti-tech policy path substantially delays singularity (unlikely before 2040)', { timeout: 60_000 }, () => {
+    it('anti-tech policy path substantially delays singularity (unlikely before 2035)', { timeout: 60_000 }, () => {
         const macro = minimalMacro({
             achievedMilestones: ['advanced_llms'],
             achievedMilestoneDates: { advanced_llms: new Date(2026, 0, 1).toISOString() },
@@ -164,8 +164,8 @@ describe('advanceGlobalTech', () => {
         }
 
         let d = new Date(2026, 0, 1);
-        const daysTo2040 = 14 * 365;
-        for (let t = 0; t < daysTo2040; t++) {
+        const daysTo2035 = 9 * 365;
+        for (let t = 0; t < daysTo2035; t++) {
             advanceGlobalTech(macro, d, catalog, t);
             d = new Date(d.getTime() + 86_400_000);
         }
@@ -323,9 +323,12 @@ describe('advanceGlobalTech', () => {
             advanceGlobalTech(macro, day1, catalog, 500);
             expect(macro.achievedMilestones).toContain('fusion_net_gain');
             expect(macro.achievedMilestones).not.toContain('fusion_1_percent');
-            // fusion_1_percent requires minDaysAfterPrereq 325 from the latest of fusion_net_gain / fusion_commercial_magnets.
-            const day2 = addDays(day1, 330);
-            advanceGlobalTech(macro, day2, catalog, 501);
+            // fusion_1_percent still waits after the latest prereq (fusion_net_gain on day1); effective wait is ~120 days after difficulty/stage caps.
+            const dayTooSoon = addDays(day1, 30);
+            advanceGlobalTech(macro, dayTooSoon, catalog, 501);
+            expect(macro.achievedMilestones).not.toContain('fusion_1_percent');
+            const day2 = addDays(day1, 150);
+            advanceGlobalTech(macro, day2, catalog, 502);
             expect(macro.achievedMilestones).toContain('fusion_1_percent');
         } finally {
             randomSpy.mockRestore();

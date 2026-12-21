@@ -105,8 +105,8 @@ function computePopulationTotal(yearsSince2024: number): number {
 
 function computeTierWeights(yearsSince2024: number, growthFactor: number): TierWeights {
     const workerOffset = Math.max(0, yearsSince2024 - 3);
-    const managerOffset = Math.max(0, yearsSince2024 - 11);
-    const executiveOffset = Math.max(0, yearsSince2024 - 13);
+    const managerOffset = Math.max(0, yearsSince2024 - 6);
+    const executiveOffset = Math.max(0, yearsSince2024 - 8);
     return {
         assistant: 800_000 * growthFactor,
         worker: (150_000 * growthFactor * workerOffset) / 10,

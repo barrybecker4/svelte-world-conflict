@@ -192,6 +192,7 @@ Total runs = seeds × scenarios. The harness uses milestone-gated resolution via
 (same as the game’s scenario preset path). The harness also runs a **daily Bitcoin adoption slice** (`updateBitcoinAdoption`, `updateFiatConfidence`, `checkMonetaryStandardTransition`) so `wouldTransitionToBitcoin` can turn true as in the main loop (full `monetaryStandard === 'bitcoin'` still requires company conversion and `bitcoin_standard` events).
 Reports include **days to singularity**, **BTC transition gate** (`wouldTransitionToBitcoin`),
 paired slow−fast tech gap when both `slow-tech` and `fast-tech` are present, and per-scenario aggregates.
+Balance target for the default `none` path is a median singularity calendar year near **2037** (see `npm run test:balance -w into-the-singularity`).
 
 This example will do 128 runs for each of the main sceanrios:<br>
 `npm run simulate:singularity-report -w into-the-singularity -- --seeds 1-128 --paths none,pro-crypto,anti-crypto,fast-tech,slow-tech,fast-tech-anti-crypto,fast-tech-pro-crypto,slow-tech-pro-crypto,slow-tech-anti-crypto`

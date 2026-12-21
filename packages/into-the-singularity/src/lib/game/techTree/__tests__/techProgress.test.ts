@@ -298,7 +298,9 @@ describe('computeMilestoneProgressDelta', () => {
     });
 
     it('scales expected daily global progress by globalTechProgressPolicyMultiplier (no RNG jitter)', () => {
-        const highDifficultyMilestone: TechMilestone = { ...stubMilestone, difficulty: 200 };
+        // Keep difficulty high enough that daily progress stays under the daily cap so the
+        // policy multiplier is observable rather than both sides clamping to the same ceiling.
+        const highDifficultyMilestone: TechMilestone = { ...stubMilestone, difficulty: 800 };
         const base = createMacroState({
             globalTechProgressPolicyMultiplier: 1,
             techProgressMultiplier: { ai: 1 }
@@ -322,6 +324,8 @@ describe('computeMilestoneProgressDelta', () => {
             Number.POSITIVE_INFINITY,
             1
         );
+        expect(e0).toBeGreaterThan(0);
+        expect(e0).toBeLessThan(0.175);
         expect(e1).toBeCloseTo(e0 * 1.2, 5);
     });
 
@@ -365,24 +369,39 @@ describe('monthly major global tech cap', () => {
     it('monthlyMajorGlobalTechUnlockAllows enforces month cap and cooldown before next unlock', () => {
         const m1Iso = '2028-03-10T00:00:00.000Z';
         const macro = {
+            achievedMilestones: ['m1', 'm0'],
+            achievedMilestoneDates: {
+                m1: m1Iso,
+                m0: '2028-03-01T00:00:00.000Z'
+            }
+        } as unknown as MacroState;
+        // Already 2 majors this month at the neutral cap of 2.
+        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-03-25T00:00:00.000Z'), 0)).toBe(false);
+        // Cooldown from latest major (Mar 10) still blocks a few days later.
+        const aprilMacro = {
             achievedMilestones: ['m1'],
             achievedMilestoneDates: { m1: m1Iso }
         } as unknown as MacroState;
-        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-03-15T00:00:00.000Z'))).toBe(false);
-        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-04-01T00:00:00.000Z'))).toBe(false);
-        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-06-15T00:00:00.000Z'))).toBe(true);
+        expect(monthlyMajorGlobalTechUnlockAllows(aprilMacro, 'm2', new Date('2028-03-18T00:00:00.000Z'), 0)).toBe(
+            false
+        );
+        expect(monthlyMajorGlobalTechUnlockAllows(aprilMacro, 'm2', new Date('2028-04-01T00:00:00.000Z'), 0)).toBe(
+            true
+        );
     });
 
-    it('raises monthly major cap only under extreme 100% backlog pressure', () => {
+    it('raises monthly major cap under backlog pressure', () => {
         const macro = {
-            achievedMilestones: ['m1'],
+            achievedMilestones: ['m1', 'm0'],
             achievedMilestoneDates: {
-                m1: '2028-03-03T00:00:00.000Z'
+                m1: '2028-03-18T00:00:00.000Z',
+                m0: '2028-03-05T00:00:00.000Z'
             }
         } as unknown as MacroState;
+        // Cap stays at 2 without backlog, so a third March unlock is blocked.
         expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 0)).toBe(false);
-        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 4)).toBe(false);
-        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 10)).toBe(true);
+        // Heavy backlog opens a third monthly slot once cooldown from the latest major is satisfied.
+        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 6)).toBe(true);
     });
 
     /**
@@ -407,8 +426,7 @@ describe('monthly major global tech cap', () => {
     });
 
     it('anti-tech climate stretches cooldown beyond backlog floor', () => {
-        // Under backlog=12 and pro-tech climate the cooldown drops to ~18 days; anti-tech should
-        // never let it fall that low even with the same backlog.
+        // Anti-tech keeps a harder cooldown floor even when backlog would otherwise accelerate unlocks.
         const antiTech = {
             achievedMilestones: ['m1'],
             achievedMilestoneDates: { m1: '2028-03-03T00:00:00.000Z' },
@@ -419,8 +437,8 @@ describe('monthly major global tech cap', () => {
             politicalStability: 0.35,
             gdpGrowthRate: -0.005
         } as unknown as MacroState;
-        // 30 days after last unlock with backlog=12: anti-tech should still block; pro-tech should allow.
-        expect(monthlyMajorGlobalTechUnlockAllows(antiTech, 'm3', new Date('2028-04-02T00:00:00.000Z'), 12)).toBe(
+        // 25 days after last unlock with backlog=12: anti-tech should still block; pro-tech should allow.
+        expect(monthlyMajorGlobalTechUnlockAllows(antiTech, 'm3', new Date('2028-03-28T00:00:00.000Z'), 12)).toBe(
             false
         );
         const proTech = {
@@ -432,7 +450,7 @@ describe('monthly major global tech cap', () => {
             politicalStability: 0.75,
             gdpGrowthRate: 0.03
         } as unknown as MacroState;
-        expect(monthlyMajorGlobalTechUnlockAllows(proTech, 'm3', new Date('2028-04-02T00:00:00.000Z'), 12)).toBe(true);
+        expect(monthlyMajorGlobalTechUnlockAllows(proTech, 'm3', new Date('2028-03-28T00:00:00.000Z'), 12)).toBe(true);
     });
 });
 
@@ -447,7 +465,7 @@ describe('effectiveMinDaysAfterPrereq', () => {
         const late = createMacroState({
             achievedMilestones: Array.from({ length: 40 }, (_, i) => `pad_${i}`)
         });
-        expect(effectiveMinDaysAfterPrereq(m, early)).toBe(140);
+        expect(effectiveMinDaysAfterPrereq(m, early)).toBe(110);
         expect(effectiveMinDaysAfterPrereq(m, late)).toBeLessThanOrEqual(80);
         expect(effectiveMinDaysAfterPrereq(m, late)).toBeGreaterThanOrEqual(14);
     });

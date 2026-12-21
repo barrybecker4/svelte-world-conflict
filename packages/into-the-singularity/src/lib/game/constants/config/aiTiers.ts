@@ -64,20 +64,20 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
     },
     manager: {
         name: 'AI Manager',
-        availableFrom: 2035,
-        matureFrom: 2040,
+        availableFrom: 2030,
+        matureFrom: 2034,
         baseAnnualCost: 9_000,
         humanEquivalent: 4,
-        reliability: year => Math.min(0.99, 0.9 + (year - 2035) * 0.02),
+        reliability: year => Math.min(0.99, 0.9 + (year - 2030) * 0.025),
         capabilities: ['project_management', 'resource_allocation', 'performance_tracking']
     },
     executive: {
         name: 'AI Executive',
-        availableFrom: 2037,
-        matureFrom: 2045,
+        availableFrom: 2032,
+        matureFrom: 2036,
         baseAnnualCost: 20_000,
         humanEquivalent: 20,
-        reliability: year => Math.min(0.995, 0.85 + (year - 2037) * 0.02),
+        reliability: year => Math.min(0.995, 0.85 + (year - 2032) * 0.03),
         capabilities: ['strategy', 'ma_analysis', 'market_positioning', 'crisis_management']
     }
 };
