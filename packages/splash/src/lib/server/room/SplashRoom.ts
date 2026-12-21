@@ -6,6 +6,7 @@ import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
 import { decorateSplashTickAction, reduceSplash } from '#lib/game/actions/reduce.js';
 import type { SplashAction } from '#lib/game/actions/types.js';
 import { isSplashQuiescent } from '#lib/game/simulation/quiescence.js';
+import { splashDurableCheckpointKey } from '#lib/game/state/durableCheckpoint.js';
 import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 import { parseClientAction } from '#lib/server/room/parseClientAction.js';
 import { validateResign } from '#lib/server/room/validateResign.js';
@@ -22,6 +23,8 @@ export const SplashRoom = defineTickRoomDurableObject<
     tickMs: SPLASH_CONSTANTS.TICK_MS,
     reduce: reduceSplash,
     isQuiescent: isSplashQuiescent,
+    // Steal / own / dams persist at once so a DO restart cannot roll them back (#524).
+    durableCheckpointKey: splashDurableCheckpointKey,
     createTickAction: () => ({ type: 'tickFrame' }),
     decorateTickAction: decorateSplashTickAction,
     parseClientAction,
