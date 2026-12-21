@@ -22,7 +22,14 @@
     import { GameApiClient } from '#lib/client/api/GameApiClient.js';
     import { SplashRoomWebSocketClient } from '#lib/client/websocket/SplashRoomWebSocketClient.js';
     import { SplashSyncClient, cloneGameState } from '#lib/client/gameSession/SplashSyncClient.js';
-    import { loadGameCreator, saveGameCreator, saveLastGameplaySettings } from '#lib/client/storage/clientStorage.js';
+    import {
+        clearLocalGameCheckpoint,
+        loadGameCreator,
+        loadLocalGameCheckpoint,
+        saveGameCreator,
+        saveLastGameplaySettings,
+        scheduleLocalGameCheckpoint
+    } from '#lib/client/storage/clientStorage.js';
     import { SPLASH_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { createPaintSendBuffer } from '#lib/client/input/paintInput.js';
     import { VERSION } from '#lib/version.js';
@@ -36,6 +43,7 @@
         formatCountdownText,
         isPlayerSpectating
     } from '#lib/client/gameSession/splashSession.js';
+    import { pickLocalBootState } from '#lib/client/gameSession/localBootState.js';
     import {
         createLocalSplashSession,
         type LocalSplashSession
@@ -319,6 +327,10 @@
     function handleAuthoritativeUpdate(newState: SplashState, prev: SplashState | null) {
         latestState = newState;
         stealFeedback.observe(newState);
+        // ~2s at 10 Hz; idle-scheduled so stringify does not hitch the tick path.
+        if (localSession && newState.tick % 20 === 0) {
+            scheduleLocalGameCheckpoint(gameId, newState);
+        }
         if (!prev) {
             if (newState.phase === 'finished') {
                 rememberMatchSettings(newState);
@@ -349,25 +361,33 @@
         await audioSystem.enable();
         void audioSystem.preloadWaterSamples();
 
-        if (initialState.phase === 'finished') {
-            rememberMatchSettings(initialState);
+        let bootState = initialState;
+        if (playMode === 'local') {
+            bootState = pickLocalBootState(initialState, loadLocalGameCheckpoint(gameId));
+        }
+
+        if (bootState.phase === 'finished') {
+            rememberMatchSettings(bootState);
             showResultOverlay = true;
         }
+
+        latestState = cloneGameState(bootState);
 
         syncClient.onStateChange((newState, prev) => {
             handleAuthoritativeUpdate(newState, prev);
         });
-        syncClient.reset(initialState);
+        syncClient.reset(bootState);
 
         if (playMode === 'local') {
             isConnected = true;
             localSession = createLocalSplashSession({
                 sync: syncClient,
                 onFinished: state => {
+                    clearLocalGameCheckpoint();
                     void persistLocalComplete(state);
                 }
             });
-            if (initialState.phase !== 'finished') {
+            if (bootState.phase !== 'finished') {
                 localSession.start();
             }
         } else {
@@ -444,7 +464,9 @@
     function handleNewGame() {
         audioSystem.playSound(SOUNDS.CLICK);
         rememberMatchSettings(latestState);
-        if (playMode !== 'local') {
+        if (playMode === 'local') {
+            clearLocalGameCheckpoint();
+        } else {
             roomClient.disconnect();
         }
         goto('/');
@@ -465,7 +487,9 @@
             });
         }
         rememberMatchSettings(latestState);
-        if (playMode !== 'local') {
+        if (playMode === 'local') {
+            clearLocalGameCheckpoint();
+        } else {
             roomClient.disconnect();
         }
         rematchError = null;

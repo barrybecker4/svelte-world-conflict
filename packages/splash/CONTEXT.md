@@ -37,8 +37,8 @@ Lobby join mode is **single** (**Join game**). Friends join with the 4-character
 - **MPM modules**: MLS-MPM loop in `SplashSim.ts`; Occupancy under `mpm/occupancy/` (`grid`, `flow`, `collide`, `overflowSpill`, `overflowSeepage`); emit/drain in `emitDrain.ts`; particle contact in `particleContact.ts`.
 - **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO.
 - **Rematch**: Sibling game from a COMPLETED match copying seats and settings. Initiator stays seated; other humans become Open so the lobby lists the game. Idempotent via `rematchGameId`. Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start.
-- **ACTIVE `local`**: browser runs `reduceSplash` at 10 Hz; no SplashRoom. Finish via `POST /api/game/:id/complete`.
-- **ACTIVE `room`**: SplashRoom DO ticks at 10 Hz; room WebSocket for input/sync.
+- **ACTIVE `local`**: browser runs `reduceSplash` at 10 Hz; no SplashRoom. Mid-match progress is checkpointed in the tab (`sessionStorage`) so refresh resumes the same match; finish via `POST /api/game/:id/complete`.
+- **ACTIVE `room`**: SplashRoom DO ticks at 10 Hz; room WebSocket for input/sync. Steal/own scores and dam occupancy advance the durable checkpoint so a DO restart cannot roll them back.
 - Package: `packages/splash`
 - Room worker port (local): 8796
 - Vite port (local): 5189
