@@ -1,11 +1,11 @@
 import type { GameUsageSeries, StoredDailyStats, UsageSummaryKpis } from '#lib/types.js';
 
 export function gamesStartedCount(stats: StoredDailyStats | null): number {
-    return stats?.gamesStarted ?? 0;
+    return stats?.gamesStarted ?? stats?.started ?? 0;
 }
 
 export function gamesCompletedCount(stats: StoredDailyStats | null): number {
-    return stats?.completedGames ?? 0;
+    return stats?.completedGames ?? stats?.completed ?? 0;
 }
 
 export function buildGameCountSeries(dayStats: Array<StoredDailyStats | null>): {
@@ -60,8 +60,7 @@ export function computeUsageSummary(
     return {
         totalGamesStarted,
         totalGamesCompleted,
-        completionRate:
-            totalGamesStarted > 0 ? Math.round((totalGamesCompleted / totalGamesStarted) * 100) : 0,
+        completionRate: totalGamesStarted > 0 ? Math.round((totalGamesCompleted / totalGamesStarted) * 100) : 0,
         uniquePlayerDays,
         registeredUserDays,
         totalErrors

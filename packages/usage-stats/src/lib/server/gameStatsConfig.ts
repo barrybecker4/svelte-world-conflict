@@ -17,7 +17,11 @@ export type GameKvBinding =
     | 'SNAKE_KV'
     | 'WEB_HOCKEY_KV'
     | 'SPLASH_KV'
-    | 'MQ_KV';
+    | 'MQ_KV'
+    | 'Q_DAY_KV'
+    | 'BARRICADE_KV'
+    | 'CODE_CRACKER_KV'
+    | 'TIC_TAC_TOE_KV';
 
 export interface GameStatsConfigEntry {
     id: string;
@@ -187,6 +191,30 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         kvBinding: 'Q_DAY_KV',
         statsPrefix: 'qd_stats:',
         color: '#14b8a6',
+        mergeStartedNames: true
+    },
+    {
+        id: 'barricade',
+        label: 'Barricade',
+        kvBinding: 'BARRICADE_KV',
+        statsPrefix: 'bar_stats:',
+        color: '#fb7185',
+        mergeStartedNames: false
+    },
+    {
+        id: 'code-cracker',
+        label: 'Code Cracker',
+        kvBinding: 'CODE_CRACKER_KV',
+        statsPrefix: 'cc_stats:',
+        color: '#38bdf8',
+        mergeStartedNames: true
+    },
+    {
+        id: 'tic-tac-toe',
+        label: 'Tic-Tac-Toe',
+        kvBinding: 'TIC_TAC_TOE_KV',
+        statsPrefix: 'ttt_stats:',
+        color: '#94a3b8',
         mergeStartedNames: true
     }
 ];

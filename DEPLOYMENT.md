@@ -1062,6 +1062,12 @@ Usage stats reads from **each game's** production KV namespace. Bindings are dec
 - `WARFRONT_KV` — Warfront daily stats
 - `SNAKE_KV` — Snake daily stats
 - `WEB_HOCKEY_KV` — Web Hockey daily stats
+- `SPLASH_KV` — Splash daily stats
+- `MQ_KV` — Mastery Quest daily stats
+- `Q_DAY_KV` — Q-Day daily stats
+- `BARRICADE_KV` — Barricade daily stats
+- `CODE_CRACKER_KV` — Code Cracker daily stats
+- `TIC_TAC_TOE_KV` — Tic-Tac-Toe daily stats
 
 Use each game’s production KV namespace id (same id as that game’s own `wrangler.toml` `[env.production]` entry). Preview deployments use the preview ids in `[env.preview]`.
 

@@ -22,6 +22,10 @@ declare global {
                 WEB_HOCKEY_KV: import('@cloudflare/workers-types').KVNamespace;
                 SPLASH_KV: import('@cloudflare/workers-types').KVNamespace;
                 MQ_KV: import('@cloudflare/workers-types').KVNamespace;
+                Q_DAY_KV: import('@cloudflare/workers-types').KVNamespace;
+                BARRICADE_KV: import('@cloudflare/workers-types').KVNamespace;
+                CODE_CRACKER_KV: import('@cloudflare/workers-types').KVNamespace;
+                TIC_TAC_TOE_KV: import('@cloudflare/workers-types').KVNamespace;
             };
         }
     }

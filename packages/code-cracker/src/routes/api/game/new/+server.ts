@@ -44,7 +44,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         const host = game.hostSlotIndex;
         const plat = requirePlatform(platform);
         await GameStorage.create(plat).saveGame(game);
-        await GameStatsService.create(plat).recordGameStarted();
+        await GameStatsService.create(plat).recordGameStarted(game);
         void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'code-cracker', 'started');
 
         if (game.status === 'PENDING') {

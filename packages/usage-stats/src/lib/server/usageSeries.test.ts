@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    buildGameCountSeries,
-    computeUsageSummary,
-    gamesCompletedCount,
-    gamesStartedCount
-} from './usageSeries';
+import { buildGameCountSeries, computeUsageSummary, gamesCompletedCount, gamesStartedCount } from './usageSeries';
 
 describe('usageSeries', () => {
     it('gamesStartedCount / gamesCompletedCount default missing fields to 0', () => {
@@ -14,6 +9,8 @@ describe('usageSeries', () => {
         expect(gamesCompletedCount({})).toBe(0);
         expect(gamesStartedCount({ gamesStarted: 3 })).toBe(3);
         expect(gamesCompletedCount({ completedGames: 2 })).toBe(2);
+        expect(gamesStartedCount({ started: 4 })).toBe(4);
+        expect(gamesCompletedCount({ completed: 5 })).toBe(5);
     });
 
     it('buildGameCountSeries maps daily started and completed separately', () => {

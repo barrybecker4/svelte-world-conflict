@@ -10,6 +10,9 @@ export interface StoredDailyStats {
     completedGames?: number;
     incompleteGames?: number;
     gamesStarted?: number;
+    /** Barricade historical field names. */
+    started?: number;
+    completed?: number;
     uniquePlayerNames?: string[];
     startedPlayerNames?: string[];
     /** Platform account ids (no email). */

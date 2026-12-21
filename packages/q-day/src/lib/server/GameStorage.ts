@@ -11,6 +11,8 @@ import {
     type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+import { GameStatsService } from './storage/GameStatsService';
+import { recordGameStatsAfterSave } from './storage/gameStatsAfterSave';
 
 const OPEN_GAMES_KEY = 'qd_open_games';
 const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000; // 20 minutes
@@ -21,9 +23,11 @@ export const roomCodes = createRoomCodeRegistry(WEBSOCKET_CONFIG, 'q-day', impor
 export class GameStorage {
     private kv: KVStorage;
     private remote: WorkerGameRecordStore<GameRecord>;
+    private platform: App.Platform;
 
-    constructor(kv: KVStorage) {
-        this.kv = kv;
+    constructor(platform: App.Platform) {
+        this.platform = platform;
+        this.kv = new KVStorage(platform);
         this.remote = createWorkerGameRecordStore<GameRecord>({
             websocketConfig: WEBSOCKET_CONFIG,
             useLocal: () => !!(import.meta.env.DEV ?? false)
@@ -31,7 +35,7 @@ export class GameStorage {
     }
 
     static create(platform: App.Platform): GameStorage {
-        return new GameStorage(new KVStorage(platform));
+        return new GameStorage(platform);
     }
 
     async loadLobbyGame(gameId: string): Promise<GameRecord | null> {
@@ -58,7 +62,8 @@ export class GameStorage {
     }
 
     private async persistGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
-        const current = expectedLastUpdateAt !== undefined ? await this.loadGame(game.gameId) : null;
+        const previous = await this.loadGame(game.gameId);
+        const current = expectedLastUpdateAt !== undefined ? previous : null;
         if (expectedLastUpdateAt !== undefined) {
             assertPendingVersionUnchanged(expectedLastUpdateAt, current);
         }
@@ -84,11 +89,12 @@ export class GameStorage {
                     game.lastUpdateAt = saved.lastUpdateAt;
                 }
             } catch (error) {
-                if (current?.status === 'PENDING' && error instanceof RemoteVersionConflictError) throw error;
+                if (previous?.status === 'PENDING' && error instanceof RemoteVersionConflictError) throw error;
                 /* KV backup below */
             }
             await this.kv.put(key, game);
             await this.removeFromOpenGamesList(game.gameId);
+            await recordGameStatsAfterSave(this.platform, game, previous?.status);
             return;
         }
 
@@ -99,6 +105,7 @@ export class GameStorage {
             /* ignore */
         }
         await this.removeFromOpenGamesList(game.gameId);
+        await recordGameStatsAfterSave(this.platform, game, previous?.status);
     }
 
     async getOpenGames(): Promise<OpenGameInfo[]> {
@@ -121,7 +128,11 @@ export class GameStorage {
     }
 
     async deleteGame(gameId: string): Promise<void> {
+        const game = await this.loadGame(gameId);
         await this.removeFromOpenGamesList(gameId);
+        if (game && game.status !== 'COMPLETED') {
+            await GameStatsService.create(this.platform).recordGameAbandoned(gameId);
+        }
         await this.kv.delete(`${GAME_KEY_PREFIX}${gameId}`);
         try {
             await this.remote.deleteGame(gameId);

@@ -103,6 +103,21 @@ binding = "Q_DAY_KV"
 id = "local-dev-q-day-kv"
 preview_id = "local-dev-q-day-kv"
 
+[[kv_namespaces]]
+binding = "BARRICADE_KV"
+id = "local-dev-storage-barricade"
+preview_id = "local-dev-storage-barricade"
+
+[[kv_namespaces]]
+binding = "CODE_CRACKER_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
+[[kv_namespaces]]
+binding = "TIC_TAC_TOE_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
 [env.preview]
 kv_namespaces = [
     { binding = "WORLD_CONFLICT_KV", id = "a776ced349e4415ab2b2f7c519fb9642" },
@@ -124,7 +139,10 @@ kv_namespaces = [
     { binding = "WEB_HOCKEY_KV", id = "59df2f82beae42aabbe81991238f16b8" },
     { binding = "SPLASH_KV", id = "bf1d807c4e784f80ba74bc88a90c8244" },
     { binding = "MQ_KV", id = "9f2702ff3ce84c2b8b666582bc7f3bae" },
-    { binding = "Q_DAY_KV", id = "d6b422bcaa924368abff51364aaa1a1c" }
+    { binding = "Q_DAY_KV", id = "d6b422bcaa924368abff51364aaa1a1c" },
+    { binding = "BARRICADE_KV", id = "988cc5e944bf41d582d583fe51b76fbf" },
+    { binding = "CODE_CRACKER_KV", id = "58286d05149842a5a05261492d51d0d5" },
+    { binding = "TIC_TAC_TOE_KV", id = "a79b25fa5fa5459d8fe183657508c185" }
 ]
 
 [env.production]
@@ -148,5 +166,8 @@ kv_namespaces = [
     { binding = "WEB_HOCKEY_KV", id = "ba7b13c82c2e4dd09719cf00cf44b1f8" },
     { binding = "SPLASH_KV", id = "d148bcdda7324825b9f5a3cba7851186" },
     { binding = "MQ_KV", id = "d4e755dfdc8441f4afbbf91b1674b886" },
-    { binding = "Q_DAY_KV", id = "d6b422bcaa924368abff51364aaa1a1c" }
+    { binding = "Q_DAY_KV", id = "d6b422bcaa924368abff51364aaa1a1c" },
+    { binding = "BARRICADE_KV", id = "988cc5e944bf41d582d583fe51b76fbf" },
+    { binding = "CODE_CRACKER_KV", id = "58286d05149842a5a05261492d51d0d5" },
+    { binding = "TIC_TAC_TOE_KV", id = "a79b25fa5fa5459d8fe183657508c185" }
 ]

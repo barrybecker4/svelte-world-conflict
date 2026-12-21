@@ -18,13 +18,7 @@ export type MutationReject = { error: string; status: number };
 export type MutationOutcome = GameRecord | MutationReject;
 
 export function isMutationReject(value: MutationOutcome): value is MutationReject {
-    return (
-        typeof value === 'object' &&
-        value !== null &&
-        'error' in value &&
-        'status' in value &&
-        !('gameId' in value)
-    );
+    return typeof value === 'object' && value !== null && 'error' in value && 'status' in value && !('gameId' in value);
 }
 
 export type NotifyMode = 'update' | 'started+update' | 'none';
@@ -35,7 +29,7 @@ export type RunGameMutationPorts = {
     saveGame: (game: GameRecord, expectedLastUpdateAt?: number) => Promise<void>;
     notifyUpdate: (game: GameRecord) => Promise<void>;
     notifyStarted: (game: GameRecord) => Promise<void>;
-    recordCompleted: () => Promise<void>;
+    recordCompleted: (game: GameRecord) => Promise<void>;
 };
 
 export function portsFromPlatform(platform: App.Platform): RunGameMutationPorts {
@@ -45,7 +39,7 @@ export function portsFromPlatform(platform: App.Platform): RunGameMutationPorts 
         saveGame: (game, expectedLastUpdateAt) => storage.saveGame(game, expectedLastUpdateAt),
         notifyUpdate: game => WebSocketNotifications.gameUpdate(game),
         notifyStarted: game => WebSocketNotifications.gameStarted(game),
-        recordCompleted: () => GameStatsService.create(platform).recordGameCompleted()
+        recordCompleted: game => GameStatsService.create(platform).recordGameCompleted(game)
     };
 }
 
@@ -97,9 +91,7 @@ export function jsonMutationResult(result: RunGameMutationOk | RunGameMutationEr
     return json(result.body);
 }
 
-export async function runGameMutation(
-    input: RunGameMutationInput
-): Promise<RunGameMutationOk | RunGameMutationErr> {
+export async function runGameMutation(input: RunGameMutationInput): Promise<RunGameMutationOk | RunGameMutationErr> {
     for (let attempt = 1; ; attempt++) {
         try {
             return await attemptGameMutation(input);
@@ -114,9 +106,7 @@ export async function runGameMutation(
  * concurrent mutations (e.g. an auto-score tick and another guesser's submit) cannot
  * silently overwrite each other; the caller retries on conflict against the fresh state.
  */
-async function attemptGameMutation(
-    input: RunGameMutationInput
-): Promise<RunGameMutationOk | RunGameMutationErr> {
+async function attemptGameMutation(input: RunGameMutationInput): Promise<RunGameMutationOk | RunGameMutationErr> {
     const {
         ports,
         gameId,
@@ -146,7 +136,7 @@ async function attemptGameMutation(
         const expected = loaded.status === 'ACTIVE' ? prevUpdate : undefined;
         await ports.saveGame(next, expected);
         if (recordCompletion && prevStatus !== 'COMPLETED' && next.status === 'COMPLETED') {
-            await ports.recordCompleted();
+            await ports.recordCompleted(next);
         }
         await dispatchNotify(ports, notify, next);
     }

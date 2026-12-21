@@ -18,7 +18,7 @@ export const codeCrackerRematchRoutes = createRematchRouteKit<App.Platform, Game
     },
     activateInPlace: true,
     onCreated: async ({ rematchGame, platform }) => {
-        await GameStatsService.create(platform).recordGameStarted();
+        await GameStatsService.create(platform).recordGameStarted(rematchGame);
         if (rematchGame.status === 'PENDING') {
             await WebSocketNotifications.lobbyGameCreated(rematchGame);
         }
