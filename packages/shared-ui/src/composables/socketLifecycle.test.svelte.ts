@@ -65,7 +65,11 @@ afterEach(() => {
 });
 
 describe('waiting room adapter', () => {
-    function renderRoom(record: WaitingRoomCreatorRecord | null = null) {
+    function renderRoom(
+        record: WaitingRoomCreatorRecord | null = null,
+        options: { rememberedName?: string; joinMode?: 'single' | 'slots' } = {}
+    ) {
+        const rememberedName = options.rememberedName ?? 'Lee';
         const snapshot: PendingGameLike = {
             status: 'PENDING',
             players: [{ slotIndex: 0, name: 'Alex' }],
@@ -82,15 +86,15 @@ describe('waiting room adapter', () => {
             wsConfig: config,
             storage: {
                 loadGameCreator: () => record,
-                loadPlayerName: () => 'Alex',
+                loadPlayerName: () => rememberedName,
                 saveGameCreator: vi.fn(),
                 clearGameCreator: vi.fn(),
                 savePlayerName: vi.fn()
             },
             game: {
                 getGame: vi.fn(async () => snapshot),
-                joinGame: vi.fn(async () => {
-                    const player = { slotIndex: 1, name: 'Lee' };
+                joinGame: vi.fn(async (_id, name, slotIndex) => {
+                    const player = { slotIndex: typeof slotIndex === 'number' ? slotIndex : 1, name };
                     snapshot.players!.push(player);
                     return { success: true, player };
                 }),
@@ -107,7 +111,9 @@ describe('waiting room adapter', () => {
                 leaveLabel: 'Leave'
             },
             settingsLine: () => ({ prefix: 'Mode', text: 'Test' }),
-            buildSlotInfo: createPendingSlotInfoBuilder({ maxPlayers: 2, getPlayerColor: () => '#fff' })
+            buildSlotInfo: createPendingSlotInfoBuilder({ maxPlayers: 2, getPlayerColor: () => '#fff' }),
+            joinMode: options.joinMode ?? 'single',
+            slotLabel: slotIndex => (slotIndex === 0 ? 'Hardware Lead' : 'Node Operator')
         };
         const component = mount(WaitingRoomShell, {
             target: document.body,
@@ -115,7 +121,7 @@ describe('waiting room adapter', () => {
         });
         teardown = () => void unmount(component);
         flushSync();
-        return { adapter, onGameStarted };
+        return { adapter, onGameStarted, snapshot };
     }
 
     it('never treats a remembered name or a stale seat record as a participant', async () => {
@@ -137,8 +143,6 @@ describe('waiting room adapter', () => {
         expect(adapter.game.joinGame).not.toHaveBeenCalled();
         document.querySelector<HTMLButtonElement>('[data-testid="join-game-btn"]')!.click();
         await vi.advanceTimersByTimeAsync(0);
-        document.querySelector<HTMLButtonElement>('[role="dialog"] button:last-of-type')!.click();
-        await vi.advanceTimersByTimeAsync(0);
         await sockets[1].open();
         expect(sockets[1].sent[0]).toMatchObject({ playerId: '1' });
         expect(document.querySelector('.current-player')?.textContent).toContain('Lee');
@@ -159,10 +163,29 @@ describe('waiting room adapter', () => {
         });
         document.querySelector<HTMLButtonElement>('[data-testid="join-game-btn"]')!.click();
         await vi.advanceTimersByTimeAsync(0);
-        document.querySelector<HTMLButtonElement>('[role="dialog"] button:last-of-type')!.click();
-        await vi.advanceTimersByTimeAsync(0);
         expect(onGameStarted).toHaveBeenCalledOnce();
         expect(sockets).toHaveLength(1);
+    });
+
+    it('prompts for a new name when the remembered name is already seated', () => {
+        renderRoom(null, { rememberedName: 'Alex' });
+        expect(document.body.textContent).toContain('already taken');
+        expect(document.querySelector('[data-testid="player-name-input"]')).not.toBeNull();
+        expect(document.querySelector('[data-testid="join-game-btn"]')).toBeNull();
+        expect(document.querySelector('[data-testid="claim-seat-1"]')).toBeNull();
+    });
+
+    it('joins immediately when a visitor clicks an open seat in slots mode', async () => {
+        const { adapter, onGameStarted } = renderRoom(null, { joinMode: 'slots' });
+        await sockets[0].open();
+        expect(document.querySelector('[data-testid="join-game-btn"]')).toBeNull();
+        expect(document.body.textContent).toContain('Choose a seat to join.');
+        document.querySelector<HTMLButtonElement>('[data-testid="claim-seat-1"]')!.click();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(adapter.game.joinGame).toHaveBeenCalledOnce();
+        expect(adapter.game.joinGame).toHaveBeenCalledWith('room', 'Lee', 1);
+        expect(document.querySelector('.current-player')?.textContent).toContain('Lee');
+        expect(onGameStarted).not.toHaveBeenCalled();
     });
 
     it('restores a matching seat and reports a closed room without starting', async () => {

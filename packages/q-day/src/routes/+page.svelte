@@ -154,7 +154,6 @@
             <div class="lobby-header">
                 <h1>Q-Day Lobby</h1>
                 <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
-                <Button variant="primary" onclick={openConfigure}>Create Game</Button>
                 <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
             </div>
             <Lobby

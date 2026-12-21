@@ -266,7 +266,7 @@ export function defineWaitingRoomSyncTests(
             });
         });
 
-        test('invite link requires explicit join confirmation', async ({ browser }) => {
+        test('invite link does not claim a seat until the visitor joins', async ({ browser }) => {
             await withTwoContexts(browser, async (hostPage, joinerPage) => {
                 const { gameId } = await adapter.createPendingMultiplayerGame(hostPage, HOST);
                 await adapter.navigateToGame(hostPage, gameId);
@@ -290,17 +290,16 @@ export function defineWaitingRoomSyncTests(
                     await joinerPage.getByTestId('player-name-submit').click();
                 }
                 await expect(joinerPage.getByText(`Joining as ${JOINER}`)).toBeVisible({ timeout: 10000 });
-                await expect(joinerPage.getByTestId('join-game-btn')).toBeVisible();
                 await expect(hostPage.getByTestId('waiting-room').getByText(JOINER, { exact: true })).toHaveCount(0);
 
                 const claimSeat = joinerPage.locator('[data-testid^="claim-seat-"]').first();
+                const joinBtn = joinerPage.getByTestId('join-game-btn');
                 if (await claimSeat.isVisible().catch(() => false)) {
+                    await expect(joinBtn).toHaveCount(0);
                     await claimSeat.click();
-                }
-                await joinerPage.getByTestId('join-game-btn').click();
-                const lastSeat = joinerPage.getByText('You are taking the last open seat');
-                if (await lastSeat.isVisible().catch(() => false)) {
-                    await joinerPage.getByRole('button', { name: 'Join game', exact: true }).last().click();
+                } else {
+                    await expect(joinBtn).toBeVisible();
+                    await joinBtn.click();
                 }
                 await adapter.completeJoinSetup?.(joinerPage);
                 await expectHostReflectsJoiner(hostPage, joinerPage, JOINER, wsTimeout);

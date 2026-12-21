@@ -39,8 +39,8 @@ test.describe('Q-Day seat selection @waiting-room', () => {
             await guestPage.getByTestId('player-name-input').fill('WRJoiner');
             await guestPage.getByTestId('player-name-submit').click();
             await expect(guestPage.getByText('Joining as WRJoiner')).toBeVisible();
+            await expect(guestPage.getByTestId('join-game-btn')).toHaveCount(0);
             await guestPage.getByTestId('claim-seat-2').click();
-            await guestPage.getByTestId('join-game-btn').click();
             await expect(guestPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
             await expect(hostPage.getByTestId('claim-seat-2')).toHaveCount(0, { timeout: 15000 });
             await expect(hostPage.getByTestId('waiting-room').getByText('WRJoiner', { exact: true })).toBeVisible({
@@ -73,15 +73,20 @@ test.describe('Q-Day seat selection @waiting-room', () => {
                 await expect(page.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
                 await page.getByTestId('player-name-input').fill(name);
                 await page.getByTestId('player-name-submit').click();
-                await page.getByTestId('claim-seat-2').click();
+                await expect(page.getByText(`Joining as ${name}`)).toBeVisible();
             }
 
-            await firstPage.getByTestId('join-game-btn').click();
+            await firstPage.getByTestId('claim-seat-2').click();
             await expect(firstPage.getByTestId('waiting-room').getByText('Pat', { exact: true })).toBeVisible({
                 timeout: 15000
             });
-            await secondPage.getByTestId('join-game-btn').click();
-            await expect(secondPage.getByRole('alert')).toBeVisible({ timeout: 10000 });
+            const secondClaim = secondPage.getByTestId('claim-seat-2');
+            if (await secondClaim.isVisible().catch(() => false)) {
+                await secondClaim.click();
+                await expect(secondPage.getByRole('alert')).toBeVisible({ timeout: 10000 });
+            } else {
+                await expect(secondPage.getByText('Joining as Sam')).toBeVisible();
+            }
             await expect(secondPage.getByTestId('waiting-room')).toBeVisible();
             await expect(hostPage.getByTestId('waiting-room').getByText('Sam', { exact: true })).toHaveCount(0);
         } finally {

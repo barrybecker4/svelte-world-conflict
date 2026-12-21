@@ -59,11 +59,13 @@ Player colors and board/map palettes are game-specific and stay in each game pac
    How to play), Find room by 4-character room code. Browse without a name; ask for a name only
    when creating or joining if the player is not signed in.
 2. **Lobby** — open games list showing room codes (never game IDs). Join mode is `single`
-   (**Join game**) or `slots` (**Choose seat**). Live updates use WebSockets.
+   (**Join game**) or `slots` (**Choose seat**). Live updates use WebSockets. **Create game**
+   appears only when the list is empty (and in the empty-state panel), not beside open games.
 3. **Configure** — game options, player slots (human/AI/open), create game
-4. **Waiting room** — explicit join confirmation, seat cards, `RoomInvitePanel` QR/share for
-   `/join/ABCD`, host start labels (**Start with AIs for empty seats** or **Start now with current
-   players**), **Leave game** / **Back to lobby**
+4. **Waiting room** — seat cards; **slots** join by clicking an open seat, **single** via **Join
+   game**; seated players see `RoomInvitePanel` QR/share for `/join/ABCD`; host start labels
+   (**Start with AIs for empty seats** or **Start now with current players**), **Leave game** /
+   **Back to lobby**
 5. **In-game** — game-specific board/map/panels (custom per game; uses shared modals and chrome)
 6. **Game end** — victory/result modal or recap screen
 

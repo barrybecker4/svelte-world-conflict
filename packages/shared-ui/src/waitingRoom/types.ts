@@ -114,7 +114,11 @@ export interface WaitingRoomAdapter<TPending extends PendingGameLike> {
      * server's start permission (e.g. any seated human may start a rematch early).
      */
     canStartGame?: (game: TPending | null, currentPlayerId: number | null) => boolean;
-    /** Visitors always confirm, even with a remembered name. */
+    /**
+     * `single`: visitor clicks Join game (first open seat).
+     * `slots`: visitor clicks an open seat to join that seat.
+     * A remembered name prefills; a seat is never claimed on arrival.
+     */
     joinMode?: JoinMode;
     /** Rematch lobbies: game-specific waiting copy (e.g. who must rejoin). Defaults to REMATCH_WAITING_TEXT. */
     rematchWaitingText?: (game: TPending) => string;

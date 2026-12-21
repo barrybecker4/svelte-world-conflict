@@ -155,8 +155,9 @@ export async function joinSingularityGameViaLobby(page: Page, gameId: string, pl
     const claimSeat = page.locator('[data-testid^="claim-seat-"]').first();
     if (await claimSeat.isVisible().catch(() => false)) {
         await claimSeat.click();
+    } else {
+        await page.getByTestId('join-game-btn').click();
     }
-    await page.getByTestId('join-game-btn').click();
     const joinSubmit = page.getByRole('button', { name: 'Join Game' });
     await expect(joinSubmit).toBeVisible({ timeout: 10000 });
     await joinSubmit.click();

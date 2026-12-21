@@ -40,7 +40,7 @@ Games with **waiting room sync** E2E (`test:e2e:waiting-room`): babble, barricad
 Each game wires create/join helpers through a small adapter. The shared suite runs:
 
 1. **Host sees joiner** — creator waiting room lists the joiner within ~2s over WebSockets, and shows a 4-character room code with the invite panel.
-2. **Invite confirmation** — `/join/ABCD` with a saved name still requires an explicit **Join game** click and does not claim a seat on arrival.
+2. **Invite does not auto-claim** — `/join/ABCD` with a saved name still does not claim a seat on arrival; the visitor must click an open seat (**slots**) or **Join game** (**single**).
 3. **Leave** — a seated joiner can **Leave game**, return to the lobby, and release the seat for the host.
 4. **Joiner sees host** — second player's waiting room lists the creator.
 5. **Auto-start for both** — when only human slots remain and the last one joins, **both** creator and joiner reach the game interface.

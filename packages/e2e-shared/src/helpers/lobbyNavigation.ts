@@ -192,15 +192,12 @@ async function confirmWaitingRoomJoin(page: Page, playerName: string): Promise<v
 
     const claimSeat = page.locator('[data-testid^="claim-seat-"]').first();
     if (await claimSeat.isVisible().catch(() => false)) {
+        // slots mode: seat click joins immediately
         await claimSeat.click();
-    }
-
-    const joinBtn = page.getByTestId('join-game-btn');
-    if (await joinBtn.isVisible().catch(() => false)) {
-        await joinBtn.click();
-        const lastSeat = page.getByText('You are taking the last open seat');
-        if (await lastSeat.isVisible().catch(() => false)) {
-            await page.getByRole('button', { name: 'Join game', exact: true }).last().click();
+    } else {
+        const joinBtn = page.getByTestId('join-game-btn');
+        if (await joinBtn.isVisible().catch(() => false)) {
+            await joinBtn.click();
         }
     }
 

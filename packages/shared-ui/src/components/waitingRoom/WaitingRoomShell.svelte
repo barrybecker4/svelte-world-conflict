@@ -1,6 +1,10 @@
 <script lang="ts" generics="TPending extends PendingGameLike">
     import { onMount } from 'svelte';
-    import { getHostSlotIndex, type PlayWindowSchedule } from 'multiplayer-framework/shared';
+    import {
+        findDuplicatePlayerName,
+        getHostSlotIndex,
+        type PlayWindowSchedule
+    } from 'multiplayer-framework/shared';
     import Button from '../ui/Button.svelte';
     import LoadingState from '../ui/LoadingState.svelte';
     import NameInput from '../ui/NameInput.svelte';
@@ -77,11 +81,9 @@
     let hasStarted = $state(false);
     let playerName = $state('');
     let nameConfirmed = $state(false);
-    let selectedSlot = $state<number | null>(null);
     let joinLoading = $state(false);
     let joinError = $state<string | null>(null);
     let confirmStartAnyway = $state(false);
-    let confirmLastSeat = $state(false);
     let startedDuringJoin = $state(false);
 
     function triggerGameStartedOnce(autoStarted = true) {
@@ -123,12 +125,28 @@
         }
     }
 
+    function rosterNames(snapshot: TPending | null) {
+        return (snapshot?.players ?? [])
+            .filter(p => !p.isAI && p.name?.trim())
+            .map(p => ({ name: p.name.trim() }));
+    }
+
+    /** When a visitor's remembered name is already seated, force the name form before join. */
+    function applyVisitorNameGate(snapshot: TPending | null) {
+        if (seat || !playerName.trim()) return;
+        const duplicate = findDuplicatePlayerName(playerName, rosterNames(snapshot));
+        if (!duplicate) return;
+        nameConfirmed = false;
+        joinError = `Player name "${playerName.trim()}" is already taken`;
+    }
+
     onMount(() => {
         playerName = adapter.storage.loadPlayerName() ?? '';
         nameConfirmed = !!playerName.trim();
         if (initialGame) {
             game = initialGame;
             restoreSeat(initialGame);
+            applyVisitorNameGate(initialGame);
             loading = false;
         } else {
             void refreshGame();
@@ -185,6 +203,7 @@
                 game = data;
                 loadError = null;
                 if (isConnected) connectionError = null;
+                if (!seat && !joinLoading) applyVisitorNameGate(data);
             }
 
             if (decision.shouldResetLatch) {
@@ -213,7 +232,7 @@
         startedDuringJoin = false;
 
         try {
-            const targetSlot = slotIndex ?? (joinMode === 'slots' ? selectedSlot : firstOpenSlot());
+            const targetSlot = slotIndex ?? firstOpenSlot();
             if (targetSlot === null || targetSlot === undefined) {
                 joinError = joinMode === 'slots' ? 'Choose an open seat to join.' : 'This game has no open slots.';
                 return;
@@ -256,8 +275,14 @@
     function handleNameSubmit({ name }: { name: string }) {
         playerName = name;
         adapter.storage.savePlayerName(name);
-        nameConfirmed = true;
         joinError = null;
+        const duplicate = findDuplicatePlayerName(name, rosterNames(game));
+        if (duplicate) {
+            nameConfirmed = false;
+            joinError = `Player name "${name.trim()}" is already taken`;
+            return;
+        }
+        nameConfirmed = true;
     }
 
     function requestJoin() {
@@ -267,15 +292,13 @@
             nameConfirmed = false;
             return;
         }
-        if (joinMode === 'slots' && selectedSlot === null) {
-            joinError = 'Choose an open seat to join.';
+        const duplicate = findDuplicatePlayerName(name, rosterNames(game));
+        if (duplicate) {
+            joinError = `Player name "${name}" is already taken`;
+            nameConfirmed = false;
             return;
         }
-        if (openSlotsCount === 1) {
-            confirmLastSeat = true;
-            return;
-        }
-        void attemptJoin(name, joinMode === 'slots' ? (selectedSlot ?? undefined) : undefined);
+        void attemptJoin(name);
     }
 
     async function startGame() {
@@ -336,11 +359,22 @@
             if (joinMode !== 'slots') return null;
             const role = adapter.slotLabel?.(slotIndex, game) ?? `Player ${slotIndex + 1}`;
             return {
-                label: selectedSlot === slotIndex ? 'Selected' : `Join as ${role}`,
-                disabled: joinLoading,
+                label: `Join as ${role}`,
+                disabled: joinLoading || !nameConfirmed,
                 run: () => {
-                    selectedSlot = slotIndex;
-                    joinError = null;
+                    const name = playerName.trim();
+                    if (!name) {
+                        joinError = 'Enter your name to join.';
+                        nameConfirmed = false;
+                        return;
+                    }
+                    const duplicate = findDuplicatePlayerName(name, rosterNames(game));
+                    if (duplicate) {
+                        joinError = `Player name "${name}" is already taken`;
+                        nameConfirmed = false;
+                        return;
+                    }
+                    void attemptJoin(name, slotIndex);
                 }
             };
         }
@@ -354,14 +388,7 @@
         return null;
     }
 
-    const joinButtonLabel = $derived.by(() => {
-        if (joinLoading) return 'Joining…';
-        if (joinMode === 'slots' && selectedSlot !== null) {
-            const role = adapter.slotLabel?.(selectedSlot, game) ?? `Player ${selectedSlot + 1}`;
-            return `Join as ${role}`;
-        }
-        return 'Join game';
-    });
+    const joinButtonLabel = $derived(joinLoading ? 'Joining…' : 'Join game');
 </script>
 
 <div class="waiting-room-overlay">
@@ -407,21 +434,23 @@
                             Change name
                         </Button>
                         {#if joinMode === 'slots'}
-                            <p class="join-hint">Choose a seat, then join.</p>
+                            <p class="join-hint">Choose a seat to join.</p>
                         {/if}
                         {#if joinError}
                             <p class="load-error" role="alert">{joinError}</p>
                         {/if}
-                        <Button
-                            variant="primary"
-                            size="lg"
-                            disabled={joinLoading || (joinMode === 'slots' && selectedSlot === null)}
-                            loading={joinLoading}
-                            onclick={requestJoin}
-                            data-testid="join-game-btn"
-                        >
-                            {joinButtonLabel}
-                        </Button>
+                        {#if joinMode === 'single'}
+                            <Button
+                                variant="primary"
+                                size="lg"
+                                disabled={joinLoading}
+                                loading={joinLoading}
+                                onclick={requestJoin}
+                                data-testid="join-game-btn"
+                            >
+                                {joinButtonLabel}
+                            </Button>
+                        {/if}
                     {/if}
                 </div>
             {/if}
@@ -446,7 +475,7 @@
                     {@render details(game)}
                 {/if}
 
-                {#if game.roomCode}
+                {#if game.roomCode && currentPlayerId !== null}
                     <RoomInvitePanel
                         {gameId}
                         roomCode={game.roomCode}
@@ -551,20 +580,6 @@
         oncancel={() => (confirmStartAnyway = false)}
     />
 {/if}
-
-<ConfirmationModal
-    isOpen={confirmLastSeat}
-    title="Join and start"
-    message="You are taking the last open seat. The game starts as soon as you join."
-    confirmText="Join game"
-    cancelText="Keep looking"
-    variant="primary"
-    onconfirm={() => {
-        confirmLastSeat = false;
-        void attemptJoin(playerName.trim(), joinMode === 'slots' ? (selectedSlot ?? undefined) : undefined);
-    }}
-    oncancel={() => (confirmLastSeat = false)}
-/>
 
 <style>
     .waiting-room-overlay {

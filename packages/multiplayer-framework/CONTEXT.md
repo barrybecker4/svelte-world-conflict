@@ -18,7 +18,7 @@ _Avoid_: game code, room id
 Four-character public invitation to a PENDING **Game**, unique within a **Game package**. Alphabet excludes I/O/0/1. The **Shared game-state store** reserves it for up to 24 hours. Share and QR use `/join/ABCD`. Reserve before saving a new game or rematch, release on failed creation, and check that the resolved game is still PENDING before joining. A room code does not prove membership.
 
 **Join mode**:
-Lobby and waiting-room join UX is either **single** (interchangeable seats, **Join game**) or **slots** (**Choose seat** when the seat or role matters). A remembered name only prefills; joining always requires explicit confirmation.
+Lobby and waiting-room join UX is either **single** (interchangeable seats, **Join game**) or **slots** (**Choose seat** when the seat or role matters). A remembered name only prefills; a seat is never claimed on arrival. In **slots** mode the visitor joins by clicking an open seat; in **single** mode they click **Join game**. Filling the last open seat starts the game immediately when the package auto-starts on a full roster.
 
 **Player**:
 A participant in a **Game**, usually bound to a slot or name in that game's lobby model; may be human or AI depending on the **Game package**.
@@ -78,7 +78,7 @@ Factory `createActionSyncGameWebSocketNotifier` in `shared/notify/` for Tick Roo
 _Avoid_: copying Tank/Snake/Warfront/Space War `WebSocketNotifier` twins; stretching `createRedactedGameWebSocketNotifier` with arena flags; inlining dual-channel roster notify in routes; skipping in-room `gameUpdate`/`gameStarted` when wire state is absent
 
 **Waiting Room Shell**:
-Shared **PENDING** overlay UI in `shared-ui` (`WaitingRoomShell`) for arena-style named-seat lobbies: hydrate seat from client storage, refresh/join/start/leave via a game Adapter, auto-claim open seat, slot grid, Host start (including start-with-open-slots), and `useWaitingRoomSync` wiring. **Game packages** supply constants, copy, `settingsLine`, colors, and thin `GameApiClient` / storage Adapters (Tank Battle and Space War today). Not open-games home lobby UI; not party `*WaitingView`; not strategy WaitingRooms with embedded settings editors.
+Shared **PENDING** overlay UI in `shared-ui` (`WaitingRoomShell`) for arena-style named-seat lobbies: hydrate seat from client storage, refresh/join/start/leave via a game Adapter, slot grid (**slots** join on seat click; **single** via **Join game**), Host start (including start-with-open-slots), and `useWaitingRoomSync` wiring. **Game packages** supply constants, copy, `settingsLine`, colors, and thin `GameApiClient` / storage Adapters (Tank Battle and Space War today). Not open-games home lobby UI; not party `*WaitingView`; not strategy WaitingRooms with embedded settings editors.
 _Avoid_: duplicating Tank/Space WaitingRoom shells; conflating with lobby **Host** vs **Tick Room Host**
 
 **Action**:

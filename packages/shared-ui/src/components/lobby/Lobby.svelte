@@ -221,7 +221,7 @@
             <footer>
                 <div class="footer-buttons">
                     <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
-                    {#if onCreateGame}
+                    {#if onCreateGame && games.length === 0 && !loading}
                         <Button variant="primary" size="sm" onclick={requestCreate}>Create game</Button>
                     {/if}
                     <Button variant="ghost" size="sm" onclick={handleHowToPlay}>How to play</Button>

@@ -167,11 +167,6 @@ test('Lobby co-op: two players finish together while a spectator watches', async
         await guest.getByTestId('player-name-input').fill('Pat');
         await guest.getByTestId('player-name-submit').click();
         await guest.getByTestId('claim-seat-1').click();
-        await guest.getByTestId('join-game-btn').click();
-        const lastSeat = guest.getByText('You are taking the last open seat');
-        if (await lastSeat.isVisible().catch(() => false)) {
-            await guest.getByRole('button', { name: 'Join game', exact: true }).last().click();
-        }
         await expect(guest.getByTestId('game-interface')).toBeVisible();
         await expect(host.getByTestId('game-interface')).toBeVisible();
         if (!gameId) throw new Error('Could not resolve Q-Day game id for spectator');
