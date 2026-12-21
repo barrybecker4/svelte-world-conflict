@@ -130,7 +130,7 @@ export const BITCOIN_VOLATILITY_ADOPTION_REDUCTION_STEP = 0.01;
 
 export const DEFAULT_WEALTH_WEIGHT = 0.7;
 export const DEFAULT_HUMANITY_WEIGHT = 0.3;
-export const STALE_GAME_TIMEOUT_MS = 24 * 60 * 60 * 1000;
+export const STALE_GAME_TIMEOUT_MS = 1 * 60 * 60 * 1000;
 /** Abandoned ACTIVE games (e.g. tab closed) are cleaned up after this inactivity window. */
 export const STALE_ACTIVE_GAME_TIMEOUT_MS = 2 * 60 * 60 * 1000;
 export const END_YEAR_OPTIONS = [2028, 2030, 2035, 2040, 2045, 2050] as const;
