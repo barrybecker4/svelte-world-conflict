@@ -60,7 +60,8 @@ Player colors and board/map palettes are game-specific and stay in each game pac
    when creating or joining if the player is not signed in.
 2. **Lobby** — open games list showing room codes (never game IDs). Join mode is `single`
    (**Join game**) or `slots` (**Choose seat**). Live updates use WebSockets. **Create game**
-   appears only when the list is empty (and in the empty-state panel), not beside open games.
+   appears only in the empty-state panel when the list is empty, not in the footer and not beside
+   open games.
 3. **Configure** — game options, player slots (human/AI/open), create game
 4. **Waiting room** — seat cards; **slots** join by clicking an open seat, **single** via **Join
    game**; seated players see `RoomInvitePanel` QR/share for `/join/ABCD`; host start labels

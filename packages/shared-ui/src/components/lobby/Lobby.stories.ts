@@ -215,6 +215,11 @@ export const NoGames: Story = {
         error: null,
         wsConnected: true,
         onNameSubmit: () => {},
-        onNameChange: () => {}
+        onNameChange: () => {},
+        onCreateGame: () => {
+            console.log('Create game clicked');
+        },
+        onbackHome: () => {},
+        onhowToPlay: () => {}
     }
 };

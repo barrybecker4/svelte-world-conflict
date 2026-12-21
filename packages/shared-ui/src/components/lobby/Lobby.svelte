@@ -212,7 +212,9 @@
                         <p class="no-games-title">No games available</p>
                         <p class="no-games-subtitle">No open games right now.</p>
                         {#if onCreateGame}
-                            <Button variant="primary" onclick={requestCreate}>Create game</Button>
+                            <div class="no-games-action">
+                                <Button variant="primary" onclick={requestCreate}>Create game</Button>
+                            </div>
                         {/if}
                     </div>
                 {/if}
@@ -221,9 +223,6 @@
             <footer>
                 <div class="footer-buttons">
                     <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
-                    {#if onCreateGame && games.length === 0 && !loading}
-                        <Button variant="primary" size="sm" onclick={requestCreate}>Create game</Button>
-                    {/if}
                     <Button variant="ghost" size="sm" onclick={handleHowToPlay}>How to play</Button>
                 </div>
             </footer>
@@ -359,6 +358,10 @@
     .no-games-subtitle {
         color: var(--text-tertiary);
         margin: 0;
+    }
+
+    .no-games-action {
+        margin-top: 1rem;
     }
 
     .games-list {
