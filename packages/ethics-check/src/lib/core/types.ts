@@ -1,0 +1,151 @@
+export type Reply = 'YES' | 'NO' | 'DEPENDS';
+
+export type ContentRating = 'everyone' | 'teen' | 'mature';
+
+export type EthicsPhase =
+    | 'ASK'
+    | 'ANSWER'
+    | 'REVEAL'
+    | 'CHALLENGE_WINDOW'
+    | 'CHALLENGE_PLEA'
+    | 'DEFENSE'
+    | 'REBUTTAL'
+    | 'VOTE'
+    | 'GIVE_CARD'
+    | 'GAME_OVER';
+
+export type VerdictVote = 'SINCERE' | 'BLUFF';
+
+export interface Dilemma {
+    id: string;
+    prompt: string;
+    tags: string[];
+    rating: ContentRating;
+}
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI?: boolean;
+    userId?: string | null;
+}
+
+export interface TurnLogEntry {
+    turnIndex: number;
+    askingSlot: number;
+    answeringSlot: number;
+    dilemmaId: string;
+    prompt: string;
+    embellishment?: string;
+    answer: Reply;
+    dependsReason?: string;
+    replyWas: Reply;
+    matched: boolean;
+    challenge?: {
+        challengerSlot: number;
+        challengeReason: string;
+        defense?: string;
+        rebuttal?: string;
+        sincereVotes: number;
+        bluffVotes: number;
+        outcome: 'SINCERE' | 'BLUFF' | 'TIE' | 'FORFEIT_CHALLENGER' | 'FORFEIT_ANSWERER';
+        cardGivenFrom?: number;
+        cardGivenTo?: number;
+        dilemmaIdGiven?: string;
+    };
+}
+
+export interface ActiveTurn {
+    askingSlot: number;
+    answeringSlot: number | null;
+    dilemmaId: string | null;
+    promptText: string | null;
+    embellishment: string | null;
+    answer: Reply | null;
+    dependsReason: string | null;
+    replyWas: Reply | null;
+    matched: boolean | null;
+    challengerSlot: number | null;
+    askerPassedChallenge: boolean;
+    challengeReason: string | null;
+    defense: string | null;
+    rebuttal: string | null;
+    votes: Record<string, VerdictVote>;
+    voteReveal: boolean;
+    giveFromSlot: number | null;
+    giveToSlot: number | null;
+}
+
+export interface EthicsGameState {
+    phase: EthicsPhase;
+    phaseStartedAt: number;
+    phaseEndsAt: number;
+    turnIndex: number;
+    askingSlot: number;
+    hands: Record<string, string[]>;
+    replies: Record<string, Reply>;
+    dilemmaDeck: string[];
+    dilemmaDiscard: string[];
+    replyDeck: Reply[];
+    replyDiscard: Reply[];
+    active: ActiveTurn | null;
+    turnLog: TurnLogEntry[];
+    winnerSlot: number | null;
+    ratingCap: ContentRating;
+    tagFilter: string[];
+    oneCardAnnounced: number[];
+}
+
+export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
+
+export interface GameRecord {
+    gameId: string;
+    roomCode?: string;
+    hostSlotIndex: number;
+    status: GameStatus;
+    players: Player[];
+    maxPlayers: number;
+    ethicsState: EthicsGameState;
+    createdAt: number;
+    lastMoveAt: number;
+    lastUpdateAt: number;
+    rematchGameId?: string;
+    rematchArrivedSlots?: number[];
+}
+
+export interface OpenGameInfo {
+    hostSlotIndex?: number;
+    gameId: string;
+    roomCode?: string;
+    status: string;
+    createdAt: number;
+    playerCount: number;
+    maxPlayers: number;
+    players?: Player[];
+    ratingCap?: ContentRating;
+}
+
+export interface OpenGamesList {
+    games: OpenGameInfo[];
+    lastUpdated: number;
+}
+
+export type EthicsAction =
+    | {
+          type: 'ASK';
+          dilemmaId: string;
+          answeringSlot: number;
+          embellishment?: string;
+          promptText?: string;
+          actorSlot: number;
+      }
+    | { type: 'ANSWER'; answer: Reply; dependsReason?: string; actorSlot: number }
+    | { type: 'PASS_CHALLENGE'; actorSlot: number }
+    | { type: 'CHALLENGE'; reason: string; actorSlot: number }
+    | { type: 'DEFENSE'; text: string; actorSlot: number }
+    | { type: 'REBUTTAL'; text: string; actorSlot: number }
+    | { type: 'VOTE'; vote: VerdictVote; actorSlot: number }
+    | { type: 'GIVE_CARD'; dilemmaId: string; actorSlot: number }
+    | { type: 'HOST_ADVANCE'; actorSlot: number }
+    | { type: 'TIMEOUT' };

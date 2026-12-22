@@ -14,6 +14,7 @@ const GAMES = [
     { pkg: 'capablanca-shogi', title: 'Capablanca Shogi Chess', source: 'static/images/capablanca-home-bg.png' },
     { pkg: 'code-cracker', title: 'Code Cracker', source: 'static/images/code-cracker-home-bg.png' },
     { pkg: 'depths-and-dragons', title: 'Depths & Dragons', source: 'static/images/home-bg.png' },
+    { pkg: 'ethics-check', title: 'Ethics Check', source: 'static/images/ethics-check-home-bg.png' },
     { pkg: 'fermi-showdown', title: 'Fermi Showdown', source: 'static/images/fermi-home-bg.png' },
     { pkg: 'galactic-conflict', title: 'Galactic Conflict', source: 'static/images/home-bg.png' },
     { pkg: 'galactopoly', title: 'Galactopoly', source: 'static/images/home-bg.png' },

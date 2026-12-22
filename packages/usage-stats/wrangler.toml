@@ -114,9 +114,9 @@ id = "local-dev-storage"
 preview_id = "local-dev-storage"
 
 [[kv_namespaces]]
-binding = "CONSCIOUS_CALL_KV"
-id = "local-dev-conscious-call-kv"
-preview_id = "local-dev-conscious-call-kv"
+binding = "ETHICS_CHECK_KV"
+id = "local-dev-ethics-check-kv"
+preview_id = "local-dev-ethics-check-kv"
 
 [[kv_namespaces]]
 binding = "TIC_TAC_TOE_KV"
@@ -147,7 +147,7 @@ kv_namespaces = [
     { binding = "Q_DAY_KV", id = "d6b422bcaa924368abff51364aaa1a1c" },
     { binding = "BARRICADE_KV", id = "988cc5e944bf41d582d583fe51b76fbf" },
     { binding = "CODE_CRACKER_KV", id = "58286d05149842a5a05261492d51d0d5" },
-    { binding = "CONSCIOUS_CALL_KV", id = "local-prod-conscious-call-kv-placeholder" },
+    { binding = "ETHICS_CHECK_KV", id = "local-prod-ethics-check-kv-placeholder" },
     { binding = "TIC_TAC_TOE_KV", id = "a79b25fa5fa5459d8fe183657508c185" }
 ]
 
@@ -175,6 +175,6 @@ kv_namespaces = [
     { binding = "Q_DAY_KV", id = "d6b422bcaa924368abff51364aaa1a1c" },
     { binding = "BARRICADE_KV", id = "988cc5e944bf41d582d583fe51b76fbf" },
     { binding = "CODE_CRACKER_KV", id = "58286d05149842a5a05261492d51d0d5" },
-    { binding = "CONSCIOUS_CALL_KV", id = "local-prod-conscious-call-kv-placeholder" },
+    { binding = "ETHICS_CHECK_KV", id = "local-prod-ethics-check-kv-placeholder" },
     { binding = "TIC_TAC_TOE_KV", id = "a79b25fa5fa5459d8fe183657508c185" }
 ]

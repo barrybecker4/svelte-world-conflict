@@ -210,10 +210,10 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         mergeStartedNames: true
     },
     {
-        id: 'conscious-call',
-        label: 'Conscious Call',
-        kvBinding: 'CONSCIOUS_CALL_KV',
-        statsPrefix: 'ccall_stats:',
+        id: 'ethics-check',
+        label: 'Ethics Check',
+        kvBinding: 'ETHICS_CHECK_KV',
+        statsPrefix: 'echeck_stats:',
         color: '#f59e0b',
         mergeStartedNames: true
     },

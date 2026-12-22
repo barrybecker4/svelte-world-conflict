@@ -1,0 +1,304 @@
+import { describe, expect, it } from 'vitest';
+import { ASK_MS, NO_ANSWER_REASON, PLAYER_COLORS, handSizeForPlayerCount } from './constants';
+import { dealInitialState } from './deal';
+import { EthicsRuleError, applyTimeout, reduce } from './reducer';
+import type { GameRecord, Player, Reply, VerdictVote } from './types';
+
+function rngFrom(seed: number) {
+    let s = seed;
+    return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 0x100000000;
+    };
+}
+
+const FAKE_IDS = Array.from({ length: 50 }, (_, i) => `d${i + 1}`);
+
+function seatedPlayers(n: number): Player[] {
+    return Array.from({ length: n }, (_, i) => ({
+        slotIndex: i,
+        name: `Player ${i}`,
+        color: PLAYER_COLORS[i % PLAYER_COLORS.length]!
+    }));
+}
+
+function makeGame(playerCount: number, now = 1_000, rng: () => number = rngFrom(1)): GameRecord {
+    const players = seatedPlayers(playerCount);
+    return {
+        gameId: 'test-game',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        players,
+        maxPlayers: playerCount,
+        ethicsState: dealInitialState(players, [...FAKE_IDS], 'mature', [], now, now + ASK_MS, rng),
+        createdAt: now,
+        lastMoveAt: now,
+        lastUpdateAt: now
+    };
+}
+
+function setAskerReply(game: GameRecord, reply: Reply): void {
+    game.ethicsState.replies[String(game.ethicsState.askingSlot)] = reply;
+}
+
+function ask(game: GameRecord, now: number, answeringSlot = 1) {
+    const asker = game.ethicsState.askingSlot;
+    const dilemmaId = game.ethicsState.hands[String(asker)]![0]!;
+    reduce(
+        game,
+        {
+            type: 'ASK',
+            actorSlot: asker,
+            answeringSlot,
+            dilemmaId,
+            promptText: `Prompt for ${dilemmaId}`
+        },
+        now
+    );
+    return { asker, answeringSlot, dilemmaId };
+}
+
+function answer(game: GameRecord, now: number, rng: () => number, reply: Reply, dependsReason?: string): void {
+    const answeringSlot = game.ethicsState.active!.answeringSlot!;
+    reduce(game, { type: 'ANSWER', actorSlot: answeringSlot, answer: reply, dependsReason }, now, rng);
+}
+
+function skipTimedPhase(game: GameRecord, rng: () => number): void {
+    applyTimeout(game, game.ethicsState.phaseEndsAt, rng);
+}
+
+function playToChallengeWindow(game: GameRecord, now: number, rng: () => number, answerReply: Reply = 'YES') {
+    setAskerReply(game, 'YES');
+    const asked = ask(game, now);
+    answer(game, now, rng, answerReply, answerReply === 'DEPENDS' ? 'It depends on the details' : undefined);
+    skipTimedPhase(game, rng);
+    return asked;
+}
+
+function openVote(game: GameRecord, now: number, challenger = 0, answerer = 1): void {
+    reduce(game, { type: 'CHALLENGE', reason: 'I do not believe that answer', actorSlot: challenger }, now);
+    reduce(game, { type: 'DEFENSE', text: 'I answered honestly', actorSlot: answerer }, now);
+    reduce(game, { type: 'REBUTTAL', text: 'Still unconvinced', actorSlot: challenger }, now);
+}
+
+function voteAll(game: GameRecord, now: number, votes: VerdictVote[]): void {
+    for (let i = 0; i < votes.length; i++) {
+        reduce(game, { type: 'VOTE', vote: votes[i]!, actorSlot: i }, now);
+    }
+}
+
+describe('deal hand sizes', () => {
+    it.each([
+        [3, 5],
+        [6, 4],
+        [8, 3]
+    ] as const)('deals %i players %i cards each', (playerCount, expectedHand) => {
+        expect(handSizeForPlayerCount(playerCount)).toBe(expectedHand);
+        const game = makeGame(playerCount);
+        for (let slot = 0; slot < playerCount; slot++) {
+            expect(game.ethicsState.hands[String(slot)]).toHaveLength(expectedHand);
+        }
+        const dealt = playerCount * expectedHand;
+        expect(game.ethicsState.dilemmaDeck).toHaveLength(FAKE_IDS.length - dealt);
+    });
+});
+
+describe('match and miss resolution', () => {
+    it('discards a matched dilemma without redrawing', () => {
+        const rng = rngFrom(3);
+        const game = makeGame(3, 1_000, rng);
+        const asker = game.ethicsState.askingSlot;
+        const handBefore = [...game.ethicsState.hands[String(asker)]!];
+        const deckBefore = game.ethicsState.dilemmaDeck.length;
+        setAskerReply(game, 'YES');
+        const { dilemmaId } = ask(game, 1_000);
+        answer(game, 1_000, rng, 'YES');
+
+        expect(game.ethicsState.active?.matched).toBe(true);
+        expect(game.ethicsState.hands[String(asker)]).toEqual(handBefore.filter(id => id !== dilemmaId));
+        expect(game.ethicsState.hands[String(asker)]).toHaveLength(handBefore.length - 1);
+        expect(game.ethicsState.dilemmaDiscard).toEqual([dilemmaId]);
+        expect(game.ethicsState.dilemmaDeck).toHaveLength(deckBefore);
+    });
+
+    it('redraws a replacement after a miss', () => {
+        const rng = rngFrom(4);
+        const game = makeGame(3, 1_000, rng);
+        const asker = game.ethicsState.askingSlot;
+        const handBefore = [...game.ethicsState.hands[String(asker)]!];
+        const deckBefore = game.ethicsState.dilemmaDeck.length;
+        const nextDraw = game.ethicsState.dilemmaDeck[0];
+        setAskerReply(game, 'YES');
+        const { dilemmaId } = ask(game, 1_000);
+        answer(game, 1_000, rng, 'NO');
+
+        expect(game.ethicsState.active?.matched).toBe(false);
+        expect(game.ethicsState.hands[String(asker)]).toHaveLength(handBefore.length);
+        expect(game.ethicsState.hands[String(asker)]).not.toContain(dilemmaId);
+        expect(game.ethicsState.hands[String(asker)]).toContain(nextDraw);
+        expect(game.ethicsState.dilemmaDiscard).toEqual([dilemmaId]);
+        expect(game.ethicsState.dilemmaDeck).toHaveLength(deckBefore - 1);
+    });
+});
+
+describe('Depends requires a reason', () => {
+    it('rejects DEPENDS without a non-empty reason', () => {
+        const game = makeGame(3);
+        setAskerReply(game, 'DEPENDS');
+        ask(game, 1_000);
+
+        expect(() => reduce(game, { type: 'ANSWER', actorSlot: 1, answer: 'DEPENDS' }, 1_000)).toThrow(EthicsRuleError);
+        expect(() =>
+            reduce(game, { type: 'ANSWER', actorSlot: 1, answer: 'DEPENDS', dependsReason: '   ' }, 1_000)
+        ).toThrow(/Depends requires a reason/);
+    });
+
+    it('accepts DEPENDS with a reason', () => {
+        const rng = rngFrom(5);
+        const game = makeGame(3, 1_000, rng);
+        setAskerReply(game, 'DEPENDS');
+        ask(game, 1_000);
+        answer(game, 1_000, rng, 'DEPENDS', 'Only if nobody else is harmed');
+
+        expect(game.ethicsState.active?.answer).toBe('DEPENDS');
+        expect(game.ethicsState.active?.dependsReason).toBe('Only if nobody else is harmed');
+        expect(game.ethicsState.active?.matched).toBe(true);
+    });
+});
+
+describe('last-card challenge rules', () => {
+    it('blocks a last-card player from challenging', () => {
+        const rng = rngFrom(6);
+        const game = makeGame(3, 1_000, rng);
+        const asker = game.ethicsState.askingSlot;
+        game.ethicsState.hands[String(asker)] = game.ethicsState.hands[String(asker)]!.slice(0, 2);
+        playToChallengeWindow(game, 1_000, rng, 'YES');
+        expect(game.ethicsState.hands[String(asker)]).toHaveLength(1);
+
+        expect(() =>
+            reduce(game, { type: 'CHALLENGE', reason: 'Sounds like a bluff', actorSlot: asker }, 1_000)
+        ).toThrow(/Cannot challenge/);
+    });
+
+    it('blocks challenging a last-card answering player', () => {
+        const rng = rngFrom(7);
+        const game = makeGame(3, 1_000, rng);
+        game.ethicsState.hands['1'] = [game.ethicsState.hands['1']![0]!];
+        playToChallengeWindow(game, 1_000, rng, 'YES');
+
+        expect(() => reduce(game, { type: 'CHALLENGE', reason: 'Sounds like a bluff', actorSlot: 0 }, 1_000)).toThrow(
+            /Cannot challenge/
+        );
+    });
+
+    it('blocks a last-card bystander after the asker passes', () => {
+        const rng = rngFrom(8);
+        const game = makeGame(3, 1_000, rng);
+        game.ethicsState.hands['2'] = [game.ethicsState.hands['2']![0]!];
+        playToChallengeWindow(game, 1_000, rng, 'NO');
+        reduce(game, { type: 'PASS_CHALLENGE', actorSlot: 0 }, 1_000);
+
+        expect(() => reduce(game, { type: 'CHALLENGE', reason: 'I want that card', actorSlot: 2 }, 1_000)).toThrow(
+            /Cannot challenge/
+        );
+    });
+});
+
+describe('challenge votes', () => {
+    it('sends a card from challenger to answerer on a bluff majority', () => {
+        const rng = rngFrom(9);
+        const game = makeGame(4, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'YES');
+        openVote(game, 1_000);
+        voteAll(game, 1_000, ['BLUFF', 'BLUFF', 'BLUFF', 'SINCERE']);
+
+        expect(game.ethicsState.phase).toBe('GIVE_CARD');
+        expect(game.ethicsState.active?.giveFromSlot).toBe(0);
+        expect(game.ethicsState.active?.giveToSlot).toBe(1);
+    });
+
+    it('sends a card from answerer to challenger on a sincere majority', () => {
+        const rng = rngFrom(10);
+        const game = makeGame(4, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'YES');
+        openVote(game, 1_000);
+        voteAll(game, 1_000, ['SINCERE', 'SINCERE', 'SINCERE', 'BLUFF']);
+
+        expect(game.ethicsState.phase).toBe('GIVE_CARD');
+        expect(game.ethicsState.active?.giveFromSlot).toBe(1);
+        expect(game.ethicsState.active?.giveToSlot).toBe(0);
+    });
+
+    it('skips the give on a tie and continues to the next ask', () => {
+        const rng = rngFrom(11);
+        const game = makeGame(4, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'YES');
+        openVote(game, 1_000);
+        voteAll(game, 1_000, ['SINCERE', 'SINCERE', 'BLUFF', 'BLUFF']);
+
+        expect(game.ethicsState.phase).toBe('ASK');
+        expect(game.ethicsState.askingSlot).toBe(1);
+        expect(game.ethicsState.turnIndex).toBe(1);
+        expect(game.ethicsState.winnerSlot).toBeNull();
+        expect(game.ethicsState.active?.giveFromSlot).toBeNull();
+    });
+});
+
+describe('winning', () => {
+    it('wins only by matching the last dilemma, not by giving a last card in a challenge', () => {
+        const rng = rngFrom(12);
+        const matchGame = makeGame(3, 1_000, rng);
+        const matchAsker = matchGame.ethicsState.askingSlot;
+        matchGame.ethicsState.hands[String(matchAsker)] = [matchGame.ethicsState.hands[String(matchAsker)]![0]!];
+        setAskerReply(matchGame, 'YES');
+        ask(matchGame, 1_000);
+        answer(matchGame, 1_000, rng, 'YES');
+        expect(matchGame.ethicsState.winnerSlot).toBe(matchAsker);
+        expect(matchGame.ethicsState.hands[String(matchAsker)]).toHaveLength(0);
+        skipTimedPhase(matchGame, rng);
+        expect(matchGame.ethicsState.phase).toBe('GAME_OVER');
+        expect(matchGame.status).toBe('COMPLETED');
+
+        const giveGame = makeGame(4, 1_000, rngFrom(13));
+        playToChallengeWindow(giveGame, 1_000, rngFrom(13), 'YES');
+        openVote(giveGame, 1_000);
+        const lastCard = giveGame.ethicsState.hands['0']![0]!;
+        giveGame.ethicsState.hands['0'] = [lastCard];
+        voteAll(giveGame, 1_000, ['BLUFF', 'BLUFF', 'BLUFF', 'BLUFF']);
+        expect(giveGame.ethicsState.phase).toBe('GIVE_CARD');
+        reduce(giveGame, { type: 'GIVE_CARD', actorSlot: 0, dilemmaId: lastCard }, 1_000, rngFrom(13));
+
+        expect(giveGame.ethicsState.hands['0']).toHaveLength(0);
+        expect(giveGame.ethicsState.winnerSlot).toBeNull();
+        expect(giveGame.status).toBe('ACTIVE');
+        expect(giveGame.ethicsState.phase).toBe('ASK');
+    });
+});
+
+describe('timeouts', () => {
+    it('skips the asking turn when the ask timer expires', () => {
+        const rng = rngFrom(14);
+        const game = makeGame(3, 1_000, rng);
+        const asker = game.ethicsState.askingSlot;
+        applyTimeout(game, game.ethicsState.phaseEndsAt, rng);
+
+        expect(game.ethicsState.phase).toBe('ASK');
+        expect(game.ethicsState.turnIndex).toBe(1);
+        expect(game.ethicsState.askingSlot).toBe((asker + 1) % 3);
+        expect(game.ethicsState.active?.askingSlot).toBe(game.ethicsState.askingSlot);
+        expect(game.ethicsState.active?.dilemmaId).toBeNull();
+    });
+
+    it('answers DEPENDS with No answer given when the answer timer expires', () => {
+        const rng = rngFrom(15);
+        const game = makeGame(3, 1_000, rng);
+        setAskerReply(game, 'YES');
+        ask(game, 1_000);
+        applyTimeout(game, game.ethicsState.phaseEndsAt, rng);
+
+        expect(game.ethicsState.phase).toBe('REVEAL');
+        expect(game.ethicsState.active?.answer).toBe('DEPENDS');
+        expect(game.ethicsState.active?.dependsReason).toBe(NO_ANSWER_REASON);
+        expect(game.ethicsState.active?.dependsReason).toBe('No answer given');
+    });
+});

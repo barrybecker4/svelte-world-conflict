@@ -13,7 +13,7 @@ Some tools load `AGENTS.md` hierarchically. This repo uses **package-scoped** in
 | [packages/mastery-quest/AGENTS.md](packages/mastery-quest/AGENTS.md) | Mastery Quest |
 | [packages/code-cracker/AGENTS.md](packages/code-cracker/AGENTS.md) | Code Cracker |
 | [packages/q-day/AGENTS.md](packages/q-day/AGENTS.md) | Q-Day |
-| [packages/conscious-call/AGENTS.md](packages/conscious-call/AGENTS.md) | Conscious Call |
+| [packages/ethics-check/AGENTS.md](packages/ethics-check/AGENTS.md) | Ethics Check |
 
 **Rules:**
 

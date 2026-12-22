@@ -28,7 +28,7 @@ export const PAGES_APPS = [
     { package: 'boggle', project: 'boggle' },
     { package: 'capablanca-shogi', project: 'capablanca-shogi' },
     { package: 'code-cracker', project: 'code-cracker' },
-    { package: 'conscious-call', project: 'conscious-call' },
+    { package: 'ethics-check', project: 'ethics-check' },
     { package: 'depths-and-dragons', project: 'depths-and-dragons' },
     { package: 'fermi-showdown', project: 'fermi-showdown' },
     { package: 'galactic-conflict', project: 'galactic-conflict' },

@@ -29,7 +29,7 @@ The deployment consists of:
    - Barricade: `https://barricade.barrybecker4.org/`
    - Code Cracker: `https://code-cracker.barrybecker4.org/`
    - Q-Day: `https://q-day.barrybecker4.org/`
-   - Conscious Call: `https://conscious-call.barrybecker4.org/`
+   - Ethics Check: `https://ethics-check.barrybecker4.org/`
    - Usage Stats: `https://usage-stats.barrybecker4.org/` (read-only dashboard — not a game)
    - Account platform: `https://account.barrybecker4.org/` (optional Platform Accounts — not a game)
 
@@ -409,13 +409,13 @@ For every **game** Pages project:
 - Production KV binding `BARRICADE_KV` is a placeholder in `packages/barricade/wrangler.toml` under `[env.production]` until you create the namespace and paste the id
 - No room worker. The shared WebSocket worker URL is already set in `packages/barricade/src/lib/websocket-config.ts`
 
-**conscious-call**
+**ethics-check**
 
-- Root directory: `packages/conscious-call`
-- Build command: `cd ../.. && npm install && cd packages/conscious-call && npm run build:ci`
+- Root directory: `packages/ethics-check`
+- Build command: `cd ../.. && npm install && cd packages/ethics-check && npm run build:ci`
 - Output directory: `dist`
-- Production KV binding `CONSCIOUS_CALL_KV` (create namespace; placeholder id in `packages/conscious-call/wrangler.toml` under `[env.production]` / `[env.preview]`)
-- No room worker. The shared WebSocket worker URL is already set in `packages/conscious-call/src/lib/websocket-config.ts`
+- Production KV binding `ETHICS_CHECK_KV` (create namespace; placeholder id in `packages/ethics-check/wrangler.toml` under `[env.production]` / `[env.preview]`)
+- No room worker. The shared WebSocket worker URL is already set in `packages/ethics-check/src/lib/websocket-config.ts`
 
 **q-day**
 
