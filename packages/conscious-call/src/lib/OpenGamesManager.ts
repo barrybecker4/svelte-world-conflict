@@ -27,7 +27,8 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Open
             mergeFetchedWithExisting: mergeFetchedOpenGamesWithExisting,
             mergeOptions: createCallLobbyMergeOptions(),
             getSlotInfo: (game, slotIndex) => simpleHostSlotInfo(game, slotIndex, game.maxPlayers ?? 4),
-            async joinGameInSlot(gameId, _slotIndex, { setError }) {
+            // Lobby joinMode="single" calls joinGame (first open seat); joinGameInSlot is unused.
+            async joinGame(gameId, { setError }) {
                 const playerName = storage.loadPlayerName()?.trim();
                 if (!playerName) {
                     setError('Enter your name first');

@@ -107,6 +107,8 @@
             gameTitle="Conscious Call"
             tagline="Would you? Could you? Prove it."
             titleGradient={['#f59e0b', '#a855f7']}
+            backgroundImageSrc="/images/conscious-call-home-bg.png"
+            backgroundGradient="linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(67, 20, 7, 0.4))"
             openGamesCount={lobby.games.length}
             onPlayLobby={lobby.goToLobby}
             onConfigureNewGame={() => {
