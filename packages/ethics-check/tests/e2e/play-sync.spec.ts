@@ -1,0 +1,66 @@
+import { test, expect } from './fixtures/base-test';
+import { TEST_PLAYERS } from './fixtures/test-data';
+import { createEthicsCheckGame, joinEthicsCheckGame, navigateToGame } from './helpers/game-setup';
+
+test.describe('Ethics Check play sync', () => {
+    test.setTimeout(120_000);
+
+    test('answering player keeps a private hand and Reply after the first ask', async ({ browser }) => {
+        const page1 = await browser.newPage();
+        const page2 = await browser.newPage();
+        const page3 = await browser.newPage();
+        try {
+            const { gameId } = await createEthicsCheckGame(page1, TEST_PLAYERS.PLAYER1, { maxPlayers: 3 });
+            await navigateToGame(page1, gameId);
+            await joinEthicsCheckGame(page2, gameId, TEST_PLAYERS.PLAYER2);
+            await joinEthicsCheckGame(page3, gameId, TEST_PLAYERS.PLAYER3);
+
+            await expect(page1.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
+            await expect(page2.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
+            await expect(page3.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
+
+            await expect(page2.getByTestId('my-reply')).not.toHaveText('…');
+            await expect(page2.getByTestId('hand-card')).toHaveCount(5);
+
+            await page1.getByTestId('hand-card').first().click();
+            await page1.getByRole('button', { name: TEST_PLAYERS.PLAYER2 }).click();
+            await page1.getByRole('button', { name: 'Ask', exact: true }).click();
+
+            await expect(page2.getByTestId('game-phase')).toHaveText('Answer', { timeout: 10_000 });
+            await expect(page2.getByTestId('my-reply')).not.toHaveText('Hidden');
+            await expect(page2.getByTestId('my-reply')).not.toHaveText('…');
+            await expect(page2.getByTestId('hand-card')).toHaveCount(5);
+            await expect(page2.getByRole('button', { name: 'Yes', exact: true })).toBeVisible();
+        } finally {
+            await page1.close();
+            await page2.close();
+            await page3.close();
+        }
+    });
+
+    test('timed phases advance without a host skip', async ({ browser }) => {
+        const page1 = await browser.newPage();
+        const page2 = await browser.newPage();
+        const page3 = await browser.newPage();
+        try {
+            const { gameId } = await createEthicsCheckGame(page1, TEST_PLAYERS.PLAYER1, { maxPlayers: 3 });
+            await navigateToGame(page1, gameId);
+            await joinEthicsCheckGame(page2, gameId, TEST_PLAYERS.PLAYER2);
+            await joinEthicsCheckGame(page3, gameId, TEST_PLAYERS.PLAYER3);
+
+            await expect(page1.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
+
+            await page1.getByTestId('hand-card').first().click();
+            await page1.getByRole('button', { name: TEST_PLAYERS.PLAYER2 }).click();
+            await page1.getByRole('button', { name: 'Ask', exact: true }).click();
+            await page2.getByRole('button', { name: 'Yes', exact: true }).click();
+
+            await expect(page1.getByTestId('game-phase')).toHaveText('Reveal', { timeout: 10_000 });
+            await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 15_000 });
+        } finally {
+            await page1.close();
+            await page2.close();
+            await page3.close();
+        }
+    });
+});

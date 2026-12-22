@@ -16,6 +16,7 @@
     let targetSlot = $state<number | null>(null);
     let embellishment = $state('');
     let dependsReason = $state('');
+    let wantsDepends = $state(false);
     let challengeReason = $state('');
     let defenseText = $state('');
     let rebuttalText = $state('');
@@ -27,9 +28,46 @@
     const phase = $derived(cs.phase);
     const myHand = $derived(Array.isArray(cs.hands[String(mySlot)]) ? (cs.hands[String(mySlot)] as string[]) : []);
     const myReply = $derived(cs.replies[String(mySlot)]);
+    const myVote = $derived(active?.votes?.[String(mySlot)]);
+    const canAsk = $derived(phase === 'ASK' && cs.askingSlot === mySlot);
+
+    $effect(() => {
+        void phase;
+        void cs.turnIndex;
+        selectedDilemma = null;
+        targetSlot = null;
+        embellishment = '';
+        dependsReason = '';
+        wantsDepends = false;
+        challengeReason = '';
+        defenseText = '';
+        rebuttalText = '';
+    });
 
     function playerName(slot: number): string {
         return game.players.find(p => p.slotIndex === slot)?.name ?? `P${slot}`;
+    }
+
+    function replyLabel(reply: unknown): string {
+        if (reply === 'YES') return 'Yes';
+        if (reply === 'NO') return 'No';
+        if (reply === 'DEPENDS') return 'Depends';
+        return 'Hidden';
+    }
+
+    function handCount(slot: number): number {
+        const hand = cs.hands[String(slot)];
+        if (Array.isArray(hand)) return hand.length;
+        if (hand && typeof hand === 'object' && 'count' in hand) return (hand as { count: number }).count;
+        return 0;
+    }
+
+    function canChallengeNow(): boolean {
+        if (!active || active.answeringSlot === null) return false;
+        if (myHand.length === 1) return false;
+        if (handCount(active.answeringSlot) === 1) return false;
+        if (mySlot === active.answeringSlot) return false;
+        return true;
     }
 
     async function run(fn: () => Promise<{ game: GameRecord }>) {
@@ -64,29 +102,54 @@
         </section>
     {/if}
 
-    <section class="panel private">
-        <h2>Your Reply</h2>
-        <p class="reply" data-testid="my-reply">{String(myReply) === 'HIDDEN' ? '…' : myReply}</p>
-        <h2>Your Hand</h2>
-        <ul class="hand">
-            {#each myHand as id}
-                <li>
-                    <button
-                        type="button"
-                        class:selected={selectedDilemma === id}
-                        disabled={phase !== 'ASK' || cs.askingSlot !== mySlot || busy}
-                        onclick={() => (selectedDilemma = id)}
-                    >
-                        {dilemmaPrompt(id)}
-                    </button>
-                </li>
-            {/each}
-        </ul>
+    {#snippet handPanel()}
+        <section class="panel private">
+            <h2>Your Hand</h2>
+            {#if canAsk}
+                <p class="hint">Pick one Dilemma, then choose who to ask.</p>
+            {:else}
+                <p class="hint">These are your remaining Dilemma cards.</p>
+            {/if}
+            {#if myHand.length === 0}
+                <p class="muted" data-testid="empty-hand">No Dilemma cards in your hand.</p>
+            {:else}
+                <ul class="hand">
+                    {#each myHand as id}
+                        <li>
+                            <button
+                                type="button"
+                                data-testid="hand-card"
+                                class:selected={selectedDilemma === id}
+                                disabled={!canAsk || busy}
+                                onclick={() => (selectedDilemma = id)}
+                            >
+                                {dilemmaPrompt(id)}
+                            </button>
+                        </li>
+                    {/each}
+                </ul>
+            {/if}
+        </section>
+    {/snippet}
+
+    <section class="panel private reply-bar">
+        <div>
+            <h2>Your Reply</h2>
+            <p class="hint">Aim for this answer when you ask a Dilemma.</p>
+        </div>
+        <p class="reply" data-testid="my-reply">{replyLabel(myReply)}</p>
     </section>
+
+    {#if canAsk}
+        {@render handPanel()}
+    {/if}
 
     {#if phase === 'ASK' && cs.askingSlot === mySlot}
         <section class="panel">
             <h2>Ask someone</h2>
+            <p class="hint">
+                Choose a player. If their answer matches your Reply ({replyLabel(myReply)}), you discard that Dilemma.
+            </p>
             <div class="targets">
                 {#each game.players.filter(p => p.name.trim() && p.slotIndex !== mySlot) as p}
                     <button
@@ -114,7 +177,9 @@
             </Button>
         </section>
     {:else if phase === 'ASK'}
-        <section class="panel"><p>Waiting for {playerName(cs.askingSlot)} to ask…</p></section>
+        <section class="panel">
+            <p>Waiting for {playerName(cs.askingSlot)} to pick a Dilemma and ask someone.</p>
+        </section>
     {/if}
 
     {#if active?.dilemmaId && phase !== 'ASK'}
@@ -125,11 +190,11 @@
                 <p class="embellish">Embellishment: {active.embellishment}</p>
             {/if}
             <p>
-                {playerName(active.askingSlot)} → {playerName(active.answeringSlot ?? -1)}
+                {playerName(active.askingSlot)} asked {playerName(active.answeringSlot ?? -1)}
             </p>
             {#if active.answer}
                 <p>
-                    Answer: <strong>{active.answer}</strong>
+                    Answer: <strong>{replyLabel(active.answer)}</strong>
                     {#if active.dependsReason}
                         — {active.dependsReason}
                     {/if}
@@ -137,9 +202,9 @@
             {/if}
             {#if active.replyWas}
                 <p>
-                    Reply was: <strong>{active.replyWas}</strong>
+                    Reply was: <strong>{replyLabel(active.replyWas)}</strong>
                     {#if active.matched !== null}
-                        ({active.matched ? 'match' : 'miss'})
+                        ({active.matched ? 'match — Dilemma discarded' : 'miss — replacement drawn'})
                     {/if}
                 </p>
             {/if}
@@ -149,56 +214,90 @@
     {#if phase === 'ANSWER' && active?.answeringSlot === mySlot}
         <section class="panel">
             <h2>Your answer</h2>
+            <p class="hint">Answer Yes, No, or Depends. Depends needs a short written reason.</p>
             <div class="row">
-                {#each ['YES', 'NO', 'DEPENDS'] as ans}
+                {#each ['YES', 'NO'] as ans}
                     <Button
                         variant="secondary"
                         disabled={busy}
-                        onclick={() => {
-                            if (ans === 'DEPENDS') return;
-                            run(() => api.answer(mySlot, ans as Reply));
-                        }}
+                        onclick={() => run(() => api.answer(mySlot, ans as Reply))}
                     >
-                        {ans}
+                        {ans === 'YES' ? 'Yes' : 'No'}
                     </Button>
                 {/each}
+                <Button
+                    variant={wantsDepends ? 'primary' : 'secondary'}
+                    disabled={busy}
+                    onclick={() => (wantsDepends = true)}
+                >
+                    Depends
+                </Button>
             </div>
-            <label>
-                If Depends, explain
-                <textarea bind:value={dependsReason} rows="3" maxlength="500"></textarea>
-            </label>
-            <Button
-                variant="primary"
-                disabled={!dependsReason.trim() || busy}
-                onclick={() => run(() => api.answer(mySlot, 'DEPENDS', dependsReason))}
-            >
-                Submit Depends
-            </Button>
+            {#if wantsDepends}
+                <label>
+                    Why does it depend?
+                    <textarea bind:value={dependsReason} rows="3" maxlength="500"></textarea>
+                </label>
+                <Button
+                    variant="primary"
+                    disabled={!dependsReason.trim() || busy}
+                    onclick={() => run(() => api.answer(mySlot, 'DEPENDS', dependsReason))}
+                >
+                    Submit Depends
+                </Button>
+            {/if}
+        </section>
+    {:else if phase === 'ANSWER'}
+        <section class="panel">
+            <p>Waiting for {playerName(active?.answeringSlot ?? -1)} to answer.</p>
+        </section>
+    {/if}
+
+    {#if phase === 'REVEAL'}
+        <section class="panel">
+            <p>The Reply is revealed. Next, players may challenge the answer.</p>
         </section>
     {/if}
 
     {#if phase === 'CHALLENGE_WINDOW'}
         <section class="panel">
             <h2>Challenge?</h2>
-            {#if active?.askingSlot === mySlot && !active.askerPassedChallenge}
-                <div class="row">
-                    <Button variant="ghost" disabled={busy} onclick={() => run(() => api.passChallenge(mySlot))}
-                        >Pass</Button
+            {#if active?.answeringSlot === mySlot}
+                <p>You answered. Other players may challenge if they think the answer was dishonest.</p>
+            {:else}
+                {#if active?.askingSlot === mySlot && !active.askerPassedChallenge}
+                    <p class="hint">You asked this Dilemma, so you get the first chance to challenge or pass.</p>
+                    <div class="row">
+                        <Button variant="ghost" disabled={busy} onclick={() => run(() => api.passChallenge(mySlot))}
+                            >Pass</Button
+                        >
+                    </div>
+                {:else if active?.askingSlot !== mySlot && !active?.askerPassedChallenge}
+                    <p>Waiting for {playerName(active?.askingSlot ?? -1)} to challenge or pass.</p>
+                {/if}
+                {#if !canChallengeNow()}
+                    <p class="hint">
+                        {#if myHand.length === 1}
+                            Players with one Dilemma left cannot challenge.
+                        {:else if active?.answeringSlot != null && handCount(active.answeringSlot) === 1}
+                            A player with one Dilemma left cannot be challenged.
+                        {:else}
+                            You cannot challenge this answer.
+                        {/if}
+                    </p>
+                {:else if (active?.askingSlot === mySlot || active?.askerPassedChallenge) && active?.answeringSlot !== mySlot}
+                    <label>
+                        Why was that answer dishonest?
+                        <textarea bind:value={challengeReason} rows="3" maxlength="500"></textarea>
+                    </label>
+                    <Button
+                        variant="danger"
+                        disabled={!challengeReason.trim() || busy}
+                        onclick={() => run(() => api.challenge(mySlot, challengeReason))}
                     >
-                </div>
-            {/if}
-            {#if (active?.askingSlot === mySlot || active?.askerPassedChallenge) && active?.answeringSlot !== mySlot}
-                <label>
-                    Why was that answer dishonest?
-                    <textarea bind:value={challengeReason} rows="3" maxlength="500"></textarea>
-                </label>
-                <Button
-                    variant="danger"
-                    disabled={!challengeReason.trim() || busy}
-                    onclick={() => run(() => api.challenge(mySlot, challengeReason))}
-                >
-                    Challenge
-                </Button>
+                        Challenge
+                    </Button>
+                {/if}
             {/if}
         </section>
     {/if}
@@ -218,6 +317,13 @@
                 Submit defense
             </Button>
         </section>
+    {:else if phase === 'DEFENSE'}
+        <section class="panel">
+            <p>Waiting for {playerName(active?.answeringSlot ?? -1)} to defend the answer.</p>
+            {#if active?.challengeReason}
+                <p class="quote">Challenge: {active.challengeReason}</p>
+            {/if}
+        </section>
     {/if}
 
     {#if phase === 'REBUTTAL' && active?.challengerSlot === mySlot}
@@ -231,35 +337,50 @@
                 >Submit rebuttal</Button
             >
         </section>
+    {:else if phase === 'REBUTTAL'}
+        <section class="panel">
+            <p>Waiting for {playerName(active?.challengerSlot ?? -1)} to add an optional rebuttal.</p>
+            {#if active?.defense}
+                <p class="quote">Defense: {active.defense}</p>
+            {/if}
+        </section>
     {/if}
 
     {#if phase === 'VOTE'}
         <section class="panel">
             <h2>Was the answer sincere?</h2>
             {#if active?.challengeReason}
-                <p class="quote">{active.challengeReason}</p>
+                <p class="quote">Challenge: {active.challengeReason}</p>
             {/if}
             {#if active?.defense}
-                <p class="quote">{active.defense}</p>
+                <p class="quote">Defense: {active.defense}</p>
             {/if}
-            <div class="row">
-                <Button
-                    variant="success"
-                    disabled={busy}
-                    onclick={() => run(() => api.vote(mySlot, 'SINCERE' as VerdictVote))}>Sincere</Button
-                >
-                <Button
-                    variant="danger"
-                    disabled={busy}
-                    onclick={() => run(() => api.vote(mySlot, 'BLUFF' as VerdictVote))}>Bluff</Button
-                >
-            </div>
+            {#if active?.rebuttal}
+                <p class="quote">Rebuttal: {active.rebuttal}</p>
+            {/if}
+            {#if myVote === 'SINCERE' || myVote === 'BLUFF'}
+                <p>You voted {myVote === 'SINCERE' ? 'Sincere' : 'Bluff'}. Waiting for the rest of the table.</p>
+            {:else}
+                <div class="row">
+                    <Button
+                        variant="success"
+                        disabled={busy}
+                        onclick={() => run(() => api.vote(mySlot, 'SINCERE' as VerdictVote))}>Sincere</Button
+                    >
+                    <Button
+                        variant="danger"
+                        disabled={busy}
+                        onclick={() => run(() => api.vote(mySlot, 'BLUFF' as VerdictVote))}>Bluff</Button
+                    >
+                </div>
+            {/if}
         </section>
     {/if}
 
     {#if phase === 'GIVE_CARD' && active?.giveFromSlot === mySlot}
         <section class="panel">
             <h2>Give a Dilemma to {playerName(active.giveToSlot ?? -1)}</h2>
+            <p class="hint">The challenge vote went against you. Choose one card to give away.</p>
             <ul class="hand">
                 {#each myHand as id}
                     <li>
@@ -270,12 +391,23 @@
                 {/each}
             </ul>
         </section>
+    {:else if phase === 'GIVE_CARD'}
+        <section class="panel">
+            <p>
+                Waiting for {playerName(active?.giveFromSlot ?? -1)} to give a Dilemma to
+                {playerName(active?.giveToSlot ?? -1)}.
+            </p>
+        </section>
+    {/if}
+
+    {#if !canAsk}
+        {@render handPanel()}
     {/if}
 
     {#if mySlot === (game.hostSlotIndex ?? 0) && phase !== 'GAME_OVER'}
         <section class="panel host">
             <Button variant="ghost" disabled={busy} onclick={() => run(() => api.hostAdvance(mySlot))}
-                >Host: skip timer</Button
+                >Skip timer</Button
             >
         </section>
     {/if}
@@ -291,9 +423,9 @@
                         <strong>{playerName(entry.askingSlot)}</strong> asked
                         <strong>{playerName(entry.answeringSlot)}</strong>:
                         {entry.prompt}
-                        → {entry.answer}
+                        → {replyLabel(entry.answer)}
                         {#if entry.dependsReason}({entry.dependsReason}){/if}
-                        · Reply {entry.replyWas}
+                        · Reply {replyLabel(entry.replyWas)}
                         ({entry.matched ? 'match' : 'miss'})
                         {#if entry.challenge}
                             · Challenge by {playerName(entry.challenge.challengerSlot)}:
@@ -359,11 +491,26 @@
         gap: 0.5rem;
         margin-bottom: 0.75rem;
     }
+    .reply-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+    .reply-bar h2,
+    .reply-bar .hint {
+        margin: 0;
+    }
     .reply {
         font-size: 1.5rem;
         font-weight: 700;
         letter-spacing: 0.05em;
         color: var(--game-accent, #f59e0b);
+        margin: 0;
+    }
+    .hand button:disabled {
+        opacity: 0.9;
+        cursor: default;
     }
     .prompt {
         font-size: 1.1rem;
@@ -378,8 +525,11 @@
     .error {
         color: #f87171;
     }
-    .muted {
-        opacity: 0.6;
+    .muted,
+    .hint {
+        opacity: 0.7;
+        margin: 0 0 0.65rem;
+        font-size: 0.9rem;
     }
     label {
         display: flex;

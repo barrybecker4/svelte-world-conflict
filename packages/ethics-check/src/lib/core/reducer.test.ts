@@ -186,8 +186,9 @@ describe('last-card challenge rules', () => {
         game.ethicsState.hands['1'] = [game.ethicsState.hands['1']![0]!];
         playToChallengeWindow(game, 1_000, rng, 'YES');
 
+        expect(game.ethicsState.phase).toBe('ASK');
         expect(() => reduce(game, { type: 'CHALLENGE', reason: 'Sounds like a bluff', actorSlot: 0 }, 1_000)).toThrow(
-            /Cannot challenge/
+            /Not the challenge window/
         );
     });
 
@@ -287,6 +288,32 @@ describe('timeouts', () => {
         expect(game.ethicsState.askingSlot).toBe((asker + 1) % 3);
         expect(game.ethicsState.active?.askingSlot).toBe(game.ethicsState.askingSlot);
         expect(game.ethicsState.active?.dilemmaId).toBeNull();
+    });
+
+    it('lets the asker pass automatically when they cannot challenge', () => {
+        const rng = rngFrom(16);
+        const game = makeGame(3, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'YES');
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        expect(game.ethicsState.active?.askerPassedChallenge).toBe(false);
+
+        const lastCardGame = makeGame(3, 1_000, rngFrom(17));
+        const asker = lastCardGame.ethicsState.askingSlot;
+        lastCardGame.ethicsState.hands[String(asker)] = lastCardGame.ethicsState.hands[String(asker)]!.slice(0, 2);
+        playToChallengeWindow(lastCardGame, 1_000, rngFrom(17), 'YES');
+        expect(lastCardGame.ethicsState.hands[String(asker)]).toHaveLength(1);
+        expect(lastCardGame.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        expect(lastCardGame.ethicsState.active?.askerPassedChallenge).toBe(true);
+    });
+
+    it('skips the challenge window when nobody can challenge', () => {
+        const rng = rngFrom(18);
+        const game = makeGame(3, 1_000, rng);
+        game.ethicsState.hands['1'] = [game.ethicsState.hands['1']![0]!];
+        playToChallengeWindow(game, 1_000, rng, 'YES');
+        expect(game.ethicsState.phase).toBe('ASK');
+        expect(game.ethicsState.askingSlot).toBe(1);
+        expect(game.ethicsState.turnIndex).toBe(1);
     });
 
     it('answers DEPENDS with No answer given when the answer timer expires', () => {

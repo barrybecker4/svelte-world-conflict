@@ -13,7 +13,7 @@
     },
     {
         "id": "civic-census-true-count",
-        "prompt": "A census form asks how many people live in your home. An extra person would affect local funding, but you dislike the government asking. Do you report the true number?",
+        "prompt": "A census form asks how many people live in your home. The true count helps decide local funding, but you dislike the government asking. Do you report the true number?",
         "tags": ["civic", "honesty"],
         "rating": "mature"
     },

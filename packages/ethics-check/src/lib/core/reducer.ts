@@ -1,15 +1,7 @@
 import { NO_ANSWER_REASON } from './constants';
 import { createEmptyActiveTurn, drawDilemma, drawReply } from './deal';
 import { setPhase } from './phases';
-import type {
-    EthicsAction,
-    EthicsGameState,
-    GameRecord,
-    Player,
-    Reply,
-    TurnLogEntry,
-    VerdictVote
-} from './types';
+import type { EthicsAction, EthicsGameState, GameRecord, Player, Reply, TurnLogEntry, VerdictVote } from './types';
 
 export class EthicsRuleError extends Error {
     constructor(message: string) {
@@ -156,6 +148,22 @@ function canChallenge(game: GameRecord, actorSlot: number): boolean {
     if (handOf(state, a.answeringSlot).length === 1) return false;
     if (actorSlot === a.answeringSlot) return false;
     return true;
+}
+
+function anyoneCanChallenge(game: GameRecord): boolean {
+    return occupiedSlots(game).some(slot => canChallenge(game, slot));
+}
+
+function openChallengeWindow(game: GameRecord, now: number): void {
+    const state = game.ethicsState;
+    const a = state.active!;
+    setPhase(state, 'CHALLENGE_WINDOW', now);
+    if (!canChallenge(game, a.askingSlot)) {
+        a.askerPassedChallenge = true;
+    }
+    if (!anyoneCanChallenge(game)) {
+        finishTurnWithoutChallenge(game, now);
+    }
 }
 
 function resolveVotes(game: GameRecord, now: number): void {
@@ -374,11 +382,7 @@ function applyChallenge(
     return game;
 }
 
-function applyDefense(
-    game: GameRecord,
-    action: Extract<EthicsAction, { type: 'DEFENSE' }>,
-    now: number
-): GameRecord {
+function applyDefense(game: GameRecord, action: Extract<EthicsAction, { type: 'DEFENSE' }>, now: number): GameRecord {
     const state = game.ethicsState;
     if (state.phase !== 'DEFENSE') throw new EthicsRuleError('Not the defense phase');
     const a = state.active!;
@@ -391,11 +395,7 @@ function applyDefense(
     return game;
 }
 
-function applyRebuttal(
-    game: GameRecord,
-    action: Extract<EthicsAction, { type: 'REBUTTAL' }>,
-    now: number
-): GameRecord {
+function applyRebuttal(game: GameRecord, action: Extract<EthicsAction, { type: 'REBUTTAL' }>, now: number): GameRecord {
     const state = game.ethicsState;
     if (state.phase !== 'REBUTTAL') throw new EthicsRuleError('Not the rebuttal phase');
     const a = state.active!;
@@ -406,11 +406,7 @@ function applyRebuttal(
     return game;
 }
 
-function applyVote(
-    game: GameRecord,
-    action: Extract<EthicsAction, { type: 'VOTE' }>,
-    now: number
-): GameRecord {
+function applyVote(game: GameRecord, action: Extract<EthicsAction, { type: 'VOTE' }>, now: number): GameRecord {
     const state = game.ethicsState;
     if (state.phase !== 'VOTE') throw new EthicsRuleError('Not the vote phase');
     if (!occupiedSlots(game).includes(action.actorSlot)) throw new EthicsRuleError('Not seated');
@@ -483,7 +479,7 @@ export function applyTimeout(game: GameRecord, now: number, rng: () => number = 
                 state.active = null;
                 return game;
             }
-            setPhase(state, 'CHALLENGE_WINDOW', now);
+            openChallengeWindow(game, now);
             game.lastMoveAt = now;
             return game;
         }

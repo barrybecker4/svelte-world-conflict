@@ -165,7 +165,7 @@
                     </span>
                     <span class="player-meta">
                         <span class="hand-count" data-testid="hand-count-{player.slotIndex}">{count}</span>
-                        {#if cs.oneCardAnnounced.includes(player.slotIndex)}
+                        {#if count === 1 && cs.oneCardAnnounced.includes(player.slotIndex)}
                             <span class="badge">1 left</span>
                         {/if}
                         {#if role}

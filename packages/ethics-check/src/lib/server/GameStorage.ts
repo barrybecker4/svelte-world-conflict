@@ -152,7 +152,7 @@ export class GameStorage {
                     game.lastUpdateAt = saved.lastUpdateAt;
                 }
             } catch (error) {
-                if (previous?.status === 'PENDING' && error instanceof RemoteVersionConflictError) throw error;
+                if (error instanceof RemoteVersionConflictError) throw error;
             }
             await this.kv.put(key, game);
             await this.removeFromOpenGamesList(game.gameId);

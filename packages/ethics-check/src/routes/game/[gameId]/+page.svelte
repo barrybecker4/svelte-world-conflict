@@ -20,7 +20,7 @@
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
     import { VERSION } from '#lib/version.js';
-    import type { EthicsGameState, GameRecord } from '#lib/game/types.js';
+    import type { GameRecord } from '#lib/game/types.js';
 
     const storage = createClientStorage({ prefix: 'echeck_' });
 
@@ -64,43 +64,12 @@
         }
     }
 
-    function handleWsGameUpdate(
-        raw: EthicsGameState & {
-            status?: string;
-            rematchGameId?: string;
-            players?: GameRecord['players'];
-            maxPlayers?: number;
-            hostSlotIndex?: number;
-        }
-    ) {
-        if (!raw || typeof raw !== 'object' || !('phase' in raw)) return;
-        const { status, rematchGameId, players, maxPlayers, hostSlotIndex, ...ethicsState } = raw;
+    function handleWsGameUpdate() {
         if (!game) return;
-        game = {
-            ...game,
-            ethicsState: ethicsState as EthicsGameState,
-            status: (status as GameRecord['status']) ?? game.status,
-            ...(players ? { players } : {}),
-            ...(typeof maxPlayers === 'number' ? { maxPlayers } : {}),
-            ...(typeof hostSlotIndex === 'number' ? { hostSlotIndex } : {}),
-            ...(rematchGameId ? { rematchGameId } : {})
-        };
-        if (game.status === 'COMPLETED' || ethicsState.phase === 'GAME_OVER') {
-            phase = 'completed';
-        } else if (game.status === 'ACTIVE') {
-            phase = 'playing';
-        }
+        void loadGame({ silent: true });
     }
 
-    useWaitingRoomSync<
-        EthicsGameState & {
-            status?: string;
-            rematchGameId?: string;
-            players?: GameRecord['players'];
-            maxPlayers?: number;
-            hostSlotIndex?: number;
-        }
-    >({
+    useWaitingRoomSync({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
@@ -116,6 +85,22 @@
         }
     });
 
+    $effect(() => {
+        if (phase !== 'playing' || !game || game.status !== 'ACTIVE') return;
+        const endsAt = game.ethicsState.phaseEndsAt;
+        if (!Number.isFinite(endsAt) || endsAt <= 0) return;
+        let cancelled = false;
+        const remaining = endsAt - Date.now();
+        const delay = remaining > 0 ? remaining + 80 : 300;
+        const timer = setTimeout(() => {
+            if (!cancelled) void loadGame({ silent: true });
+        }, delay);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    });
+
     async function loadGame(opts?: { silent?: boolean }) {
         const silent = opts?.silent === true;
         if (!silent) {
@@ -124,7 +109,9 @@
         }
         try {
             const creator = storage.loadGameCreator(gameId);
-            const slotHint = creator && typeof creator.playerSlotIndex === 'number' ? creator.playerSlotIndex : null;
+            const slotHint =
+                mySlotIndex ??
+                (creator && typeof creator.playerSlotIndex === 'number' ? creator.playerSlotIndex : null);
             const api = new GameApiClient(gameId);
             const data = await api.getGameState(slotHint);
 
