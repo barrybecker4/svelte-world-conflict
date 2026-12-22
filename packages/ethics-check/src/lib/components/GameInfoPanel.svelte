@@ -8,7 +8,7 @@
         IconButton,
         TruncatedName
     } from 'shared-ui';
-    import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
+    import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import { VERSION } from '#lib/version.js';
     import type { EthicsPhase, GameRecord } from '#lib/game/types.js';
 
@@ -50,6 +50,7 @@
 
     let showFeedbackDialog = $state(false);
     let now = $state(Date.now());
+    let lastTickSecond = $state<number | null>(null);
 
     $effect(() => {
         const id = setInterval(() => {
@@ -58,12 +59,20 @@
         return () => clearInterval(id);
     });
 
+    $effect(() => {
+        audioSystem.initializeAudio?.();
+    });
+
     const cs = $derived(game.ethicsState);
     const namedPlayers = $derived(game.players.filter(p => p.name.trim()));
     const localPlayer = $derived(
         mySlotIndex !== null ? game.players.find(p => p.slotIndex === mySlotIndex) : undefined
     );
-    const secondsLeft = $derived(Math.max(0, Math.ceil((cs.phaseEndsAt - now) / 1000)));
+    const timerActive = $derived(!isGameOver && cs.phaseEndsAt > 0);
+    const secondsLeft = $derived(timerActive ? Math.max(0, Math.ceil((cs.phaseEndsAt - now) / 1000)) : 0);
+    const countdownTicks = $derived(
+        timerActive && cs.phase !== 'REVEAL' && cs.phase !== 'JUDGE' && secondsLeft > 0 && secondsLeft <= 10
+    );
     const askingName = $derived(game.players.find(p => p.slotIndex === cs.askingSlot)?.name ?? `P${cs.askingSlot}`);
     const answeringSlot = $derived(cs.active?.answeringSlot ?? null);
     const lastTurn = $derived(cs.turnLog.length > 0 ? cs.turnLog[cs.turnLog.length - 1] : null);
@@ -72,6 +81,25 @@
     const deckLabel = $derived(
         cs.tagFilter.length > 0 ? `${cs.ratingCap} · ${cs.tagFilter.length} tags` : `${cs.ratingCap} · all tags`
     );
+    const timerLabel = $derived(
+        cs.timersEnabled === false ? 'Off' : `${Math.round((cs.timeLimitMs ?? 60_000) / 60_000)} min`
+    );
+
+    function formatSeconds(total: number): string {
+        const minutes = Math.floor(total / 60);
+        const seconds = total % 60;
+        return minutes > 0 ? `${minutes}:${String(seconds).padStart(2, '0')}` : `${seconds}s`;
+    }
+
+    $effect(() => {
+        if (!countdownTicks) {
+            lastTickSecond = null;
+            return;
+        }
+        if (lastTickSecond === secondsLeft) return;
+        lastTickSecond = secondsLeft;
+        playSoundSafe(audioSystem, SOUNDS.COUNTDOWN_TICK);
+    });
 
     function handCount(slot: number): number {
         const h = cs.hands[String(slot)];
@@ -104,10 +132,10 @@
             <span>Phase</span>
             <strong data-testid="game-phase">{PHASE_LABELS[cs.phase]}</strong>
         </div>
-        {#if !isGameOver}
+        {#if !isGameOver && timerActive}
             <div class="stat-row" class:urgent={secondsLeft <= 10}>
                 <span>Time left</span>
-                <strong data-testid="game-timer">{secondsLeft}s</strong>
+                <strong data-testid="game-timer">{formatSeconds(secondsLeft)}</strong>
             </div>
             <div class="stat-row">
                 <span>Asking</span>
@@ -133,6 +161,10 @@
         <div class="stat-row">
             <span>Deck</span>
             <strong data-testid="deck-settings">{deckLabel}</strong>
+        </div>
+        <div class="stat-row">
+            <span>Timer</span>
+            <strong data-testid="timer-settings">{timerLabel}</strong>
         </div>
         {#if lastTurn}
             <p class="last-turn" data-testid="last-turn">

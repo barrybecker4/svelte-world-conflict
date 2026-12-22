@@ -12,7 +12,7 @@ export {
 export { durationForPhase, setPhase } from './phases';
 export { reduce, advancePhases, applyTimeout, EthicsRuleError } from './reducer';
 export { redactGameForSlot } from './redact';
-export { allDilemmas, getDilemmaById, listDilemmas, listAllTags } from './dilemmaBank';
+export { allDilemmas, getDilemmaById, listDilemmas, listDilemmasByRatings, listAllTags } from './dilemmaBank';
 export {
     stubJudgeDecision,
     scoreJudgeDecision,

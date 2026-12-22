@@ -77,6 +77,8 @@ function baseState(partial: Partial<EthicsGameState> = {}): EthicsGameState {
         winnerSlot: null,
         ratingCap: 'teen',
         tagFilter: [],
+        timersEnabled: true,
+        timeLimitMs: 60_000,
         oneCardAnnounced: [],
         judgeMode: true,
         judgeVerdict: null,
@@ -133,11 +135,7 @@ function gameWithActive(
     };
 }
 
-function logEntry(
-    dilemmaId: string,
-    answer: 'YES' | 'NO' | 'DEPENDS',
-    answeringSlot = 1
-): TurnLogEntry {
+function logEntry(dilemmaId: string, answer: 'YES' | 'NO' | 'DEPENDS', answeringSlot = 1): TurnLogEntry {
     return {
         turnIndex: 0,
         askingSlot: 0,

@@ -1,50 +1,40 @@
-import {
-    ANSWER_MS,
-    ASK_MS,
-    CHALLENGE_PLEA_MS,
-    CHALLENGE_WINDOW_MS,
-    DEFENSE_MS,
-    GIVE_CARD_MS,
-    JUDGE_MS,
-    REBUTTAL_MS,
-    REVEAL_MS,
-    VOTE_MS
-} from './constants';
-import type { EthicsPhase } from './types';
+import { DEFAULT_TIME_LIMIT_MS, DEFAULT_TIMERS_ENABLED, JUDGE_MS, REVEAL_MS } from './constants';
+import type { EthicsGameState, EthicsPhase } from './types';
 
-export function durationForPhase(phase: EthicsPhase): number {
+export function timersEnabledFor(state: Pick<EthicsGameState, 'timersEnabled'>): boolean {
+    return state.timersEnabled ?? DEFAULT_TIMERS_ENABLED;
+}
+
+export function timeLimitMsFor(state: Pick<EthicsGameState, 'timeLimitMs'>): number {
+    return state.timeLimitMs && state.timeLimitMs > 0 ? state.timeLimitMs : DEFAULT_TIME_LIMIT_MS;
+}
+
+export function durationForPhase(
+    phase: EthicsPhase,
+    state: Pick<EthicsGameState, 'timersEnabled' | 'timeLimitMs'> = {
+        timersEnabled: DEFAULT_TIMERS_ENABLED,
+        timeLimitMs: DEFAULT_TIME_LIMIT_MS
+    }
+): number {
     switch (phase) {
-        case 'ASK':
-            return ASK_MS;
-        case 'ANSWER':
-            return ANSWER_MS;
         case 'REVEAL':
             return REVEAL_MS;
-        case 'CHALLENGE_WINDOW':
-            return CHALLENGE_WINDOW_MS;
-        case 'CHALLENGE_PLEA':
-            return CHALLENGE_PLEA_MS;
-        case 'DEFENSE':
-            return DEFENSE_MS;
-        case 'REBUTTAL':
-            return REBUTTAL_MS;
-        case 'VOTE':
-            return VOTE_MS;
         case 'JUDGE':
             return JUDGE_MS;
-        case 'GIVE_CARD':
-            return GIVE_CARD_MS;
         case 'GAME_OVER':
             return Number.MAX_SAFE_INTEGER;
+        default:
+            return timersEnabledFor(state) ? timeLimitMsFor(state) : 0;
     }
 }
 
 export function setPhase(
-    state: { phase: EthicsPhase; phaseStartedAt: number; phaseEndsAt: number },
+    state: Pick<EthicsGameState, 'phase' | 'phaseStartedAt' | 'phaseEndsAt' | 'timersEnabled' | 'timeLimitMs'>,
     phase: EthicsPhase,
     now: number
 ): void {
     state.phase = phase;
     state.phaseStartedAt = now;
-    state.phaseEndsAt = now + durationForPhase(phase);
+    const duration = durationForPhase(phase, state);
+    state.phaseEndsAt = duration > 0 && duration < Number.MAX_SAFE_INTEGER ? now + duration : 0;
 }

@@ -29,7 +29,10 @@ export function createRematchRecord(
         hostSlotIndex: source.hostSlotIndex ?? 0,
         maxPlayers: source.maxPlayers,
         players,
-        ethicsState: createPendingEthicsState(source.ethicsState.ratingCap, source.ethicsState.tagFilter),
+        ethicsState: createPendingEthicsState(source.ethicsState.ratingCap, source.ethicsState.tagFilter, {
+            timersEnabled: source.ethicsState.timersEnabled,
+            timeLimitMs: source.ethicsState.timeLimitMs
+        }),
         createdAt: now,
         lastMoveAt: now,
         lastUpdateAt: now,

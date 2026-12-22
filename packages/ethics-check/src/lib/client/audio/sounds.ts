@@ -1,19 +1,16 @@
-/**
- * Sound definitions for Tic-tac-toe
- * Win and defeat synthesized sounds
- */
-
 import type { SoundConfig } from 'multiplayer-framework/shared';
 import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 
 export const SOUNDS = {
     GAME_WON: 'victory',
-    GAME_LOST: 'defeat'
+    GAME_LOST: 'defeat',
+    COUNTDOWN_TICK: 'countdown-tick'
 } as const;
 
 export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
 
 const VICTORY_VOLUME = VOLUME_LEVELS.VICTORY;
+const TICK_VOLUME = 0.08;
 
 export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
     [SOUNDS.GAME_WON]: {
@@ -38,5 +35,11 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         ],
         volume: VICTORY_VOLUME,
         length: 0.6
+    },
+    [SOUNDS.COUNTDOWN_TICK]: {
+        type: 'note',
+        frequencies: [{ t: 0, p: 880, d: 0.5 }],
+        volume: TICK_VOLUME,
+        length: 0.05
     }
 };

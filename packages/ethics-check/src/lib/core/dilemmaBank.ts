@@ -14,12 +14,21 @@ export function getDilemmaById(id: string): Dilemma | undefined {
     return byId.get(id);
 }
 
-export function listDilemmas(ratingCap: ContentRating, tagFilter: string[] = []): Dilemma[] {
+function matchesTags(dilemma: Dilemma, tagFilter: string[]): boolean {
+    if (tagFilter.length === 0) return true;
     const tags = tagFilter.map(t => t.toLowerCase());
+    return dilemma.tags.some(t => tags.includes(t.toLowerCase()));
+}
+
+export function listDilemmas(ratingCap: ContentRating, tagFilter: string[] = []): Dilemma[] {
+    return allDilemmas.filter(d => ratingAllowed(d.rating, ratingCap) && matchesTags(d, tagFilter));
+}
+
+/** Empty `ratings` shows every content level. Otherwise only the selected levels. */
+export function listDilemmasByRatings(ratings: ContentRating[], tagFilter: string[] = []): Dilemma[] {
     return allDilemmas.filter(d => {
-        if (!ratingAllowed(d.rating, ratingCap)) return false;
-        if (tags.length === 0) return true;
-        return d.tags.some(t => tags.includes(t.toLowerCase()));
+        if (ratings.length > 0 && !ratings.includes(d.rating)) return false;
+        return matchesTags(d, tagFilter);
     });
 }
 

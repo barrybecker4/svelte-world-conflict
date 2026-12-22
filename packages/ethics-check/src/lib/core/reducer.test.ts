@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASK_MS, NO_ANSWER_REASON, PLAYER_COLORS, handSizeForPlayerCount } from './constants';
+import { NO_ANSWER_REASON, PLAYER_COLORS, handSizeForPlayerCount } from './constants';
 import { dealInitialState } from './deal';
 import { EthicsRuleError, applyTimeout, reduce } from './reducer';
 import type { GameRecord, Player, Reply, VerdictVote } from './types';
@@ -30,7 +30,7 @@ function makeGame(playerCount: number, now = 1_000, rng: () => number = rngFrom(
         hostSlotIndex: 0,
         players,
         maxPlayers: playerCount,
-        ethicsState: dealInitialState(players, [...FAKE_IDS], 'mature', [], now, now + ASK_MS, rng),
+        ethicsState: dealInitialState(players, [...FAKE_IDS], 'mature', [], now, rng),
         createdAt: now,
         lastMoveAt: now,
         lastUpdateAt: now
@@ -196,14 +196,45 @@ describe('last-card challenge rules', () => {
 
     it('blocks a last-card bystander after the asker passes', () => {
         const rng = rngFrom(8);
+        const game = makeGame(4, 1_000, rng);
+        game.ethicsState.hands['3'] = [game.ethicsState.hands['3']![0]!];
+        playToChallengeWindow(game, 1_000, rng, 'NO');
+        reduce(game, { type: 'PASS_CHALLENGE', actorSlot: 0 }, 1_000);
+
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        expect(() => reduce(game, { type: 'CHALLENGE', reason: 'I want that card', actorSlot: 3 }, 1_000)).toThrow(
+            /Cannot challenge/
+        );
+    });
+
+    it('closes the window when the asker passes and nobody else can challenge', () => {
+        const rng = rngFrom(8);
         const game = makeGame(3, 1_000, rng);
         game.ethicsState.hands['2'] = [game.ethicsState.hands['2']![0]!];
         playToChallengeWindow(game, 1_000, rng, 'NO');
         reduce(game, { type: 'PASS_CHALLENGE', actorSlot: 0 }, 1_000);
+        expect(game.ethicsState.phase).toBe('ASK');
+    });
 
-        expect(() => reduce(game, { type: 'CHALLENGE', reason: 'I want that card', actorSlot: 2 }, 1_000)).toThrow(
-            /Cannot challenge/
-        );
+    it('ends the challenge window when the two-player asker passes', () => {
+        const rng = rngFrom(19);
+        const game = makeGame(2, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'NO');
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        reduce(game, { type: 'PASS_CHALLENGE', actorSlot: 0 }, 1_000);
+        expect(game.ethicsState.phase).toBe('ASK');
+        expect(game.ethicsState.turnIndex).toBe(1);
+    });
+
+    it('ends the challenge window after every eligible player passes', () => {
+        const rng = rngFrom(20);
+        const game = makeGame(3, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'NO');
+        reduce(game, { type: 'PASS_CHALLENGE', actorSlot: 0 }, 1_000);
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        reduce(game, { type: 'PASS_CHALLENGE', actorSlot: 2 }, 1_000);
+        expect(game.ethicsState.phase).toBe('ASK');
+        expect(game.ethicsState.turnIndex).toBe(1);
     });
 });
 
@@ -279,6 +310,19 @@ describe('winning', () => {
 });
 
 describe('timeouts', () => {
+    it('does not skip an untimed ask', () => {
+        const rng = rngFrom(15);
+        const game = makeGame(3, 1_000, rng);
+        game.ethicsState.timersEnabled = false;
+        game.ethicsState.phaseEndsAt = 0;
+        const asker = game.ethicsState.askingSlot;
+        applyTimeout(game, 1_000_000, rng);
+
+        expect(game.ethicsState.phase).toBe('ASK');
+        expect(game.ethicsState.askingSlot).toBe(asker);
+        expect(game.ethicsState.turnIndex).toBe(0);
+    });
+
     it('skips the asking turn when the ask timer expires', () => {
         const rng = rngFrom(14);
         const game = makeGame(3, 1_000, rng);

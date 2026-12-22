@@ -32,6 +32,19 @@ export const VOTE_MS = 20_000;
 export const JUDGE_MS = 4_000;
 export const GIVE_CARD_MS = 30_000;
 
+export const DEFAULT_TIMERS_ENABLED = true;
+export const TIME_LIMIT_MINUTES = [1, 2, 3] as const;
+export type TimeLimitMinutes = (typeof TIME_LIMIT_MINUTES)[number];
+export const DEFAULT_TIME_LIMIT_MINUTES: TimeLimitMinutes = 1;
+export const DEFAULT_TIME_LIMIT_MS = DEFAULT_TIME_LIMIT_MINUTES * 60_000;
+
+export function timeLimitMsFromMinutes(minutes: number): number {
+    const clamped = TIME_LIMIT_MINUTES.includes(minutes as TimeLimitMinutes)
+        ? (minutes as TimeLimitMinutes)
+        : DEFAULT_TIME_LIMIT_MINUTES;
+    return clamped * 60_000;
+}
+
 export const RATING_ORDER: ContentRating[] = ['everyone', 'teen', 'mature'];
 
 export const ALL_TAGS = [

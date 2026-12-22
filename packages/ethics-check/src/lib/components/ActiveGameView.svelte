@@ -14,7 +14,6 @@
 
     let selectedDilemma = $state<string | null>(null);
     let targetSlot = $state<number | null>(null);
-    let embellishment = $state('');
     let dependsReason = $state('');
     let wantsDepends = $state(false);
     let challengeReason = $state('');
@@ -38,7 +37,6 @@
         void cs.turnIndex;
         selectedDilemma = null;
         targetSlot = soleTarget;
-        embellishment = '';
         dependsReason = '';
         wantsDepends = false;
         challengeReason = '';
@@ -171,17 +169,13 @@
                     {/each}
                 </div>
             {/if}
-            <label>
-                Optional embellishment
-                <input bind:value={embellishment} maxlength="280" placeholder="Slight wording tweak…" />
-            </label>
             <Button
                 variant="primary"
                 disabled={!selectedDilemma || targetSlot === null || busy}
                 onclick={() =>
                     selectedDilemma != null &&
                     targetSlot != null &&
-                    run(() => api.ask(mySlot, selectedDilemma!, targetSlot!, embellishment || undefined))}
+                    run(() => api.ask(mySlot, selectedDilemma!, targetSlot!))}
             >
                 Ask
             </Button>
@@ -196,9 +190,6 @@
         <section class="panel dilemma">
             <h2>Dilemma</h2>
             <p class="prompt">{active.promptText ?? dilemmaPrompt(active.dilemmaId)}</p>
-            {#if active.embellishment}
-                <p class="embellish">Embellishment: {active.embellishment}</p>
-            {/if}
             <p>
                 {playerName(active.askingSlot)} asked {playerName(active.answeringSlot ?? -1)}
             </p>
@@ -270,6 +261,9 @@
     {/if}
 
     {#if phase === 'CHALLENGE_WINDOW'}
+        {@const passedChallenge = (active?.challengePassedSlots ?? []).includes(mySlot)}
+        {@const myChallengeTurn =
+            canChallengeNow() && (active?.askingSlot === mySlot || active?.askerPassedChallenge) && !passedChallenge}
         <section class="panel">
             <h2>Challenge?</h2>
             {#if active?.answeringSlot === mySlot}
@@ -277,13 +271,10 @@
             {:else}
                 {#if active?.askingSlot === mySlot && !active.askerPassedChallenge}
                     <p class="hint">You asked this Dilemma, so you get the first chance to challenge or pass.</p>
-                    <div class="row">
-                        <Button variant="ghost" disabled={busy} onclick={() => run(() => api.passChallenge(mySlot))}
-                            >Pass</Button
-                        >
-                    </div>
                 {:else if active?.askingSlot !== mySlot && !active?.askerPassedChallenge}
                     <p>Waiting for {playerName(active?.askingSlot ?? -1)} to challenge or pass.</p>
+                {:else if passedChallenge}
+                    <p class="hint">You passed. Waiting to see if anyone challenges.</p>
                 {/if}
                 {#if !canChallengeNow()}
                     <p class="hint">
@@ -295,7 +286,12 @@
                             You cannot challenge this answer.
                         {/if}
                     </p>
-                {:else if (active?.askingSlot === mySlot || active?.askerPassedChallenge) && active?.answeringSlot !== mySlot}
+                {:else if myChallengeTurn}
+                    <div class="row">
+                        <Button variant="ghost" disabled={busy} onclick={() => run(() => api.passChallenge(mySlot))}
+                            >Pass</Button
+                        >
+                    </div>
                     <label>
                         Why was that answer dishonest?
                         <textarea bind:value={challengeReason} rows="3" maxlength="500"></textarea>
@@ -416,8 +412,8 @@
         <section class="panel">
             <h2>Give a Dilemma to {playerName(active.giveToSlot ?? -1)}</h2>
             <p class="hint">
-                {cs.judgeMode ? 'The judge ruled against you.' : 'The challenge vote went against you.'} Choose one
-                card to give away.
+                {cs.judgeMode ? 'The judge ruled against you.' : 'The challenge vote went against you.'} Choose one card to
+                give away.
             </p>
             <ul class="hand">
                 {#each myHand as id}
@@ -440,14 +436,6 @@
 
     {#if !canAsk}
         {@render handPanel()}
-    {/if}
-
-    {#if mySlot === (game.hostSlotIndex ?? 0) && phase !== 'GAME_OVER'}
-        <section class="panel host">
-            <Button variant="ghost" disabled={busy} onclick={() => run(() => api.hostAdvance(mySlot))}
-                >Skip timer</Button
-            >
-        </section>
     {/if}
 
     <section class="panel log">
@@ -580,7 +568,6 @@
         margin: 0.5rem 0;
         font-size: 0.9rem;
     }
-    input,
     textarea {
         background: #09090b;
         border: 1px solid #3f3f46;

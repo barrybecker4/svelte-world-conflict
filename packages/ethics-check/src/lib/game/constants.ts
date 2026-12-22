@@ -17,5 +17,11 @@ export {
     ALL_TAGS,
     RATING_ORDER,
     NO_ANSWER_REASON,
-    handSizeForPlayerCount
+    handSizeForPlayerCount,
+    ratingAllowed,
+    DEFAULT_TIMERS_ENABLED,
+    TIME_LIMIT_MINUTES,
+    DEFAULT_TIME_LIMIT_MINUTES,
+    DEFAULT_TIME_LIMIT_MS,
+    timeLimitMsFromMinutes
 } from '#lib/core/constants.js';

@@ -79,6 +79,7 @@ export interface ActiveTurn {
     matched: boolean | null;
     challengerSlot: number | null;
     askerPassedChallenge: boolean;
+    challengePassedSlots: number[];
     challengeReason: string | null;
     defense: string | null;
     rebuttal: string | null;
@@ -105,6 +106,10 @@ export interface EthicsGameState {
     winnerSlot: number | null;
     ratingCap: ContentRating;
     tagFilter: string[];
+    /** When false, player-decision phases wait until someone acts. Reveal/judge still auto-advance. */
+    timersEnabled: boolean;
+    /** Player-decision time limit when timers are enabled. */
+    timeLimitMs: number;
     oneCardAnnounced: number[];
     /** Two-human games: AI judge rules Challenges instead of a table vote. */
     judgeMode: boolean;

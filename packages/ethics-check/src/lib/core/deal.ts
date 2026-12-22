@@ -1,12 +1,9 @@
 import { shuffleInPlace } from 'multiplayer-framework/shared';
-import { handSizeForPlayerCount, REPLIES } from './constants';
+import { DEFAULT_TIME_LIMIT_MS, DEFAULT_TIMERS_ENABLED, handSizeForPlayerCount, REPLIES } from './constants';
+import { durationForPhase } from './phases';
 import type { ActiveTurn, EthicsGameState, ContentRating, Dilemma, Player, Reply } from './types';
 
-export function filterDilemmas(
-    all: Dilemma[],
-    ratingCap: ContentRating,
-    tagFilter: string[]
-): Dilemma[] {
+export function filterDilemmas(all: Dilemma[], ratingCap: ContentRating, tagFilter: string[]): Dilemma[] {
     const tags = tagFilter.map(t => t.toLowerCase());
     return all.filter(d => {
         const ratingOk =
@@ -66,6 +63,7 @@ export function createEmptyActiveTurn(askingSlot: number): ActiveTurn {
         matched: null,
         challengerSlot: null,
         askerPassedChallenge: false,
+        challengePassedSlots: [],
         challengeReason: null,
         defense: null,
         rebuttal: null,
@@ -82,8 +80,8 @@ export function dealInitialState(
     ratingCap: ContentRating,
     tagFilter: string[],
     now: number,
-    phaseEndsAt: number,
-    rng: () => number = Math.random
+    rng: () => number = Math.random,
+    timer: { timersEnabled?: boolean; timeLimitMs?: number } = {}
 ): EthicsGameState {
     const named = players.filter(p => p.name.trim());
     const n = named.length;
@@ -109,11 +107,14 @@ export function dealInitialState(
     }
 
     const firstAsker = named[0]!.slotIndex;
+    const timersEnabled = timer.timersEnabled ?? DEFAULT_TIMERS_ENABLED;
+    const timeLimitMs = timer.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS;
+    const askDuration = durationForPhase('ASK', { timersEnabled, timeLimitMs });
 
     return {
         phase: 'ASK',
         phaseStartedAt: now,
-        phaseEndsAt,
+        phaseEndsAt: askDuration > 0 ? now + askDuration : 0,
         turnIndex: 0,
         askingSlot: firstAsker,
         hands,
@@ -127,6 +128,8 @@ export function dealInitialState(
         winnerSlot: null,
         ratingCap,
         tagFilter,
+        timersEnabled,
+        timeLimitMs,
         oneCardAnnounced: [],
         judgeMode: n === 2,
         judgeVerdict: null,

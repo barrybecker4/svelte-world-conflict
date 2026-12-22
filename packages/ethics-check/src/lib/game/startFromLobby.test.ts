@@ -33,6 +33,18 @@ describe('startFromLobby judge mode', () => {
         expect(game.ethicsState.judgeMode).toBe(true);
         expect(game.ethicsState.hands['0']).toHaveLength(5);
         expect(game.ethicsState.hands['1']).toHaveLength(5);
+        expect(game.ethicsState.timersEnabled).toBe(true);
+        expect(game.ethicsState.timeLimitMs).toBe(60_000);
+        expect(game.ethicsState.phaseEndsAt).toBe(61_000);
+    });
+
+    it('starts untimed when the lobby disabled timers', () => {
+        const game = pendingGame(2, 2);
+        game.ethicsState.timersEnabled = false;
+        game.ethicsState.timeLimitMs = 180_000;
+        activateGameFromLobby(game, 1_000);
+        expect(game.ethicsState.timersEnabled).toBe(false);
+        expect(game.ethicsState.phaseEndsAt).toBe(0);
     });
 
     it('does not enable judge mode for three or more humans', () => {

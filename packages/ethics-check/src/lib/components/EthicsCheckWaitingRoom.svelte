@@ -42,14 +42,20 @@
         joinMode: 'single',
         hostCanStartWithOpenSlots: false,
         startWithCurrentPlayers: true,
-        settingsLine: game => ({
-            prefix: 'Deck',
-            text: `${game?.ethicsState?.ratingCap ?? 'teen'} · ${
+        settingsLine: game => {
+            const tags =
                 (game?.ethicsState?.tagFilter?.length ?? 0) > 0
                     ? `${game!.ethicsState.tagFilter.length} tags`
-                    : 'all tags'
-            }`
-        }),
+                    : 'all tags';
+            const timer =
+                game?.ethicsState?.timersEnabled === false
+                    ? 'timer off'
+                    : `${Math.round((game?.ethicsState?.timeLimitMs ?? 60_000) / 60_000)} min`;
+            return {
+                prefix: 'Deck',
+                text: `${game?.ethicsState?.ratingCap ?? 'teen'} · ${tags} · ${timer}`
+            };
+        },
         copy: {
             loadingText: 'Loading Ethics Check…',
             joinTitle: 'Join this game',

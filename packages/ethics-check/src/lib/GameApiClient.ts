@@ -32,13 +32,21 @@ export class GameApiClient {
 
     static async createGame(
         playerName: string,
-        opts?: { maxPlayers?: number; ratingCap?: ContentRating; tagFilter?: string[] }
+        opts?: {
+            maxPlayers?: number;
+            ratingCap?: ContentRating;
+            tagFilter?: string[];
+            timersEnabled?: boolean;
+            timeLimitMinutes?: number;
+        }
     ): Promise<CreateGameResponse> {
         return postNamedSeatCreate({
             playerName,
             maxPlayers: opts?.maxPlayers,
             ratingCap: opts?.ratingCap,
-            tagFilter: opts?.tagFilter
+            tagFilter: opts?.tagFilter,
+            timersEnabled: opts?.timersEnabled,
+            timeLimitMinutes: opts?.timeLimitMinutes
         }) as Promise<CreateGameResponse>;
     }
 
@@ -79,16 +87,8 @@ export class GameApiClient {
         );
     }
 
-    async answer(
-        playerSlotIndex: number,
-        answer: Reply,
-        dependsReason?: string
-    ): Promise<{ game: GameRecord }> {
-        return postJson(
-            `/api/game/${this.gameId}/answer`,
-            { playerSlotIndex, answer, dependsReason },
-            'answer'
-        );
+    async answer(playerSlotIndex: number, answer: Reply, dependsReason?: string): Promise<{ game: GameRecord }> {
+        return postJson(`/api/game/${this.gameId}/answer`, { playerSlotIndex, answer, dependsReason }, 'answer');
     }
 
     async passChallenge(playerSlotIndex: number): Promise<{ game: GameRecord }> {

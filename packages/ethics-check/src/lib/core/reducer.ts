@@ -161,6 +161,16 @@ function anyoneCanChallenge(game: GameRecord): boolean {
     return occupiedSlots(game).some(slot => canChallenge(game, slot));
 }
 
+function eligibleChallengers(game: GameRecord): number[] {
+    return occupiedSlots(game).filter(slot => canChallenge(game, slot));
+}
+
+function allEligibleChallengersPassed(game: GameRecord): boolean {
+    const passed = game.ethicsState.active?.challengePassedSlots ?? [];
+    const eligible = eligibleChallengers(game);
+    return eligible.length > 0 && eligible.every(slot => passed.includes(slot));
+}
+
 function openChallengeWindow(game: GameRecord, now: number): void {
     const state = game.ethicsState;
     const a = state.active!;
@@ -380,13 +390,22 @@ function applyPassChallenge(
     const state = game.ethicsState;
     if (state.phase !== 'CHALLENGE_WINDOW') throw new EthicsRuleError('Not the challenge window');
     const a = state.active!;
+    a.challengePassedSlots = a.challengePassedSlots ?? [];
+    if (!canChallenge(game, action.actorSlot)) throw new EthicsRuleError('Cannot pass this challenge window');
+    if (action.actorSlot !== a.askingSlot && !a.askerPassedChallenge) {
+        throw new EthicsRuleError('Asking player has first chance to challenge');
+    }
+    if (!a.challengePassedSlots.includes(action.actorSlot)) {
+        a.challengePassedSlots = [...a.challengePassedSlots, action.actorSlot];
+    }
     if (action.actorSlot === a.askingSlot) {
         a.askerPassedChallenge = true;
-        game.lastMoveAt = now;
-        return game;
     }
-    // Non-asker cannot "pass" for everyone; ignore or error.
-    throw new EthicsRuleError('Only the asking player can pass first');
+    game.lastMoveAt = now;
+    if (allEligibleChallengersPassed(game)) {
+        finishTurnWithoutChallenge(game, now);
+    }
+    return game;
 }
 
 function applyChallenge(
@@ -475,14 +494,18 @@ function applyHostAdvance(
     if (action.actorSlot !== (game.hostSlotIndex ?? 0)) {
         throw new EthicsRuleError('Only the host can advance');
     }
-    game.ethicsState.phaseEndsAt = 0;
-    return applyTimeout(game, now, rng);
+    return applyTimeout(game, now, rng, true);
 }
 
-export function applyTimeout(game: GameRecord, now: number, rng: () => number = Math.random): GameRecord {
+export function applyTimeout(
+    game: GameRecord,
+    now: number,
+    rng: () => number = Math.random,
+    force = false
+): GameRecord {
     const state = game.ethicsState;
     if (state.phase === 'GAME_OVER') return game;
-    if (now < state.phaseEndsAt) return game;
+    if (!force && (state.phaseEndsAt <= 0 || now < state.phaseEndsAt)) return game;
 
     switch (state.phase) {
         case 'ASK': {
@@ -577,7 +600,7 @@ export function advancePhases(game: GameRecord, now: number, rng: () => number =
     // Bound loops so a clock jump cannot infinite-loop (includes JUDGE → GIVE_CARD chains).
     for (let i = 0; i < 16; i++) {
         if (game.ethicsState.phase === 'GAME_OVER') break;
-        if (now < game.ethicsState.phaseEndsAt) break;
+        if (game.ethicsState.phaseEndsAt <= 0 || now < game.ethicsState.phaseEndsAt) break;
         const before = game.ethicsState.phase;
         const turn = game.ethicsState.turnIndex;
         applyTimeout(game, now, rng);

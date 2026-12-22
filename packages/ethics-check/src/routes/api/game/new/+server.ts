@@ -7,9 +7,12 @@ import { generateGameId, handleApiError } from '#lib/server/api-utils.js';
 import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
 import {
     DEFAULT_MAX_PLAYERS,
+    DEFAULT_TIME_LIMIT_MS,
+    DEFAULT_TIMERS_ENABLED,
     MAX_PLAYERS,
     MIN_PLAYERS,
-    PLAYER_COLORS
+    PLAYER_COLORS,
+    timeLimitMsFromMinutes
 } from '#lib/game/constants.js';
 import { createPendingEthicsState } from '#lib/game/startFromLobby.js';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
@@ -25,6 +28,8 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             maxPlayers?: number;
             ratingCap?: ContentRating;
             tagFilter?: string[];
+            timersEnabled?: boolean;
+            timeLimitMinutes?: number;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) {
@@ -43,8 +48,16 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
                 ? body.ratingCap
                 : 'teen';
         const tagFilter = Array.isArray(body.tagFilter)
-            ? body.tagFilter.filter(t => typeof t === 'string').map(t => t.trim()).filter(Boolean)
+            ? body.tagFilter
+                  .filter(t => typeof t === 'string')
+                  .map(t => t.trim())
+                  .filter(Boolean)
             : [];
+        const timersEnabled = typeof body.timersEnabled === 'boolean' ? body.timersEnabled : DEFAULT_TIMERS_ENABLED;
+        const timeLimitMs =
+            body.timeLimitMinutes !== undefined
+                ? timeLimitMsFromMinutes(Number(body.timeLimitMinutes))
+                : DEFAULT_TIME_LIMIT_MS;
 
         const gameId = generateGameId();
         const creator: Player = {
@@ -70,7 +83,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             hostSlotIndex: creator.slotIndex,
             maxPlayers,
             players,
-            ethicsState: createPendingEthicsState(ratingCap, tagFilter),
+            ethicsState: createPendingEthicsState(ratingCap, tagFilter, { timersEnabled, timeLimitMs }),
             createdAt: now,
             lastMoveAt: now,
             lastUpdateAt: now

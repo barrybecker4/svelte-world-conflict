@@ -83,8 +83,7 @@ test.describe('Ethics Check play sync', () => {
             await page2.getByRole('button', { name: 'Yes', exact: true }).click();
 
             await expect(page1.getByTestId('game-phase')).toHaveText('Reveal', { timeout: 10_000 });
-            await page1.getByRole('button', { name: 'Skip timer' }).click();
-            await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 10_000 });
+            await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 15_000 });
 
             await page1.locator('textarea').fill('That does not sound sincere');
             await page1.getByRole('button', { name: 'Challenge' }).click();
@@ -98,7 +97,6 @@ test.describe('Ethics Check play sync', () => {
 
             await expect(page1.getByTestId('judge-panel')).toBeVisible({ timeout: 10_000 });
             await expect(page1.getByTestId('game-phase')).toHaveText('Judge');
-            await page1.getByRole('button', { name: 'Skip timer' }).click();
 
             await expect(page1.getByTestId('judge-verdict')).toBeVisible({ timeout: 10_000 });
             await expect(page1.getByTestId('game-phase')).toHaveText('Give a card');

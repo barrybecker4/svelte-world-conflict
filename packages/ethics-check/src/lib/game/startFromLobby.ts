@@ -1,4 +1,4 @@
-import { ASK_MS, MIN_PLAYERS } from './constants';
+import { DEFAULT_TIME_LIMIT_MS, DEFAULT_TIMERS_ENABLED, MIN_PLAYERS } from './constants';
 import { cardsNeededToDeal, dealInitialState, filterDilemmas } from '#lib/core/deal.js';
 import { listDilemmas } from '#lib/core/dilemmaBank.js';
 import type { ContentRating, GameRecord } from './types';
@@ -26,6 +26,8 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
 
     const ratingCap = game.ethicsState?.ratingCap ?? 'teen';
     const tagFilter = game.ethicsState?.tagFilter ?? [];
+    const timersEnabled = game.ethicsState?.timersEnabled ?? DEFAULT_TIMERS_ENABLED;
+    const timeLimitMs = game.ethicsState?.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS;
     const pool = listDilemmas(ratingCap, tagFilter);
     const needed = cardsNeededToDeal(n);
     if (pool.length < needed) {
@@ -45,7 +47,11 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
         ratingCap,
         tagFilter,
         now,
-        now + ASK_MS
+        Math.random,
+        {
+            timersEnabled,
+            timeLimitMs
+        }
     );
     game.ethicsState.judgeMode = n === 2;
     game.status = 'ACTIVE';
@@ -53,7 +59,11 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
     game.lastUpdateAt = now;
 }
 
-export function createPendingEthicsState(ratingCap: ContentRating, tagFilter: string[]) {
+export function createPendingEthicsState(
+    ratingCap: ContentRating,
+    tagFilter: string[],
+    timer: { timersEnabled?: boolean; timeLimitMs?: number } = {}
+) {
     return {
         phase: 'ASK' as const,
         phaseStartedAt: 0,
@@ -71,6 +81,8 @@ export function createPendingEthicsState(ratingCap: ContentRating, tagFilter: st
         winnerSlot: null,
         ratingCap,
         tagFilter,
+        timersEnabled: timer.timersEnabled ?? DEFAULT_TIMERS_ENABLED,
+        timeLimitMs: timer.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS,
         oneCardAnnounced: [],
         judgeMode: false,
         judgeVerdict: null,
