@@ -165,7 +165,7 @@
     {/if}
 </g>
 
-<!-- Connecting line from overlay to planet -->
+<!-- Connecting line from overlay to planet (decorative; must not block planet drops) -->
 <line
     x1={planet.position.x}
     y1={position.below ? position.y : position.y + overlayHeight}
@@ -175,16 +175,23 @@
     stroke-width="2"
     stroke-dasharray="6 3"
     opacity="0.7"
+    pointer-events="none"
+    class="battle-connector"
 />
 
-<!-- Battle indicator on planet -->
-<g transform="translate({planet.position.x}, {planet.position.y})">
-    <circle r="28" fill="none" stroke="#ef4444" stroke-width="2" class="battle-ring" />
+<!-- Battle indicator on planet (decorative; must not block planet drops) -->
+<g transform="translate({planet.position.x}, {planet.position.y})" pointer-events="none" class="battle-planet-ring">
+    <circle r="28" fill="none" stroke="#ef4444" stroke-width="2" class="battle-ring" pointer-events="none" />
 </g>
 
 <style>
     .battle-overlay {
         pointer-events: all;
+    }
+
+    .battle-connector,
+    .battle-planet-ring {
+        pointer-events: none;
     }
 
     .close-button {

@@ -279,8 +279,15 @@ export function useDragAndDrop(options: DragAndDropOptions): {
             return;
         }
 
-        // Find if we're over a planet
-        const targetPlanet = findPlanetAtPosition(planets(), currentDragState!.currentX, currentDragState!.currentY);
+        // Prefer release coordinates so the drop uses the final pointer position
+        // even if the last move event was skipped or an overlay was under the cursor.
+        const svg = svgElement();
+        const releaseCoords = svg ? screenToSVGCoordinates(event, svg) : null;
+        const dropX = releaseCoords?.x ?? currentDragState!.currentX;
+        const dropY = releaseCoords?.y ?? currentDragState!.currentY;
+
+        // Coordinate hit-test (not DOM target) so decorative overlays cannot block drops
+        const targetPlanet = findPlanetAtPosition(planets(), dropX, dropY);
 
         if (targetPlanet && targetPlanet.id !== sourcePlanet.id) {
             onDragComplete(sourcePlanet, targetPlanet);
