@@ -24,16 +24,16 @@ Local `AUTH_KV` persists under repo-root `.wrangler/local-sso` (same path as Dep
 
 ## Production env (Pages)
 
-| Variable | Purpose |
-| --- | --- |
+| Variable                 | Purpose                                                 |
+| ------------------------ | ------------------------------------------------------- |
 | `SESSION_SIGNING_SECRET` | Shared with Depths / Mastery Quest (same AUTH_KV users) |
-| `AUTH_KV` | Binding to shared namespace `f78b2e9e…` |
-| `RESEND_API_KEY` | Magic links + audience sync |
-| `AUTH_FROM_EMAIL` | From address for magic links |
-| `RESEND_AUDIENCE_ID` | Resend Audience for newsletter contacts |
-| `AUTH_APP_BASE_URL` | `https://account.barrybecker4.org` |
-| `AUTH_COOKIE_DOMAIN` | `.barrybecker4.org` (SSO across game subdomains) |
-| `AUTH_COOKIE_NAME` | Optional; default `bb4_auth_session` |
+| `AUTH_KV`                | Binding to shared namespace `f78b2e9e…`                 |
+| `RESEND_API_KEY`         | Magic links + audience sync                             |
+| `AUTH_FROM_EMAIL`        | From address for magic links                            |
+| `RESEND_AUDIENCE_ID`     | Resend Audience for newsletter contacts                 |
+| `AUTH_APP_BASE_URL`      | `https://account.barrybecker4.org`                      |
+| `AUTH_COOKIE_DOMAIN`     | `.barrybecker4.org` (SSO across game subdomains)        |
+| `AUTH_COOKIE_NAME`       | Optional; default `bb4_auth_session`                    |
 
 Depths & Mastery Quest host sign-in redirects here (Phase 2). After magic-link verify, `next` returns the player to the game origin with the shared session cookie.
 
@@ -74,3 +74,15 @@ Opt-in contacts sync to the Resend Audience (`RESEND_AUDIENCE_ID`). There is **n
 4. Do not invent a custom ESP path; transactional magic links stay on the existing Resend send API.
 
 Never put raw email addresses in public usage-stats or in-game lobbies — display names only.
+
+## List registered accounts
+
+There is no admin UI. From the repo root, with Wrangler logged in:
+
+```bash
+npm run list:accounts
+npm run --silent list:accounts -- --json
+npm run list:accounts -- --local
+```
+
+The command reads `auth:user:*` from shared `AUTH_KV` and prints email, display name, verification, and newsletter opt-in. It defaults to production (`--remote`) because Wrangler KV commands otherwise read local storage. Output includes emails; keep it private.

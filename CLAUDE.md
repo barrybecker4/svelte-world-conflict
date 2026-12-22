@@ -9,6 +9,7 @@ This is a monorepo containing multiple multiplayer games built with SvelteKit an
 ## Key Commands
 
 ### Development
+
 ```bash
 # Install dependencies for all packages
 npm install
@@ -47,9 +48,13 @@ npm run dev:mastery-quest-session                    # Mastery Quest session wor
 
 # Shared UI component catalog (Storybook, port 6006)
 npm run storybook -w shared-ui
+
+# List Platform Accounts from AUTH_KV (emails; keep private)
+npm run list:accounts
 ```
 
 ### Building and Deployment
+
 ```bash
 # Build default deploy set (multiplayer-framework, world-conflict, fermi-showdown, depths-and-dragons)
 npm run build
@@ -108,6 +113,7 @@ For **web-hockey** production, create `WEB_HOCKEY_KV` and set its id in [package
 For **splash** production, create `SPLASH_KV` and set its id in [packages/splash/wrangler.toml](packages/splash/wrangler.toml) under `[env.production]`. Deploy the room worker first (`npm run deploy:splash-room`), then connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### Code Quality
+
 ```bash
 npm run format                                      # Format code with Prettier
 npm run lint                                        # Lint with Prettier + ESLint
@@ -117,6 +123,7 @@ npm run check -w fermi-showdown
 ```
 
 ### Testing
+
 ```bash
 npm test                                            # Run all tests
 npm run test -w world-conflict                      # Run unit tests for specific package
@@ -130,6 +137,7 @@ npm run test:e2e:headed -w world-conflict           # Run E2E tests with browser
 ```
 
 Singularity timeline batch benchmarks (Into the Singularity): HTML + JSON under `reports/`
+
 ```bash
 npm run simulate:singularity-report -w into-the-singularity -- --help
 ```
@@ -163,6 +171,7 @@ Load-bearing decisions (not full specs) live in `docs/adr/` at the repo root. De
 Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. Start from [CONTEXT-MAP.md](CONTEXT-MAP.md) for the platform and each game package. Update the relevant `CONTEXT.md` when introducing or renaming player-facing concepts.
 
 ### Monorepo Structure
+
 - **multiplayer-framework/**: Reusable WebSocket framework with client, server, and worker components
 - **game-search/**: Shared hook-based alpha–beta search (`MinimaxHooks`) for turn-based AI
 - **shared-ui/**: Common Svelte components used across all games
@@ -195,19 +204,23 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **account-platform/**: Platform Accounts at `account.barrybecker4.org` (magic-link, display name, newsletter). Locally: `npm run dev:wrangler -w account-platform` on port **5191** — required when testing Depths / Mastery Quest host Configure (SSO redirects here)
 
 ### Framework Components
+
 - **client/**: WebSocket client with reconnection handling
 - **server/**: Storage adapters (Cloudflare KV included)
 - **worker/**: Cloudflare Durable Objects worker for WebSocket sessions
 - **shared/**: Common types and utilities
 
 ### Game Architecture
+
 Each game follows SvelteKit structure:
+
 - `src/lib/`: Game logic, state management, and utilities
 - `src/routes/`: SvelteKit pages and API routes
 - `src/app.html`: Main HTML template
 - `static/`: Static assets
 
 ## Technology Stack
+
 - **Frontend**: SvelteKit 2.x, Svelte 5 (runes, snippets), TypeScript, TailwindCSS 4.x
 - **UI sharing**: `shared-ui` imported via Vite alias to `packages/shared-ui/src` (compiled with each game; no separate build step)
 - **Backend**: Cloudflare Workers, Durable Objects, KV storage
@@ -224,6 +237,7 @@ Each game follows SvelteKit structure:
 ## Coding Conventions
 
 From `.clinerules` and `.claude-instructions.md`:
+
 - Prefer simplicity and fast failure over complex workarounds
 - Use small, single-purpose files, classes, and functions
 - Minimal comments - avoid commenting obvious code
@@ -233,6 +247,7 @@ From `.clinerules` and `.claude-instructions.md`:
 ## Environment Configuration
 
 ### Required for Development
+
 ```bash
 # .env file
 VITE_LOG_LEVEL=DEBUG                               # Client logging
@@ -240,6 +255,7 @@ LOG_LEVEL=INFO                                     # Server logging
 ```
 
 ### Optional - Ad Monetization
+
 ```bash
 VITE_ADSENSE_PUBLISHER_ID=ca-pub-XXXXXXXXXXXXXXXX  # AdSense publisher ID
 VITE_ADSENSE_AD_UNIT_ID=1234567890                 # Ad unit ID
