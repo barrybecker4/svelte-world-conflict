@@ -167,7 +167,7 @@
 
     function leaveGame() {
         showQuitConfirm = false;
-        void goto(LOBBY_HOME_PATH);
+        void goto('/');
     }
 </script>
 
@@ -204,7 +204,7 @@
                         sidePanelOpen = false;
                         showQuitConfirm = true;
                     }}
-                    onLeave={() => goto(LOBBY_HOME_PATH)}
+                    onLeave={() => goto('/')}
                 />
             {/snippet}
             {#snippet main()}
