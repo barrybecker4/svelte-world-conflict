@@ -6,14 +6,20 @@
         LoadingState,
         Button,
         RematchActions,
+        CollapsibleSidePanel,
+        ConfirmationModal,
+        GameInstructionsModal,
         useWaitingRoomSync,
         LOBBY_HOME_PATH
     } from 'shared-ui';
     import ConsciousCallWaitingRoom from '#lib/components/ConsciousCallWaitingRoom.svelte';
     import ActiveGameView from '#lib/components/ActiveGameView.svelte';
+    import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
+    import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
+    import { VERSION } from '#lib/version.js';
     import type { CallGameState, GameRecord } from '#lib/game/types.js';
 
     const storage = createClientStorage({ prefix: 'ccall_' });
@@ -26,8 +32,16 @@
     let rematchError = $state<string | null>(null);
     let rematchArriveSentForGameId = $state<string | null>(null);
     let loadedGameId: string | null = null;
+    let wsConnected = $state(false);
+    let sidePanelOpen = $state(false);
+    let showInstructions = $state(false);
+    let showQuitConfirm = $state(false);
 
     const gameId = $derived(page.params.gameId as string);
+    const localPlayerName = $derived(
+        mySlotIndex !== null ? (game?.players.find(p => p.slotIndex === mySlotIndex)?.name ?? undefined) : undefined
+    );
+    const isGameOver = $derived(phase === 'completed' || game?.callState.phase === 'GAME_OVER');
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (phase === 'waiting') return 'waiting';
@@ -50,13 +64,15 @@
         }
     }
 
-    function handleWsGameUpdate(raw: CallGameState & {
-        status?: string;
-        rematchGameId?: string;
-        players?: GameRecord['players'];
-        maxPlayers?: number;
-        hostSlotIndex?: number;
-    }) {
+    function handleWsGameUpdate(
+        raw: CallGameState & {
+            status?: string;
+            rematchGameId?: string;
+            players?: GameRecord['players'];
+            maxPlayers?: number;
+            hostSlotIndex?: number;
+        }
+    ) {
         if (!raw || typeof raw !== 'object' || !('phase' in raw)) return;
         const { status, rematchGameId, players, maxPlayers, hostSlotIndex, ...callState } = raw;
         if (!game) return;
@@ -94,6 +110,9 @@
         onGameUpdate: handleWsGameUpdate,
         onGameStarted: () => {
             void loadGame({ silent: true });
+        },
+        onConnectionChange: connected => {
+            wsConnected = connected;
         }
     });
 
@@ -105,8 +124,7 @@
         }
         try {
             const creator = storage.loadGameCreator(gameId);
-            const slotHint =
-                creator && typeof creator.playerSlotIndex === 'number' ? creator.playerSlotIndex : null;
+            const slotHint = creator && typeof creator.playerSlotIndex === 'number' ? creator.playerSlotIndex : null;
             const api = new GameApiClient(gameId);
             const data = await api.getGameState(slotHint);
 
@@ -159,6 +177,11 @@
             rematchBusy = false;
         }
     }
+
+    function leaveGame() {
+        showQuitConfirm = false;
+        void goto(LOBBY_HOME_PATH);
+    }
 </script>
 
 {#if phase === 'loading'}
@@ -176,29 +199,77 @@
         onGameLeft={() => goto(LOBBY_HOME_PATH)}
     />
 {:else if (phase === 'playing' || phase === 'completed') && game && mySlotIndex !== null}
-    <ActiveGameView
-        {game}
-        mySlot={mySlotIndex}
-        onUpdated={g => {
-            applyGame(g);
-        }}
-    />
-    {#if phase === 'completed'}
-        <div class="rematch">
-            <RematchActions
-                hasRematch={!!game.rematchGameId}
-                rematchBusy={rematchBusy}
-                rematchError={rematchError}
-                onRematch={handleRematch}
-            />
-            <Button variant="secondary" onclick={() => goto(LOBBY_HOME_PATH)}>Back to lobby</Button>
-        </div>
-    {/if}
+    {@const g = game}
+    {@const slot = mySlotIndex}
+    <div class="game-interface" data-testid="game-interface">
+        <CollapsibleSidePanel bind:open={sidePanelOpen} panelWidth="280px" mainClass="ccall-game-main">
+            {#snippet panel()}
+                <GameInfoPanel
+                    game={g}
+                    mySlotIndex={slot}
+                    isConnected={wsConnected}
+                    {isGameOver}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructions = true;
+                    }}
+                    onResign={() => {
+                        sidePanelOpen = false;
+                        showQuitConfirm = true;
+                    }}
+                    onLeave={() => goto(LOBBY_HOME_PATH)}
+                />
+            {/snippet}
+            {#snippet main()}
+                <ActiveGameView
+                    game={g}
+                    mySlot={slot}
+                    onUpdated={updated => {
+                        applyGame(updated);
+                    }}
+                />
+                {#if phase === 'completed'}
+                    <div class="rematch">
+                        <RematchActions
+                            hasRematch={!!g.rematchGameId}
+                            {rematchBusy}
+                            {rematchError}
+                            onRematch={handleRematch}
+                        />
+                        <Button variant="secondary" onclick={() => goto(LOBBY_HOME_PATH)}>Back to lobby</Button>
+                    </div>
+                {/if}
+            {/snippet}
+        </CollapsibleSidePanel>
+    </div>
 {:else if (phase === 'playing' || phase === 'completed') && game}
     <div class="error-wrap">
         <p>Join this game from the lobby to play.</p>
         <Button variant="primary" onclick={() => goto(LOBBY_HOME_PATH)}>Back to lobby</Button>
     </div>
+{/if}
+
+{#if showInstructions}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Conscious Call"
+        subtitle="Moral dilemmas · bluffing · jury votes"
+        userName={localPlayerName}
+        version={VERSION}
+        oncomplete={() => (showInstructions = false)}
+        onclose={() => (showInstructions = false)}
+    />
+{/if}
+
+{#if showQuitConfirm}
+    <ConfirmationModal
+        isOpen={showQuitConfirm}
+        title="Leave game?"
+        message="Return to the home page? The other players can keep playing."
+        confirmText="Leave"
+        onconfirm={leaveGame}
+        oncancel={() => (showQuitConfirm = false)}
+    />
 {/if}
 
 <style>
@@ -208,5 +279,23 @@
         margin: 2rem auto;
         padding: 1rem;
         text-align: center;
+    }
+
+    .game-interface {
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg-page, #09090b);
+    }
+
+    .game-interface :global(.ccall-game-main) {
+        overflow: auto;
+        padding: 0;
+    }
+
+    @media (max-width: 1024px) {
+        .game-interface :global(.ccall-game-main) {
+            padding-top: calc(1rem + 44px + 0.5rem + env(safe-area-inset-top, 0px));
+        }
     }
 </style>

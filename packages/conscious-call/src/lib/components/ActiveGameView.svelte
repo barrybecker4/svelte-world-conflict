@@ -25,21 +25,11 @@
     const cs = $derived(game.callState);
     const active = $derived(cs.active);
     const phase = $derived(cs.phase);
-    const myHand = $derived(
-        Array.isArray(cs.hands[String(mySlot)]) ? (cs.hands[String(mySlot)] as string[]) : []
-    );
+    const myHand = $derived(Array.isArray(cs.hands[String(mySlot)]) ? (cs.hands[String(mySlot)] as string[]) : []);
     const myReply = $derived(cs.replies[String(mySlot)]);
-    const secondsLeft = $derived(Math.max(0, Math.ceil((cs.phaseEndsAt - Date.now()) / 1000)));
 
     function playerName(slot: number): string {
         return game.players.find(p => p.slotIndex === slot)?.name ?? `P${slot}`;
-    }
-
-    function handCount(slot: number): number {
-        const h = cs.hands[String(slot)];
-        if (Array.isArray(h)) return h.length;
-        if (h && typeof h === 'object' && 'count' in h) return (h as { count: number }).count;
-        return 0;
     }
 
     async function run(fn: () => Promise<{ game: GameRecord }>) {
@@ -62,31 +52,7 @@
     }
 </script>
 
-<div class="game" data-testid="game-interface">
-    <header class="top">
-        <div>
-            <h1>Conscious Call</h1>
-            <p class="meta">
-                Phase: <strong>{phase}</strong>
-                {#if phase !== 'GAME_OVER'}
-                    · {secondsLeft}s
-                {/if}
-            </p>
-        </div>
-        <div class="hands">
-            {#each game.players.filter(p => p.name.trim()) as p}
-                <div class="seat" class:me={p.slotIndex === mySlot} class:ask={p.slotIndex === cs.askingSlot}>
-                    <span class="dot" style:background={p.color}></span>
-                    <span>{p.name}</span>
-                    <span class="count">{handCount(p.slotIndex)}</span>
-                    {#if cs.oneCardAnnounced.includes(p.slotIndex)}
-                        <span class="badge">1 left</span>
-                    {/if}
-                </div>
-            {/each}
-        </div>
-    </header>
-
+<div class="game">
     {#if error}
         <p class="error">{error}</p>
     {/if}
@@ -170,7 +136,8 @@
                 </p>
             {/if}
             {#if active.replyWas}
-                <p>Reply was: <strong>{active.replyWas}</strong>
+                <p>
+                    Reply was: <strong>{active.replyWas}</strong>
                     {#if active.matched !== null}
                         ({active.matched ? 'match' : 'miss'})
                     {/if}
@@ -348,48 +315,6 @@
         display: flex;
         flex-direction: column;
         gap: 1rem;
-    }
-    .top {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 1rem;
-    }
-    .hands {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-    }
-    .seat {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-        background: #27272a;
-        padding: 0.35rem 0.6rem;
-        border-radius: 999px;
-        font-size: 0.85rem;
-    }
-    .seat.me {
-        outline: 1px solid var(--game-accent, #f59e0b);
-    }
-    .seat.ask {
-        box-shadow: 0 0 0 1px #a855f7;
-    }
-    .dot {
-        width: 0.55rem;
-        height: 0.55rem;
-        border-radius: 50%;
-    }
-    .count {
-        opacity: 0.7;
-    }
-    .badge {
-        background: #f59e0b;
-        color: #18181b;
-        border-radius: 4px;
-        padding: 0 0.25rem;
-        font-size: 0.7rem;
-        font-weight: 700;
     }
     .panel {
         background: #18181b;
