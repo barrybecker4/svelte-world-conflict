@@ -1,0 +1,92 @@
+[
+    {
+        "id": "family-sibling-broke-heirloom",
+        "prompt": "Your sibling accidentally broke a family heirloom and asked you not to tell your parents, who still think it is in storage. Do you keep the secret?",
+        "tags": ["family", "honesty"],
+        "rating": "teen"
+    },
+    {
+        "id": "family-parent-bad-cooking",
+        "prompt": "Your parent spent all day on a meal that tastes terrible. They ask if they should make it for guests next week. Do you tell them it is bad?",
+        "tags": ["family", "honesty"],
+        "rating": "everyone"
+    },
+    {
+        "id": "family-teen-party-cover",
+        "prompt": "Your teenager asks you to tell another parent they were at your house all night, but they were at a party. Do you cover for them?",
+        "tags": ["family", "honesty"],
+        "rating": "mature"
+    },
+    {
+        "id": "family-will-unequal-split",
+        "prompt": "You are helping a parent write a will. They want to leave almost everything to you because you live nearby, skipping a sibling who lives far away. Do you accept that split without pushing back?",
+        "tags": ["family", "money"],
+        "rating": "mature"
+    },
+    {
+        "id": "family-holiday-skip-inlaws",
+        "prompt": "Your in-laws expect you every holiday. This year you are exhausted and want to stay home with just your partner and kids. Do you invent a scheduling conflict instead of saying you need a quiet year?",
+        "tags": ["family", "honesty"],
+        "rating": "mature"
+    },
+    {
+        "id": "family-kid-art-contest",
+        "prompt": "Your child asks if their drawing is good enough to enter a school contest. It is not. Do you tell them it is wonderful and help them enter anyway?",
+        "tags": ["family", "honesty"],
+        "rating": "everyone"
+    },
+    {
+        "id": "family-grandparent-risky-driving",
+        "prompt": "A grandparent's driving has gotten risky, but they are proud of their independence. Do you hide their keys and say the car is in the shop?",
+        "tags": ["family", "health"],
+        "rating": "mature"
+    },
+    {
+        "id": "family-allowance-for-project",
+        "prompt": "Your child says they need money for a school project. You later learn they spent the last allowance on candy. Do you still give them the money?",
+        "tags": ["family", "money"],
+        "rating": "everyone"
+    },
+    {
+        "id": "family-sibling-second-loan",
+        "prompt": "A sibling asks to borrow rent money. They still have not repaid the last loan. Do you lend it again?",
+        "tags": ["family", "money"],
+        "rating": "mature"
+    },
+    {
+        "id": "family-parent-childhood-photos",
+        "prompt": "A parent keeps posting childhood photos of you that you asked them not to share. They say family should be proud. Do you publicly comment asking them to take the photos down?",
+        "tags": ["family", "privacy", "digital"],
+        "rating": "teen"
+    },
+    {
+        "id": "family-cousin-wedding-cost",
+        "prompt": "You cannot afford a cousin's destination wedding. They ask if money is the reason you declined. Do you say yes?",
+        "tags": ["family", "money"],
+        "rating": "everyone"
+    },
+    {
+        "id": "family-stepparent-name",
+        "prompt": "A stepparent wants your child to call them Mom or Dad. Your child is unsure. Do you tell the child to use that name to keep peace?",
+        "tags": ["family", "relationships"],
+        "rating": "mature"
+    },
+    {
+        "id": "family-secret-adoption",
+        "prompt": "You learn you were adopted and your parents never planned to tell you. They ask you not to tell your younger sibling. Do you agree to keep it from them?",
+        "tags": ["family", "honesty"],
+        "rating": "mature"
+    },
+    {
+        "id": "family-chore-blame-sibling",
+        "prompt": "You and a sibling were supposed to finish chores. You slacked off. Your parent blames only your sibling. Do you speak up?",
+        "tags": ["family", "honesty"],
+        "rating": "teen"
+    },
+    {
+        "id": "family-caregiver-ask-help",
+        "prompt": "You are the main caregiver for a parent. A sibling who never helps criticizes your choices in a group chat. Do you insist they take the next month of medical appointments?",
+        "tags": ["family", "health"],
+        "rating": "mature"
+    }
+]

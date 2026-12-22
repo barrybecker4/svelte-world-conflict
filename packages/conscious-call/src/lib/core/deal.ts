@@ -1,0 +1,136 @@
+import { shuffleInPlace } from 'multiplayer-framework/shared';
+import { handSizeForPlayerCount, REPLIES } from './constants';
+import type { CallGameState, ContentRating, Dilemma, Player, Reply } from './types';
+
+export function filterDilemmas(
+    all: Dilemma[],
+    ratingCap: ContentRating,
+    tagFilter: string[]
+): Dilemma[] {
+    const tags = tagFilter.map(t => t.toLowerCase());
+    return all.filter(d => {
+        const ratingOk =
+            ratingCap === 'mature' ||
+            (ratingCap === 'teen' && d.rating !== 'mature') ||
+            (ratingCap === 'everyone' && d.rating === 'everyone');
+        if (!ratingOk) return false;
+        if (tags.length === 0) return true;
+        return d.tags.some(t => tags.includes(t.toLowerCase()));
+    });
+}
+
+export function buildReplyDeck(count: number, rng: () => number = Math.random): Reply[] {
+    const deck: Reply[] = [];
+    for (let i = 0; i < count; i++) {
+        deck.push(REPLIES[i % REPLIES.length]!);
+    }
+    shuffleInPlace(deck, rng);
+    return deck;
+}
+
+export function drawReply(state: CallGameState, rng: () => number = Math.random): Reply {
+    if (state.replyDeck.length === 0) {
+        state.replyDeck = [...state.replyDiscard];
+        state.replyDiscard = [];
+        shuffleInPlace(state.replyDeck, rng);
+    }
+    const card = state.replyDeck.shift();
+    if (!card) {
+        // Safety: rebuild a fresh mix if both piles somehow empty.
+        state.replyDeck = buildReplyDeck(36, rng);
+        return state.replyDeck.shift()!;
+    }
+    return card;
+}
+
+export function drawDilemma(state: CallGameState, rng: () => number = Math.random): string | null {
+    if (state.dilemmaDeck.length === 0) {
+        if (state.dilemmaDiscard.length === 0) return null;
+        state.dilemmaDeck = [...state.dilemmaDiscard];
+        state.dilemmaDiscard = [];
+        shuffleInPlace(state.dilemmaDeck, rng);
+    }
+    return state.dilemmaDeck.shift() ?? null;
+}
+
+export function createEmptyActiveTurn(askingSlot: number) {
+    return {
+        askingSlot,
+        answeringSlot: null,
+        dilemmaId: null,
+        promptText: null,
+        embellishment: null,
+        answer: null,
+        dependsReason: null,
+        replyWas: null,
+        matched: null,
+        challengerSlot: null,
+        askerPassedChallenge: false,
+        challengeReason: null,
+        defense: null,
+        rebuttal: null,
+        votes: {} as Record<string, import('./types').VerdictVote>,
+        voteReveal: false,
+        giveFromSlot: null,
+        giveToSlot: null
+    };
+}
+
+export function dealInitialState(
+    players: Player[],
+    dilemmaIds: string[],
+    ratingCap: ContentRating,
+    tagFilter: string[],
+    now: number,
+    phaseEndsAt: number,
+    rng: () => number = Math.random
+): CallGameState {
+    const named = players.filter(p => p.name.trim());
+    const n = named.length;
+    const handSize = handSizeForPlayerCount(n);
+    const deck = [...dilemmaIds];
+    shuffleInPlace(deck, rng);
+
+    const hands: Record<string, string[]> = {};
+    for (const p of named) {
+        hands[String(p.slotIndex)] = [];
+    }
+    for (let i = 0; i < handSize; i++) {
+        for (const p of named) {
+            const id = deck.shift();
+            if (id) hands[String(p.slotIndex)]!.push(id);
+        }
+    }
+
+    const replyDeck = buildReplyDeck(Math.max(36, n * 6), rng);
+    const replies: Record<string, Reply> = {};
+    for (const p of named) {
+        replies[String(p.slotIndex)] = replyDeck.shift()!;
+    }
+
+    const firstAsker = named[0]!.slotIndex;
+
+    return {
+        phase: 'ASK',
+        phaseStartedAt: now,
+        phaseEndsAt,
+        turnIndex: 0,
+        askingSlot: firstAsker,
+        hands,
+        replies,
+        dilemmaDeck: deck,
+        dilemmaDiscard: [],
+        replyDeck,
+        replyDiscard: [],
+        active: createEmptyActiveTurn(firstAsker),
+        turnLog: [],
+        winnerSlot: null,
+        ratingCap,
+        tagFilter,
+        oneCardAnnounced: []
+    };
+}
+
+export function cardsNeededToDeal(playerCount: number): number {
+    return handSizeForPlayerCount(playerCount) * playerCount;
+}

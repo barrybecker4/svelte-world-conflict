@@ -1,0 +1,77 @@
+import { ASK_MS, MIN_PLAYERS } from './constants';
+import { cardsNeededToDeal, dealInitialState, filterDilemmas } from '#lib/core/deal.js';
+import { listDilemmas } from '#lib/core/dilemmaBank.js';
+import type { ContentRating, GameRecord } from './types';
+
+export function countNamedPlayers(game: GameRecord): number {
+    return game.players.filter(p => p.name.trim()).length;
+}
+
+export function isLobbyReadyToStart(game: GameRecord): boolean {
+    if (game.status !== 'PENDING') return false;
+    return game.players.every(p => p.name.trim().length > 0) && countNamedPlayers(game) >= MIN_PLAYERS;
+}
+
+export function canHostStart(game: GameRecord): boolean {
+    if (game.status !== 'PENDING') return false;
+    return countNamedPlayers(game) >= MIN_PLAYERS;
+}
+
+export function activateGameFromLobby(game: GameRecord, now: number): void {
+    const named = game.players.filter(p => p.name.trim());
+    const n = named.length;
+    if (n < MIN_PLAYERS) {
+        throw new Error(`Need at least ${MIN_PLAYERS} players`);
+    }
+
+    const ratingCap = game.callState?.ratingCap ?? 'teen';
+    const tagFilter = game.callState?.tagFilter ?? [];
+    const pool = listDilemmas(ratingCap, tagFilter);
+    const needed = cardsNeededToDeal(n);
+    if (pool.length < needed) {
+        throw new Error(
+            `Not enough dilemmas for ${n} players with current filters (need ${needed}, have ${pool.length})`
+        );
+    }
+
+    // Compact players to named seats only for the active match.
+    game.players = named.map((p, i) => ({ ...p, slotIndex: i }));
+    game.maxPlayers = n;
+    game.hostSlotIndex = 0;
+
+    game.callState = dealInitialState(
+        game.players,
+        pool.map(d => d.id),
+        ratingCap,
+        tagFilter,
+        now,
+        now + ASK_MS
+    );
+    game.status = 'ACTIVE';
+    game.lastMoveAt = now;
+    game.lastUpdateAt = now;
+}
+
+export function createPendingCallState(ratingCap: ContentRating, tagFilter: string[]) {
+    return {
+        phase: 'ASK' as const,
+        phaseStartedAt: 0,
+        phaseEndsAt: 0,
+        turnIndex: 0,
+        askingSlot: 0,
+        hands: {},
+        replies: {},
+        dilemmaDeck: [],
+        dilemmaDiscard: [],
+        replyDeck: [],
+        replyDiscard: [],
+        active: null,
+        turnLog: [],
+        winnerSlot: null,
+        ratingCap,
+        tagFilter,
+        oneCardAnnounced: []
+    };
+}
+
+void filterDilemmas;

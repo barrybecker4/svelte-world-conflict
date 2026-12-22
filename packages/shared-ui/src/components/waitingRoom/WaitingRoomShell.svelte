@@ -128,7 +128,7 @@
     function rosterNames(snapshot: TPending | null) {
         return (snapshot?.players ?? [])
             .filter(p => !p.isAI && p.name?.trim())
-            .map(p => ({ name: p.name.trim() }));
+            .map(p => ({ name: (p.name ?? '').trim() }));
     }
 
     /** When a visitor's remembered name is already seated, force the name form before join. */

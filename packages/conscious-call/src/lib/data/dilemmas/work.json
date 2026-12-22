@@ -1,0 +1,92 @@
+[
+    {
+        "id": "work-coworker-steals-idea",
+        "prompt": "A coworker presents your idea in a meeting as their own. Your manager loves it. Do you correct them in the room?",
+        "tags": ["work", "honesty"],
+        "rating": "mature"
+    },
+    {
+        "id": "work-timesheet-padding",
+        "prompt": "Your team pads timesheets by fifteen minutes because everyone does. Your manager has never checked. Do you pad yours too?",
+        "tags": ["work", "honesty"],
+        "rating": "mature"
+    },
+    {
+        "id": "work-glowing-weak-reference",
+        "prompt": "A former colleague who did mediocre work asks you for a glowing reference. A strong letter would help them land a job they need. Do you write one that overstates their skills?",
+        "tags": ["work", "honesty"],
+        "rating": "mature"
+    },
+    {
+        "id": "work-layoff-list-friend",
+        "prompt": "You accidentally see a confidential list of names for next week's layoff, including a friend. Do you warn them?",
+        "tags": ["work", "friendship", "privacy"],
+        "rating": "mature"
+    },
+    {
+        "id": "work-expense-fake-dinner",
+        "prompt": "Company policy allows dinner on travel days. You ate leftover pizza in the hotel but could submit a receipt from a nearby restaurant you visited at lunch. Do you expense a dinner you did not have?",
+        "tags": ["work", "money"],
+        "rating": "mature"
+    },
+    {
+        "id": "work-client-wasted-hours",
+        "prompt": "Your firm billed a client for hours you know were wasted on an internal mix-up. Leadership says to leave the invoice as is. Do you tell the client?",
+        "tags": ["work", "honesty", "money"],
+        "rating": "mature"
+    },
+    {
+        "id": "work-intern-takes-blame",
+        "prompt": "An intern followed your unclear instructions and a report went out with errors. Do you let them take the blame in the recap email?",
+        "tags": ["work", "honesty"],
+        "rating": "mature"
+    },
+    {
+        "id": "work-take-printer-ink",
+        "prompt": "You need printer ink at home. The office supply closet is full and nobody tracks it. Do you take a cartridge?",
+        "tags": ["work", "money"],
+        "rating": "everyone"
+    },
+    {
+        "id": "work-training-answer-key",
+        "prompt": "Required safety training is a video with a quiz. A coworker sends you the answer key. Do you use it so you can get back to a deadline?",
+        "tags": ["work", "honesty"],
+        "rating": "teen"
+    },
+    {
+        "id": "work-muted-coffee-walk",
+        "prompt": "You are on a remote camera-optional standup. Do you take a long coffee walk during it and stay muted?",
+        "tags": ["work", "honesty"],
+        "rating": "mature"
+    },
+    {
+        "id": "work-token-panel-invite",
+        "prompt": "You are asked to join a public panel as the only person from your background on the team. You suspect you were chosen for appearance, not expertise. Do you accept?",
+        "tags": ["work", "civic"],
+        "rating": "mature"
+    },
+    {
+        "id": "work-sick-day-concert",
+        "prompt": "You have an unused sick day and tickets to a weekday concert. You feel fine. Do you call in sick?",
+        "tags": ["work", "honesty"],
+        "rating": "teen"
+    },
+    {
+        "id": "work-chatbot-wrote-report",
+        "prompt": "You used a chatbot to draft a report and barely edited it. The client thinks you wrote every word. Do you disclose the help?",
+        "tags": ["work", "digital", "honesty"],
+        "rating": "mature"
+    },
+    {
+        "id": "work-report-without-asking",
+        "prompt": "You overhear a credible story that a popular manager has been making junior staff uncomfortable. HR has a slow record. Do you report it without the junior staff asking you to?",
+        "tags": ["work", "privacy"],
+        "rating": "mature"
+    },
+    {
+        "id": "work-vendor-concert-tickets",
+        "prompt": "A vendor offers you concert tickets if you keep them in mind during a contract renewal you influence. Do you accept the tickets?",
+        "tags": ["work", "money"],
+        "rating": "mature"
+    }
+]

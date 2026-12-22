@@ -1,0 +1,36 @@
+import type { TutorialCard } from 'shared-ui';
+
+export const TUTORIAL_CARDS: TutorialCard[] = [
+    {
+        title: 'Objective',
+        icon: '🧭',
+        content: [
+            'Empty your hand of <strong>Dilemma</strong> cards by getting answers that match your secret <strong>Reply</strong> (Yes, No, or Depends).'
+        ]
+    },
+    {
+        title: 'A turn',
+        icon: '🃏',
+        content: [
+            'On your turn, pick a Dilemma from your hand and ask another player.',
+            'They answer Yes, No, or Depends. <strong>Depends requires a written reason.</strong>',
+            'If their answer matches your Reply, you discard that Dilemma. Otherwise you draw a replacement. You always draw a new Reply.'
+        ]
+    },
+    {
+        title: 'Challenges',
+        icon: '⚖️',
+        content: [
+            'Anyone who thinks the answer was dishonest can challenge — with a written reason.',
+            'The answering player writes a defense; you may add a short rebuttal. Then everyone votes <strong>Sincere</strong> or <strong>Bluff</strong>.',
+            'The loser of the vote receives a Dilemma from the winner. Players with one card left cannot challenge or be challenged.'
+        ]
+    },
+    {
+        title: 'Winning',
+        icon: '🏆',
+        content: [
+            'First player to empty their hand <strong>by matching a Reply</strong> wins. You cannot win solely by giving away your last card in a challenge.'
+        ]
+    }
+];

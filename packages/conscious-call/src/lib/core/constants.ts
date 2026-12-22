@@ -1,0 +1,61 @@
+import type { ContentRating, Reply } from './types';
+
+export const PLAYER_COLORS = [
+    '#a78bfa',
+    '#34d399',
+    '#fbbf24',
+    '#f472b6',
+    '#38bdf8',
+    '#fb923c',
+    '#f87171',
+    '#2dd4bf',
+    '#e879f9',
+    '#fcd34d',
+    '#60a5fa',
+    '#c084fc'
+];
+
+export const MIN_PLAYERS = 3;
+export const MAX_PLAYERS = 12;
+export const DEFAULT_MAX_PLAYERS = 4;
+
+export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
+
+export const ASK_MS = 60_000;
+export const ANSWER_MS = 60_000;
+export const REVEAL_MS = 8_000;
+export const CHALLENGE_WINDOW_MS = 20_000;
+export const CHALLENGE_PLEA_MS = 45_000;
+export const DEFENSE_MS = 45_000;
+export const REBUTTAL_MS = 20_000;
+export const VOTE_MS = 20_000;
+export const GIVE_CARD_MS = 30_000;
+
+export const RATING_ORDER: ContentRating[] = ['everyone', 'teen', 'mature'];
+
+export const ALL_TAGS = [
+    'honesty',
+    'family',
+    'work',
+    'money',
+    'relationships',
+    'civic',
+    'friendship',
+    'privacy',
+    'digital',
+    'health'
+] as const;
+
+export const REPLIES: Reply[] = ['YES', 'NO', 'DEPENDS'];
+
+export const NO_ANSWER_REASON = 'No answer given';
+
+export function handSizeForPlayerCount(n: number): number {
+    if (n <= 5) return 5;
+    if (n <= 7) return 4;
+    return 3;
+}
+
+export function ratingAllowed(rating: ContentRating, cap: ContentRating): boolean {
+    return RATING_ORDER.indexOf(rating) <= RATING_ORDER.indexOf(cap);
+}

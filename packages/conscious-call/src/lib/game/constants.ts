@@ -1,0 +1,20 @@
+export {
+    PLAYER_COLORS,
+    MIN_PLAYERS,
+    MAX_PLAYERS,
+    DEFAULT_MAX_PLAYERS,
+    STALE_GAME_TIMEOUT_MS,
+    ASK_MS,
+    ANSWER_MS,
+    REVEAL_MS,
+    CHALLENGE_WINDOW_MS,
+    CHALLENGE_PLEA_MS,
+    DEFENSE_MS,
+    REBUTTAL_MS,
+    VOTE_MS,
+    GIVE_CARD_MS,
+    ALL_TAGS,
+    RATING_ORDER,
+    NO_ANSWER_REASON,
+    handSizeForPlayerCount
+} from '#lib/core/constants.js';

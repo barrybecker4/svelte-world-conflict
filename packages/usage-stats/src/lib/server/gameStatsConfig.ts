@@ -210,6 +210,14 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         mergeStartedNames: true
     },
     {
+        id: 'conscious-call',
+        label: 'Conscious Call',
+        kvBinding: 'CONSCIOUS_CALL_KV',
+        statsPrefix: 'ccall_stats:',
+        color: '#f59e0b',
+        mergeStartedNames: true
+    },
+    {
         id: 'tic-tac-toe',
         label: 'Tic-Tac-Toe',
         kvBinding: 'TIC_TAC_TOE_KV',

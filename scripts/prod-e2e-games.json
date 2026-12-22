@@ -68,6 +68,10 @@
         {
             "package": "q-day",
             "baseURL": "https://q-day.barrybecker4.org"
+        },
+        {
+            "package": "conscious-call",
+            "baseURL": "https://conscious-call.barrybecker4.org"
         }
     ]
 }
