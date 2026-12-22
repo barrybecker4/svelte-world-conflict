@@ -29,7 +29,10 @@ test.describe('Ethics Check play sync', () => {
             await expect(page2.getByTestId('game-phase')).toHaveText('Answer', { timeout: 10_000 });
             await expect(page2.getByTestId('my-reply')).not.toHaveText('Hidden');
             await expect(page2.getByTestId('my-reply')).not.toHaveText('…');
-            await expect(page2.getByTestId('hand-card')).toHaveCount(5);
+            await expect(page2.getByTestId('your-action-banner')).toBeVisible();
+            await expect(page2.getByTestId('your-action-banner')).toContainText('answer');
+            await expect(page2.getByTestId('your-hand')).toHaveCount(0);
+            await expect(page2.getByTestId('hand-card')).toHaveCount(0);
             await expect(page2.getByRole('button', { name: 'Yes', exact: true })).toBeVisible();
         } finally {
             await page1.close();
@@ -55,8 +58,7 @@ test.describe('Ethics Check play sync', () => {
             await page1.getByRole('button', { name: 'Ask', exact: true }).click();
             await page2.getByRole('button', { name: 'Yes', exact: true }).click();
 
-            await expect(page1.getByTestId('game-phase')).toHaveText('Reveal', { timeout: 10_000 });
-            await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 15_000 });
+            await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 10_000 });
         } finally {
             await page1.close();
             await page2.close();
@@ -82,8 +84,7 @@ test.describe('Ethics Check play sync', () => {
             await expect(page2.getByTestId('game-phase')).toHaveText('Answer', { timeout: 10_000 });
             await page2.getByRole('button', { name: 'Yes', exact: true }).click();
 
-            await expect(page1.getByTestId('game-phase')).toHaveText('Reveal', { timeout: 10_000 });
-            await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 15_000 });
+            await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 10_000 });
 
             await page1.locator('textarea').fill('That does not sound sincere');
             await page1.getByRole('button', { name: 'Challenge' }).click();
@@ -94,9 +95,6 @@ test.describe('Ethics Check play sync', () => {
 
             await expect(page1.getByTestId('game-phase')).toHaveText('Rebuttal', { timeout: 10_000 });
             await page1.getByRole('button', { name: 'Submit rebuttal' }).click();
-
-            await expect(page1.getByTestId('judge-panel')).toBeVisible({ timeout: 10_000 });
-            await expect(page1.getByTestId('game-phase')).toHaveText('Judge');
 
             await expect(page1.getByTestId('judge-verdict')).toBeVisible({ timeout: 10_000 });
             await expect(page1.getByTestId('game-phase')).toHaveText('Give a card');

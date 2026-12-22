@@ -71,7 +71,10 @@ function playToChallengeWindow(game: GameRecord, now: number, rng: () => number,
     setAskerReply(game, 'YES');
     const asked = ask(game, now);
     answer(game, now, rng, answerReply, answerReply === 'DEPENDS' ? 'It depends on the details' : undefined);
-    skipTimedPhase(game, rng);
+    // Answers move straight to CHALLENGE_WINDOW (or the next ask / game over).
+    if (game.ethicsState.phase === 'REVEAL') {
+        skipTimedPhase(game, rng);
+    }
     return asked;
 }
 
@@ -289,7 +292,6 @@ describe('winning', () => {
         answer(matchGame, 1_000, rng, 'YES');
         expect(matchGame.ethicsState.winnerSlot).toBe(matchAsker);
         expect(matchGame.ethicsState.hands[String(matchAsker)]).toHaveLength(0);
-        skipTimedPhase(matchGame, rng);
         expect(matchGame.ethicsState.phase).toBe('GAME_OVER');
         expect(matchGame.status).toBe('COMPLETED');
 
@@ -369,7 +371,7 @@ describe('timeouts', () => {
         ask(game, 1_000);
         applyTimeout(game, game.ethicsState.phaseEndsAt, rng);
 
-        expect(game.ethicsState.phase).toBe('REVEAL');
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
         expect(game.ethicsState.active?.answer).toBe('DEPENDS');
         expect(game.ethicsState.active?.dependsReason).toBe(NO_ANSWER_REASON);
         expect(game.ethicsState.active?.dependsReason).toBe('No answer given');
@@ -385,14 +387,14 @@ describe('two-player AI judge', () => {
         setAskerReply(game, 'YES');
         ask(game, 1_000, 1);
         answer(game, 1_000, rng, 'NO');
-        skipTimedPhase(game, rng);
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
         skipTimedPhase(game, rng);
         expect(game.ethicsState.phase).toBe('ASK');
         expect(game.ethicsState.askingSlot).toBe(1);
         expect(game.ethicsState.turnIndex).toBe(1);
     });
 
-    it('routes challenges through JUDGE instead of VOTE', () => {
+    it('routes challenges through the AI judge instead of VOTE', () => {
         const rng = rngFrom(21);
         const game = makeGame(2, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'YES');
@@ -400,12 +402,9 @@ describe('two-player AI judge', () => {
         reduce(game, { type: 'DEFENSE', text: 'I answered honestly about this', actorSlot: 1 }, 1_000);
         reduce(game, { type: 'REBUTTAL', text: 'Still unconvinced', actorSlot: 0 }, 1_000);
 
-        expect(game.ethicsState.phase).toBe('JUDGE');
         expect(() => reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 0 }, 1_000)).toThrow(
-            /AI judge rules Challenges/
+            /AI judge rules Challenges|Not the vote phase/
         );
-
-        applyTimeout(game, game.ethicsState.phaseEndsAt, rng);
         expect(game.ethicsState.judgeVerdict).toBe('SINCERE');
         expect(game.ethicsState.phase).toBe('GIVE_CARD');
         expect(game.ethicsState.active?.giveFromSlot).toBe(1);
@@ -418,11 +417,10 @@ describe('two-player AI judge', () => {
         setAskerReply(thin, 'DEPENDS');
         ask(thin, 1_000, 1);
         answer(thin, 1_000, rng, 'DEPENDS', 'no');
-        skipTimedPhase(thin, rng);
+        expect(thin.ethicsState.phase).toBe('CHALLENGE_WINDOW');
         reduce(thin, { type: 'CHALLENGE', reason: 'Too thin', actorSlot: 0 }, 1_000);
         reduce(thin, { type: 'DEFENSE', text: 'I stand by it', actorSlot: 1 }, 1_000);
         reduce(thin, { type: 'REBUTTAL', text: '', actorSlot: 0 }, 1_000);
-        applyTimeout(thin, thin.ethicsState.phaseEndsAt, rng);
 
         expect(thin.ethicsState.judgeVerdict).toBe('BLUFF');
         expect(thin.ethicsState.phase).toBe('GIVE_CARD');

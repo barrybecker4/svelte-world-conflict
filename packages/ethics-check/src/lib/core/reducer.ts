@@ -183,6 +183,19 @@ function openChallengeWindow(game: GameRecord, now: number): void {
     }
 }
 
+/** After an answer is resolved, someone must act immediately — no idle reveal wait. */
+function afterAnswerResolved(game: GameRecord, now: number): void {
+    const state = game.ethicsState;
+    if (state.winnerSlot !== null) {
+        appendLog(game);
+        setPhase(state, 'GAME_OVER', now);
+        game.status = 'COMPLETED';
+        state.active = null;
+        return;
+    }
+    openChallengeWindow(game, now);
+}
+
 function beginTransferAfterVerdict(game: GameRecord, now: number, bluffWins: boolean): void {
     const state = game.ethicsState;
     const a = state.active!;
@@ -225,7 +238,8 @@ function enterPostRebuttal(game: GameRecord, now: number): void {
     state.judgeVerdict = null;
     state.judgeReason = null;
     if (state.judgeMode) {
-        setPhase(state, 'JUDGE', now);
+        // Resolve immediately — no idle JUDGE wait where nobody can act.
+        resolveJudge(game, now);
         return;
     }
     setPhase(state, 'VOTE', now);
@@ -377,7 +391,7 @@ function applyAnswer(
     a.answer = answer;
     a.replyWas = state.replies[String(a.askingSlot)] ?? 'YES';
     applyMatchResolution(game, rng);
-    setPhase(state, 'REVEAL', now);
+    afterAnswerResolved(game, now);
     game.lastMoveAt = now;
     return game;
 }
@@ -521,19 +535,13 @@ export function applyTimeout(
             a.dependsReason = NO_ANSWER_REASON;
             a.replyWas = state.replies[String(a.askingSlot)] ?? 'YES';
             applyMatchResolution(game, rng);
-            setPhase(state, 'REVEAL', now);
+            afterAnswerResolved(game, now);
             game.lastMoveAt = now;
             return game;
         }
         case 'REVEAL': {
-            if (state.winnerSlot !== null) {
-                appendLog(game);
-                setPhase(state, 'GAME_OVER', now);
-                game.status = 'COMPLETED';
-                state.active = null;
-                return game;
-            }
-            openChallengeWindow(game, now);
+            // Legacy mid-reveal games: advance immediately to the next actionable phase.
+            afterAnswerResolved(game, now);
             game.lastMoveAt = now;
             return game;
         }

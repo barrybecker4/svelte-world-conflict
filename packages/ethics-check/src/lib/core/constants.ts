@@ -23,13 +23,15 @@ export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 
 export const ASK_MS = 60_000;
 export const ANSWER_MS = 60_000;
-export const REVEAL_MS = 8_000;
+/** Legacy reveal beat — kept at 0 so mid-reveal games advance on the next read. */
+export const REVEAL_MS = 0;
 export const CHALLENGE_WINDOW_MS = 20_000;
 export const CHALLENGE_PLEA_MS = 45_000;
 export const DEFENSE_MS = 45_000;
 export const REBUTTAL_MS = 20_000;
 export const VOTE_MS = 20_000;
-export const JUDGE_MS = 4_000;
+/** Legacy judge beat — kept at 0; judge mode resolves synchronously after rebuttal. */
+export const JUDGE_MS = 0;
 export const GIVE_CARD_MS = 30_000;
 
 export const DEFAULT_TIMERS_ENABLED = true;

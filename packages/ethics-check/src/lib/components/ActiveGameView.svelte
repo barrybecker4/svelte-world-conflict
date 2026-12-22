@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { Button } from 'shared-ui';
+    import { Accordion, AccordionItem, Button } from 'shared-ui';
     import { getDilemmaById } from '#lib/core/dilemmaBank.js';
+    import { playUiFromGameState } from '#lib/game/playUi.js';
     import type { GameRecord, Reply, VerdictVote } from '#lib/game/types.js';
     import { GameApiClient } from '#lib/GameApiClient.js';
 
@@ -21,6 +22,7 @@
     let rebuttalText = $state('');
     let busy = $state(false);
     let error = $state<string | null>(null);
+    let turnLogOpen = $state<string | null>(null);
 
     const cs = $derived(game.ethicsState);
     const active = $derived(cs.active);
@@ -31,6 +33,15 @@
     const canAsk = $derived(phase === 'ASK' && cs.askingSlot === mySlot);
     const otherPlayers = $derived(game.players.filter(p => p.name.trim() && p.slotIndex !== mySlot));
     const soleTarget = $derived(otherPlayers.length === 1 ? otherPlayers[0]!.slotIndex : null);
+    const playUi = $derived(playUiFromGameState(cs, mySlot));
+    const showHand = $derived(!playUi.hideHand);
+    const handSelectable = $derived(playUi.actionKind === 'ask');
+    const handGiving = $derived(playUi.actionKind === 'give_card');
+    const passedChallenge = $derived((active?.challengePassedSlots ?? []).includes(mySlot));
+    const myChallengeTurn = $derived(playUi.actionKind === 'challenge');
+    const turnLogTitle = $derived(
+        cs.turnLog.length > 0 ? `Turn log (${cs.turnLog.length})` : 'Turn log'
+    );
 
     $effect(() => {
         void phase;
@@ -88,9 +99,25 @@
     function dilemmaPrompt(id: string): string {
         return getDilemmaById(id)?.prompt ?? id;
     }
+
+    function onHandCardClick(id: string) {
+        if (handGiving) {
+            void run(() => api.giveCard(mySlot, id));
+            return;
+        }
+        if (handSelectable) {
+            selectedDilemma = id;
+        }
+    }
 </script>
 
 <div class="game">
+    {#if playUi.bannerText}
+        <div class="action-banner" data-testid="your-action-banner" role="status">
+            {playUi.bannerText}
+        </div>
+    {/if}
+
     {#if error}
         <p class="error">{error}</p>
     {/if}
@@ -103,10 +130,18 @@
     {/if}
 
     {#snippet handPanel()}
-        <section class="panel private">
+        <section class="panel private" class:action-panel={handGiving} data-testid="your-hand">
+            {#if handGiving}
+                <p class="action-label">Your action</p>
+            {/if}
             <h2>Your Hand</h2>
-            {#if canAsk}
+            {#if handSelectable}
                 <p class="hint">Pick one Dilemma, then choose who to ask.</p>
+            {:else if handGiving}
+                <p class="hint">
+                    {cs.judgeMode ? 'The judge ruled against you.' : 'The challenge vote went against you.'}
+                    Choose one card to give to {playerName(active?.giveToSlot ?? -1)}.
+                </p>
             {:else}
                 <p class="hint">These are your remaining Dilemma cards.</p>
             {/if}
@@ -119,9 +154,9 @@
                             <button
                                 type="button"
                                 data-testid="hand-card"
-                                class:selected={selectedDilemma === id}
-                                disabled={!canAsk || busy}
-                                onclick={() => (selectedDilemma = id)}
+                                class:selected={handSelectable && selectedDilemma === id}
+                                disabled={(!handSelectable && !handGiving) || busy}
+                                onclick={() => onHandCardClick(id)}
                             >
                                 {dilemmaPrompt(id)}
                             </button>
@@ -140,12 +175,10 @@
         <p class="reply" data-testid="my-reply">{replyLabel(myReply)}</p>
     </section>
 
-    {#if canAsk}
-        {@render handPanel()}
-    {/if}
-
     {#if phase === 'ASK' && cs.askingSlot === mySlot}
-        <section class="panel">
+        {@render handPanel()}
+        <section class="panel action-panel" data-testid="action-panel">
+            <p class="action-label">Your action</p>
             <h2>Ask someone</h2>
             {#if soleTarget !== null}
                 <p class="hint">
@@ -171,6 +204,7 @@
             {/if}
             <Button
                 variant="primary"
+                size="lg"
                 disabled={!selectedDilemma || targetSlot === null || busy}
                 onclick={() =>
                     selectedDilemma != null &&
@@ -213,13 +247,15 @@
     {/if}
 
     {#if phase === 'ANSWER' && active?.answeringSlot === mySlot}
-        <section class="panel">
+        <section class="panel action-panel" data-testid="action-panel">
+            <p class="action-label">Your action</p>
             <h2>Your answer</h2>
             <p class="hint">Answer Yes, No, or Depends. Depends needs a short written reason.</p>
             <div class="row">
                 {#each ['YES', 'NO'] as ans}
                     <Button
                         variant="secondary"
+                        size="lg"
                         disabled={busy}
                         onclick={() => run(() => api.answer(mySlot, ans as Reply))}
                     >
@@ -228,6 +264,7 @@
                 {/each}
                 <Button
                     variant={wantsDepends ? 'primary' : 'secondary'}
+                    size="lg"
                     disabled={busy}
                     onclick={() => (wantsDepends = true)}
                 >
@@ -241,6 +278,7 @@
                 </label>
                 <Button
                     variant="primary"
+                    size="lg"
                     disabled={!dependsReason.trim() || busy}
                     onclick={() => run(() => api.answer(mySlot, 'DEPENDS', dependsReason))}
                 >
@@ -261,10 +299,10 @@
     {/if}
 
     {#if phase === 'CHALLENGE_WINDOW'}
-        {@const passedChallenge = (active?.challengePassedSlots ?? []).includes(mySlot)}
-        {@const myChallengeTurn =
-            canChallengeNow() && (active?.askingSlot === mySlot || active?.askerPassedChallenge) && !passedChallenge}
-        <section class="panel">
+        <section class="panel" class:action-panel={myChallengeTurn} data-testid={myChallengeTurn ? 'action-panel' : undefined}>
+            {#if myChallengeTurn}
+                <p class="action-label">Your action</p>
+            {/if}
             <h2>Challenge?</h2>
             {#if active?.answeringSlot === mySlot}
                 <p>You answered. Other players may challenge if they think the answer was dishonest.</p>
@@ -288,7 +326,7 @@
                     </p>
                 {:else if myChallengeTurn}
                     <div class="row">
-                        <Button variant="ghost" disabled={busy} onclick={() => run(() => api.passChallenge(mySlot))}
+                        <Button variant="ghost" size="lg" disabled={busy} onclick={() => run(() => api.passChallenge(mySlot))}
                             >Pass</Button
                         >
                     </div>
@@ -298,6 +336,7 @@
                     </label>
                     <Button
                         variant="danger"
+                        size="lg"
                         disabled={!challengeReason.trim() || busy}
                         onclick={() => run(() => api.challenge(mySlot, challengeReason))}
                     >
@@ -309,7 +348,8 @@
     {/if}
 
     {#if phase === 'DEFENSE' && active?.answeringSlot === mySlot}
-        <section class="panel">
+        <section class="panel action-panel" data-testid="action-panel">
+            <p class="action-label">Your action</p>
             <h2>Defend yourself</h2>
             {#if active.challengeReason}
                 <p class="quote">Challenge: {active.challengeReason}</p>
@@ -317,6 +357,7 @@
             <textarea bind:value={defenseText} rows="4" maxlength="500"></textarea>
             <Button
                 variant="primary"
+                size="lg"
                 disabled={!defenseText.trim() || busy}
                 onclick={() => run(() => api.defense(mySlot, defenseText))}
             >
@@ -333,13 +374,14 @@
     {/if}
 
     {#if phase === 'REBUTTAL' && active?.challengerSlot === mySlot}
-        <section class="panel">
+        <section class="panel action-panel" data-testid="action-panel">
+            <p class="action-label">Your action</p>
             <h2>Final plea (optional)</h2>
             {#if active.defense}
                 <p class="quote">Defense: {active.defense}</p>
             {/if}
             <textarea bind:value={rebuttalText} rows="3" maxlength="500"></textarea>
-            <Button variant="primary" disabled={busy} onclick={() => run(() => api.rebuttal(mySlot, rebuttalText))}
+            <Button variant="primary" size="lg" disabled={busy} onclick={() => run(() => api.rebuttal(mySlot, rebuttalText))}
                 >Submit rebuttal</Button
             >
         </section>
@@ -353,7 +395,14 @@
     {/if}
 
     {#if phase === 'VOTE'}
-        <section class="panel">
+        <section
+            class="panel"
+            class:action-panel={myVote !== 'SINCERE' && myVote !== 'BLUFF'}
+            data-testid={myVote !== 'SINCERE' && myVote !== 'BLUFF' ? 'action-panel' : undefined}
+        >
+            {#if myVote !== 'SINCERE' && myVote !== 'BLUFF'}
+                <p class="action-label">Your action</p>
+            {/if}
             <h2>Was the answer sincere?</h2>
             {#if active?.challengeReason}
                 <p class="quote">Challenge: {active.challengeReason}</p>
@@ -370,11 +419,13 @@
                 <div class="row">
                     <Button
                         variant="success"
+                        size="lg"
                         disabled={busy}
                         onclick={() => run(() => api.vote(mySlot, 'SINCERE' as VerdictVote))}>Sincere</Button
                     >
                     <Button
                         variant="danger"
+                        size="lg"
                         disabled={busy}
                         onclick={() => run(() => api.vote(mySlot, 'BLUFF' as VerdictVote))}>Bluff</Button
                     >
@@ -409,21 +460,13 @@
     {/if}
 
     {#if phase === 'GIVE_CARD' && active?.giveFromSlot === mySlot}
-        <section class="panel">
+        <section class="panel action-panel" data-testid="action-panel">
+            <p class="action-label">Your action</p>
             <h2>Give a Dilemma to {playerName(active.giveToSlot ?? -1)}</h2>
             <p class="hint">
-                {cs.judgeMode ? 'The judge ruled against you.' : 'The challenge vote went against you.'} Choose one card to
-                give away.
+                {cs.judgeMode ? 'The judge ruled against you.' : 'The challenge vote went against you.'} Choose one card
+                from Your Hand below.
             </p>
-            <ul class="hand">
-                {#each myHand as id}
-                    <li>
-                        <Button variant="secondary" disabled={busy} onclick={() => run(() => api.giveCard(mySlot, id))}
-                            >{dilemmaPrompt(id)}</Button
-                        >
-                    </li>
-                {/each}
-            </ul>
         </section>
     {:else if phase === 'GIVE_CARD'}
         <section class="panel">
@@ -434,39 +477,42 @@
         </section>
     {/if}
 
-    {#if !canAsk}
+    {#if showHand && !canAsk}
         {@render handPanel()}
     {/if}
 
-    <section class="panel log">
-        <h2>Turn log</h2>
-        {#if cs.turnLog.length === 0}
-            <p class="muted">No turns yet.</p>
-        {:else}
-            <ol>
-                {#each [...cs.turnLog].reverse() as entry}
-                    <li>
-                        <strong>{playerName(entry.askingSlot)}</strong> asked
-                        <strong>{playerName(entry.answeringSlot)}</strong>:
-                        {entry.prompt}
-                        → {replyLabel(entry.answer)}
-                        {#if entry.dependsReason}({entry.dependsReason}){/if}
-                        · Reply {replyLabel(entry.replyWas)}
-                        ({entry.matched ? 'match' : 'miss'})
-                        {#if entry.challenge}
-                            · Challenge by {playerName(entry.challenge.challengerSlot)}:
-                            {entry.challenge.outcome}
-                            {#if entry.challenge.judgeReason}
-                                · Judge: {entry.challenge.judgeReason}
-                            {:else}
-                                ({entry.challenge.sincereVotes} sincere / {entry.challenge.bluffVotes} bluff)
-                            {/if}
-                        {/if}
-                    </li>
-                {/each}
-            </ol>
-        {/if}
-    </section>
+    <div class="turn-log" data-testid="turn-log">
+        <Accordion bind:value={turnLogOpen}>
+            <AccordionItem id="turn-log" title={turnLogTitle}>
+                {#if cs.turnLog.length === 0}
+                    <p class="muted">No turns yet.</p>
+                {:else}
+                    <ol class="log-list">
+                        {#each [...cs.turnLog].reverse() as entry}
+                            <li>
+                                <strong>{playerName(entry.askingSlot)}</strong> asked
+                                <strong>{playerName(entry.answeringSlot)}</strong>:
+                                {entry.prompt}
+                                → {replyLabel(entry.answer)}
+                                {#if entry.dependsReason}({entry.dependsReason}){/if}
+                                · Reply {replyLabel(entry.replyWas)}
+                                ({entry.matched ? 'match' : 'miss'})
+                                {#if entry.challenge}
+                                    · Challenge by {playerName(entry.challenge.challengerSlot)}:
+                                    {entry.challenge.outcome}
+                                    {#if entry.challenge.judgeReason}
+                                        · Judge: {entry.challenge.judgeReason}
+                                    {:else}
+                                        ({entry.challenge.sincereVotes} sincere / {entry.challenge.bluffVotes} bluff)
+                                    {/if}
+                                {/if}
+                            </li>
+                        {/each}
+                    </ol>
+                {/if}
+            </AccordionItem>
+        </Accordion>
+    </div>
 </div>
 
 <style>
@@ -478,11 +524,43 @@
         flex-direction: column;
         gap: 1rem;
     }
+    .action-banner {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        margin: -1rem -1rem 0;
+        padding: 0.85rem 1rem;
+        background: color-mix(in srgb, var(--game-accent, #f59e0b) 22%, #18181b);
+        border-bottom: 2px solid var(--game-accent, #f59e0b);
+        color: #fef3c7;
+        font-weight: 700;
+        font-size: 1.05rem;
+        text-align: center;
+        box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
+    }
     .panel {
         background: #18181b;
         border: 1px solid #3f3f46;
         border-radius: 12px;
         padding: 1rem;
+    }
+    .action-panel {
+        border-color: var(--game-accent, #f59e0b);
+        box-shadow:
+            0 0 0 1px color-mix(in srgb, var(--game-accent, #f59e0b) 45%, transparent),
+            0 10px 28px rgb(0 0 0 / 0.28);
+        background: color-mix(in srgb, var(--game-accent, #f59e0b) 8%, #18181b);
+    }
+    .action-panel h2 {
+        color: #fef3c7;
+    }
+    .action-label {
+        margin: 0 0 0.35rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--game-accent, #f59e0b);
     }
     .hand {
         list-style: none;
@@ -575,7 +653,10 @@
         color: inherit;
         padding: 0.5rem 0.75rem;
     }
-    .log ol {
+    .turn-log {
+        margin-top: 0.25rem;
+    }
+    .log-list {
         margin: 0;
         padding-left: 1.25rem;
         display: flex;
@@ -585,5 +666,11 @@
     }
     .win h2 {
         color: #34d399;
+    }
+
+    @media (max-width: 1024px) {
+        .action-banner {
+            top: calc(44px + env(safe-area-inset-top, 0px));
+        }
     }
 </style>
