@@ -2,91 +2,287 @@
     {
         "id": "rel-friend-bad-haircut",
         "prompt": "Your friend asks if their new haircut looks good. It does not. Do you tell them the truth?",
-        "tags": ["friendship", "honesty"],
-        "rating": "everyone"
+        "tags": [
+            "friendship",
+            "honesty"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "rel-ex-in-town-one-night",
         "prompt": "You are exclusive with someone new. An ex texts that they are in town for one night. Do you meet them without telling your partner?",
-        "tags": ["relationships", "honesty"],
-        "rating": "mature"
+        "tags": [
+            "relationships",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.65,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "rel-classmate-asks-you-out",
         "prompt": "Your close friend mentioned they like a classmate. That classmate later asks you out. Do you say yes before talking to your friend?",
-        "tags": ["relationships", "friendship"],
-        "rating": "teen"
+        "tags": [
+            "relationships",
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.5,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "rel-unlocked-phone-thread",
         "prompt": "Your partner leaves their phone unlocked on the table. You suspect they have been messaging someone. Do you read the thread?",
-        "tags": ["relationships", "privacy"],
-        "rating": "mature"
+        "tags": [
+            "relationships",
+            "privacy"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "rel-wedding-toast-breakup",
         "prompt": "You are giving a wedding toast and know the couple had a serious breakup last year that they hide from relatives. Do you mention it as a joke?",
-        "tags": ["relationships", "honesty"],
-        "rating": "mature"
+        "tags": [
+            "relationships",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.15,
+                "NO": 0.7,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "rel-group-chat-roast-screenshot",
         "prompt": "A group chat is roasting a friend who is not in it. Do you screenshot the messages and send them to that friend?",
-        "tags": ["friendship", "privacy", "digital"],
-        "rating": "teen"
+        "tags": [
+            "friendship",
+            "privacy",
+            "digital"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "rel-stained-borrowed-jacket",
         "prompt": "A roommate said you could borrow a jacket. You stain it and a cheap cleaner cannot fix it. Do you replace it before they notice?",
-        "tags": ["friendship", "honesty"],
-        "rating": "teen"
+        "tags": [
+            "friendship",
+            "honesty"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.6,
+                "NO": 0.25,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "rel-partner-dream-job-move",
         "prompt": "Your partner gets a dream job in another city. You do not want to move. Do you ask them to turn it down?",
-        "tags": ["relationships", "work"],
-        "rating": "mature"
+        "tags": [
+            "relationships",
+            "work"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.4,
+                "DEPENDS": 0.3
+            }
+        }
     },
     {
         "id": "rel-still-follow-ex",
         "prompt": "You still follow an ex on social media and like their posts. Your current partner asked you not to. Do you keep the follow and like in private?",
-        "tags": ["relationships", "digital"],
-        "rating": "teen"
+        "tags": [
+            "relationships",
+            "digital"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.6,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "rel-double-book-blame-work",
         "prompt": "You double-booked two friends on the same night. One is sensitive about being second choice. Do you cancel on them and blame work?",
-        "tags": ["friendship", "honesty"],
-        "rating": "everyone"
+        "tags": [
+            "friendship",
+            "honesty"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
+        }
     },
     {
         "id": "rel-chronic-condition-third-date",
         "prompt": "You have a chronic condition that is not visible. A new partner asks why you skip certain activities. Do you tell them the real reason on the third date?",
-        "tags": ["relationships", "health"],
-        "rating": "mature"
+        "tags": [
+            "relationships",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.25,
+                "DEPENDS": 0.35
+            }
+        }
     },
     {
         "id": "rel-split-checks-income-gap",
         "prompt": "You earn much more than the person you are dating. They insist on splitting every check. Do you keep splitting even when a restaurant you chose is clearly a stretch for them?",
-        "tags": ["relationships", "money"],
-        "rating": "mature"
+        "tags": [
+            "relationships",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
     },
     {
         "id": "rel-friends-partner-rude",
         "prompt": "Your friend's partner is rude to waitstaff whenever you go out. Your friend seems not to notice. Do you tell your friend?",
-        "tags": ["friendship", "relationships"],
-        "rating": "teen"
+        "tags": [
+            "friendship",
+            "relationships"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "rel-change-locks-after-fight",
         "prompt": "You and a partner share a lease. After a fight they stay elsewhere for a week. Do you change the locks before talking it through?",
-        "tags": ["relationships", "privacy"],
-        "rating": "mature"
+        "tags": [
+            "relationships",
+            "privacy"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.55,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "rel-ai-companion-evenings",
         "prompt": "You have been using an AI chat companion for emotional support and have not told your partner. They ask why you have been distant in the evenings. Do you tell them about the chat?",
-        "tags": ["relationships", "digital"],
-        "rating": "mature"
+        "tags": [
+            "relationships",
+            "digital"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
     }
 ]

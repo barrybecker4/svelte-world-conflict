@@ -55,6 +55,7 @@ export function redactGameForSlot(game: GameRecord, forSlot: number | null): Gam
             phase === 'DEFENSE' ||
             phase === 'REBUTTAL' ||
             phase === 'VOTE' ||
+            phase === 'JUDGE' ||
             phase === 'GIVE_CARD' ||
             phase === 'GAME_OVER');
 

@@ -93,7 +93,7 @@
         <GameInstructionsModal
             tutorialCards={TUTORIAL_CARDS}
             gameTitle="Ethics Check"
-            subtitle="Moral dilemmas · bluffing · jury votes"
+            subtitle="Moral dilemmas · bluffing · jury votes or AI judge"
             userName={lobby.playerName || undefined}
             version={VERSION}
             oncomplete={() => (showInstructionsModal = false)}

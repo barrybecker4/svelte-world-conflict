@@ -23,6 +23,7 @@
         DEFENSE: 'Defense',
         REBUTTAL: 'Rebuttal',
         VOTE: 'Vote',
+        JUDGE: 'Judge',
         GIVE_CARD: 'Give a card',
         GAME_OVER: 'Game over'
     };
@@ -174,6 +175,22 @@
                     </span>
                 </li>
             {/each}
+            {#if cs.judgeMode}
+                <li class="player-row judge-row" data-testid="sidebar-judge">
+                    <span class="player-name">
+                        <span class="player-dot judge-dot" aria-hidden="true"></span>
+                        Judge
+                    </span>
+                    <span class="player-meta">
+                        <span class="role">AI · Challenges only</span>
+                        {#if cs.judgeVerdict}
+                            <span class="role" data-testid="judge-sidebar-verdict"
+                                >{cs.judgeVerdict === 'SINCERE' ? 'Sincere' : 'Bluff'}</span
+                            >
+                        {/if}
+                    </span>
+                </li>
+            {/if}
         </ul>
     </div>
 
@@ -371,6 +388,14 @@
     .role {
         color: #c4b5fd;
         font-weight: 600;
+    }
+
+    .judge-row {
+        opacity: 0.92;
+    }
+
+    .judge-dot {
+        background: #a855f7;
     }
 
     .action-section {

@@ -2,91 +2,311 @@
     {
         "id": "civic-jury-travel-excuse",
         "prompt": "You received a jury summons for a week you had no real plans. A vague travel excuse would likely get you out of it. Do you use that excuse?",
-        "tags": ["civic", "honesty"],
-        "rating": "mature"
+        "tags": [
+            "civic",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.5,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "civic-correct-family-post",
         "prompt": "A relative shares a political post you can tell is misleading. Commenting will start a family argument. Do you add a comment with the correction anyway?",
-        "tags": ["civic", "digital", "family"],
-        "rating": "mature"
+        "tags": [
+            "civic",
+            "digital",
+            "family"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "civic-census-true-count",
         "prompt": "A census form asks how many people live in your home. The true count helps decide local funding, but you dislike the government asking. Do you report the true number?",
-        "tags": ["civic", "honesty"],
-        "rating": "mature"
+        "tags": [
+            "civic",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.6,
+                "NO": 0.25,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "civic-cafe-wifi-linger",
         "prompt": "A cafe's wifi terms say customers only. You finished your drink an hour ago and are still working. Do you stay connected without buying anything else?",
-        "tags": ["digital", "civic"],
-        "rating": "everyone"
+        "tags": [
+            "digital",
+            "civic"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.4,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "civic-coffee-shop-wifi-freeload",
+        "prompt": "A coffee shop's wifi terms say customers only. You want to use the internet, but you don't want to buy one of their over-priced drinks. Do you use the wifi by connecting on the outside of the shop?",
+        "tags": [
+            "digital",
+            "civic"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.45,
+                "DEPENDS": 0.2
+            }
+        }
     },
     {
         "id": "civic-dashcam-argument-clip",
         "prompt": "Your dashcam caught a stranger's embarrassing roadside argument. It would get a lot of views. Do you post the clip?",
-        "tags": ["digital", "privacy"],
-        "rating": "teen"
+        "tags": [
+            "digital",
+            "privacy"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.6,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "civic-share-streaming-password",
         "prompt": "A streaming service you pay for forbids sharing outside your household. Your cousin asks for the password. Do you give it to them?",
-        "tags": ["digital", "money", "family"],
-        "rating": "everyone"
+        "tags": [
+            "digital",
+            "money",
+            "family"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.35,
+                "DEPENDS": 0.2
+            }
+        }
     },
     {
         "id": "civic-one-star-to-sting",
         "prompt": "A small shop was rude to you. A one-star review would be factually about the service, but you mainly want them to feel it. Do you post the review?",
-        "tags": ["civic", "digital"],
-        "rating": "everyone"
+        "tags": [
+            "civic",
+            "digital"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "civic-lost-pet-maybe-sighting",
         "prompt": "You saw a lost-pet flyer with a reward. You think you saw the pet two neighborhoods away yesterday, but you are not sure. Do you call anyway?",
-        "tags": ["civic", "honesty"],
-        "rating": "everyone"
+        "tags": [
+            "civic",
+            "honesty"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.25,
+                "DEPENDS": 0.2
+            }
+        }
     },
     {
         "id": "civic-post-teacher-clip",
         "prompt": "A classmate records a teacher losing their temper and wants you to help post it. The teacher has been unfair, but the clip has no context. Do you help post it?",
-        "tags": ["digital", "civic"],
-        "rating": "teen"
+        "tags": [
+            "digital",
+            "civic"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.5,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "civic-carpool-health-question",
         "prompt": "A carpool parent asks whether your child is vaccinated. You prefer to keep medical details private. Do you answer the question directly?",
-        "tags": ["health", "privacy", "civic"],
-        "rating": "mature"
+        "tags": [
+            "health",
+            "privacy",
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
     },
     {
         "id": "civic-zoning-borrowed-address",
         "prompt": "A city zoning hearing allows comments from residents only. You care a lot but live just outside the line. Do you use a friend's address to comment?",
-        "tags": ["civic", "honesty"],
-        "rating": "mature"
+        "tags": [
+            "civic",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
+        }
     },
     {
         "id": "civic-tracking-vs-paywall",
         "prompt": "A news site is free if you accept tracking cookies, or paid if you refuse. You can afford the subscription. Do you accept the tracking to avoid paying?",
-        "tags": ["digital", "privacy", "money"],
-        "rating": "everyone"
+        "tags": [
+            "digital",
+            "privacy",
+            "money"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.4,
+                "DEPENDS": 0.2
+            }
+        }
     },
     {
         "id": "civic-doorbell-share-with-police",
         "prompt": "Your doorbell camera also sees a neighbor's driveway. Police ask for footage after a nearby break-in. The neighbor is private about their home. Do you share the clip?",
-        "tags": ["civic", "privacy", "digital"],
-        "rating": "mature"
+        "tags": [
+            "civic",
+            "privacy",
+            "digital"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "civic-unpaid-homework-login",
         "prompt": "Classmates pooled money for a homework-answer site login. You did not pay. Do you use the shared login?",
-        "tags": ["digital", "honesty"],
-        "rating": "teen"
+        "tags": [
+            "digital",
+            "honesty"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.5,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "civic-unlabeled-fake-video",
         "prompt": "A friend made a realistic fake video of a local official saying something silly. They want you to post it without a this-is-fake label because it is funnier that way. Do you post it unlabeled?",
-        "tags": ["digital", "civic", "honesty"],
-        "rating": "teen"
+        "tags": [
+            "digital",
+            "civic",
+            "honesty"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.65,
+                "DEPENDS": 0.15
+            }
+        }
     }
 ]

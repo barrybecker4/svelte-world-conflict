@@ -8,20 +8,11 @@ defineWaitingRoomSyncTests(
             return createEthicsCheckGame(page, hostName, { maxPlayers: 4 });
         },
         async createTwoHumanAutoStartGame(page, hostName) {
-            // Min 3 players; auto-start when all configured seats fill.
-            return createEthicsCheckGame(page, hostName, { maxPlayers: 3 });
+            // Two-seat room auto-starts when both humans join (MIN_PLAYERS is 2).
+            return createEthicsCheckGame(page, hostName, { maxPlayers: 2 });
         },
         joinGame: joinEthicsCheckGame,
-        navigateToGame,
-        /** After host+joiner, fill the third seat via API so the lobby can auto-start. */
-        async startFilledLobby(page, gameId) {
-            const res = await page.request.post(`/api/game/${gameId}/join`, {
-                data: { playerName: 'Dana' }
-            });
-            if (!res.ok()) {
-                throw new Error(`third join failed: ${await res.text()}`);
-            }
-        }
+        navigateToGame
     },
     {
         hasLobby: true,

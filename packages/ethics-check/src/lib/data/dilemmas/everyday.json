@@ -2,121 +2,381 @@
     {
         "id": "everyday-bus-torn-bag",
         "prompt": "A stranger's grocery bag tears in the parking lot as they walk toward the bus you both need. Stopping to help means you will miss it and wait twenty minutes. Do you stop to help?",
-        "tags": ["civic", "friendship"],
-        "rating": "everyone"
+        "tags": [
+            "civic",
+            "friendship"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.35,
+                "DEPENDS": 0.2
+            }
+        }
     },
     {
         "id": "everyday-double-drop-vending",
         "prompt": "A vending machine takes your money, then drops your snack and a second item you did not pay for. Do you take the extra item?",
-        "tags": ["honesty", "money"],
-        "rating": "everyone"
+        "tags": [
+            "honesty",
+            "money"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.4,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "everyday-ladder-nick",
         "prompt": "You borrowed a neighbor's ladder and nicked a rung of paint. They thanked you when you returned it and did not notice. Do you tell them and offer to fix it?",
-        "tags": ["honesty", "friendship"],
-        "rating": "everyone"
+        "tags": [
+            "honesty",
+            "friendship"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.3,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "everyday-gift-hate-sweater",
         "prompt": "A relative gives you a sweater you will never wear. They ask if you love it. Do you say yes?",
-        "tags": ["honesty", "family"],
-        "rating": "everyone"
+        "tags": [
+            "honesty",
+            "family"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.25,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "everyday-cart-scratch",
         "prompt": "Your shopping cart rolls and leaves a small scratch on a parked car. Nobody saw it. Do you leave a note?",
-        "tags": ["honesty", "civic"],
-        "rating": "everyone"
+        "tags": [
+            "honesty",
+            "civic"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.45,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "everyday-coffee-wrong-name",
         "prompt": "The barista calls the wrong name but hands you a drink nicer than what you ordered. Yours is still being made. Do you take the nicer drink and leave?",
-        "tags": ["honesty", "money"],
-        "rating": "everyone"
+        "tags": [
+            "honesty",
+            "money"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.5,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "everyday-group-split-bill",
         "prompt": "After dinner, the group splits the bill evenly. You only had a salad while others ordered steak and drinks. Do you insist on paying only for what you ordered?",
-        "tags": ["money", "friendship"],
-        "rating": "everyone"
+        "tags": [
+            "money",
+            "friendship"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
     },
     {
         "id": "everyday-lost-keys-reward",
         "prompt": "You find a labeled keyring with a phone number and a reward-if-returned tag. Returning it takes an hour of your evening. Do you return it?",
-        "tags": ["honesty", "civic"],
-        "rating": "everyone"
+        "tags": [
+            "honesty",
+            "civic"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.65,
+                "NO": 0.2,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "everyday-library-hold",
         "prompt": "You have a library hold on a popular book. A stranger asks you to let them take it instead because they need it for a class tomorrow. Do you give up your hold?",
-        "tags": ["friendship", "civic"],
-        "rating": "everyone"
+        "tags": [
+            "friendship",
+            "civic"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "everyday-shared-laundry",
         "prompt": "Someone's dry clothes have been sitting in the building dryer for forty minutes and you need it. Do you take their clothes out and leave them on a table?",
-        "tags": ["civic", "privacy"],
-        "rating": "everyone"
+        "tags": [
+            "civic",
+            "privacy"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.6,
+                "NO": 0.2,
+                "DEPENDS": 0.2
+            }
+        }
     },
     {
         "id": "everyday-trail-trash",
         "prompt": "On a hike you see a full bag of trash someone left near a bench. The bin is a ten-minute walk back. Do you carry it out?",
-        "tags": ["civic", "health"],
-        "rating": "everyone"
+        "tags": [
+            "civic",
+            "health"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.35,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "everyday-bank-reversed-meal",
         "prompt": "Your bank reversed a restaurant charge by mistake, so a meal you ate is now free. The restaurant is a small local place. Do you call the bank to put the charge back?",
-        "tags": ["honesty", "money"],
-        "rating": "everyone"
+        "tags": [
+            "honesty",
+            "money"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.5,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "everyday-umbrella-stand",
         "prompt": "It starts pouring as you leave a cafe. An unattended umbrella sits in the stand with no one nearby. Do you take it for the walk home and plan to bring it back tomorrow?",
-        "tags": ["honesty", "civic"],
-        "rating": "everyone"
+        "tags": [
+            "honesty",
+            "civic"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
+        }
     },
     {
         "id": "everyday-queue-save-spot",
         "prompt": "A stranger asks you to hold their spot in a long post-office line while they run an errand. They have been gone fifteen minutes and the line has moved a lot. Do you let the people behind you go ahead of that empty spot?",
-        "tags": ["civic", "friendship"],
-        "rating": "everyone"
+        "tags": [
+            "civic",
+            "friendship"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.25,
+                "DEPENDS": 0.2
+            }
+        }
     },
     {
         "id": "everyday-wrong-email-thread",
         "prompt": "You receive an email meant for someone with a similar name. It includes a neighbor's medical appointment details. Do you read the whole thread before telling them?",
-        "tags": ["privacy", "digital"],
-        "rating": "everyone"
+        "tags": [
+            "privacy",
+            "digital"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.55,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "everyday-free-sample-twice",
         "prompt": "A grocery store offers one free sample per customer. You already had one. Do you come back from another aisle and take a second?",
-        "tags": ["honesty", "money"],
-        "rating": "everyone"
+        "tags": [
+            "honesty",
+            "money"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.5,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "everyday-roommate-oat-milk",
         "prompt": "Your roommate labeled their oat milk. You are out of yours and they are asleep. Do you use some without asking?",
-        "tags": ["honesty", "friendship"],
-        "rating": "teen"
+        "tags": [
+            "honesty",
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
     },
     {
         "id": "everyday-school-printer-jam",
         "prompt": "The school printer jams after your job, and the next student's paper is ruined. No one saw you. Do you stay to help reprint it?",
-        "tags": ["honesty", "friendship"],
-        "rating": "teen"
+        "tags": [
+            "honesty",
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.3,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "everyday-housesit-photo-albums",
         "prompt": "You are housesitting and the homeowner's photo albums are on the coffee table. Do you look through them?",
-        "tags": ["privacy", "friendship"],
-        "rating": "everyone"
+        "tags": [
+            "privacy",
+            "friendship"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.5,
+                "DEPENDS": 0.15
+            }
+        }
     },
     {
         "id": "everyday-return-opened-gadget",
         "prompt": "You opened a kitchen gadget, used it once, and disliked it. The store accepts unused returns only. It still looks new. Do you return it as unused?",
-        "tags": ["honesty", "money"],
-        "rating": "everyone"
+        "tags": [
+            "honesty",
+            "money"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.45,
+                "DEPENDS": 0.15
+            }
+        }
     }
 ]

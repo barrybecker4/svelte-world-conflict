@@ -30,4 +30,22 @@ test.describe('Ethics Check smoke', () => {
             await page3.close();
         }
     });
+
+    test('two humans can start with the AI judge seated in the sidebar', async ({ browser }) => {
+        const page1 = await browser.newPage();
+        const page2 = await browser.newPage();
+        try {
+            const { gameId } = await createEthicsCheckGame(page1, TEST_PLAYERS.PLAYER1, { maxPlayers: 2 });
+            await navigateToGame(page1, gameId);
+            await joinEthicsCheckGame(page2, gameId, TEST_PLAYERS.PLAYER2);
+
+            await expect(page1.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
+            await expect(page2.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
+            await expect(page1.getByTestId('sidebar-judge')).toBeVisible();
+            await expect(page1.getByTestId('hand-card')).toHaveCount(5);
+        } finally {
+            await page1.close();
+            await page2.close();
+        }
+    });
 });

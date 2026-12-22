@@ -15,7 +15,7 @@ export const PLAYER_COLORS = [
     '#c084fc'
 ];
 
-export const MIN_PLAYERS = 3;
+export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 12;
 export const DEFAULT_MAX_PLAYERS = 4;
 
@@ -29,6 +29,7 @@ export const CHALLENGE_PLEA_MS = 45_000;
 export const DEFENSE_MS = 45_000;
 export const REBUTTAL_MS = 20_000;
 export const VOTE_MS = 20_000;
+export const JUDGE_MS = 4_000;
 export const GIVE_CARD_MS = 30_000;
 
 export const RATING_ORDER: ContentRating[] = ['everyone', 'teen', 'mature'];

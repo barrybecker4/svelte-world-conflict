@@ -89,6 +89,7 @@ function voteAll(game: GameRecord, now: number, votes: VerdictVote[]): void {
 
 describe('deal hand sizes', () => {
     it.each([
+        [2, 5],
         [3, 5],
         [6, 4],
         [8, 3]
@@ -100,6 +101,7 @@ describe('deal hand sizes', () => {
         }
         const dealt = playerCount * expectedHand;
         expect(game.ethicsState.dilemmaDeck).toHaveLength(FAKE_IDS.length - dealt);
+        expect(game.ethicsState.judgeMode).toBe(playerCount === 2);
     });
 });
 
@@ -327,5 +329,69 @@ describe('timeouts', () => {
         expect(game.ethicsState.active?.answer).toBe('DEPENDS');
         expect(game.ethicsState.active?.dependsReason).toBe(NO_ANSWER_REASON);
         expect(game.ethicsState.active?.dependsReason).toBe('No answer given');
+    });
+});
+
+describe('two-player AI judge', () => {
+    it('alternates asks between the two humans', () => {
+        const rng = rngFrom(20);
+        const game = makeGame(2, 1_000, rng);
+        expect(game.ethicsState.judgeMode).toBe(true);
+        expect(game.ethicsState.askingSlot).toBe(0);
+        setAskerReply(game, 'YES');
+        ask(game, 1_000, 1);
+        answer(game, 1_000, rng, 'NO');
+        skipTimedPhase(game, rng);
+        skipTimedPhase(game, rng);
+        expect(game.ethicsState.phase).toBe('ASK');
+        expect(game.ethicsState.askingSlot).toBe(1);
+        expect(game.ethicsState.turnIndex).toBe(1);
+    });
+
+    it('routes challenges through JUDGE instead of VOTE', () => {
+        const rng = rngFrom(21);
+        const game = makeGame(2, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'YES');
+        reduce(game, { type: 'CHALLENGE', reason: 'Sounds false', actorSlot: 0 }, 1_000);
+        reduce(game, { type: 'DEFENSE', text: 'I answered honestly about this', actorSlot: 1 }, 1_000);
+        reduce(game, { type: 'REBUTTAL', text: 'Still unconvinced', actorSlot: 0 }, 1_000);
+
+        expect(game.ethicsState.phase).toBe('JUDGE');
+        expect(() => reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 0 }, 1_000)).toThrow(
+            /AI judge rules Challenges/
+        );
+
+        applyTimeout(game, game.ethicsState.phaseEndsAt, rng);
+        expect(game.ethicsState.judgeVerdict).toBe('SINCERE');
+        expect(game.ethicsState.phase).toBe('GIVE_CARD');
+        expect(game.ethicsState.active?.giveFromSlot).toBe(1);
+        expect(game.ethicsState.active?.giveToSlot).toBe(0);
+    });
+
+    it('treats a thin Depends reason as a bluff under the stub judge', () => {
+        const rng = rngFrom(23);
+        const thin = makeGame(2, 1_000, rng);
+        setAskerReply(thin, 'DEPENDS');
+        ask(thin, 1_000, 1);
+        answer(thin, 1_000, rng, 'DEPENDS', 'no');
+        skipTimedPhase(thin, rng);
+        reduce(thin, { type: 'CHALLENGE', reason: 'Too thin', actorSlot: 0 }, 1_000);
+        reduce(thin, { type: 'DEFENSE', text: 'I stand by it', actorSlot: 1 }, 1_000);
+        reduce(thin, { type: 'REBUTTAL', text: '', actorSlot: 0 }, 1_000);
+        applyTimeout(thin, thin.ethicsState.phaseEndsAt, rng);
+
+        expect(thin.ethicsState.judgeVerdict).toBe('BLUFF');
+        expect(thin.ethicsState.phase).toBe('GIVE_CARD');
+        expect(thin.ethicsState.active?.giveFromSlot).toBe(0);
+        expect(thin.ethicsState.active?.giveToSlot).toBe(1);
+    });
+
+    it('keeps three-player jury votes on the VOTE path', () => {
+        const rng = rngFrom(24);
+        const game = makeGame(3, 1_000, rng);
+        expect(game.ethicsState.judgeMode).toBe(false);
+        playToChallengeWindow(game, 1_000, rng, 'YES');
+        openVote(game, 1_000);
+        expect(game.ethicsState.phase).toBe('VOTE');
     });
 });

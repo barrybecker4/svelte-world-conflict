@@ -11,16 +11,26 @@ export type EthicsPhase =
     | 'DEFENSE'
     | 'REBUTTAL'
     | 'VOTE'
+    | 'JUDGE'
     | 'GIVE_CARD'
     | 'GAME_OVER';
 
 export type VerdictVote = 'SINCERE' | 'BLUFF';
+
+export interface DilemmaJudgeFields {
+    virtuousAnswer: 'YES' | 'NO' | 'DEPENDS' | 'MIXED';
+    temptation: 'low' | 'medium' | 'high';
+    dependsFriendly: boolean;
+    expected: { YES: number; NO: number; DEPENDS: number };
+}
 
 export interface Dilemma {
     id: string;
     prompt: string;
     tags: string[];
     rating: ContentRating;
+    /** Rule-based AI judge priors; required for catalog cards. */
+    judge: DilemmaJudgeFields;
 }
 
 export interface Player {
@@ -53,6 +63,7 @@ export interface TurnLogEntry {
         cardGivenFrom?: number;
         cardGivenTo?: number;
         dilemmaIdGiven?: string;
+        judgeReason?: string;
     };
 }
 
@@ -95,6 +106,10 @@ export interface EthicsGameState {
     ratingCap: ContentRating;
     tagFilter: string[];
     oneCardAnnounced: number[];
+    /** Two-human games: AI judge rules Challenges instead of a table vote. */
+    judgeMode: boolean;
+    judgeVerdict: VerdictVote | null;
+    judgeReason: string | null;
 }
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';

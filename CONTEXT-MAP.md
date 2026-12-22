@@ -28,7 +28,7 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 - [Warfront](./packages/warfront/CONTEXT.md) — Supreme Commander–inspired land RTS (streaming economy, HQ elimination)
 - [Space War](./packages/space-war/CONTEXT.md) — real-time space combat arena (energy, phasers, photons)
 - [Splash](./packages/splash/CONTEXT.md) — MLS-MPM fluid arena (spigots, occupancy walls, steal-volume scoring)
-- [Ethics Check](./packages/ethics-check/CONTEXT.md) — moral-dilemma party game (Reply match, written challenges, jury votes)
+- [Ethics Check](./packages/ethics-check/CONTEXT.md) — moral-dilemma party game (Reply match, written challenges, jury votes or two-human AI judge)
 
 ## Relationships
 

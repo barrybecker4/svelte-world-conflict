@@ -5,6 +5,7 @@ import {
     CHALLENGE_WINDOW_MS,
     DEFENSE_MS,
     GIVE_CARD_MS,
+    JUDGE_MS,
     REBUTTAL_MS,
     REVEAL_MS,
     VOTE_MS
@@ -29,6 +30,8 @@ export function durationForPhase(phase: EthicsPhase): number {
             return REBUTTAL_MS;
         case 'VOTE':
             return VOTE_MS;
+        case 'JUDGE':
+            return JUDGE_MS;
         case 'GIVE_CARD':
             return GIVE_CARD_MS;
         case 'GAME_OVER':

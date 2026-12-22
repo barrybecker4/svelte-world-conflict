@@ -30,12 +30,14 @@
     const myReply = $derived(cs.replies[String(mySlot)]);
     const myVote = $derived(active?.votes?.[String(mySlot)]);
     const canAsk = $derived(phase === 'ASK' && cs.askingSlot === mySlot);
+    const otherPlayers = $derived(game.players.filter(p => p.name.trim() && p.slotIndex !== mySlot));
+    const soleTarget = $derived(otherPlayers.length === 1 ? otherPlayers[0]!.slotIndex : null);
 
     $effect(() => {
         void phase;
         void cs.turnIndex;
         selectedDilemma = null;
-        targetSlot = null;
+        targetSlot = soleTarget;
         embellishment = '';
         dependsReason = '';
         wantsDepends = false;
@@ -147,20 +149,28 @@
     {#if phase === 'ASK' && cs.askingSlot === mySlot}
         <section class="panel">
             <h2>Ask someone</h2>
-            <p class="hint">
-                Choose a player. If their answer matches your Reply ({replyLabel(myReply)}), you discard that Dilemma.
-            </p>
-            <div class="targets">
-                {#each game.players.filter(p => p.name.trim() && p.slotIndex !== mySlot) as p}
-                    <button
-                        type="button"
-                        class:selected={targetSlot === p.slotIndex}
-                        onclick={() => (targetSlot = p.slotIndex)}
-                    >
-                        {p.name}
-                    </button>
-                {/each}
-            </div>
+            {#if soleTarget !== null}
+                <p class="hint">
+                    Ask {playerName(soleTarget)}. If their answer matches your Reply ({replyLabel(myReply)}), you
+                    discard that Dilemma.
+                </p>
+            {:else}
+                <p class="hint">
+                    Choose a player. If their answer matches your Reply ({replyLabel(myReply)}), you discard that
+                    Dilemma.
+                </p>
+                <div class="targets">
+                    {#each otherPlayers as p}
+                        <button
+                            type="button"
+                            class:selected={targetSlot === p.slotIndex}
+                            onclick={() => (targetSlot = p.slotIndex)}
+                        >
+                            {p.name}
+                        </button>
+                    {/each}
+                </div>
+            {/if}
             <label>
                 Optional embellishment
                 <input bind:value={embellishment} maxlength="280" placeholder="Slight wording tweak…" />
@@ -377,10 +387,38 @@
         </section>
     {/if}
 
+    {#if phase === 'JUDGE'}
+        <section class="panel" data-testid="judge-panel">
+            <h2>Judge reviewing</h2>
+            {#if active?.challengeReason}
+                <p class="quote">Challenge: {active.challengeReason}</p>
+            {/if}
+            {#if active?.defense}
+                <p class="quote">Defense: {active.defense}</p>
+            {/if}
+            {#if active?.rebuttal}
+                <p class="quote">Rebuttal: {active.rebuttal}</p>
+            {/if}
+            <p class="hint">The AI judge is ruling on this Challenge. Humans do not vote in this game.</p>
+        </section>
+    {/if}
+
+    {#if cs.judgeVerdict && phase === 'GIVE_CARD'}
+        <section class="panel" data-testid="judge-verdict">
+            <h2>Judge ruled {cs.judgeVerdict === 'SINCERE' ? 'Sincere' : 'Bluff'}</h2>
+            {#if cs.judgeReason}
+                <p class="quote">{cs.judgeReason}</p>
+            {/if}
+        </section>
+    {/if}
+
     {#if phase === 'GIVE_CARD' && active?.giveFromSlot === mySlot}
         <section class="panel">
             <h2>Give a Dilemma to {playerName(active.giveToSlot ?? -1)}</h2>
-            <p class="hint">The challenge vote went against you. Choose one card to give away.</p>
+            <p class="hint">
+                {cs.judgeMode ? 'The judge ruled against you.' : 'The challenge vote went against you.'} Choose one
+                card to give away.
+            </p>
             <ul class="hand">
                 {#each myHand as id}
                     <li>
@@ -430,7 +468,11 @@
                         {#if entry.challenge}
                             · Challenge by {playerName(entry.challenge.challengerSlot)}:
                             {entry.challenge.outcome}
-                            ({entry.challenge.sincereVotes} sincere / {entry.challenge.bluffVotes} bluff)
+                            {#if entry.challenge.judgeReason}
+                                · Judge: {entry.challenge.judgeReason}
+                            {:else}
+                                ({entry.challenge.sincereVotes} sincere / {entry.challenge.bluffVotes} bluff)
+                            {/if}
                         {/if}
                     </li>
                 {/each}

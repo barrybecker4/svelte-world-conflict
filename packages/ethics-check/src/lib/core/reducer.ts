@@ -1,5 +1,7 @@
 import { NO_ANSWER_REASON } from './constants';
 import { createEmptyActiveTurn, drawDilemma, drawReply } from './deal';
+import { applyJudgeVerdictToActive, decideJudgeVerdictWithMeta } from './judge';
+import { getJudgeMeta } from './judgeMeta';
 import { setPhase } from './phases';
 import type { EthicsAction, EthicsGameState, GameRecord, Player, Reply, TurnLogEntry, VerdictVote } from './types';
 
@@ -43,6 +45,8 @@ function beginAsk(game: GameRecord, askingSlot: number, now: number): void {
     const state = game.ethicsState;
     state.askingSlot = askingSlot;
     state.active = createEmptyActiveTurn(askingSlot);
+    state.judgeVerdict = null;
+    state.judgeReason = null;
     setPhase(state, 'ASK', now);
 }
 
@@ -87,6 +91,8 @@ function appendLog(game: GameRecord): void {
         } else if (a.defense === null && a.challengeReason) {
             // Defense missing is handled before vote; keep for safety.
             outcome = 'FORFEIT_ANSWERER';
+        } else if (state.judgeMode && state.judgeVerdict) {
+            outcome = state.judgeVerdict;
         } else if (bluff > sincere) outcome = 'BLUFF';
         else if (sincere > bluff) outcome = 'SINCERE';
         entry.challenge = {
@@ -94,11 +100,12 @@ function appendLog(game: GameRecord): void {
             challengeReason: a.challengeReason ?? '',
             defense: a.defense ?? undefined,
             rebuttal: a.rebuttal ?? undefined,
-            sincereVotes: sincere,
-            bluffVotes: bluff,
+            sincereVotes: state.judgeMode && state.judgeVerdict === 'SINCERE' ? 1 : sincere,
+            bluffVotes: state.judgeMode && state.judgeVerdict === 'BLUFF' ? 1 : bluff,
             outcome,
             cardGivenFrom: a.giveFromSlot ?? undefined,
-            cardGivenTo: a.giveToSlot ?? undefined
+            cardGivenTo: a.giveToSlot ?? undefined,
+            ...(state.judgeReason ? { judgeReason: state.judgeReason } : {})
         };
     }
     state.turnLog.push(entry);
@@ -166,21 +173,10 @@ function openChallengeWindow(game: GameRecord, now: number): void {
     }
 }
 
-function resolveVotes(game: GameRecord, now: number): void {
+function beginTransferAfterVerdict(game: GameRecord, now: number, bluffWins: boolean): void {
     const state = game.ethicsState;
     const a = state.active!;
-    a.voteReveal = true;
-    const votes = Object.values(a.votes);
-    const sincere = votes.filter(v => v === 'SINCERE').length;
-    const bluff = votes.filter(v => v === 'BLUFF').length;
-
-    if (sincere === bluff) {
-        finishTurnWithoutChallenge(game, now);
-        return;
-    }
-
-    if (bluff > sincere) {
-        // Challenger gives a card to answering player.
+    if (bluffWins) {
         a.giveFromSlot = a.challengerSlot;
         a.giveToSlot = a.answeringSlot;
     } else {
@@ -196,6 +192,40 @@ function resolveVotes(game: GameRecord, now: number): void {
     // Win rule: challenge transfer cannot empty a hand to win — if giver has 1 card,
     // they still give it, but recipient gets it; giver with 0 after transfer does not win.
     setPhase(state, 'GIVE_CARD', now);
+}
+
+function resolveVotes(game: GameRecord, now: number): void {
+    const state = game.ethicsState;
+    const a = state.active!;
+    a.voteReveal = true;
+    const votes = Object.values(a.votes);
+    const sincere = votes.filter(v => v === 'SINCERE').length;
+    const bluff = votes.filter(v => v === 'BLUFF').length;
+
+    if (sincere === bluff) {
+        finishTurnWithoutChallenge(game, now);
+        return;
+    }
+
+    beginTransferAfterVerdict(game, now, bluff > sincere);
+}
+
+function enterPostRebuttal(game: GameRecord, now: number): void {
+    const state = game.ethicsState;
+    state.judgeVerdict = null;
+    state.judgeReason = null;
+    if (state.judgeMode) {
+        setPhase(state, 'JUDGE', now);
+        return;
+    }
+    setPhase(state, 'VOTE', now);
+}
+
+function resolveJudge(game: GameRecord, now: number): void {
+    const state = game.ethicsState;
+    const decision = decideJudgeVerdictWithMeta(game, getJudgeMeta);
+    applyJudgeVerdictToActive(state, decision);
+    beginTransferAfterVerdict(game, now, decision.verdict === 'BLUFF');
 }
 
 function autoGiveFirstCard(game: GameRecord, now: number, rng: () => number): void {
@@ -401,13 +431,14 @@ function applyRebuttal(game: GameRecord, action: Extract<EthicsAction, { type: '
     const a = state.active!;
     if (action.actorSlot !== a.challengerSlot) throw new EthicsRuleError('Only the challenger rebuts');
     a.rebuttal = action.text.trim().slice(0, 500) || null;
-    setPhase(state, 'VOTE', now);
+    enterPostRebuttal(game, now);
     game.lastMoveAt = now;
     return game;
 }
 
 function applyVote(game: GameRecord, action: Extract<EthicsAction, { type: 'VOTE' }>, now: number): GameRecord {
     const state = game.ethicsState;
+    if (state.judgeMode) throw new EthicsRuleError('The AI judge rules Challenges in this game');
     if (state.phase !== 'VOTE') throw new EthicsRuleError('Not the vote phase');
     if (!occupiedSlots(game).includes(action.actorSlot)) throw new EthicsRuleError('Not seated');
     if (action.vote !== 'SINCERE' && action.vote !== 'BLUFF') throw new EthicsRuleError('Invalid vote');
@@ -513,12 +544,17 @@ export function applyTimeout(game: GameRecord, now: number, rng: () => number = 
         }
         case 'REBUTTAL': {
             state.active!.rebuttal = null;
-            setPhase(state, 'VOTE', now);
+            enterPostRebuttal(game, now);
             game.lastMoveAt = now;
             return game;
         }
         case 'VOTE': {
             resolveVotes(game, now);
+            game.lastMoveAt = now;
+            return game;
+        }
+        case 'JUDGE': {
+            resolveJudge(game, now);
             game.lastMoveAt = now;
             return game;
         }
@@ -538,8 +574,8 @@ export function applyTimeout(game: GameRecord, now: number, rng: () => number = 
 export function advancePhases(game: GameRecord, now: number, rng: () => number = Math.random): boolean {
     if (game.status !== 'ACTIVE') return false;
     let changed = false;
-    // Bound loops so a clock jump cannot infinite-loop.
-    for (let i = 0; i < 12; i++) {
+    // Bound loops so a clock jump cannot infinite-loop (includes JUDGE → GIVE_CARD chains).
+    for (let i = 0; i < 16; i++) {
         if (game.ethicsState.phase === 'GAME_OVER') break;
         if (now < game.ethicsState.phaseEndsAt) break;
         const before = game.ethicsState.phase;

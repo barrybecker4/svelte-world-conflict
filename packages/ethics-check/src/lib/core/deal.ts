@@ -1,6 +1,6 @@
 import { shuffleInPlace } from 'multiplayer-framework/shared';
 import { handSizeForPlayerCount, REPLIES } from './constants';
-import type { EthicsGameState, ContentRating, Dilemma, Player, Reply } from './types';
+import type { ActiveTurn, EthicsGameState, ContentRating, Dilemma, Player, Reply } from './types';
 
 export function filterDilemmas(
     all: Dilemma[],
@@ -53,7 +53,7 @@ export function drawDilemma(state: EthicsGameState, rng: () => number = Math.ran
     return state.dilemmaDeck.shift() ?? null;
 }
 
-export function createEmptyActiveTurn(askingSlot: number) {
+export function createEmptyActiveTurn(askingSlot: number): ActiveTurn {
     return {
         askingSlot,
         answeringSlot: null,
@@ -69,7 +69,7 @@ export function createEmptyActiveTurn(askingSlot: number) {
         challengeReason: null,
         defense: null,
         rebuttal: null,
-        votes: {} as Record<string, import('./types').VerdictVote>,
+        votes: {},
         voteReveal: false,
         giveFromSlot: null,
         giveToSlot: null
@@ -127,7 +127,10 @@ export function dealInitialState(
         winnerSlot: null,
         ratingCap,
         tagFilter,
-        oneCardAnnounced: []
+        oneCardAnnounced: [],
+        judgeMode: n === 2,
+        judgeVerdict: null,
+        judgeReason: null
     };
 }
 

@@ -47,6 +47,7 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
         now,
         now + ASK_MS
     );
+    game.ethicsState.judgeMode = n === 2;
     game.status = 'ACTIVE';
     game.lastMoveAt = now;
     game.lastUpdateAt = now;
@@ -70,7 +71,10 @@ export function createPendingEthicsState(ratingCap: ContentRating, tagFilter: st
         winnerSlot: null,
         ratingCap,
         tagFilter,
-        oneCardAnnounced: []
+        oneCardAnnounced: [],
+        judgeMode: false,
+        judgeVerdict: null,
+        judgeReason: null
     };
 }
 

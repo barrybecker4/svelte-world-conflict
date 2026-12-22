@@ -22,8 +22,9 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         icon: '⚖️',
         content: [
             'Anyone who thinks the answer was dishonest can challenge — with a written reason.',
-            'The answering player writes a defense; you may add a short rebuttal. Then everyone votes <strong>Sincere</strong> or <strong>Bluff</strong>.',
-            'The loser of the vote receives a Dilemma from the winner. Players with one card left cannot challenge or be challenged.'
+            'The answering player writes a defense; you may add a short rebuttal.',
+            'With three or more players, everyone votes <strong>Sincere</strong> or <strong>Bluff</strong>. With two players, a rule-based <strong>Judge</strong> issues the verdict.',
+            'The loser receives a Dilemma from the winner. Players with one card left cannot challenge or be challenged.'
         ]
     },
     {

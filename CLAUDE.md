@@ -187,7 +187,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **barricade/**: Two-player pawn race (walls and homes, port 5192)
 - **code-cracker/**: Code Cracker — Master + Guessers race (port 5193)
 - **q-day/**: Q-Day — toy post-quantum signature teaching game (port 5194); pure logic in `src/lib/core/`; no session worker
-- **ethics-check/**: Ethics Check — moral-dilemma party game (3–12, port 5195); pure rules in `src/lib/core/`; no session worker
+- **ethics-check/**: Ethics Check — moral-dilemma party game (2–12, port 5195); pure rules in `src/lib/core/`; two-human AI judge; no session worker
 - **tic-tac-toe/**: Minimal grid template game
 - **dnd-game-core/**: Pure rules, maps, and validated diff schemas for Depths & Dragons
 - **e2e-shared/**: Shared Playwright config, fixtures, and helpers

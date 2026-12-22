@@ -12,6 +12,7 @@ export {
     DEFENSE_MS,
     REBUTTAL_MS,
     VOTE_MS,
+    JUDGE_MS,
     GIVE_CARD_MS,
     ALL_TAGS,
     RATING_ORDER,
