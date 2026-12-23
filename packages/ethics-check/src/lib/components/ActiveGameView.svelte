@@ -358,7 +358,7 @@
                     {:else}
                         <span class="miss-x" data-testid="miss-x" aria-hidden="true">✗</span>
                     {/if}
-                    Reply was: <strong>{replyLabel(resolvedTurn.replyWas)}</strong>
+                    Desired Reply was: <strong>{replyLabel(resolvedTurn.replyWas)}</strong>
                     ({resolvedTurn.matched ? 'match — Dilemma discarded' : 'miss — replacement drawn'})
                 </p>
             {/if}
@@ -684,7 +684,7 @@
                                 {entry.prompt}
                                 → {replyLabel(entry.answer)}
                                 {#if entry.dependsReason}({entry.dependsReason}){/if}
-                                · Reply {replyLabel(entry.replyWas)}
+                                · Desired Reply {replyLabel(entry.replyWas)}
                                 ({entry.matched ? 'match' : 'miss'})
                                 {#if entry.challenge}
                                     · Challenge by {playerName(entry.challenge.challengerSlot)}:
