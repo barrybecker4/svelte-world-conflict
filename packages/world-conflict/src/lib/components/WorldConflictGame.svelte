@@ -245,6 +245,9 @@
     </div>
 {:else}
     <div class="game-root">
+        <!-- First child so it exists before modals mount; shared-ui portal prefers this over body
+             so dialogs stay inside this stacking context (above the map, still above AdSense). -->
+        <div data-overlay-portal></div>
         <div class="game-container" data-testid="game-interface">
             <CollapsibleSidePanel bind:open={sidePanelOpen} panelWidth="{GAME_CONSTANTS.SIDE_PANEL_WIDTH}px">
                 {#snippet panel()}
@@ -435,7 +438,11 @@
 {/if}
 
 <style>
-    /* Stack above AdSense-injected iframes (body > div aswift_*_host) that overlay the map */
+    /*
+     * Stack above AdSense-injected iframes (body > div aswift_*_host) that overlay the map.
+     * Portaled modals must target [data-overlay-portal] inside this root — if they append to
+     * document.body at --z-modal (~1500) they paint under this shell and the map steals clicks.
+     */
     .game-root {
         position: relative;
         z-index: 2147483646;
