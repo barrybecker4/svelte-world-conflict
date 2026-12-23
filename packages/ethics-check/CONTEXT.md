@@ -27,7 +27,7 @@ Required written explanation when the answer is Depends.
 _Avoid_: excuse (prefer reason)
 
 **Challenge**:
-Claim that the Answering player was not honest, with a written **Challenge reason**.
+Claim that the Answering player was not honest, with a written **Challenge reason**. After a matching Reply, the Asking player does not challenge; other eligible players may still Challenge. After a miss, the Asking player still gets the first chance.
 _Avoid_: accuse
 
 **Defense**:

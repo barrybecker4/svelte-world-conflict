@@ -1,9 +1,14 @@
 <script lang="ts">
     import { Accordion, AccordionItem, Button } from 'shared-ui';
     import { getDilemmaById } from '#lib/core/dilemmaBank.js';
+    import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
+    import { cardMotionFromHands, resolvedTurnSnapshot, type CardMotion } from '#lib/game/cardMotion.js';
     import { playUiFromGameState } from '#lib/game/playUi.js';
     import type { GameRecord, Reply, VerdictVote } from '#lib/game/types.js';
     import { GameApiClient } from '#lib/GameApiClient.js';
+
+    const DISCARD_MS = 720;
+    const DRAW_MS = 640;
 
     interface Props {
         game: GameRecord;
@@ -23,6 +28,13 @@
     let busy = $state(false);
     let error = $state<string | null>(null);
     let turnLogOpen = $state<string | null>(null);
+    let motionPhase = $state<'idle' | 'discard' | 'draw'>('idle');
+    let motion = $state<CardMotion | null>(null);
+    let heldHand = $state<string[] | null>(null);
+    let seenResolvedKey = $state<string | null>(null);
+    let previousHand = $state<string[]>([]);
+    let hydratedMotion = $state(false);
+    let motionTimers: ReturnType<typeof setTimeout>[] = [];
 
     const cs = $derived(game.ethicsState);
     const active = $derived(cs.active);
@@ -34,14 +46,15 @@
     const otherPlayers = $derived(game.players.filter(p => p.name.trim() && p.slotIndex !== mySlot));
     const soleTarget = $derived(otherPlayers.length === 1 ? otherPlayers[0]!.slotIndex : null);
     const playUi = $derived(playUiFromGameState(cs, mySlot));
-    const showHand = $derived(!playUi.hideHand);
-    const handSelectable = $derived(playUi.actionKind === 'ask');
+    const resolvedTurn = $derived(resolvedTurnSnapshot(cs));
+    const motionActive = $derived(motionPhase !== 'idle');
+    const displayedHand = $derived(heldHand ?? myHand);
+    const showHand = $derived(!playUi.hideHand || motionActive);
+    const handSelectable = $derived(playUi.actionKind === 'ask' && !motionActive);
     const handGiving = $derived(playUi.actionKind === 'give_card');
     const passedChallenge = $derived((active?.challengePassedSlots ?? []).includes(mySlot));
-    const myChallengeTurn = $derived(playUi.actionKind === 'challenge');
-    const turnLogTitle = $derived(
-        cs.turnLog.length > 0 ? `Turn log (${cs.turnLog.length})` : 'Turn log'
-    );
+    const myChallengeTurn = $derived(playUi.actionKind === 'challenge' && !motionActive);
+    const turnLogTitle = $derived(cs.turnLog.length > 0 ? `Turn log (${cs.turnLog.length})` : 'Turn log');
 
     $effect(() => {
         void phase;
@@ -53,6 +66,32 @@
         challengeReason = '';
         defenseText = '';
         rebuttalText = '';
+    });
+
+    $effect(() => {
+        audioSystem.initializeAudio?.();
+    });
+
+    $effect(() => {
+        const handNow = myHand;
+        const resolved = resolvedTurn;
+        if (!hydratedMotion) {
+            hydratedMotion = true;
+            previousHand = [...handNow];
+            seenResolvedKey = resolved?.key ?? null;
+            return;
+        }
+        if (resolved && resolved.key !== seenResolvedKey) {
+            seenResolvedKey = resolved.key;
+            startCardMotion(resolved, previousHand, handNow);
+        }
+        if (!motionActive) {
+            previousHand = [...handNow];
+        }
+    });
+
+    $effect(() => {
+        return () => clearMotionTimers();
     });
 
     function playerName(slot: number): string {
@@ -78,7 +117,57 @@
         if (myHand.length === 1) return false;
         if (handCount(active.answeringSlot) === 1) return false;
         if (mySlot === active.answeringSlot) return false;
+        if (mySlot === active.askingSlot && active.matched === true) return false;
         return true;
+    }
+
+    function prefersReducedMotion(): boolean {
+        return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function clearMotionTimers() {
+        for (const timer of motionTimers) clearTimeout(timer);
+        motionTimers = [];
+    }
+
+    function finishMotion() {
+        motionPhase = 'idle';
+        motion = null;
+        heldHand = null;
+        previousHand = [...myHand];
+    }
+
+    function startCardMotion(resolved: NonNullable<typeof resolvedTurn>, handBefore: string[], handAfter: string[]) {
+        clearMotionTimers();
+        const nextMotion =
+            resolved.askingSlot === mySlot
+                ? cardMotionFromHands(handBefore, handAfter, resolved.dilemmaId, resolved.matched)
+                : {
+                      discardedId: resolved.dilemmaId,
+                      drawnId: resolved.matched ? null : 'replacement',
+                      matched: resolved.matched
+                  };
+        motion = nextMotion;
+        heldHand = resolved.askingSlot === mySlot ? [...handBefore] : null;
+        motionPhase = 'discard';
+        if (resolved.matched && resolved.askingSlot === mySlot) {
+            playSoundSafe(audioSystem, SOUNDS.MATCH);
+        }
+        const discardWait = prefersReducedMotion() ? 0 : DISCARD_MS;
+        const drawWait = prefersReducedMotion() ? 0 : DRAW_MS;
+        motionTimers.push(
+            setTimeout(() => {
+                if (nextMotion?.drawnId) {
+                    if (resolved.askingSlot === mySlot) {
+                        heldHand = [...handAfter];
+                    }
+                    motionPhase = 'draw';
+                    motionTimers.push(setTimeout(() => finishMotion(), drawWait));
+                    return;
+                }
+                finishMotion();
+            }, discardWait)
+        );
     }
 
     async function run(fn: () => Promise<{ game: GameRecord }>) {
@@ -112,7 +201,7 @@
 </script>
 
 <div class="game">
-    {#if playUi.bannerText}
+    {#if playUi.bannerText && !motionActive}
         <div class="action-banner" data-testid="your-action-banner" role="status">
             {playUi.bannerText}
         </div>
@@ -155,17 +244,19 @@
             {:else}
                 <p class="hint">These are your remaining Dilemma cards.</p>
             {/if}
-            {#if myHand.length === 0}
+            {#if displayedHand.length === 0}
                 <p class="muted" data-testid="empty-hand">No Dilemma cards in your hand.</p>
             {:else}
                 <ul class="hand">
-                    {#each myHand as id}
+                    {#each displayedHand as id}
                         <li>
                             <button
                                 type="button"
                                 data-testid="hand-card"
                                 class:selected={handSelectable && selectedDilemma === id}
-                                disabled={(!handSelectable && !handGiving) || busy}
+                                class:discarding={motionPhase === 'discard' && motion?.discardedId === id}
+                                class:drawing={motionPhase === 'draw' && motion?.drawnId === id}
+                                disabled={(!handSelectable && !handGiving) || busy || motionActive}
                                 onclick={() => onHandCardClick(id)}
                             >
                                 {dilemmaPrompt(id)}
@@ -177,7 +268,7 @@
         </section>
     {/snippet}
 
-    {#if phase === 'ASK' && cs.askingSlot === mySlot}
+    {#if phase === 'ASK' && cs.askingSlot === mySlot && !motionActive}
         {@render handPanel()}
         <section class="panel action-panel" data-testid="action-panel">
             <p class="action-label">Your action</p>
@@ -216,34 +307,53 @@
                 Ask
             </Button>
         </section>
-    {:else if phase === 'ASK'}
+    {:else if phase === 'ASK' && !motionActive}
         <section class="panel">
             <p class="status">Waiting for {playerName(cs.askingSlot)} to pick a Dilemma and ask someone.</p>
         </section>
     {/if}
 
-    {#if active?.dilemmaId && phase !== 'ASK'}
-        <section class="panel dilemma">
+    {#if (active?.dilemmaId && phase !== 'ASK') || (resolvedTurn && (motionActive || phase === 'GAME_OVER'))}
+        <section class="panel dilemma" class:match-panel={resolvedTurn?.matched === true}>
             <h2>Dilemma</h2>
-            <p class="prompt">{active.promptText ?? dilemmaPrompt(active.dilemmaId)}</p>
-            {#if active.answer}
+            <p class="prompt">{active?.promptText ?? resolvedTurn?.prompt ?? dilemmaPrompt(active?.dilemmaId ?? '')}</p>
+            {#if active?.answer || resolvedTurn}
                 <p class="result">
-                    Answer: <strong>{replyLabel(active.answer)}</strong>
-                    {#if active.dependsReason}
-                        — {active.dependsReason}
+                    Answer: <strong>{replyLabel(active?.answer ?? resolvedTurn?.answer)}</strong>
+                    {#if active?.dependsReason || resolvedTurn?.dependsReason}
+                        — {active?.dependsReason ?? resolvedTurn?.dependsReason}
                     {/if}
                 </p>
             {/if}
-            {#if active.replyWas}
-                <p class="result">
-                    Reply was: <strong>{replyLabel(active.replyWas)}</strong>
-                    {#if active.matched !== null}
-                        ({active.matched ? 'match — Dilemma discarded' : 'miss — replacement drawn'})
+            {#if resolvedTurn}
+                <p class="result" class:match-result={resolvedTurn.matched} class:miss-result={!resolvedTurn.matched}>
+                    {#if resolvedTurn.matched}
+                        <span class="match-check" data-testid="match-check" aria-hidden="true">✓</span>
                     {/if}
+                    Reply was: <strong>{replyLabel(resolvedTurn.replyWas)}</strong>
+                    ({resolvedTurn.matched ? 'match — Dilemma discarded' : 'miss — replacement drawn'})
                 </p>
+            {/if}
+            {#if motion && motionPhase !== 'idle'}
+                <div class="motion-stage" data-testid="card-motion">
+                    {#if motionPhase === 'discard'}
+                        <div class="motion-card discarding" data-testid="card-discard">
+                            {resolvedTurn?.prompt ?? dilemmaPrompt(motion.discardedId)}
+                        </div>
+                        <p class="motion-caption">Discarding the asked Dilemma</p>
+                    {:else}
+                        <div class="motion-card drawing" data-testid="card-draw">
+                            {resolvedTurn?.askingSlot === mySlot && motion.drawnId && motion.drawnId !== 'replacement'
+                                ? dilemmaPrompt(motion.drawnId)
+                                : 'New Dilemma'}
+                        </div>
+                        <p class="motion-caption">Drawing a replacement card</p>
+                    {/if}
+                </div>
             {/if}
             <p class="asked-by">
-                {playerName(active.askingSlot)} asked {playerName(active.answeringSlot ?? -1)}
+                {playerName(active?.askingSlot ?? resolvedTurn?.askingSlot ?? -1)} asked
+                {playerName(active?.answeringSlot ?? resolvedTurn?.answeringSlot ?? -1)}
             </p>
         </section>
     {/if}
@@ -300,8 +410,12 @@
         </section>
     {/if}
 
-    {#if phase === 'CHALLENGE_WINDOW'}
-        <section class="panel" class:action-panel={myChallengeTurn} data-testid={myChallengeTurn ? 'action-panel' : undefined}>
+    {#if phase === 'CHALLENGE_WINDOW' && !motionActive}
+        <section
+            class="panel"
+            class:action-panel={myChallengeTurn}
+            data-testid={myChallengeTurn ? 'action-panel' : undefined}
+        >
             {#if myChallengeTurn}
                 <p class="action-label">Your action</p>
             {/if}
@@ -309,7 +423,11 @@
             {#if active?.answeringSlot === mySlot}
                 <p class="status">You answered. Other players may challenge if they think the answer was dishonest.</p>
             {:else}
-                {#if active?.askingSlot === mySlot && !active.askerPassedChallenge}
+                {#if active?.askingSlot === mySlot && active.matched}
+                    <p class="hint">
+                        The answer matched your Reply. Other players may still challenge if they think it was dishonest.
+                    </p>
+                {:else if active?.askingSlot === mySlot && !active.askerPassedChallenge}
                     <p class="hint">You asked this Dilemma, so you get the first chance to challenge or pass.</p>
                 {:else if active?.askingSlot !== mySlot && !active?.askerPassedChallenge}
                     <p class="status">Waiting for {playerName(active?.askingSlot ?? -1)} to challenge or pass.</p>
@@ -328,8 +446,11 @@
                     </p>
                 {:else if myChallengeTurn}
                     <div class="row">
-                        <Button variant="ghost" size="lg" disabled={busy} onclick={() => run(() => api.passChallenge(mySlot))}
-                            >Pass</Button
+                        <Button
+                            variant="ghost"
+                            size="lg"
+                            disabled={busy}
+                            onclick={() => run(() => api.passChallenge(mySlot))}>Pass</Button
                         >
                     </div>
                     <label>
@@ -383,8 +504,11 @@
                 <p class="quote">Defense: {active.defense}</p>
             {/if}
             <textarea bind:value={rebuttalText} rows="3" maxlength="500"></textarea>
-            <Button variant="primary" size="lg" disabled={busy} onclick={() => run(() => api.rebuttal(mySlot, rebuttalText))}
-                >Submit rebuttal</Button
+            <Button
+                variant="primary"
+                size="lg"
+                disabled={busy}
+                onclick={() => run(() => api.rebuttal(mySlot, rebuttalText))}>Submit rebuttal</Button
             >
         </section>
     {:else if phase === 'REBUTTAL'}
@@ -416,7 +540,9 @@
                 <p class="quote">Rebuttal: {active.rebuttal}</p>
             {/if}
             {#if myVote === 'SINCERE' || myVote === 'BLUFF'}
-                <p class="status">You voted {myVote === 'SINCERE' ? 'Sincere' : 'Bluff'}. Waiting for the rest of the table.</p>
+                <p class="status">
+                    You voted {myVote === 'SINCERE' ? 'Sincere' : 'Bluff'}. Waiting for the rest of the table.
+                </p>
             {:else}
                 <div class="row">
                     <Button
@@ -466,8 +592,8 @@
             <p class="action-label">Your action</p>
             <h2>Give a Dilemma to {playerName(active.giveToSlot ?? -1)}</h2>
             <p class="hint">
-                {cs.judgeMode ? 'The judge ruled against you.' : 'The challenge vote went against you.'} Choose one card
-                from Your Hand below.
+                {cs.judgeMode ? 'The judge ruled against you.' : 'The challenge vote went against you.'} Choose one card from
+                Your Hand below.
             </p>
         </section>
     {:else if phase === 'GIVE_CARD'}
@@ -720,6 +846,94 @@
     }
     .win h2 {
         color: #34d399;
+    }
+    .match-panel {
+        border-color: #34d399;
+        box-shadow: 0 0 0 1px rgb(52 211 153 / 0.35);
+    }
+    .match-result {
+        color: #bbf7d0;
+    }
+    .match-check {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.35rem;
+        height: 1.35rem;
+        margin-right: 0.35rem;
+        border-radius: 999px;
+        background: #34d399;
+        color: #052e16;
+        font-weight: 800;
+        animation: check-pop 0.35s ease-out;
+    }
+    .motion-stage {
+        margin-top: 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+    .motion-card {
+        background: #27272a;
+        border: 1px solid #3f3f46;
+        border-radius: 8px;
+        padding: 0.75rem;
+        color: #f4f4f5;
+    }
+    .motion-card.discarding {
+        animation: discard-card 0.72s ease-in forwards;
+    }
+    .motion-card.drawing {
+        animation: draw-card 0.64s ease-out;
+        border-color: var(--game-accent, #f59e0b);
+    }
+    .motion-caption {
+        margin: 0;
+        font-size: 0.82rem;
+        color: #a1a1aa;
+    }
+    .hand button.discarding {
+        animation: discard-card 0.72s ease-in forwards;
+        border-color: #34d399;
+    }
+    .hand button.drawing {
+        animation: draw-card 0.64s ease-out;
+        border-color: var(--game-accent, #f59e0b);
+    }
+    @keyframes check-pop {
+        from {
+            transform: scale(0.4);
+            opacity: 0;
+        }
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+    @keyframes discard-card {
+        to {
+            transform: translateY(18px) scale(0.92);
+            opacity: 0;
+        }
+    }
+    @keyframes draw-card {
+        from {
+            transform: translateY(-16px) scale(0.94);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .match-check,
+        .motion-card.discarding,
+        .motion-card.drawing,
+        .hand button.discarding,
+        .hand button.drawing {
+            animation: none;
+        }
     }
 
     @media (max-width: 1024px) {

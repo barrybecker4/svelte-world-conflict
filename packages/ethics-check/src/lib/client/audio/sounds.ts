@@ -4,6 +4,7 @@ import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 export const SOUNDS = {
     GAME_WON: 'victory',
     GAME_LOST: 'defeat',
+    MATCH: 'match',
     COUNTDOWN_TICK: 'countdown-tick'
 } as const;
 
@@ -35,6 +36,16 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         ],
         volume: VICTORY_VOLUME,
         length: 0.6
+    },
+    [SOUNDS.MATCH]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 659, d: 2 },
+            { t: 0.08, p: 784, d: 2 },
+            { t: 0.16, p: 988, d: 3 }
+        ],
+        volume: VICTORY_VOLUME,
+        length: 0.32
     },
     [SOUNDS.COUNTDOWN_TICK]: {
         type: 'note',

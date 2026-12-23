@@ -1,14 +1,6 @@
 import type { ActiveTurn, EthicsGameState, EthicsPhase, VerdictVote } from './types';
 
-export type LocalActionKind =
-    | 'ask'
-    | 'answer'
-    | 'challenge'
-    | 'defense'
-    | 'rebuttal'
-    | 'vote'
-    | 'give_card'
-    | null;
+export type LocalActionKind = 'ask' | 'answer' | 'challenge' | 'defense' | 'rebuttal' | 'vote' | 'give_card' | null;
 
 export interface PlayUiContext {
     phase: EthicsPhase;
@@ -40,12 +32,15 @@ function handCountFromState(hands: EthicsGameState['hands'], slot: number): numb
     return 0;
 }
 
-export function canChallengeNow(ctx: Pick<PlayUiContext, 'active' | 'mySlot' | 'myHandCount' | 'answeringHandCount'>): boolean {
+export function canChallengeNow(
+    ctx: Pick<PlayUiContext, 'active' | 'mySlot' | 'myHandCount' | 'answeringHandCount'>
+): boolean {
     const { active, mySlot, myHandCount, answeringHandCount } = ctx;
     if (!active || active.answeringSlot === null) return false;
     if (myHandCount === 1) return false;
     if (answeringHandCount === 1) return false;
     if (mySlot === active.answeringSlot) return false;
+    if (mySlot === active.askingSlot && active.matched === true) return false;
     return true;
 }
 
@@ -53,11 +48,7 @@ export function isMyChallengeTurn(ctx: PlayUiContext): boolean {
     const { phase, active, mySlot } = ctx;
     if (phase !== 'CHALLENGE_WINDOW' || !active) return false;
     const passedChallenge = active.challengePassedSlots.includes(mySlot);
-    return (
-        canChallengeNow(ctx) &&
-        (active.askingSlot === mySlot || active.askerPassedChallenge) &&
-        !passedChallenge
-    );
+    return canChallengeNow(ctx) && (active.askingSlot === mySlot || active.askerPassedChallenge) && !passedChallenge;
 }
 
 export function resolvePlayUi(ctx: PlayUiContext): PlayUiState {

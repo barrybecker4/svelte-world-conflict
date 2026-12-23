@@ -14,7 +14,8 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'On your turn, pick a Dilemma from your hand and ask another player.',
             'They answer Yes, No, or Depends. <strong>Depends requires a written reason.</strong>',
-            'If their answer matches your Reply, you discard that Dilemma. Otherwise you draw a replacement. You always draw a new Reply.'
+            'If their answer matches your Reply, you discard that Dilemma. Otherwise you draw a replacement. You always draw a new Reply.',
+            'A match shows a green check. The asked Dilemma is discarded; a miss draws a replacement.'
         ]
     },
     {
@@ -22,6 +23,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         icon: '⚖️',
         content: [
             'Anyone who thinks the answer was dishonest can challenge — with a written reason.',
+            'If the answer matched your Reply, you are not asked to challenge. Other players may still challenge.',
             'The answering player writes a defense; you may add a short rebuttal.',
             'With three or more players, everyone votes <strong>Sincere</strong> or <strong>Bluff</strong>. With two players, a rule-based <strong>Judge</strong> issues the verdict.',
             'The loser receives a Dilemma from the winner. Players with one card left cannot challenge or be challenged.'

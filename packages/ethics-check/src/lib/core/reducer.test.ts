@@ -241,11 +241,54 @@ describe('last-card challenge rules', () => {
     });
 });
 
+describe('match skips the asking player challenge', () => {
+    it('skips the challenge window after a two-player match', () => {
+        const rng = rngFrom(25);
+        const game = makeGame(2, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'YES');
+
+        expect(game.ethicsState.active?.matched ?? game.ethicsState.turnLog.at(-1)?.matched).toBe(true);
+        expect(game.ethicsState.phase).toBe('ASK');
+        expect(game.ethicsState.askingSlot).toBe(1);
+        expect(game.ethicsState.turnIndex).toBe(1);
+    });
+
+    it('auto-passes the asking player after a three-player match and lets a bystander challenge', () => {
+        const rng = rngFrom(26);
+        const game = makeGame(3, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'YES');
+
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        expect(game.ethicsState.active?.matched).toBe(true);
+        expect(game.ethicsState.active?.askerPassedChallenge).toBe(true);
+        expect(() => reduce(game, { type: 'CHALLENGE', reason: 'I still doubt that', actorSlot: 0 }, 1_000)).toThrow(
+            /Cannot challenge/
+        );
+
+        reduce(game, { type: 'CHALLENGE', reason: 'That sounded rehearsed', actorSlot: 2 }, 1_000);
+        expect(game.ethicsState.phase).toBe('DEFENSE');
+        expect(game.ethicsState.active?.challengerSlot).toBe(2);
+    });
+
+    it('keeps the asking player first chance to challenge after a miss', () => {
+        const rng = rngFrom(27);
+        const game = makeGame(3, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'NO');
+
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        expect(game.ethicsState.active?.matched).toBe(false);
+        expect(game.ethicsState.active?.askerPassedChallenge).toBe(false);
+        expect(() => reduce(game, { type: 'CHALLENGE', reason: 'Too soon for others', actorSlot: 2 }, 1_000)).toThrow(
+            /first chance/
+        );
+    });
+});
+
 describe('challenge votes', () => {
     it('sends a card from challenger to answerer on a bluff majority', () => {
         const rng = rngFrom(9);
         const game = makeGame(4, 1_000, rng);
-        playToChallengeWindow(game, 1_000, rng, 'YES');
+        playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
         voteAll(game, 1_000, ['BLUFF', 'BLUFF', 'BLUFF', 'SINCERE']);
 
@@ -257,7 +300,7 @@ describe('challenge votes', () => {
     it('sends a card from answerer to challenger on a sincere majority', () => {
         const rng = rngFrom(10);
         const game = makeGame(4, 1_000, rng);
-        playToChallengeWindow(game, 1_000, rng, 'YES');
+        playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
         voteAll(game, 1_000, ['SINCERE', 'SINCERE', 'SINCERE', 'BLUFF']);
 
@@ -269,7 +312,7 @@ describe('challenge votes', () => {
     it('skips the give on a tie and continues to the next ask', () => {
         const rng = rngFrom(11);
         const game = makeGame(4, 1_000, rng);
-        playToChallengeWindow(game, 1_000, rng, 'YES');
+        playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
         voteAll(game, 1_000, ['SINCERE', 'SINCERE', 'BLUFF', 'BLUFF']);
 
@@ -296,7 +339,7 @@ describe('winning', () => {
         expect(matchGame.status).toBe('COMPLETED');
 
         const giveGame = makeGame(4, 1_000, rngFrom(13));
-        playToChallengeWindow(giveGame, 1_000, rngFrom(13), 'YES');
+        playToChallengeWindow(giveGame, 1_000, rngFrom(13), 'NO');
         openVote(giveGame, 1_000);
         const lastCard = giveGame.ethicsState.hands['0']![0]!;
         giveGame.ethicsState.hands['0'] = [lastCard];
@@ -341,7 +384,7 @@ describe('timeouts', () => {
     it('lets the asker pass automatically when they cannot challenge', () => {
         const rng = rngFrom(16);
         const game = makeGame(3, 1_000, rng);
-        playToChallengeWindow(game, 1_000, rng, 'YES');
+        playToChallengeWindow(game, 1_000, rng, 'NO');
         expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
         expect(game.ethicsState.active?.askerPassedChallenge).toBe(false);
 
@@ -397,7 +440,7 @@ describe('two-player AI judge', () => {
     it('routes challenges through the AI judge instead of VOTE', () => {
         const rng = rngFrom(21);
         const game = makeGame(2, 1_000, rng);
-        playToChallengeWindow(game, 1_000, rng, 'YES');
+        playToChallengeWindow(game, 1_000, rng, 'NO');
         reduce(game, { type: 'CHALLENGE', reason: 'Sounds false', actorSlot: 0 }, 1_000);
         reduce(game, { type: 'DEFENSE', text: 'I answered honestly about this', actorSlot: 1 }, 1_000);
         reduce(game, { type: 'REBUTTAL', text: 'Still unconvinced', actorSlot: 0 }, 1_000);
@@ -414,7 +457,7 @@ describe('two-player AI judge', () => {
     it('treats a thin Depends reason as a bluff under the stub judge', () => {
         const rng = rngFrom(23);
         const thin = makeGame(2, 1_000, rng);
-        setAskerReply(thin, 'DEPENDS');
+        setAskerReply(thin, 'YES');
         ask(thin, 1_000, 1);
         answer(thin, 1_000, rng, 'DEPENDS', 'no');
         expect(thin.ethicsState.phase).toBe('CHALLENGE_WINDOW');
@@ -432,7 +475,7 @@ describe('two-player AI judge', () => {
         const rng = rngFrom(24);
         const game = makeGame(3, 1_000, rng);
         expect(game.ethicsState.judgeMode).toBe(false);
-        playToChallengeWindow(game, 1_000, rng, 'YES');
+        playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
         expect(game.ethicsState.phase).toBe('VOTE');
     });

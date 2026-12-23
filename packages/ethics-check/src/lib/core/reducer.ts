@@ -154,6 +154,8 @@ function canChallenge(game: GameRecord, actorSlot: number): boolean {
     if (handOf(state, actorSlot).length === 1) return false;
     if (handOf(state, a.answeringSlot).length === 1) return false;
     if (actorSlot === a.answeringSlot) return false;
+    // A matching answer already scored; the asking player has nothing to contest.
+    if (actorSlot === a.askingSlot && a.matched === true) return false;
     return true;
 }
 
@@ -177,6 +179,10 @@ function openChallengeWindow(game: GameRecord, now: number): void {
     setPhase(state, 'CHALLENGE_WINDOW', now);
     if (!canChallenge(game, a.askingSlot)) {
         a.askerPassedChallenge = true;
+        a.challengePassedSlots = a.challengePassedSlots ?? [];
+        if (!a.challengePassedSlots.includes(a.askingSlot)) {
+            a.challengePassedSlots = [...a.challengePassedSlots, a.askingSlot];
+        }
     }
     if (!anyoneCanChallenge(game)) {
         finishTurnWithoutChallenge(game, now);

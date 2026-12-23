@@ -37,10 +37,16 @@ test.describe('Ethics Check play sync', () => {
             await expect(page2.getByTestId('hand-card')).toHaveCount(0);
             await expect(page2.getByRole('button', { name: 'Yes', exact: true })).toBeVisible();
 
-            await page2.getByRole('button', { name: 'Yes', exact: true }).click();
+            const replyRes = await page1.request.get(`/api/game/${gameId}?forSlot=0`);
+            const replyJson = (await replyRes.json()) as { ethicsState: { replies: Record<string, string> } };
+            const askerReply = replyJson.ethicsState.replies['0'];
+            const missAnswer = askerReply === 'YES' ? 'No' : 'Yes';
+            await page2.getByRole('button', { name: missAnswer, exact: true }).click();
 
             await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 10_000 });
-            await expect(page1.getByTestId('your-action-banner')).toContainText('Challenge or pass');
+            await expect(page1.getByTestId('your-action-banner')).toContainText('Challenge or pass', {
+                timeout: 5_000
+            });
             await expect(page1.getByTestId('my-reply')).toHaveCount(0);
             await expect(page1.getByRole('heading', { name: 'Your Reply' })).toHaveCount(0);
             await expect(page2.getByTestId('my-reply')).toBeVisible();
@@ -68,7 +74,10 @@ test.describe('Ethics Check play sync', () => {
             await page1.getByTestId('hand-card').first().click();
             await page1.getByRole('button', { name: TEST_PLAYERS.PLAYER2 }).click();
             await page1.getByRole('button', { name: 'Ask', exact: true }).click();
-            await page2.getByRole('button', { name: 'Yes', exact: true }).click();
+            const timedReplyRes = await page1.request.get(`/api/game/${gameId}?forSlot=0`);
+            const timedReplyJson = (await timedReplyRes.json()) as { ethicsState: { replies: Record<string, string> } };
+            const timedMiss = timedReplyJson.ethicsState.replies['0'] === 'YES' ? 'No' : 'Yes';
+            await page2.getByRole('button', { name: timedMiss, exact: true }).click();
 
             await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 10_000 });
         } finally {
@@ -94,9 +103,13 @@ test.describe('Ethics Check play sync', () => {
             await page1.getByRole('button', { name: 'Ask', exact: true }).click();
 
             await expect(page2.getByTestId('game-phase')).toHaveText('Answer', { timeout: 10_000 });
-            await page2.getByRole('button', { name: 'Yes', exact: true }).click();
+            const judgeReplyRes = await page1.request.get(`/api/game/${gameId}?forSlot=0`);
+            const judgeReplyJson = (await judgeReplyRes.json()) as { ethicsState: { replies: Record<string, string> } };
+            const judgeMiss = judgeReplyJson.ethicsState.replies['0'] === 'YES' ? 'No' : 'Yes';
+            await page2.getByRole('button', { name: judgeMiss, exact: true }).click();
 
             await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 10_000 });
+            await expect(page1.getByRole('button', { name: 'Challenge' })).toBeVisible({ timeout: 5_000 });
 
             await page1.locator('textarea').fill('That does not sound sincere');
             await page1.getByRole('button', { name: 'Challenge' }).click();

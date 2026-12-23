@@ -139,6 +139,27 @@ describe('resolvePlayUi', () => {
         expect(waiting.hideReply).toBe(false);
     });
 
+    it('does not offer the asking player a challenge turn after a matching answer', () => {
+        const ui = resolvePlayUi(
+            ctx({
+                phase: 'CHALLENGE_WINDOW',
+                mySlot: 0,
+                myHandCount: 4,
+                answeringHandCount: 5,
+                active: active({
+                    askingSlot: 0,
+                    answeringSlot: 1,
+                    matched: true,
+                    askerPassedChallenge: true,
+                    challengePassedSlots: [0]
+                })
+            })
+        );
+        expect(ui.needsAction).toBe(false);
+        expect(ui.actionKind).toBeNull();
+        expect(ui.hideHand).toBe(false);
+    });
+
     it('does not treat a one-card hand as a challenge turn', () => {
         const ui = resolvePlayUi(
             ctx({
