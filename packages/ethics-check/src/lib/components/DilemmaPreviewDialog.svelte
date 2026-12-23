@@ -158,7 +158,10 @@
     }
 
     .dialog-title {
-        font-size: 1.125rem;
+        font-size: 1.28rem;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: #fafafa;
         margin: 0;
     }
 

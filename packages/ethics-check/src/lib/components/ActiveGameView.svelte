@@ -125,7 +125,7 @@
     {#if phase === 'GAME_OVER'}
         <section class="panel win">
             <h2>{playerName(cs.winnerSlot ?? 0)} wins!</h2>
-            <p>Empty hand after a matching Reply.</p>
+            <p class="status">Empty hand after a matching Reply.</p>
         </section>
     {/if}
 
@@ -218,7 +218,7 @@
         </section>
     {:else if phase === 'ASK'}
         <section class="panel">
-            <p>Waiting for {playerName(cs.askingSlot)} to pick a Dilemma and ask someone.</p>
+            <p class="status">Waiting for {playerName(cs.askingSlot)} to pick a Dilemma and ask someone.</p>
         </section>
     {/if}
 
@@ -226,11 +226,8 @@
         <section class="panel dilemma">
             <h2>Dilemma</h2>
             <p class="prompt">{active.promptText ?? dilemmaPrompt(active.dilemmaId)}</p>
-            <p>
-                {playerName(active.askingSlot)} asked {playerName(active.answeringSlot ?? -1)}
-            </p>
             {#if active.answer}
-                <p>
+                <p class="result">
                     Answer: <strong>{replyLabel(active.answer)}</strong>
                     {#if active.dependsReason}
                         — {active.dependsReason}
@@ -238,13 +235,16 @@
                 </p>
             {/if}
             {#if active.replyWas}
-                <p>
+                <p class="result">
                     Reply was: <strong>{replyLabel(active.replyWas)}</strong>
                     {#if active.matched !== null}
                         ({active.matched ? 'match — Dilemma discarded' : 'miss — replacement drawn'})
                     {/if}
                 </p>
             {/if}
+            <p class="asked-by">
+                {playerName(active.askingSlot)} asked {playerName(active.answeringSlot ?? -1)}
+            </p>
         </section>
     {/if}
 
@@ -290,13 +290,13 @@
         </section>
     {:else if phase === 'ANSWER'}
         <section class="panel">
-            <p>Waiting for {playerName(active?.answeringSlot ?? -1)} to answer.</p>
+            <p class="status">Waiting for {playerName(active?.answeringSlot ?? -1)} to answer.</p>
         </section>
     {/if}
 
     {#if phase === 'REVEAL'}
         <section class="panel">
-            <p>The Reply is revealed. Next, players may challenge the answer.</p>
+            <p class="status">The Reply is revealed. Next, players may challenge the answer.</p>
         </section>
     {/if}
 
@@ -307,12 +307,12 @@
             {/if}
             <h2>Challenge?</h2>
             {#if active?.answeringSlot === mySlot}
-                <p>You answered. Other players may challenge if they think the answer was dishonest.</p>
+                <p class="status">You answered. Other players may challenge if they think the answer was dishonest.</p>
             {:else}
                 {#if active?.askingSlot === mySlot && !active.askerPassedChallenge}
                     <p class="hint">You asked this Dilemma, so you get the first chance to challenge or pass.</p>
                 {:else if active?.askingSlot !== mySlot && !active?.askerPassedChallenge}
-                    <p>Waiting for {playerName(active?.askingSlot ?? -1)} to challenge or pass.</p>
+                    <p class="status">Waiting for {playerName(active?.askingSlot ?? -1)} to challenge or pass.</p>
                 {:else if passedChallenge}
                     <p class="hint">You passed. Waiting to see if anyone challenges.</p>
                 {/if}
@@ -368,7 +368,7 @@
         </section>
     {:else if phase === 'DEFENSE'}
         <section class="panel">
-            <p>Waiting for {playerName(active?.answeringSlot ?? -1)} to defend the answer.</p>
+            <p class="status">Waiting for {playerName(active?.answeringSlot ?? -1)} to defend the answer.</p>
             {#if active?.challengeReason}
                 <p class="quote">Challenge: {active.challengeReason}</p>
             {/if}
@@ -389,7 +389,7 @@
         </section>
     {:else if phase === 'REBUTTAL'}
         <section class="panel">
-            <p>Waiting for {playerName(active?.challengerSlot ?? -1)} to add an optional rebuttal.</p>
+            <p class="status">Waiting for {playerName(active?.challengerSlot ?? -1)} to add an optional rebuttal.</p>
             {#if active?.defense}
                 <p class="quote">Defense: {active.defense}</p>
             {/if}
@@ -416,7 +416,7 @@
                 <p class="quote">Rebuttal: {active.rebuttal}</p>
             {/if}
             {#if myVote === 'SINCERE' || myVote === 'BLUFF'}
-                <p>You voted {myVote === 'SINCERE' ? 'Sincere' : 'Bluff'}. Waiting for the rest of the table.</p>
+                <p class="status">You voted {myVote === 'SINCERE' ? 'Sincere' : 'Bluff'}. Waiting for the rest of the table.</p>
             {:else}
                 <div class="row">
                     <Button
@@ -472,7 +472,7 @@
         </section>
     {:else if phase === 'GIVE_CARD'}
         <section class="panel">
-            <p>
+            <p class="status">
                 Waiting for {playerName(active?.giveFromSlot ?? -1)} to give a Dilemma to
                 {playerName(active?.giveToSlot ?? -1)}.
             </p>
@@ -544,7 +544,30 @@
         background: #18181b;
         border: 1px solid #3f3f46;
         border-radius: 12px;
-        padding: 1rem;
+        padding: 1rem 1.1rem;
+    }
+    .panel h2 {
+        margin: 0 0 0.55rem;
+        font-size: 1.28rem;
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+        color: #fafafa;
+    }
+    .panel p {
+        margin: 0 0 0.55rem;
+    }
+    .panel p:last-child {
+        margin-bottom: 0;
+    }
+    .dilemma {
+        padding: 1.15rem 1.2rem 1rem;
+    }
+    .dilemma h2 {
+        margin-bottom: 0.7rem;
+        font-size: 1.4rem;
+        letter-spacing: -0.02em;
+        color: var(--game-accent-soft, #fbbf24);
     }
     .action-panel {
         border-color: var(--game-accent, #f59e0b);
@@ -556,7 +579,7 @@
     .action-panel h2 {
         color: #fef3c7;
     }
-    .action-label {
+    .panel .action-label {
         margin: 0 0 0.35rem;
         font-size: 0.72rem;
         font-weight: 700;
@@ -608,7 +631,8 @@
         gap: 1rem;
     }
     .reply-bar h2,
-    .reply-bar .hint {
+    .reply-bar .hint,
+    .panel .reply {
         margin: 0;
     }
     .reply {
@@ -616,30 +640,58 @@
         font-weight: 700;
         letter-spacing: 0.05em;
         color: var(--game-accent, #f59e0b);
-        margin: 0;
     }
     .hand button:disabled {
         opacity: 0.9;
         cursor: default;
     }
-    .prompt {
-        font-size: 1.1rem;
+    .panel .prompt {
+        margin: 0;
+        font-size: 1.18rem;
+        line-height: 1.55;
+        color: #f4f4f5;
+    }
+    .panel .asked-by {
+        margin: 0.9rem 0 0;
+        padding-top: 0.65rem;
+        border-top: 1px solid #27272a;
+        font-size: 0.78rem;
+        line-height: 1.4;
+        color: #a1a1aa;
+        letter-spacing: 0.01em;
+    }
+    .panel .result {
+        margin: 0.75rem 0 0;
+        font-size: 0.95rem;
+        color: #d4d4d8;
+    }
+    .result strong {
+        color: #fafafa;
+        font-weight: 700;
+    }
+    .status {
+        color: #d4d4d8;
         line-height: 1.45;
     }
-    .quote {
+    .panel .quote {
+        margin: 0.65rem 0 0;
         background: #27272a;
         padding: 0.75rem;
         border-radius: 8px;
         border-left: 3px solid #a855f7;
+        color: #e4e4e7;
+        font-size: 0.95rem;
+        line-height: 1.45;
     }
     .error {
         color: #f87171;
     }
-    .muted,
-    .hint {
-        opacity: 0.7;
-        margin: 0 0 0.65rem;
-        font-size: 0.9rem;
+    .panel .muted,
+    .panel .hint {
+        margin: 0 0 0.7rem;
+        font-size: 0.88rem;
+        line-height: 1.45;
+        color: #a1a1aa;
     }
     label {
         display: flex;
