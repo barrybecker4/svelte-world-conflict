@@ -34,7 +34,7 @@ export const VOTE_MS = 20_000;
 export const JUDGE_MS = 0;
 export const GIVE_CARD_MS = 30_000;
 
-export const DEFAULT_TIMERS_ENABLED = true;
+export const DEFAULT_TIMERS_ENABLED = false;
 export const TIME_LIMIT_MINUTES = [1, 2, 3] as const;
 export type TimeLimitMinutes = (typeof TIME_LIMIT_MINUTES)[number];
 export const DEFAULT_TIME_LIMIT_MINUTES: TimeLimitMinutes = 1;

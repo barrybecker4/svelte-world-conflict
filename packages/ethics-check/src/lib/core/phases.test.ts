@@ -13,6 +13,11 @@ describe('durationForPhase', () => {
         expect(durationForPhase('VOTE', { timersEnabled: false, timeLimitMs: 60_000 })).toBe(0);
     });
 
+    it('defaults player phases to untimed', () => {
+        expect(durationForPhase('ASK')).toBe(0);
+        expect(durationForPhase('ANSWER')).toBe(0);
+    });
+
     it('holds the result for Continue and keeps judge as a zero-length beat', () => {
         expect(REVEAL_MS).toBe(0);
         expect(JUDGE_MS).toBe(0);
