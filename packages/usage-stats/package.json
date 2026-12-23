@@ -10,7 +10,7 @@
     "scripts": {
         "dev": "vite dev --port 5180",
         "dev:usage-stats": "npm run dev:wrangler",
-        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5180\" \"wrangler pages dev --local --port 6180 --kv WORLD_CONFLICT_KV --kv GALACTIC_CONFLICT_KV --kv GALACTOPOLY_KV --kv INTO_THE_SINGULARITY_KV --kv FERMI_SHOWDOWN_KV --kv QUANTUM_TTT_KV --kv DND_KV --kv TANK_BATTLE_KV --kv SPACE_WAR_KV --kv BOGGLE_KV --kv BABBLE_KV --kv MATCHWISE_KV --kv CAPABLANCA_SHOGI_KV --kv SUDOKU_RACE_KV --kv WARFRONT_KV --kv SNAKE_KV --kv WEB_HOCKEY_KV --kv SPLASH_KV --kv MQ_KV --kv Q_DAY_KV --kv BARRICADE_KV --kv CODE_CRACKER_KV --kv TIC_TAC_TOE_KV --proxy 5180\"",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5180\" \"wrangler pages dev --local --port 6180 --kv WORLD_CONFLICT_KV --kv GALACTIC_CONFLICT_KV --kv GALACTOPOLY_KV --kv INTO_THE_SINGULARITY_KV --kv FERMI_SHOWDOWN_KV --kv QUANTUM_TTT_KV --kv DND_KV --kv TANK_BATTLE_KV --kv SPACE_WAR_KV --kv BOGGLE_KV --kv BABBLE_KV --kv MATCHWISE_KV --kv CAPABLANCA_SHOGI_KV --kv SUDOKU_RACE_KV --kv WARFRONT_KV --kv SNAKE_KV --kv WEB_HOCKEY_KV --kv SPLASH_KV --kv MQ_KV --kv Q_DAY_KV --kv BARRICADE_KV --kv CODE_CRACKER_KV --kv ETHICS_CHECK_KV --kv TIC_TAC_TOE_KV --proxy 5180\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev dist",

@@ -14,6 +14,15 @@ Multiplayer moral-dilemma party game (2–12 players) built with SvelteKit and t
     ```
 3. Open http://localhost:5195
 
+## Build / deploy
+
+```bash
+npm run build -w ethics-check
+npm run deploy -w ethics-check
+```
+
+Production `ETHICS_CHECK_KV` is already set in `wrangler.toml`. Connect a Git-backed Cloudflare Pages project named `ethics-check` — see [DEPLOYMENT.md](../../DEPLOYMENT.md) (Step 1b4).
+
 ## Tests
 
 ```bash

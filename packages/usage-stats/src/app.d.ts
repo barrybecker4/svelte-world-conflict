@@ -25,6 +25,7 @@ declare global {
                 Q_DAY_KV: import('@cloudflare/workers-types').KVNamespace;
                 BARRICADE_KV: import('@cloudflare/workers-types').KVNamespace;
                 CODE_CRACKER_KV: import('@cloudflare/workers-types').KVNamespace;
+                ETHICS_CHECK_KV: import('@cloudflare/workers-types').KVNamespace;
                 TIC_TAC_TOE_KV: import('@cloudflare/workers-types').KVNamespace;
             };
         }

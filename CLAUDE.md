@@ -100,7 +100,7 @@ For **barricade** production, create `BARRICADE_KV` and set its id in [packages/
 
 For **q-day** production, `Q_DAY_KV` is set in [packages/q-day/wrangler.toml](packages/q-day/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md) Step 1b3. There is no separate room worker; the shared WebSocket worker is already configured.
 
-For **ethics-check** production, create `ETHICS_CHECK_KV` and set its id in [packages/ethics-check/wrangler.toml](packages/ethics-check/wrangler.toml) under `[env.production]` (the repo uses a placeholder id until you replace it). Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md). There is no separate room worker; the shared WebSocket worker is already configured.
+For **ethics-check** production, `ETHICS_CHECK_KV` is set in [packages/ethics-check/wrangler.toml](packages/ethics-check/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md) Step 1b4. There is no separate room worker; the shared WebSocket worker is already configured.
 
 For **matchwise** production, create `MATCHWISE_KV` and set its id in [packages/matchwise/wrangler.toml](packages/matchwise/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 

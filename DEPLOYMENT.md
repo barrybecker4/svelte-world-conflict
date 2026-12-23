@@ -202,6 +202,7 @@ Adding a custom domain does **not** redirect `*.pages.dev` by itself. Use accoun
 | `https://babble-ay2.pages.dev/` | `https://babble.barrybecker4.org/` |
 | `https://barricade.pages.dev/` | `https://barricade.barrybecker4.org/` (update source hostname after first Pages deploy if Cloudflare assigns a GUID suffix) |
 | `https://q-day.pages.dev/` | `https://q-day.barrybecker4.org/` (update source hostname after first Pages deploy if Cloudflare assigns a GUID suffix) |
+| `https://ethics-check.pages.dev/` | `https://ethics-check.barrybecker4.org/` (update source hostname after first Pages deploy if Cloudflare assigns a GUID suffix) |
 | `https://boggle-10g.pages.dev/` | `https://word-shake.barrybecker4.org/` |
 | `https://capablanca-shogi.pages.dev/` | `https://capablanca-shogi.barrybecker4.org/` |
 | `https://depths-and-dragons.pages.dev/` | `https://depths-and-dragons.barrybecker4.org/` |
@@ -414,7 +415,7 @@ For every **game** Pages project:
 - Root directory: `packages/ethics-check`
 - Build command: `cd ../.. && npm install && cd packages/ethics-check && npm run build:ci`
 - Output directory: `dist`
-- Production KV binding `ETHICS_CHECK_KV` (create namespace; placeholder id in `packages/ethics-check/wrangler.toml` under `[env.production]` / `[env.preview]`)
+- Production KV binding `ETHICS_CHECK_KV` id `3bdc080d54d34ca6893cdb162b11f382` in `packages/ethics-check/wrangler.toml` under `[env.production]` / `[env.preview]`
 - No room worker. The shared WebSocket worker URL is already set in `packages/ethics-check/src/lib/websocket-config.ts`
 
 **q-day**
@@ -541,6 +542,16 @@ Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes
 There is no Q-Day room worker. Players use the shared worker already deployed as `multiplayer-games-websocket`.
 
 After the first Git-based deploy, configure [build watch paths](#for-q-day-project) and the [KV / SSO bindings](#for-q-day) below. `Q_DAY_KV` id `d6b422bcaa924368abff51364aaa1a1c` is already in `packages/q-day/wrangler.toml` and `packages/usage-stats/wrangler.toml`.
+
+### Step 1b4: Create Ethics Check Pages Project
+
+Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with the [ethics-check settings](#cloudflare-build-settings-copy-paste).
+
+Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes rebuild automatically. The package [`packages/ethics-check/package.json`](packages/ethics-check/package.json) `prebuild` builds `multiplayer-framework`; `shared-ui` is linked via the workspace lockfile at the repo root.
+
+There is no Ethics Check room worker. Players use the shared worker already deployed as `multiplayer-games-websocket`.
+
+After the first Git-based deploy, configure [build watch paths](#for-ethics-check-project) and the [KV / SSO bindings](#for-ethics-check) below. `ETHICS_CHECK_KV` id `3bdc080d54d34ca6893cdb162b11f382` is already in `packages/ethics-check/wrangler.toml` and `packages/usage-stats/wrangler.toml`. Commit and push those id updates before the first production build if they are not on `master` yet.
 
 ### Step 1c: Create Usage Stats Pages Project
 
@@ -712,6 +723,19 @@ Configure build watch paths so each project only rebuilds when its own code chan
 3. Under **Build watch paths**, configure:
    - **Include paths:**
      - `packages/q-day/*`
+     - `packages/multiplayer-framework/*` (shared dependency)
+     - `packages/shared-ui/*` (lobby / waiting room components)
+   - **Exclude paths:**
+     - `packages/*/node_modules/*`
+     - `.git/*`
+
+#### For Ethics Check Project:
+
+1. Go to your **ethics-check** Pages project
+2. Navigate to **Settings** → **Builds**
+3. Under **Build watch paths**, configure:
+   - **Include paths:**
+     - `packages/ethics-check/*`
      - `packages/multiplayer-framework/*` (shared dependency)
      - `packages/shared-ui/*` (lobby / waiting room components)
    - **Exclude paths:**
@@ -898,6 +922,21 @@ Bindings and non-secret vars are declared in [`packages/q-day/wrangler.toml`](pa
 
 `Q_DAY_KV` already exists (`d6b422bcaa924368abff51364aaa1a1c`). Do not create a second `AUTH_KV`. Same id is wired in `packages/usage-stats/wrangler.toml` for the dashboard.
 
+#### For Ethics Check:
+
+Bindings and non-secret vars are declared in [`packages/ethics-check/wrangler.toml`](packages/ethics-check/wrangler.toml) (Pages project name: `ethics-check`).
+
+- **KV**: `ETHICS_CHECK_KV` (game; id `3bdc080d54d34ca6893cdb162b11f382`) + `AUTH_KV` (shared `f78b2e9e…`, same as account-platform / Q-Day)
+- **Vars (preview/production)**: `AUTH_COOKIE_DOMAIN=.barrybecker4.org`, `AUTH_COOKIE_NAME=bb4_auth_session`, `ACCOUNT_PLATFORM_URL`, `AUTH_APP_BASE_URL=https://ethics-check.barrybecker4.org`
+- **Secret (required for SSO)**: `SESSION_SIGNING_SECRET` — same value as account-platform. Without it, the game treats players as guests.
+  ```bash
+  npx wrangler pages secret put SESSION_SIGNING_SECRET --project-name=ethics-check
+  ```
+  Cloudflare Pages only attaches secrets to **new deployments** — redeploy (or wait for the next Git deploy) after putting the secret.
+- **WebSocket URL**: already set in [`packages/ethics-check/src/lib/websocket-config.ts`](packages/ethics-check/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
+
+`ETHICS_CHECK_KV` already exists (`3bdc080d54d34ca6893cdb162b11f382`). Do not create a second `AUTH_KV`. Same id is wired in `packages/usage-stats/wrangler.toml` for the dashboard.
+
 #### For Quantum Tic-Tac-Toe:
 
 1. Create KV namespaces if needed:
@@ -950,13 +989,13 @@ Every multiplayer Pages app binds shared **`AUTH_KV`** (`f78b2e9e…`) and auth 
 
 Already documented above: `galactic-conflict`, `world-conflict`, `sudoku-race`, `matchwise`, `snake`.
 
-Also set for: `babble`, `barricade`, `boggle` (custom domain `word-shake.barrybecker4.org`), `capablanca-shogi`, `fermi-showdown`, `galactopoly`, `into-the-singularity`, `q-day`, `quantum-tic-tac-toe`, `space-war`, `splash`, `tank-battle`, `tic-tac-toe`, `warfront`, `web-hockey`.
+Also set for: `babble`, `barricade`, `boggle` (custom domain `word-shake.barrybecker4.org`), `capablanca-shogi`, `ethics-check`, `fermi-showdown`, `galactopoly`, `into-the-singularity`, `q-day`, `quantum-tic-tac-toe`, `space-war`, `splash`, `tank-battle`, `tic-tac-toe`, `warfront`, `web-hockey`.
 
 ```bash
 # From repo root — value must match account-platform (e.g. root .dev.vars)
 SECRET=$(grep '^SESSION_SIGNING_SECRET=' .dev.vars | cut -d= -f2-)
 for project in babble barricade boggle capablanca-shogi fermi-showdown galactopoly into-the-singularity \
-  q-day quantum-tic-tac-toe space-war splash tank-battle tic-tac-toe warfront web-hockey; do
+  ethics-check q-day quantum-tic-tac-toe space-war splash tank-battle tic-tac-toe warfront web-hockey; do
   printf '%s' "$SECRET" | npx wrangler pages secret put SESSION_SIGNING_SECRET --project-name="$project"
 done
 ```
@@ -1076,6 +1115,7 @@ Usage stats reads from **each game's** production KV namespace. Bindings are dec
 - `Q_DAY_KV` — Q-Day daily stats
 - `BARRICADE_KV` — Barricade daily stats
 - `CODE_CRACKER_KV` — Code Cracker daily stats
+- `ETHICS_CHECK_KV` — Ethics Check daily stats
 - `TIC_TAC_TOE_KV` — Tic-Tac-Toe daily stats
 
 Use each game’s production KV namespace id (same id as that game’s own `wrangler.toml` `[env.production]` entry). Preview deployments use the preview ids in `[env.preview]`.
@@ -1186,6 +1226,9 @@ npm run deploy -w barricade
 
 # Q-Day (paste the real Q_DAY_KV id into wrangler.toml first)
 npm run deploy -w q-day
+
+# Ethics Check
+npm run deploy -w ethics-check
 
 # Sudoku Race
 npm run deploy -w sudoku-race
