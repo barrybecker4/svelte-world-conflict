@@ -2,13 +2,14 @@
     import { Button, IconButton, Panel, Section, AudioButton, FeedbackButton, FeedbackDialog } from 'shared-ui';
     import type { GameStateData, Player } from '#lib/game/state/GameState.js';
     import TurnTimer from '#lib/components/TurnTimer.svelte';
-    import { getPlayerConfig, getPlayerColor, getPlayerEndColor } from '#lib/game/constants/playerConfigs.js';
+    import { getPlayerEndColor } from '#lib/game/constants/playerConfigs.js';
     import { audioSystem } from '#lib/client/audio/AudioSystem.js';
     import { SOUNDS, type SoundType } from '#lib/client/audio/sounds.js';
     import { GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { SYMBOLS } from '#lib/game/constants/symbols.js';
     import { getRegionCount } from '#lib/game/utils/GameStateUtils.js';
-    import { IDLE, SELECT_SOURCE, ADJUST_SOLDIERS, SELECT_TARGET, BUILD } from '#lib/game/mechanics/moveConstants.js';
+    import { IDLE } from '#lib/game/mechanics/moveConstants.js';
+    import { resolveActingPlayerSlot, getSidePanelInstructionText } from '#lib/client/utils/sidePanelTurnDisplay.js';
     import { VERSION } from '#lib/version.js';
 
     interface Props {
@@ -55,10 +56,15 @@
 
     // Reactive statements - these will update whenever gameState changes
     const currentPlayerSlot = $derived(gameState?.currentPlayerSlot ?? 0);
-    const rosterHighlightSlot = $derived(replayPlayer?.slotIndex ?? replayingPlayerSlot ?? currentPlayerSlot);
-    const currentPlayer = $derived(players.find(p => p.slotIndex === currentPlayerSlot));
+    // During AI/other-player replay, authoritative currentPlayerSlot may already have
+    // advanced; keep status text, roster highlight, and panel color on the same slot.
+    const rosterHighlightSlot = $derived(
+        resolveActingPlayerSlot(currentPlayerSlot, replayPlayer?.slotIndex, replayingPlayerSlot)
+    );
+    const actingPlayer = $derived(players.find(p => p.slotIndex === rosterHighlightSlot));
     const isMyTurn = $derived(currentPlayerSlot === playerSlotIndex);
-    const currentPlayerDarkColor = $derived(currentPlayer ? getPlayerEndColor(currentPlayer.slotIndex) : '');
+    const showingOthersTurn = $derived(rosterHighlightSlot !== playerSlotIndex);
+    const actingPlayerDarkColor = $derived(actingPlayer ? getPlayerEndColor(actingPlayer.slotIndex) : '');
     const myPlayer = $derived(players.find(p => p.slotIndex === playerSlotIndex));
 
     const turnNumber = $derived((gameState?.turnNumber ?? 0) + 1);
@@ -87,26 +93,13 @@
     // Feedback dialog state
     let showFeedbackDialog = $state(false);
 
-    // Reactive instruction text based on game state and move mode
     const instructionText = $derived(
-        (() => {
-            if (!isMyTurn && currentPlayer) {
-                return `${currentPlayer.name} is taking their turn.`;
-            }
-
-            switch (moveMode) {
-                case SELECT_SOURCE:
-                    return 'Click on a region to move or attack with its army.';
-                case ADJUST_SOLDIERS:
-                    return 'Click on this region again to choose how many to move.\nClick on a target region to move the army.';
-                case SELECT_TARGET:
-                    return 'Click on a target region to move the army.';
-                case BUILD:
-                    return 'Click on a temple to buy soldiers or upgrades.';
-                default:
-                    return 'Click on a region to move or attack with its army.\nClick on a temple to buy soldiers or upgrades.';
-            }
-        })()
+        getSidePanelInstructionText({
+            actingPlayerName: actingPlayer?.name,
+            actingPlayerSlot: rosterHighlightSlot,
+            localPlayerSlot: playerSlotIndex,
+            moveMode
+        })
     );
 </script>
 
@@ -170,7 +163,7 @@
         <Section title="">
             <div
                 class="info-panel"
-                style={!isMyTurn && currentPlayerDarkColor ? `background-color: ${currentPlayerDarkColor};` : ''}
+                style={showingOthersTurn && actingPlayerDarkColor ? `background-color: ${actingPlayerDarkColor};` : ''}
             >
                 <div class="instruction-text" data-testid="current-phase">
                     {instructionText}
