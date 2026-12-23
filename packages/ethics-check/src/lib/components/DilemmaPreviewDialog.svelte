@@ -142,7 +142,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        z-index: 60;
+        z-index: calc(var(--z-modal, 1500) + 100);
         padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
             max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
         box-sizing: border-box;
