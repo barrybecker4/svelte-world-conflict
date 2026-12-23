@@ -588,12 +588,16 @@
         left: 0;
         width: 100%;
         height: 100%;
+        height: 100dvh;
         background: linear-gradient(135deg, rgba(0, 0, 0, 0.9), rgba(15, 23, 42, 0.95));
         display: flex;
         align-items: center;
         justify-content: center;
         z-index: 1000;
         backdrop-filter: blur(5px);
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+            env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        box-sizing: border-box;
     }
 
     .waiting-room-container {
@@ -603,10 +607,13 @@
         padding: 1.5rem;
         width: 90%;
         max-width: 600px;
-        max-height: 90vh;
+        max-height: min(90dvh, 100%);
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
         color: var(--text-primary);
         box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        box-sizing: border-box;
     }
 
     .load-error,

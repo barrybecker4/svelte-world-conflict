@@ -9,24 +9,11 @@
         TruncatedName
     } from 'shared-ui';
     import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
+    import { formatPhaseSeconds, PHASE_LABELS } from '#lib/game/phaseLabels.js';
     import { VERSION } from '#lib/version.js';
-    import type { EthicsPhase, GameRecord } from '#lib/game/types.js';
+    import type { GameRecord } from '#lib/game/types.js';
 
     const GAME_TITLE = 'Ethics Check';
-
-    const PHASE_LABELS: Record<EthicsPhase, string> = {
-        ASK: 'Ask',
-        ANSWER: 'Answer',
-        REVEAL: 'Result',
-        CHALLENGE_WINDOW: 'Challenge window',
-        CHALLENGE_PLEA: 'Challenge',
-        DEFENSE: 'Defense',
-        REBUTTAL: 'Rebuttal',
-        VOTE: 'Vote',
-        JUDGE: 'Judge',
-        GIVE_CARD: 'Give a card',
-        GAME_OVER: 'Game over'
-    };
 
     interface Props {
         game: GameRecord;
@@ -85,12 +72,6 @@
         cs.timersEnabled === false ? 'Off' : `${Math.round((cs.timeLimitMs ?? 60_000) / 60_000)} min`
     );
 
-    function formatSeconds(total: number): string {
-        const minutes = Math.floor(total / 60);
-        const seconds = total % 60;
-        return minutes > 0 ? `${minutes}:${String(seconds).padStart(2, '0')}` : `${seconds}s`;
-    }
-
     $effect(() => {
         if (!countdownTicks) {
             lastTickSecond = null;
@@ -135,7 +116,7 @@
         {#if !isGameOver && timerActive}
             <div class="stat-row" class:urgent={secondsLeft <= 10}>
                 <span>Time left</span>
-                <strong data-testid="game-timer">{formatSeconds(secondsLeft)}</strong>
+                <strong data-testid="game-timer">{formatPhaseSeconds(secondsLeft)}</strong>
             </div>
             <div class="stat-row">
                 <span>Asking</span>
@@ -266,6 +247,9 @@
 <style>
     .panel {
         padding: 1rem;
+        padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+        padding-left: calc(1rem + env(safe-area-inset-left, 0px));
         color: #e5e7eb;
         display: flex;
         flex-direction: column;

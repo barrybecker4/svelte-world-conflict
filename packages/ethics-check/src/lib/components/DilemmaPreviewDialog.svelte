@@ -143,19 +143,26 @@
         align-items: center;
         justify-content: center;
         z-index: 60;
-        padding: 1rem;
+        padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
+            max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+        box-sizing: border-box;
     }
 
     .dialog-wrap {
         width: min(100%, 40rem);
-        max-height: min(90vh, 44rem);
+        max-height: min(90dvh, 44rem);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
     }
 
     :global(.preview-panel) {
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
-        max-height: min(90vh, 44rem);
+        max-height: min(90dvh, 44rem);
+        min-height: 0;
+        overflow: hidden;
     }
 
     .dialog-title {
@@ -201,11 +208,14 @@
         flex-direction: row;
         gap: 0.35rem;
         align-items: center;
-        font-size: 0.8rem;
+        font-size: 0.85rem;
         color: #e4e4e7;
         background: #27272a;
-        padding: 0.25rem 0.5rem;
+        padding: 0.45rem 0.7rem;
+        min-height: 44px;
         border-radius: 999px;
+        box-sizing: border-box;
+        touch-action: manipulation;
     }
 
     .count {
@@ -222,8 +232,10 @@
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        min-height: 8rem;
-        max-height: 22rem;
+        min-height: 6rem;
+        flex: 1 1 auto;
+        max-height: min(40dvh, 22rem);
+        -webkit-overflow-scrolling: touch;
     }
 
     .card {
@@ -269,5 +281,7 @@
         display: flex;
         justify-content: flex-end;
         gap: 0.5rem;
+        flex-shrink: 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 </style>

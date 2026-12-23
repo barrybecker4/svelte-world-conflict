@@ -117,18 +117,24 @@
     />
 
     {#if lobby.view === 'home'}
-        <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
-        <Home
-            gameTitle="Ethics Check"
-            tagline="Would you? Could you? Prove it."
-            titleGradient={['#f59e0b', '#a855f7']}
-            backgroundImageSrc="/images/ethics-check-home-bg.png"
-            backgroundGradient="linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(67, 20, 7, 0.4))"
-            openGamesCount={lobby.games.length}
-            onPlayLobby={lobby.goToLobby}
-            onConfigureNewGame={openCreate}
-            onHowToPlay={() => (showInstructionsModal = true)}
-        />
+        <div class="home-wrap">
+            <PlatformAuthChip
+                user={data.user}
+                signInUrl={data.signInUrl}
+                accountProfileUrl={data.accountProfileUrl}
+            />
+            <Home
+                gameTitle="Ethics Check"
+                tagline="Would you? Could you? Prove it."
+                titleGradient={['#f59e0b', '#a855f7']}
+                backgroundImageSrc="/images/ethics-check-home-bg.png"
+                backgroundGradient="linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(67, 20, 7, 0.4))"
+                openGamesCount={lobby.games.length}
+                onPlayLobby={lobby.goToLobby}
+                onConfigureNewGame={openCreate}
+                onHowToPlay={() => (showInstructionsModal = true)}
+            />
+        </div>
     {:else}
         <div class="lobby-page">
             <div class="lobby-header">
@@ -161,17 +167,66 @@
         max-width: 960px;
         margin: 0 auto;
         padding: 1rem;
+        padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+        padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+        padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+        box-sizing: border-box;
     }
     .lobby-header {
         display: flex;
         gap: 0.75rem;
         align-items: center;
+        flex-wrap: wrap;
         margin-bottom: 1rem;
     }
     .name-screen {
         display: grid;
         place-items: center;
-        min-height: 60vh;
+        min-height: 60dvh;
+        padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
+            max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
         gap: 1rem;
+        box-sizing: border-box;
+    }
+
+    .home-wrap {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .home-wrap :global(.platform-auth-chip) {
+        flex-shrink: 0;
+        margin-bottom: 0.75rem;
+        margin-top: 0.75rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    .home-wrap :global(.home-bg) {
+        flex: 1;
+        min-height: 0;
+        padding: 1.25rem max(1rem, env(safe-area-inset-right, 0px)) 1.5rem
+            max(1rem, env(safe-area-inset-left, 0px));
+        box-sizing: border-box;
+        align-items: flex-start;
+    }
+
+    .home-wrap :global(.home-panel) {
+        padding-top: 2.75rem;
+    }
+
+    :global(.lobby-overlay) {
+        padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
+            max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+        box-sizing: border-box;
+    }
+
+    :global(.lobby-container) {
+        max-height: min(80dvh, 100%);
     }
 </style>

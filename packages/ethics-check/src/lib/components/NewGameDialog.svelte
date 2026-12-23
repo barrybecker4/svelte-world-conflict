@@ -163,11 +163,16 @@
         align-items: center;
         justify-content: center;
         z-index: 50;
-        padding: 1rem;
+        padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
+            max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+        box-sizing: border-box;
     }
 
     .dialog-wrap {
         width: min(100%, 28rem);
+        max-height: min(90dvh, 44rem);
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     :global(.new-game-panel) {
@@ -217,11 +222,14 @@
 
     .dialog-fields input,
     .dialog-fields select {
-        padding: 0.4rem 0.5rem;
+        padding: 0.55rem 0.65rem;
         border-radius: 0.375rem;
         border: 1px solid #52525b;
         background: #27272a;
         color: #fafafa;
+        font-size: 16px;
+        min-height: 44px;
+        box-sizing: border-box;
     }
 
     .dialog-fields label.check {
@@ -229,10 +237,14 @@
         align-items: center;
         gap: 0.5rem;
         color: #e4e4e7;
+        min-height: 44px;
     }
 
     .dialog-fields label.check input {
         padding: 0;
+        min-height: 0;
+        width: 1.15rem;
+        height: 1.15rem;
     }
 
     .tags {
@@ -258,11 +270,14 @@
         flex-direction: row;
         gap: 0.35rem;
         align-items: center;
-        font-size: 0.8rem;
+        font-size: 0.85rem;
         color: #e4e4e7;
         background: #27272a;
-        padding: 0.25rem 0.5rem;
+        padding: 0.45rem 0.7rem;
+        min-height: 44px;
         border-radius: 999px;
+        box-sizing: border-box;
+        touch-action: manipulation;
     }
 
     .dialog-err {
@@ -278,11 +293,30 @@
         gap: 0.5rem;
         flex-wrap: wrap;
         margin-top: 0.25rem;
+        position: sticky;
+        bottom: 0;
+        background: #18181b;
+        padding-top: 0.5rem;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     .dialog-actions-end {
         display: flex;
         gap: 0.5rem;
         margin-left: auto;
+        flex-wrap: wrap;
+    }
+
+    @media (max-width: 480px) {
+        .dialog-actions,
+        .dialog-actions-end {
+            width: 100%;
+        }
+
+        .dialog-actions :global(.btn-base),
+        .dialog-actions-end :global(.btn-base) {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
     }
 </style>

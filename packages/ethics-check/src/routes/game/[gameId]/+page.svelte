@@ -15,6 +15,7 @@
     import EthicsCheckWaitingRoom from '#lib/components/EthicsCheckWaitingRoom.svelte';
     import ActiveGameView from '#lib/components/ActiveGameView.svelte';
     import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
+    import MobilePlayStatus from '#lib/components/MobilePlayStatus.svelte';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
@@ -208,24 +209,34 @@
                 />
             {/snippet}
             {#snippet main()}
-                <ActiveGameView
-                    game={g}
-                    mySlot={slot}
-                    onUpdated={updated => {
-                        applyGame(updated);
-                    }}
-                />
-                {#if phase === 'completed'}
-                    <div class="rematch">
-                        <RematchActions
-                            hasRematch={!!g.rematchGameId}
-                            {rematchBusy}
-                            {rematchError}
-                            onRematch={handleRematch}
-                        />
-                        <Button variant="secondary" onclick={() => goto(LOBBY_HOME_PATH)}>Back to lobby</Button>
+                <div class="play-shell">
+                    <MobilePlayStatus game={g} {isGameOver} />
+                    <div class="play-main">
+                        <ActiveGameView
+                            game={g}
+                            mySlot={slot}
+                            onUpdated={updated => {
+                                applyGame(updated);
+                            }}
+                        >
+                            {#snippet footer()}
+                                {#if phase === 'completed'}
+                                    <div class="rematch">
+                                        <RematchActions
+                                            hasRematch={!!g.rematchGameId}
+                                            {rematchBusy}
+                                            {rematchError}
+                                            onRematch={handleRematch}
+                                        />
+                                        <Button variant="secondary" onclick={() => goto(LOBBY_HOME_PATH)}
+                                            >Back to lobby</Button
+                                        >
+                                    </div>
+                                {/if}
+                            {/snippet}
+                        </ActiveGameView>
                     </div>
-                {/if}
+                </div>
             {/snippet}
         </CollapsibleSidePanel>
     </div>
@@ -276,13 +287,52 @@
     }
 
     .game-interface :global(.echeck-game-main) {
-        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
         padding: 0;
+        min-height: 0;
+    }
+
+    .play-shell {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        height: 100%;
+        width: 100%;
+    }
+
+    .play-main {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
     }
 
     @media (max-width: 1024px) {
         .game-interface :global(.echeck-game-main) {
+            /* Persistent hamburger clearance — does not scroll away */
             padding-top: calc(1rem + 44px + 0.5rem + env(safe-area-inset-top, 0px));
+        }
+    }
+
+    @media (min-width: 1025px) {
+        .game-interface :global(.echeck-game-main) {
+            overflow: auto;
+        }
+
+        .play-main {
+            overflow: visible;
+            flex: none;
+            min-height: 100%;
+        }
+
+        .play-shell {
+            height: auto;
+            min-height: 100%;
+            flex: none;
         }
     }
 </style>

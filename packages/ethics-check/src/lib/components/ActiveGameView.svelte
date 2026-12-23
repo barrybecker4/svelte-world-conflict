@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte';
     import { Accordion, AccordionItem, Button } from 'shared-ui';
     import { getDilemmaById } from '#lib/core/dilemmaBank.js';
     import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
@@ -14,9 +15,10 @@
         game: GameRecord;
         mySlot: number;
         onUpdated: (game: GameRecord) => void;
+        footer?: Snippet;
     }
 
-    let { game, mySlot, onUpdated }: Props = $props();
+    let { game, mySlot, onUpdated, footer }: Props = $props();
 
     let selectedDilemma = $state<string | null>(null);
     let targetSlot = $state<number | null>(null);
@@ -230,6 +232,7 @@
         </div>
     {/if}
 
+    <div class="game-body">
     {#if error}
         <p class="error">{error}</p>
     {/if}
@@ -699,22 +702,29 @@
             </AccordionItem>
         </Accordion>
     </div>
+
+    {#if footer}
+        <div class="game-footer">
+            {@render footer()}
+        </div>
+    {/if}
+    </div>
 </div>
 
 <style>
     .game {
         max-width: 960px;
         margin: 0 auto;
-        padding: 1rem;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
         display: flex;
         flex-direction: column;
-        gap: 1rem;
+        box-sizing: border-box;
     }
     .action-banner {
-        position: sticky;
-        top: 0;
+        flex-shrink: 0;
         z-index: 20;
-        margin: -1rem -1rem 0;
         padding: 0.85rem 1rem;
         background: color-mix(in srgb, var(--game-accent, #f59e0b) 22%, #18181b);
         border-bottom: 2px solid var(--game-accent, #f59e0b);
@@ -723,6 +733,22 @@
         font-size: 1.05rem;
         text-align: center;
         box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
+    }
+    .game-body {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1rem;
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+        box-sizing: border-box;
+        -webkit-overflow-scrolling: touch;
+    }
+    .game-footer {
+        margin-top: 0.25rem;
     }
     .panel {
         background: #18181b;
@@ -787,7 +813,10 @@
         border: 1px solid #3f3f46;
         border-radius: 8px;
         padding: 0.75rem;
+        min-height: 44px;
         color: inherit;
+        touch-action: manipulation;
+        font-size: 1rem;
     }
     .hand button.selected,
     .targets button.selected {
@@ -801,12 +830,17 @@
     }
     .targets button {
         width: auto;
+        min-width: 44px;
     }
     .row {
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
         margin-bottom: 0.75rem;
+    }
+    .row :global(.btn-base) {
+        flex: 1 1 auto;
+        min-width: min(100%, 7.5rem);
     }
     .reply-bar {
         display: flex;
@@ -890,6 +924,11 @@
         border-radius: 8px;
         color: inherit;
         padding: 0.5rem 0.75rem;
+        font-size: 16px;
+        line-height: 1.4;
+        resize: vertical;
+        width: 100%;
+        box-sizing: border-box;
     }
     .turn-log {
         margin-top: 0.25rem;
@@ -1007,7 +1046,37 @@
 
     @media (max-width: 1024px) {
         .action-banner {
-            top: calc(44px + env(safe-area-inset-top, 0px));
+            position: static;
+            margin: 0;
+        }
+        .game-body {
+            padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+            padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+        }
+        .row :global(.btn-base) {
+            flex: 1 1 100%;
+        }
+        .reply-bar {
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+    }
+
+    @media (min-width: 1025px) {
+        .action-banner {
+            position: sticky;
+            top: 0;
+            margin: 0;
+        }
+        .game {
+            height: auto;
+            min-height: 100%;
+            max-height: none;
+        }
+        .game-body {
+            /* Desktop: side panel main scrolls; body expands naturally */
+            overflow: visible;
+            flex: none;
         }
     }
 </style>
