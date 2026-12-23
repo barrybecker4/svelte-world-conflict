@@ -14,6 +14,11 @@ export function canSelectSourceRegion(gameState: GameStateData, regionIndex: num
     return soldiers.length > 0;
 }
 
+function getNeighborIndices(region: { neighbors?: unknown } | undefined): number[] {
+    if (!region || !Array.isArray(region.neighbors)) return [];
+    return region.neighbors.filter((n): n is number => typeof n === 'number');
+}
+
 export function canSelectTargetRegion(
     gameState: GameStateData,
     state: MoveState,
@@ -26,8 +31,10 @@ export function canSelectTargetRegion(
         return { valid: false, shouldCancel: true };
     }
     const sourceRegion = gameState.regions.find(r => r.index === state.sourceRegion);
-    if (!sourceRegion || !sourceRegion.neighbors.includes(regionIndex)) {
-        return { valid: false };
+    const neighbors = getNeighborIndices(sourceRegion);
+    if (!neighbors.includes(regionIndex)) {
+        // Non-adjacent click must clear selection so the UI cannot keep/expand target outlines.
+        return { valid: false, shouldCancel: true };
     }
     const availableSoldiers = gameState.soldiersByRegion[state.sourceRegion]?.length || 0;
     if (availableSoldiers < 1) {
@@ -42,5 +49,9 @@ export function getValidTargetRegions(gameState: GameStateData, sourceRegionInde
     if (gameState.conqueredRegions?.includes(sourceRegionIndex)) return [];
     const availableSoldiers = gameState.soldiersByRegion[sourceRegionIndex]?.length || 0;
     if (availableSoldiers < 1) return [];
-    return sourceRegion.neighbors || [];
+
+    const knownIndices = new Set(gameState.regions.map(r => r.index));
+    // Copy + filter so UI code cannot mutate map topology, and so string/object
+    // "neighbors" never pass String.includes false-positives to the highlighter.
+    return getNeighborIndices(sourceRegion).filter(index => knownIndices.has(index));
 }

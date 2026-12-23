@@ -99,9 +99,10 @@
     $: selectedRegion =
         $moveState.sourceRegion !== null ? $regions.find(r => r.index === $moveState.sourceRegion) || null : null;
 
-    // Get valid target regions when a source is selected
+    // Get valid target regions when a source is selected.
+    // Also depend on $gameState / $regions so neighbor highlights stay in sync after updates.
     $: validTargetRegions =
-        $moveState.sourceRegion !== null && gameStore.getMoveSystem()
+        $moveState.sourceRegion !== null && gameStore.getMoveSystem() && $gameState && $regions
             ? (gameStore.getMoveSystem()?.getValidTargetRegions() ?? [])
             : [];
 

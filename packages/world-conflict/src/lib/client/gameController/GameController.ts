@@ -19,6 +19,7 @@ import { BuildCommand } from '#lib/game/commands/BuildCommand.js';
 import { CommandProcessor } from '#lib/game/commands/CommandProcessor.js';
 import { logger } from 'multiplayer-framework/shared';
 import { withCommittedTurnStats } from '#lib/client/rendering/animationFrameState.js';
+import { CANCEL } from '#lib/game/mechanics/moveConstants.js';
 
 /**
  * Single controller that manages all game logic
@@ -502,6 +503,9 @@ export class GameController {
 
             const response = await this.apiClient.endTurn(this.playerId, queuedMoves);
             this.moveQueue.clear();
+            // Clear both the UI store and MoveSystem so the next turn does not inherit
+            // a stale SELECT_TARGET selection (which makes the first click a silent cancel).
+            this.gameStore.getMoveSystem()?.processAction({ type: CANCEL });
             this.moveUICoordinator.resetMoveState();
 
             if (response?.gameState) {

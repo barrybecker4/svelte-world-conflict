@@ -77,6 +77,9 @@
         );
     })();
 
+    // Only genuine neighbor indices count as targets (Set avoids Array/String.includes quirks).
+    $: validTargetSet = new Set(Array.isArray(validTargetRegions) ? validTargetRegions : []);
+
     // Auto-detect preview mode
     $: detectedPreviewMode = !currentPlayer && gameState !== null;
     $: effectivePreviewMode = isPreviewMode || detectedPreviewMode || previewMode;
@@ -193,7 +196,7 @@
                     : selectedRegion
                       ? selectedRegion.index === region.index
                       : false}
-                {@const isValidTarget = gameHasEnded ? false : validTargetRegions.includes(region.index)}
+                {@const isValidTarget = gameHasEnded ? false : validTargetSet.has(region.index)}
                 {@const isMovable = gameHasEnded ? false : movableRegionIndices.has(region.index)}
                 {@const isWinner = isWinnerRegion(region)}
                 {@const hasMovesRemaining = !!(gameState && gameState.movesRemaining > 0)}

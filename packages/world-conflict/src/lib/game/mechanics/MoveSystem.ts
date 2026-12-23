@@ -59,9 +59,27 @@ export class MoveSystem {
                 this.cancelMove();
                 break;
 
-            case SELECT_TARGET:
-                this.selectTargetRegion(regionIndex);
+            case SELECT_TARGET: {
+                const sourceRegionIndex = this.state.sourceRegion;
+                const sourceRegion =
+                    sourceRegionIndex !== null
+                        ? this.gameState.regions.find(r => r.index === sourceRegionIndex)
+                        : undefined;
+                const neighbors = Array.isArray(sourceRegion?.neighbors) ? sourceRegion.neighbors : [];
+                const isAdjacent = neighbors.includes(regionIndex);
+
+                // Adjacent (including own territories) → choose as move target.
+                // Non-adjacent owned region with soldiers → switch source selection.
+                // Anything else → cancel so target outlines cannot linger or expand.
+                if (isAdjacent) {
+                    this.selectTargetRegion(regionIndex);
+                } else if (canSelectSourceRegion(this.gameState, regionIndex)) {
+                    this.selectSourceRegion(regionIndex);
+                } else {
+                    this.cancelMove();
+                }
                 break;
+            }
 
             case BUILD:
                 // Building mode - ignore region clicks or cancel
