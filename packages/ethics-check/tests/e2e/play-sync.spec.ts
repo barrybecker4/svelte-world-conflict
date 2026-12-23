@@ -27,13 +27,25 @@ test.describe('Ethics Check play sync', () => {
             await page1.getByRole('button', { name: 'Ask', exact: true }).click();
 
             await expect(page2.getByTestId('game-phase')).toHaveText('Answer', { timeout: 10_000 });
-            await expect(page2.getByTestId('my-reply')).not.toHaveText('Hidden');
-            await expect(page2.getByTestId('my-reply')).not.toHaveText('…');
+            await expect(page2.getByTestId('my-reply')).toHaveCount(0);
+            await expect(page2.getByRole('heading', { name: 'Your Reply' })).toHaveCount(0);
+            await expect(page1.getByTestId('my-reply')).toBeVisible();
+            await expect(page3.getByTestId('my-reply')).toBeVisible();
             await expect(page2.getByTestId('your-action-banner')).toBeVisible();
             await expect(page2.getByTestId('your-action-banner')).toContainText('answer');
             await expect(page2.getByTestId('your-hand')).toHaveCount(0);
             await expect(page2.getByTestId('hand-card')).toHaveCount(0);
             await expect(page2.getByRole('button', { name: 'Yes', exact: true })).toBeVisible();
+
+            await page2.getByRole('button', { name: 'Yes', exact: true }).click();
+
+            await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 10_000 });
+            await expect(page1.getByTestId('your-action-banner')).toContainText('Challenge or pass');
+            await expect(page1.getByTestId('my-reply')).toHaveCount(0);
+            await expect(page1.getByRole('heading', { name: 'Your Reply' })).toHaveCount(0);
+            await expect(page2.getByTestId('my-reply')).toBeVisible();
+            await expect(page2.getByTestId('my-reply')).not.toHaveText('Hidden');
+            await expect(page3.getByTestId('my-reply')).toBeVisible();
         } finally {
             await page1.close();
             await page2.close();

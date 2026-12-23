@@ -27,6 +27,8 @@ export interface PlayUiState {
     handIsInput: boolean;
     /** Hide Your Hand while another input is required. */
     hideHand: boolean;
+    /** Hide Your Reply while answering or deciding to Challenge. */
+    hideReply: boolean;
     actionKind: LocalActionKind;
     bannerText: string | null;
 }
@@ -98,8 +100,9 @@ export function resolvePlayUi(ctx: PlayUiContext): PlayUiState {
     const needsAction = actionKind !== null;
     const handIsInput = actionKind === 'ask' || actionKind === 'give_card';
     const hideHand = needsAction && !handIsInput;
+    const hideReply = actionKind === 'answer' || actionKind === 'challenge';
 
-    return { needsAction, handIsInput, hideHand, actionKind, bannerText };
+    return { needsAction, handIsInput, hideHand, hideReply, actionKind, bannerText };
 }
 
 export function playUiFromGameState(

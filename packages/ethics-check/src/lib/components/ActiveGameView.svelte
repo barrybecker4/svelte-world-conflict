@@ -129,6 +129,16 @@
         </section>
     {/if}
 
+    {#if !playUi.hideReply}
+        <section class="panel private reply-bar">
+            <div>
+                <h2>Your Reply</h2>
+                <p class="hint">Aim for this answer when you ask a Dilemma.</p>
+            </div>
+            <p class="reply" data-testid="my-reply">{replyLabel(myReply)}</p>
+        </section>
+    {/if}
+
     {#snippet handPanel()}
         <section class="panel private" class:action-panel={handGiving} data-testid="your-hand">
             {#if handGiving}
@@ -166,14 +176,6 @@
             {/if}
         </section>
     {/snippet}
-
-    <section class="panel private reply-bar">
-        <div>
-            <h2>Your Reply</h2>
-            <p class="hint">Aim for this answer when you ask a Dilemma.</p>
-        </div>
-        <p class="reply" data-testid="my-reply">{replyLabel(myReply)}</p>
-    </section>
 
     {#if phase === 'ASK' && cs.askingSlot === mySlot}
         {@render handPanel()}

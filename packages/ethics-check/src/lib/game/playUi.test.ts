@@ -47,6 +47,7 @@ describe('resolvePlayUi', () => {
             needsAction: true,
             handIsInput: true,
             hideHand: false,
+            hideReply: false,
             actionKind: 'ask'
         });
         expect(ui.bannerText).toContain('pick a Dilemma');
@@ -63,7 +64,7 @@ describe('resolvePlayUi', () => {
         });
     });
 
-    it('hides the hand while answering', () => {
+    it('hides the hand and Reply while answering', () => {
         const ui = resolvePlayUi(
             ctx({
                 phase: 'ANSWER',
@@ -75,11 +76,27 @@ describe('resolvePlayUi', () => {
             needsAction: true,
             handIsInput: false,
             hideHand: true,
+            hideReply: true,
             actionKind: 'answer'
         });
     });
 
-    it('marks challenge turn as other action and hides the hand', () => {
+    it('keeps the Reply visible while waiting for someone else to answer', () => {
+        const ui = resolvePlayUi(
+            ctx({
+                phase: 'ANSWER',
+                mySlot: 0,
+                active: active({ answeringSlot: 1 })
+            })
+        );
+        expect(ui).toMatchObject({
+            needsAction: false,
+            hideReply: false,
+            actionKind: null
+        });
+    });
+
+    it('marks challenge turn as other action and hides the hand and Reply', () => {
         const ui = resolvePlayUi(
             ctx({
                 phase: 'CHALLENGE_WINDOW',
@@ -93,8 +110,33 @@ describe('resolvePlayUi', () => {
             needsAction: true,
             handIsInput: false,
             hideHand: true,
+            hideReply: true,
             actionKind: 'challenge'
         });
+    });
+
+    it('keeps the Reply visible for players who are not challenging this turn', () => {
+        const answering = resolvePlayUi(
+            ctx({
+                phase: 'CHALLENGE_WINDOW',
+                mySlot: 1,
+                myHandCount: 5,
+                answeringHandCount: 5,
+                active: active({ askingSlot: 0, answeringSlot: 1 })
+            })
+        );
+        expect(answering.hideReply).toBe(false);
+
+        const waiting = resolvePlayUi(
+            ctx({
+                phase: 'CHALLENGE_WINDOW',
+                mySlot: 2,
+                myHandCount: 5,
+                answeringHandCount: 5,
+                active: active({ askingSlot: 0, answeringSlot: 1, askerPassedChallenge: false })
+            })
+        );
+        expect(waiting.hideReply).toBe(false);
     });
 
     it('does not treat a one-card hand as a challenge turn', () => {
