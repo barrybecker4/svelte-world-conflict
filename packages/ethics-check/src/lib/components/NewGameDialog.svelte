@@ -92,9 +92,14 @@
                             <option value="everyone">Everyone</option>
                             <option value="teen">Teen</option>
                             <option value="mature">Mature</option>
-                            <option value="risque">Risqué</option>
+                            <option value="risque">⚠ Risqué — adults only</option>
                         </select>
                     </label>
+                    {#if ratingCap === 'risque'}
+                        <p class="rating-warning" data-testid="risque-rating-warning" role="status">
+                            Risqué includes explicit adult content. Not appropriate for children.
+                        </p>
+                    {/if}
                     <label class="check">
                         <input type="checkbox" bind:checked={timersEnabled} data-testid="new-game-timers" />
                         Enable timer
@@ -183,6 +188,17 @@
         font-size: 0.875rem;
         color: #a1a1aa;
         margin: 0;
+    }
+
+    .rating-warning {
+        margin: -0.25rem 0 0;
+        padding: 0.45rem 0.55rem;
+        border-radius: 0.375rem;
+        border: 1px solid color-mix(in srgb, var(--color-warning, #fbbf24) 45%, transparent);
+        background: color-mix(in srgb, var(--color-warning, #fbbf24) 12%, #27272a);
+        color: var(--text-warning, #fbbf24);
+        font-size: 0.8rem;
+        line-height: 1.35;
     }
 
     .dialog-fields {
