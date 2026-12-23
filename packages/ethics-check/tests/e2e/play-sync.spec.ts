@@ -44,6 +44,8 @@ test.describe('Ethics Check play sync', () => {
             await page2.getByRole('button', { name: missAnswer, exact: true }).click();
 
             await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 10_000 });
+            await expect(page1.getByTestId('miss-x')).toBeVisible({ timeout: 5_000 });
+            await expect(page1.getByTestId('match-check')).toHaveCount(0);
             await expect(page1.getByTestId('your-action-banner')).toContainText('Challenge or pass', {
                 timeout: 5_000
             });

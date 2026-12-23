@@ -173,8 +173,8 @@
         motion = nextMotion;
         heldHand = resolved.askingSlot === mySlot ? [...handBefore] : null;
         motionPhase = 'discard';
-        if (resolved.matched && resolved.askingSlot === mySlot) {
-            playSoundSafe(audioSystem, SOUNDS.MATCH);
+        if (resolved.askingSlot === mySlot) {
+            playSoundSafe(audioSystem, resolved.matched ? SOUNDS.MATCH : SOUNDS.MISS);
         }
         const discardWait = prefersReducedMotion() ? 0 : DISCARD_MS;
         const drawWait = prefersReducedMotion() ? 0 : DRAW_MS;
@@ -352,6 +352,8 @@
                 <p class="result" class:match-result={resolvedTurn.matched} class:miss-result={!resolvedTurn.matched}>
                     {#if resolvedTurn.matched}
                         <span class="match-check" data-testid="match-check" aria-hidden="true">✓</span>
+                    {:else}
+                        <span class="miss-x" data-testid="miss-x" aria-hidden="true">✗</span>
                     {/if}
                     Reply was: <strong>{replyLabel(resolvedTurn.replyWas)}</strong>
                     ({resolvedTurn.matched ? 'match — Dilemma discarded' : 'miss — replacement drawn'})
@@ -910,7 +912,11 @@
     .match-result {
         color: #bbf7d0;
     }
-    .match-check {
+    .miss-result {
+        color: #fecaca;
+    }
+    .match-check,
+    .miss-x {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -918,10 +924,16 @@
         height: 1.35rem;
         margin-right: 0.35rem;
         border-radius: 999px;
-        background: #34d399;
-        color: #052e16;
         font-weight: 800;
         animation: check-pop 0.35s ease-out;
+    }
+    .match-check {
+        background: #34d399;
+        color: #052e16;
+    }
+    .miss-x {
+        background: #f87171;
+        color: #450a0a;
     }
     .motion-stage {
         margin-top: 0.85rem;
@@ -984,6 +996,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
         .match-check,
+        .miss-x,
         .motion-card.discarding,
         .motion-card.drawing,
         .hand button.discarding,
