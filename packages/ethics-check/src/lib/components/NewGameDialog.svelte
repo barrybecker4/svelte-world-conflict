@@ -92,6 +92,7 @@
                             <option value="everyone">Everyone</option>
                             <option value="teen">Teen</option>
                             <option value="mature">Mature</option>
+                            <option value="risque">Risqué</option>
                         </select>
                     </label>
                     <label class="check">

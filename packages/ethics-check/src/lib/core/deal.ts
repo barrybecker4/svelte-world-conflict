@@ -1,16 +1,18 @@
 import { shuffleInPlace } from 'multiplayer-framework/shared';
-import { DEFAULT_TIME_LIMIT_MS, DEFAULT_TIMERS_ENABLED, handSizeForPlayerCount, REPLIES } from './constants';
+import {
+    DEFAULT_TIME_LIMIT_MS,
+    DEFAULT_TIMERS_ENABLED,
+    handSizeForPlayerCount,
+    ratingAllowed,
+    REPLIES
+} from './constants';
 import { durationForPhase } from './phases';
 import type { ActiveTurn, EthicsGameState, ContentRating, Dilemma, Player, Reply } from './types';
 
 export function filterDilemmas(all: Dilemma[], ratingCap: ContentRating, tagFilter: string[]): Dilemma[] {
     const tags = tagFilter.map(t => t.toLowerCase());
     return all.filter(d => {
-        const ratingOk =
-            ratingCap === 'mature' ||
-            (ratingCap === 'teen' && d.rating !== 'mature') ||
-            (ratingCap === 'everyone' && d.rating === 'everyone');
-        if (!ratingOk) return false;
+        if (!ratingAllowed(d.rating, ratingCap)) return false;
         if (tags.length === 0) return true;
         return d.tags.some(t => tags.includes(t.toLowerCase()));
     });

@@ -1,6 +1,6 @@
 export type Reply = 'YES' | 'NO' | 'DEPENDS';
 
-export type ContentRating = 'everyone' | 'teen' | 'mature';
+export type ContentRating = 'everyone' | 'teen' | 'mature' | 'risque';
 
 export type EthicsPhase =
     | 'ASK'

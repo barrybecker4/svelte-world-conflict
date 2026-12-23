@@ -47,7 +47,7 @@ export function timeLimitMsFromMinutes(minutes: number): number {
     return clamped * 60_000;
 }
 
-export const RATING_ORDER: ContentRating[] = ['everyone', 'teen', 'mature'];
+export const RATING_ORDER: ContentRating[] = ['everyone', 'teen', 'mature', 'risque'];
 
 export const ALL_TAGS = [
     'honesty',

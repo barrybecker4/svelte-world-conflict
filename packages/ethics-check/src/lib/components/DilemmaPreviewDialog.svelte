@@ -46,7 +46,8 @@
     function ratingLabel(rating: ContentRating): string {
         if (rating === 'everyone') return 'Everyone';
         if (rating === 'teen') return 'Teen';
-        return 'Mature';
+        if (rating === 'mature') return 'Mature';
+        return 'Risqué';
     }
 </script>
 

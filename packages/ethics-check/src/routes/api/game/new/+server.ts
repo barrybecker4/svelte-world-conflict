@@ -12,6 +12,7 @@ import {
     MAX_PLAYERS,
     MIN_PLAYERS,
     PLAYER_COLORS,
+    RATING_ORDER,
     timeLimitMsFromMinutes
 } from '#lib/game/constants.js';
 import { createPendingEthicsState } from '#lib/game/startFromLobby.js';
@@ -44,7 +45,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         );
 
         const ratingCap: ContentRating =
-            body.ratingCap === 'everyone' || body.ratingCap === 'teen' || body.ratingCap === 'mature'
+            body.ratingCap && (RATING_ORDER as readonly string[]).includes(body.ratingCap)
                 ? body.ratingCap
                 : 'teen';
         const tagFilter = Array.isArray(body.tagFilter)

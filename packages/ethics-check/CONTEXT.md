@@ -4,6 +4,10 @@ Party game of moral dilemmas: each player holds a **Hand** of **Dilemma** cards 
 
 Uses the shared multiplayer platform for sync and persistence. Lobby join mode is **single** (**Join game**). Friends join with the 4-character **Room code**. Host may start once at least two seats are named (2–12).
 
+## Content rating
+
+Host picks an inclusive **Content rating** cap when creating a game: **Everyone** < **Teen** < **Mature** < **Risqué**. The deck includes every Dilemma at or below that cap. **Risqué** is adult party content (explicit sex, crude language, dark taboos among consenting adults). Default lobby cap is Teen.
+
 ## Language
 
 **Dilemma**:
