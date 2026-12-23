@@ -31,9 +31,9 @@
             "temptation": "high",
             "dependsFriendly": false,
             "expected": {
-                "YES": 0.51,
-                "NO": 0.4,
-                "DEPENDS": 0.15
+                "YES": 0.48,
+                "NO": 0.38,
+                "DEPENDS": 0.14
             }
         }
     },
@@ -107,8 +107,8 @@
             "temptation": "high",
             "dependsFriendly": false,
             "expected": {
-                "YES": 0.33,
-                "NO": 0.5,
+                "YES": 0.34,
+                "NO": 0.51,
                 "DEPENDS": 0.15
             }
         }
