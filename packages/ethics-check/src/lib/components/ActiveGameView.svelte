@@ -505,7 +505,7 @@
                     {:else if !canChallengeNow() && active?.answeringSlot != null && handCount(active.answeringSlot) === 1}
                         <p class="hint">A player with one Dilemma left cannot be challenged.</p>
                     {:else if myChallengeTurn}
-                        <div class="row">
+                        <div class="pass-row">
                             <Button
                                 variant="ghost"
                                 size="lg"
@@ -841,6 +841,14 @@
     .row :global(.btn-base) {
         flex: 1 1 auto;
         min-width: min(100%, 7.5rem);
+    }
+    .pass-row {
+        margin-bottom: 0.75rem;
+    }
+    .pass-row :global(.btn-base) {
+        width: auto;
+        min-width: 7.5rem;
+        max-width: 10rem;
     }
     .reply-bar {
         display: flex;
