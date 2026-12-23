@@ -30,7 +30,9 @@ export function screenToSVGCoordinates(
 }
 
 /**
- * Find a planet at the given SVG coordinates
+ * Find the nearest planet at the given SVG coordinates.
+ * Uses the larger of `clickRadius` and the planet's visual hit area so large
+ * planets remain easy to target, and nearest-wins so overlapping radii are stable.
  */
 export function findPlanetAtPosition(
     planets: Planet[],
@@ -38,11 +40,22 @@ export function findPlanetAtPosition(
     y: number,
     clickRadius: number = 30
 ): Planet | undefined {
-    return planets.find(planet => {
+    let nearest: Planet | undefined;
+    let nearestDistance = Infinity;
+
+    for (const planet of planets) {
         const dx = planet.position.x - x;
         const dy = planet.position.y - y;
-        return Math.sqrt(dx * dx + dy * dy) < clickRadius;
-    });
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const hitRadius = Math.max(clickRadius, getPlanetRadius(planet.volume) + 8);
+
+        if (distance < hitRadius && distance < nearestDistance) {
+            nearest = planet;
+            nearestDistance = distance;
+        }
+    }
+
+    return nearest;
 }
 
 /**

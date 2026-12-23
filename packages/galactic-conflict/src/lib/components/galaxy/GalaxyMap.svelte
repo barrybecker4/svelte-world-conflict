@@ -175,16 +175,7 @@
         <!-- SVG Definitions and Background -->
         <GalaxySVGDefinitions />
 
-        <!-- Armadas (draw first so they appear behind planets) -->
-        {#each gameState.armadas as armada (armada.id)}
-            {@const sourcePlanet = getPlanetById(armada.sourcePlanetId)}
-            {@const destPlanet = getPlanetById(armada.destinationPlanetId)}
-            {#if sourcePlanet && destPlanet}
-                <Armada {armada} {sourcePlanet} destinationPlanet={destPlanet} currentTime={$currentTime} />
-            {/if}
-        {/each}
-
-        <!-- Planets -->
+        <!-- Planets (interactive hit targets) -->
         {#each gameState.planets as planet (planet.id)}
             {#key $battleAnimations}
                 {@const displayPlanet = getDisplayPlanet(planet, $battleAnimations)}
@@ -205,6 +196,15 @@
                     on:hoverend={() => (hoveredPlanetId = null)}
                 />
             {/key}
+        {/each}
+
+        <!-- Armadas above planets so arrivals are visible; pointer-events:none so they never block drops -->
+        {#each gameState.armadas as armada (armada.id)}
+            {@const sourcePlanet = getPlanetById(armada.sourcePlanetId)}
+            {@const destPlanet = getPlanetById(armada.destinationPlanetId)}
+            {#if sourcePlanet && destPlanet}
+                <Armada {armada} {sourcePlanet} destinationPlanet={destPlanet} currentTime={$currentTime} />
+            {/if}
         {/each}
 
         <!-- Battle Animations -->

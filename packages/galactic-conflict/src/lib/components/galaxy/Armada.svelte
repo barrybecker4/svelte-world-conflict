@@ -20,7 +20,13 @@
         (180 / Math.PI);
 </script>
 
-<g class="armada" transform="translate({position.x}, {position.y}) rotate({angle})">
+<!-- pointer-events none (attribute + CSS): armadas may sit over planets and must not steal drag/drop -->
+<g
+    class="armada"
+    data-testid="armada-{armada.id}"
+    pointer-events="none"
+    transform="translate({position.x}, {position.y}) rotate({angle})"
+>
     <!-- Travel path (faint line to destination) -->
     <line
         x1="0"
