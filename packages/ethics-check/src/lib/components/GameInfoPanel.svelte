@@ -17,7 +17,7 @@
     const PHASE_LABELS: Record<EthicsPhase, string> = {
         ASK: 'Ask',
         ANSWER: 'Answer',
-        REVEAL: 'Reveal',
+        REVEAL: 'Result',
         CHALLENGE_WINDOW: 'Challenge window',
         CHALLENGE_PLEA: 'Challenge',
         DEFENSE: 'Defense',
@@ -71,7 +71,7 @@
     const timerActive = $derived(!isGameOver && cs.phaseEndsAt > 0);
     const secondsLeft = $derived(timerActive ? Math.max(0, Math.ceil((cs.phaseEndsAt - now) / 1000)) : 0);
     const countdownTicks = $derived(
-        timerActive && cs.phase !== 'REVEAL' && cs.phase !== 'JUDGE' && secondsLeft > 0 && secondsLeft <= 10
+        timerActive && cs.phase !== 'JUDGE' && secondsLeft > 0 && secondsLeft <= 10
     );
     const askingName = $derived(game.players.find(p => p.slotIndex === cs.askingSlot)?.name ?? `P${cs.askingSlot}`);
     const answeringSlot = $derived(cs.active?.answeringSlot ?? null);

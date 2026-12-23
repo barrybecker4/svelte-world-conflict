@@ -74,6 +74,11 @@ async function finishGameByMatchingAnswers(page: Page, gameId: string): Promise<
             continue;
         }
 
+        if (cs.phase === 'REVEAL') {
+            await postAction(page, gameId, 'continue', { playerSlotIndex: cs.askingSlot });
+            continue;
+        }
+
         if (cs.phase === 'CHALLENGE_WINDOW') {
             await postAction(page, gameId, 'pass-challenge', { playerSlotIndex: cs.askingSlot });
             const afterAsker = await readGame(page, gameId, 0);

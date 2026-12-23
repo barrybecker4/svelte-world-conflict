@@ -162,6 +162,7 @@ export type EthicsAction =
       }
     | { type: 'ANSWER'; answer: Reply; dependsReason?: string; actorSlot: number }
     | { type: 'PASS_CHALLENGE'; actorSlot: number }
+    | { type: 'CONTINUE'; actorSlot: number }
     | { type: 'CHALLENGE'; reason: string; actorSlot: number }
     | { type: 'DEFENSE'; text: string; actorSlot: number }
     | { type: 'REBUTTAL'; text: string; actorSlot: number }

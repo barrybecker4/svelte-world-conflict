@@ -13,10 +13,11 @@ describe('durationForPhase', () => {
         expect(durationForPhase('VOTE', { timersEnabled: false, timeLimitMs: 60_000 })).toBe(0);
     });
 
-    it('keeps reveal and judge as zero-length automatic beats', () => {
+    it('holds the result for Continue and keeps judge as a zero-length beat', () => {
         expect(REVEAL_MS).toBe(0);
         expect(JUDGE_MS).toBe(0);
         expect(durationForPhase('REVEAL', { timersEnabled: false, timeLimitMs: 60_000 })).toBe(0);
+        expect(durationForPhase('REVEAL', { timersEnabled: true, timeLimitMs: 60_000 })).toBe(60_000);
         expect(durationForPhase('JUDGE', { timersEnabled: true, timeLimitMs: 180_000 })).toBe(0);
     });
 });

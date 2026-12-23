@@ -1,4 +1,4 @@
-import { DEFAULT_TIME_LIMIT_MS, DEFAULT_TIMERS_ENABLED, JUDGE_MS, REVEAL_MS } from './constants';
+import { DEFAULT_TIME_LIMIT_MS, DEFAULT_TIMERS_ENABLED, JUDGE_MS } from './constants';
 import type { EthicsGameState, EthicsPhase } from './types';
 
 export function timersEnabledFor(state: Pick<EthicsGameState, 'timersEnabled'>): boolean {
@@ -18,7 +18,7 @@ export function durationForPhase(
 ): number {
     switch (phase) {
         case 'REVEAL':
-            return REVEAL_MS;
+            return timersEnabledFor(state) ? timeLimitMsFor(state) : 0;
         case 'JUDGE':
             return JUDGE_MS;
         case 'GAME_OVER':

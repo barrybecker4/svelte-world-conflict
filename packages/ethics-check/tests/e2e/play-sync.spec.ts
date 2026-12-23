@@ -28,7 +28,7 @@ test.describe('Ethics Check play sync', () => {
 
             await expect(page2.getByTestId('game-phase')).toHaveText('Answer', { timeout: 10_000 });
             await expect(page2.getByTestId('my-reply')).toHaveCount(0);
-            await expect(page2.getByRole('heading', { name: 'Your Reply' })).toHaveCount(0);
+            await expect(page2.getByRole('heading', { name: 'Desired Reply' })).toHaveCount(0);
             await expect(page1.getByTestId('my-reply')).toBeVisible();
             await expect(page3.getByTestId('my-reply')).toBeVisible();
             await expect(page2.getByTestId('your-action-banner')).toBeVisible();
@@ -48,7 +48,7 @@ test.describe('Ethics Check play sync', () => {
                 timeout: 5_000
             });
             await expect(page1.getByTestId('my-reply')).toHaveCount(0);
-            await expect(page1.getByRole('heading', { name: 'Your Reply' })).toHaveCount(0);
+            await expect(page1.getByRole('heading', { name: 'Desired Reply' })).toHaveCount(0);
             await expect(page2.getByTestId('my-reply')).toBeVisible();
             await expect(page2.getByTestId('my-reply')).not.toHaveText('Hidden');
             await expect(page3.getByTestId('my-reply')).toBeVisible();

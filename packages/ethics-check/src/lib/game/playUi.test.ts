@@ -158,6 +158,7 @@ describe('resolvePlayUi', () => {
         expect(ui.needsAction).toBe(false);
         expect(ui.actionKind).toBeNull();
         expect(ui.hideHand).toBe(false);
+        expect(ui.bannerText).toBe('Waiting for other players to challenge or pass');
     });
 
     it('does not treat a one-card hand as a challenge turn', () => {
@@ -241,8 +242,40 @@ describe('resolvePlayUi', () => {
         });
     });
 
-    it('shows no banner during REVEAL, JUDGE, or GAME_OVER', () => {
-        for (const phase of ['REVEAL', 'JUDGE', 'GAME_OVER'] as const) {
+    it('asks the asking player to continue after a result nobody can challenge', () => {
+        const ui = resolvePlayUi(
+            ctx({
+                phase: 'REVEAL',
+                askingSlot: 0,
+                mySlot: 0,
+                active: active({ askingSlot: 0, answeringSlot: 1, matched: true, answer: 'YES', replyWas: 'YES' })
+            })
+        );
+        expect(ui).toMatchObject({
+            needsAction: true,
+            hideHand: false,
+            hideReply: false,
+            actionKind: 'continue',
+            bannerText: 'Continue when you are ready'
+        });
+    });
+
+    it('waits for the asking player to continue on the other seat', () => {
+        const ui = resolvePlayUi(
+            ctx({
+                phase: 'REVEAL',
+                askingSlot: 0,
+                mySlot: 1,
+                active: active({ askingSlot: 0, answeringSlot: 1, matched: true, answer: 'YES', replyWas: 'YES' })
+            })
+        );
+        expect(ui.needsAction).toBe(false);
+        expect(ui.actionKind).toBeNull();
+        expect(ui.bannerText).toBeNull();
+    });
+
+    it('shows no banner during JUDGE or GAME_OVER', () => {
+        for (const phase of ['JUDGE', 'GAME_OVER'] as const) {
             const ui = resolvePlayUi(ctx({ phase, mySlot: 0, active: active() }));
             expect(ui.needsAction).toBe(false);
             expect(ui.bannerText).toBeNull();

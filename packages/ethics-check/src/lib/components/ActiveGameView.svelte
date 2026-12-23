@@ -121,6 +121,29 @@
         return true;
     }
 
+    function slotCanStillChallenge(slot: number): boolean {
+        if (!active || active.answeringSlot === null) return false;
+        if ((active.challengePassedSlots ?? []).includes(slot)) return false;
+        if (handCount(slot) === 1) return false;
+        if (handCount(active.answeringSlot) === 1) return false;
+        if (slot === active.answeringSlot) return false;
+        if (slot === active.askingSlot && active.matched === true) return false;
+        return true;
+    }
+
+    const waitingChallengerNames = $derived(
+        game.players.filter(p => p.name.trim() && slotCanStillChallenge(p.slotIndex)).map(p => p.name)
+    );
+
+    function waitingChallengerLabel(): string {
+        if (waitingChallengerNames.length === 0) return 'the other players';
+        if (waitingChallengerNames.length === 1) return waitingChallengerNames[0]!;
+        if (waitingChallengerNames.length === 2) {
+            return `${waitingChallengerNames[0]} and ${waitingChallengerNames[1]}`;
+        }
+        return `${waitingChallengerNames.slice(0, -1).join(', ')}, and ${waitingChallengerNames.at(-1)}`;
+    }
+
     function prefersReducedMotion(): boolean {
         return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
@@ -221,7 +244,7 @@
     {#if !playUi.hideReply}
         <section class="panel private reply-bar">
             <div>
-                <h2>Your Reply</h2>
+                <h2>Desired Reply</h2>
                 <p class="hint">Aim for this answer when you ask a Dilemma.</p>
             </div>
             <p class="reply" data-testid="my-reply">{replyLabel(myReply)}</p>
@@ -404,9 +427,36 @@
         </section>
     {/if}
 
-    {#if phase === 'REVEAL'}
-        <section class="panel">
-            <p class="status">The Reply is revealed. Next, players may challenge the answer.</p>
+    {#if phase === 'REVEAL' && !motionActive}
+        <section
+            class="panel"
+            class:action-panel={playUi.actionKind === 'continue'}
+            data-testid={playUi.actionKind === 'continue' ? 'action-panel' : undefined}
+        >
+            {#if playUi.actionKind === 'continue'}
+                <p class="action-label">Your action</p>
+            {/if}
+            <h2>{active?.matched ? 'Match' : 'Result'}</h2>
+            {#if playUi.actionKind === 'continue'}
+                <p class="hint">
+                    {#if cs.winnerSlot === mySlot}
+                        That match emptied your hand. Continue to finish the game.
+                    {:else}
+                        Continue when you are ready for the next turn.
+                    {/if}
+                </p>
+                <Button
+                    variant="primary"
+                    size="lg"
+                    disabled={busy}
+                    data-testid="continue-turn"
+                    onclick={() => run(() => api.continueTurn(mySlot))}
+                >
+                    Continue
+                </Button>
+            {:else}
+                <p class="status">Waiting for {playerName(cs.askingSlot)} to continue.</p>
+            {/if}
         </section>
     {/if}
 
@@ -419,52 +469,58 @@
             {#if myChallengeTurn}
                 <p class="action-label">Your action</p>
             {/if}
-            <h2>Challenge?</h2>
-            {#if active?.answeringSlot === mySlot}
-                <p class="status">You answered. Other players may challenge if they think the answer was dishonest.</p>
+            {#if active?.askingSlot === mySlot && active.matched}
+                <h2>Match</h2>
+                <p class="status" data-testid="match-waiting">
+                    Waiting for {waitingChallengerLabel()} to challenge or pass.
+                    {#if cs.timersEnabled !== false}
+                        If nobody challenges before time runs out, the next turn starts.
+                    {/if}
+                </p>
             {:else}
-                {#if active?.askingSlot === mySlot && active.matched}
-                    <p class="hint">
-                        The answer matched your Reply. Other players may still challenge if they think it was dishonest.
+                <h2>Challenge?</h2>
+                {#if active?.answeringSlot === mySlot}
+                    <p class="status">
+                        You answered. Other players may challenge if they think the answer was dishonest.
                     </p>
-                {:else if active?.askingSlot === mySlot && !active.askerPassedChallenge}
-                    <p class="hint">You asked this Dilemma, so you get the first chance to challenge or pass.</p>
-                {:else if active?.askingSlot !== mySlot && !active?.askerPassedChallenge}
-                    <p class="status">Waiting for {playerName(active?.askingSlot ?? -1)} to challenge or pass.</p>
-                {:else if passedChallenge}
-                    <p class="hint">You passed. Waiting to see if anyone challenges.</p>
-                {/if}
-                {#if !canChallengeNow()}
-                    <p class="hint">
-                        {#if myHand.length === 1}
-                            Players with one Dilemma left cannot challenge.
-                        {:else if active?.answeringSlot != null && handCount(active.answeringSlot) === 1}
-                            A player with one Dilemma left cannot be challenged.
-                        {:else}
-                            You cannot challenge this answer.
-                        {/if}
-                    </p>
-                {:else if myChallengeTurn}
-                    <div class="row">
+                {:else}
+                    {#if active?.askingSlot === mySlot && !active.askerPassedChallenge}
+                        <p class="hint">You asked this Dilemma, so you get the first chance to challenge or pass.</p>
+                    {:else if active?.askingSlot !== mySlot && !active?.askerPassedChallenge}
+                        <p class="status">Waiting for {playerName(active?.askingSlot ?? -1)} to challenge or pass.</p>
+                    {:else if passedChallenge}
+                        <p class="hint">You passed. Waiting to see if anyone challenges.</p>
+                    {:else if !canChallengeNow()}
+                        <p class="status" data-testid="match-waiting">
+                            Waiting for {waitingChallengerLabel()} to challenge or pass.
+                        </p>
+                    {/if}
+                    {#if !canChallengeNow() && myHand.length === 1}
+                        <p class="hint">Players with one Dilemma left cannot challenge.</p>
+                    {:else if !canChallengeNow() && active?.answeringSlot != null && handCount(active.answeringSlot) === 1}
+                        <p class="hint">A player with one Dilemma left cannot be challenged.</p>
+                    {:else if myChallengeTurn}
+                        <div class="row">
+                            <Button
+                                variant="ghost"
+                                size="lg"
+                                disabled={busy}
+                                onclick={() => run(() => api.passChallenge(mySlot))}>Pass</Button
+                            >
+                        </div>
+                        <label>
+                            Why was that answer dishonest?
+                            <textarea bind:value={challengeReason} rows="3" maxlength="500"></textarea>
+                        </label>
                         <Button
-                            variant="ghost"
+                            variant="danger"
                             size="lg"
-                            disabled={busy}
-                            onclick={() => run(() => api.passChallenge(mySlot))}>Pass</Button
+                            disabled={!challengeReason.trim() || busy}
+                            onclick={() => run(() => api.challenge(mySlot, challengeReason))}
                         >
-                    </div>
-                    <label>
-                        Why was that answer dishonest?
-                        <textarea bind:value={challengeReason} rows="3" maxlength="500"></textarea>
-                    </label>
-                    <Button
-                        variant="danger"
-                        size="lg"
-                        disabled={!challengeReason.trim() || busy}
-                        onclick={() => run(() => api.challenge(mySlot, challengeReason))}
-                    >
-                        Challenge
-                    </Button>
+                            Challenge
+                        </Button>
+                    {/if}
                 {/if}
             {/if}
         </section>

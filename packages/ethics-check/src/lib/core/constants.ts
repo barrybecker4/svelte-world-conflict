@@ -23,7 +23,7 @@ export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 
 export const ASK_MS = 60_000;
 export const ANSWER_MS = 60_000;
-/** Legacy reveal beat — kept at 0 so mid-reveal games advance on the next read. */
+/** Unused automatic reveal length; Continue holds use the player time limit. */
 export const REVEAL_MS = 0;
 export const CHALLENGE_WINDOW_MS = 20_000;
 export const CHALLENGE_PLEA_MS = 45_000;

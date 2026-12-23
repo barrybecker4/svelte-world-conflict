@@ -15,7 +15,8 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
             'On your turn, pick a Dilemma from your hand and ask another player.',
             'They answer Yes, No, or Depends. <strong>Depends requires a written reason.</strong>',
             'If their answer matches your Reply, you discard that Dilemma. Otherwise you draw a replacement. You always draw a new Reply.',
-            'A match shows a green check. The asked Dilemma is discarded; a miss draws a replacement.'
+            'A match shows a green check. The asked Dilemma is discarded; a miss draws a replacement.',
+            'If nobody can challenge, the asking player continues when ready.'
         ]
     },
     {

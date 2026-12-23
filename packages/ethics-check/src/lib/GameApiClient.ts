@@ -95,6 +95,10 @@ export class GameApiClient {
         return postJson(`/api/game/${this.gameId}/pass-challenge`, { playerSlotIndex }, 'pass challenge');
     }
 
+    async continueTurn(playerSlotIndex: number): Promise<{ game: GameRecord }> {
+        return postJson(`/api/game/${this.gameId}/continue`, { playerSlotIndex }, 'continue');
+    }
+
     async challenge(playerSlotIndex: number, reason: string): Promise<{ game: GameRecord }> {
         return postJson(`/api/game/${this.gameId}/challenge`, { playerSlotIndex, reason }, 'challenge');
     }

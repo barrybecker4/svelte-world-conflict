@@ -81,6 +81,9 @@ function appendLog(game: GameRecord): void {
         replyWas: a.replyWas,
         matched: a.matched
     };
+    if (state.turnLog.at(-1)?.turnIndex === state.turnIndex) {
+        return;
+    }
     if (a.challengerSlot !== null) {
         const votes = Object.values(a.votes);
         const sincere = votes.filter(v => v === 'SINCERE').length;
@@ -185,18 +188,20 @@ function openChallengeWindow(game: GameRecord, now: number): void {
         }
     }
     if (!anyoneCanChallenge(game)) {
-        finishTurnWithoutChallenge(game, now);
+        holdResultForContinue(game, now);
     }
 }
 
-/** After an answer is resolved, someone must act immediately — no idle reveal wait. */
+function holdResultForContinue(game: GameRecord, now: number): void {
+    appendLog(game);
+    setPhase(game.ethicsState, 'REVEAL', now);
+}
+
+/** After an answer is resolved, hold the result or open the challenge window. */
 function afterAnswerResolved(game: GameRecord, now: number): void {
     const state = game.ethicsState;
     if (state.winnerSlot !== null) {
-        appendLog(game);
-        setPhase(state, 'GAME_OVER', now);
-        game.status = 'COMPLETED';
-        state.active = null;
+        holdResultForContinue(game, now);
         return;
     }
     openChallengeWindow(game, now);
@@ -328,6 +333,8 @@ export function reduce(
             return applyAnswer(game, action, now, rng);
         case 'PASS_CHALLENGE':
             return applyPassChallenge(game, action, now);
+        case 'CONTINUE':
+            return applyContinue(game, action, now);
         case 'CHALLENGE':
             return applyChallenge(game, action, now);
         case 'DEFENSE':
@@ -425,6 +432,24 @@ function applyPassChallenge(
     if (allEligibleChallengersPassed(game)) {
         finishTurnWithoutChallenge(game, now);
     }
+    return game;
+}
+
+function applyContinue(
+    game: GameRecord,
+    action: Extract<EthicsAction, { type: 'CONTINUE' }>,
+    now: number
+): GameRecord {
+    const state = game.ethicsState;
+    if (state.phase !== 'REVEAL') throw new EthicsRuleError('Not waiting to continue');
+    const a = state.active;
+    if (!a) throw new EthicsRuleError('Not waiting to continue');
+    if (action.actorSlot !== a.askingSlot) throw new EthicsRuleError('Only the asking player can continue');
+    if (state.winnerSlot === null && anyoneCanChallenge(game)) {
+        throw new EthicsRuleError('Cannot continue while a challenge is still possible');
+    }
+    finishTurnWithoutChallenge(game, now);
+    game.lastMoveAt = now;
     return game;
 }
 
@@ -546,8 +571,11 @@ export function applyTimeout(
             return game;
         }
         case 'REVEAL': {
-            // Legacy mid-reveal games: advance immediately to the next actionable phase.
-            afterAnswerResolved(game, now);
+            if (state.winnerSlot !== null || !anyoneCanChallenge(game)) {
+                finishTurnWithoutChallenge(game, now);
+            } else {
+                afterAnswerResolved(game, now);
+            }
             game.lastMoveAt = now;
             return game;
         }

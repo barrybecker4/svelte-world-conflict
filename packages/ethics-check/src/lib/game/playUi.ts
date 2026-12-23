@@ -1,6 +1,15 @@
 import type { ActiveTurn, EthicsGameState, EthicsPhase, VerdictVote } from './types';
 
-export type LocalActionKind = 'ask' | 'answer' | 'challenge' | 'defense' | 'rebuttal' | 'vote' | 'give_card' | null;
+export type LocalActionKind =
+    | 'ask'
+    | 'answer'
+    | 'challenge'
+    | 'continue'
+    | 'defense'
+    | 'rebuttal'
+    | 'vote'
+    | 'give_card'
+    | null;
 
 export interface PlayUiContext {
     phase: EthicsPhase;
@@ -19,7 +28,7 @@ export interface PlayUiState {
     handIsInput: boolean;
     /** Hide Your Hand while another input is required. */
     hideHand: boolean;
-    /** Hide Your Reply while answering or deciding to Challenge. */
+    /** Hide Desired Reply while answering or deciding to Challenge. */
     hideReply: boolean;
     actionKind: LocalActionKind;
     bannerText: string | null;
@@ -55,6 +64,7 @@ export function resolvePlayUi(ctx: PlayUiContext): PlayUiState {
     const { phase, askingSlot, mySlot, myVote, active } = ctx;
 
     const asking = phase === 'ASK' && askingSlot === mySlot;
+    const continuing = phase === 'REVEAL' && askingSlot === mySlot;
     const answering = phase === 'ANSWER' && active?.answeringSlot === mySlot;
     const challenging = isMyChallengeTurn(ctx);
     const defending = phase === 'DEFENSE' && active?.answeringSlot === mySlot;
@@ -86,11 +96,16 @@ export function resolvePlayUi(ctx: PlayUiContext): PlayUiState {
     } else if (giving) {
         actionKind = 'give_card';
         bannerText = 'Give a Dilemma card';
+    } else if (continuing) {
+        actionKind = 'continue';
+        bannerText = 'Continue when you are ready';
+    } else if (phase === 'CHALLENGE_WINDOW' && active?.matched && askingSlot === mySlot) {
+        bannerText = 'Waiting for other players to challenge or pass';
     }
 
     const needsAction = actionKind !== null;
     const handIsInput = actionKind === 'ask' || actionKind === 'give_card';
-    const hideHand = needsAction && !handIsInput;
+    const hideHand = needsAction && !handIsInput && actionKind !== 'continue';
     const hideReply = actionKind === 'answer' || actionKind === 'challenge';
 
     return { needsAction, handIsInput, hideHand, hideReply, actionKind, bannerText };

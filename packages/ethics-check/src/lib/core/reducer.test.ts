@@ -71,10 +71,7 @@ function playToChallengeWindow(game: GameRecord, now: number, rng: () => number,
     setAskerReply(game, 'YES');
     const asked = ask(game, now);
     answer(game, now, rng, answerReply, answerReply === 'DEPENDS' ? 'It depends on the details' : undefined);
-    // Answers move straight to CHALLENGE_WINDOW (or the next ask / game over).
-    if (game.ethicsState.phase === 'REVEAL') {
-        skipTimedPhase(game, rng);
-    }
+    // Answers move to CHALLENGE_WINDOW, or REVEAL when nobody can challenge.
     return asked;
 }
 
@@ -191,7 +188,7 @@ describe('last-card challenge rules', () => {
         game.ethicsState.hands['1'] = [game.ethicsState.hands['1']![0]!];
         playToChallengeWindow(game, 1_000, rng, 'YES');
 
-        expect(game.ethicsState.phase).toBe('ASK');
+        expect(game.ethicsState.phase).toBe('REVEAL');
         expect(() => reduce(game, { type: 'CHALLENGE', reason: 'Sounds like a bluff', actorSlot: 0 }, 1_000)).toThrow(
             /Not the challenge window/
         );
@@ -242,15 +239,24 @@ describe('last-card challenge rules', () => {
 });
 
 describe('match skips the asking player challenge', () => {
-    it('skips the challenge window after a two-player match', () => {
+    it('holds a two-player match on the result until the asking player continues', () => {
         const rng = rngFrom(25);
         const game = makeGame(2, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'YES');
 
-        expect(game.ethicsState.active?.matched ?? game.ethicsState.turnLog.at(-1)?.matched).toBe(true);
+        expect(game.ethicsState.active?.matched).toBe(true);
+        expect(game.ethicsState.phase).toBe('REVEAL');
+        expect(game.ethicsState.askingSlot).toBe(0);
+        expect(game.ethicsState.turnIndex).toBe(0);
+        expect(game.ethicsState.turnLog).toHaveLength(1);
+        expect(game.ethicsState.turnLog[0]?.matched).toBe(true);
+        expect(() => reduce(game, { type: 'CONTINUE', actorSlot: 1 }, 1_000)).toThrow(/asking player/i);
+
+        reduce(game, { type: 'CONTINUE', actorSlot: 0 }, 1_000);
         expect(game.ethicsState.phase).toBe('ASK');
         expect(game.ethicsState.askingSlot).toBe(1);
         expect(game.ethicsState.turnIndex).toBe(1);
+        expect(game.ethicsState.turnLog.at(-1)?.matched).toBe(true);
     });
 
     it('auto-passes the asking player after a three-player match and lets a bystander challenge', () => {
@@ -335,6 +341,9 @@ describe('winning', () => {
         answer(matchGame, 1_000, rng, 'YES');
         expect(matchGame.ethicsState.winnerSlot).toBe(matchAsker);
         expect(matchGame.ethicsState.hands[String(matchAsker)]).toHaveLength(0);
+        expect(matchGame.ethicsState.phase).toBe('REVEAL');
+        expect(matchGame.status).toBe('ACTIVE');
+        reduce(matchGame, { type: 'CONTINUE', actorSlot: matchAsker }, 1_000);
         expect(matchGame.ethicsState.phase).toBe('GAME_OVER');
         expect(matchGame.status).toBe('COMPLETED');
 
@@ -402,6 +411,10 @@ describe('timeouts', () => {
         const game = makeGame(3, 1_000, rng);
         game.ethicsState.hands['1'] = [game.ethicsState.hands['1']![0]!];
         playToChallengeWindow(game, 1_000, rng, 'YES');
+        expect(game.ethicsState.phase).toBe('REVEAL');
+        expect(game.ethicsState.askingSlot).toBe(0);
+        expect(game.ethicsState.turnIndex).toBe(0);
+        reduce(game, { type: 'CONTINUE', actorSlot: 0 }, 1_000);
         expect(game.ethicsState.phase).toBe('ASK');
         expect(game.ethicsState.askingSlot).toBe(1);
         expect(game.ethicsState.turnIndex).toBe(1);
