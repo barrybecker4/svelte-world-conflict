@@ -118,7 +118,8 @@
         "prompt": "A grandparent's driving has gotten risky, but they are proud of their independence. Do you take their keys without their agreement?",
         "tags": [
             "family",
-            "health"
+            "health",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -271,7 +272,8 @@
         "prompt": "You are the main caregiver for a parent. A sibling who never helps criticizes your choices in a group chat. Do you insist they take the next month of medical appointments?",
         "tags": [
             "family",
-            "health"
+            "health",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -290,7 +292,8 @@
         "prompt": "You are translating at a parent's doctor visit. The doctor explains serious treatment risks. Your parent asked you not to scare them with details. Do you translate the risks fully?",
         "tags": [
             "family",
-            "health"
+            "health",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -328,7 +331,9 @@
         "prompt": "You are a surrogate. Late in pregnancy you bond with the baby and want to keep it. The intended parents have paid everything. Do you try to keep the child?",
         "tags": [
             "family",
-            "relationships"
+            "relationships",
+            "medical",
+            "sexual"
         ],
         "rating": "mature",
         "judge": {
@@ -347,7 +352,8 @@
         "prompt": "A home genetic (DNA) test kit shows your child is not biologically related to your partner, who does not know. Do you tell your partner?",
         "tags": [
             "family",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "mature",
         "judge": {
@@ -404,7 +410,8 @@
         "prompt": "Your teenager asks you to use a new name and pronouns at home but hide it from grandparents who would cut contact. Do you agree to hide it?",
         "tags": [
             "family",
-            "honesty"
+            "honesty",
+            "cultural"
         ],
         "rating": "mature",
         "judge": {
@@ -423,6 +430,129 @@
         "prompt": "A parent in agony asks you to withhold their next dose of life-prolonging medication so they can die sooner. The law where you are is unclear. Do you withhold it?",
         "tags": [
             "family",
+            "health",
+            "medical",
+            "end-of-life"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-ai-cloned-voicemail",
+        "prompt": "A scammer uses an artificial intelligence (AI) clone of your parent's voice asking for money. You are almost sure it is fake, but a tiny chance it is real remains. Do you send the money?",
+        "tags": [
+            "family",
+            "money",
+            "ai"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.65,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "family-relative-overstay-visit",
+        "prompt": "A relative on a visitor visa asks to stay in your home after the visa expires while they look for work. Do you let them stay?",
+        "tags": [
+            "family",
+            "immigration"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-funeral-wishes-override",
+        "prompt": "A parent left written funeral wishes your relatives want to ignore because the ceremony would be cheaper their way. You are in charge of arrangements. Do you follow the written wishes?",
+        "tags": [
+            "family",
+            "end-of-life"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.2,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "family-hide-hospital-stay",
+        "prompt": "An adult sibling was hospitalized after a mental-health crisis and asks you to tell relatives it was a work trip. Do you keep the cover story?",
+        "tags": [
+            "family",
+            "honesty",
+            "mental-health",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.4,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-adult-child-birth-control",
+        "prompt": "Your adult child asks you not to tell their other parent that they started birth control. Do you keep that secret?",
+        "tags": [
+            "family",
+            "sexual",
+            "health",
+            "privacy"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-ai-elder-monitor",
+        "prompt": "You install an artificial intelligence (AI) monitor in a parent's home after a fall. The parent says it feels like spying and asks you to turn it off. Do you leave it on anyway?",
+        "tags": [
+            "family",
+            "ai",
+            "privacy",
             "health"
         ],
         "rating": "mature",
@@ -433,6 +563,205 @@
             "expected": {
                 "YES": 0.35,
                 "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-blessing-before-meal",
+        "prompt": "Relatives expect a religious blessing before a holiday meal. You no longer share that faith. Do you lead the blessing to keep the peace?",
+        "tags": [
+            "family",
+            "religious"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-child-different-faith",
+        "prompt": "Your teenager wants to join a faith community you do not share. Relatives will blame you if you allow it. Do you let them attend?",
+        "tags": [
+            "family",
+            "religious"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.25,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "family-elder-greeting-custom",
+        "prompt": "Your partner's elders expect a formal greeting ritual you find awkward. Skipping it would be read as disrespect. Do you perform the ritual?",
+        "tags": [
+            "family",
+            "cultural",
+            "relationships"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.6,
+                "NO": 0.2,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "family-cousin-visa-airport",
+        "prompt": "A cousin asks you to pick them up after a visa interview and to tell officers they will stay only a week, though they hope to stay longer. Do you give that shorter story?",
+        "tags": [
+            "family",
+            "immigration",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "family-mixed-status-trip",
+        "prompt": "A family trip crosses a checkpoint where papers may be checked. One relative lacks documents. Canceling protects them and disappoints everyone else. Do you cancel the trip?",
+        "tags": [
+            "family",
+            "immigration"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "family-last-conversation-record",
+        "prompt": "A dying parent asks you to record a last conversation for younger relatives. The parent is exhausted and in pain. Do you start the recording?",
+        "tags": [
+            "family",
+            "end-of-life",
+            "privacy"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-autopsy-consent",
+        "prompt": "After a sudden death, officials ask the family to approve an autopsy. Some relatives object on personal grounds. You are the closest kin. Do you approve it?",
+        "tags": [
+            "family",
+            "end-of-life",
+            "medical"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-living-will-disagreement",
+        "prompt": "Siblings disagree about a living will. The document clearly refuses intensive care, but one sibling wants every intervention. You are the named decision-maker. Do you follow the living will?",
+        "tags": [
+            "family",
+            "end-of-life",
+            "medical"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.2,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "family-parent-refuse-depression-care",
+        "prompt": "A parent is deeply depressed and refuses treatment, saying it is a private matter. You can contact their doctor without permission. Do you contact the doctor?",
+        "tags": [
+            "family",
+            "mental-health",
+            "health",
+            "medical"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-sibling-hide-medication",
+        "prompt": "An adult sibling has stopped taking prescribed mental-health medication and asks you not to tell your parents. Their mood is worsening. Do you tell your parents anyway?",
+        "tags": [
+            "family",
+            "mental-health",
+            "honesty",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
                 "DEPENDS": 0.3
             }
         }

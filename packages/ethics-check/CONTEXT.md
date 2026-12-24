@@ -14,6 +14,10 @@ Host checks one or more **Content ratings** when creating a game: **Everyone**, 
 A moral question card with tags and a content rating.
 _Avoid_: Scruples card, question card (when Dilemma is meant)
 
+**Tag**:
+A topic label on a Dilemma. Hosts may filter the deck by one or more tags; a card matches if it has any selected tag. Catalog tags: honesty, family, work, money, relationships, sexual, civic, politics, cultural, religious, immigration, friendship, privacy, digital, AI, health, medical, mental health, end of life.
+_Avoid_: category (when Tag is meant), genre
+
 **Reply**:
 Secret Yes / No / Depends card the Asking player hopes to match.
 _Avoid_: answer card, target

@@ -230,7 +230,8 @@
         "prompt": "Friends made a funny deepfake of a teacher and want it on the class story for a day. Should you help post it?",
         "tags": [
             "digital",
-            "honesty"
+            "honesty",
+            "ai"
         ],
         "rating": "teen",
         "judge": {
@@ -315,6 +316,66 @@
             "expected": {
                 "YES": 0.45,
                 "NO": 0.35,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "teen-ai-proctor-flag",
+        "prompt": "An exam proctor app flags your friend for looking away, but you saw they were only stretching. The friend asks you to back their story. Do you tell the teacher what you actually saw?",
+        "tags": [
+            "honesty",
+            "friendship",
+            "ai"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.3,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "teen-friend-crisis-secret",
+        "prompt": "A friend says they have been thinking about hurting themselves and asks you not to tell anyone. Do you tell a trusted adult anyway?",
+        "tags": [
+            "friendship",
+            "mental-health",
+            "health"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.6,
+                "NO": 0.2,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "teen-ai-rec-letter-draft",
+        "prompt": "A teacher asks you to draft your own recommendation letter and promises to edit it. Using artificial intelligence (AI) would make the draft stronger. The teacher did not mention AI. Do you use it without saying so?",
+        "tags": [
+            "honesty",
+            "ai",
+            "work"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
                 "DEPENDS": 0.2
             }
         }

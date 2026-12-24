@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_TAGS, RATING_ORDER } from './constants';
+import { ALL_TAGS, DEFAULT_RATING_FILTER, RATING_ORDER, tagLabel } from './constants';
 import { allDilemmas, listDilemmas, listDilemmasByRatings } from './dilemmaBank';
+
+const TOPIC_TAGS = [
+    'ai',
+    'religious',
+    'cultural',
+    'politics',
+    'immigration',
+    'end-of-life',
+    'medical',
+    'mental-health',
+    'sexual'
+] as const;
 
 describe('listDilemmas', () => {
     it('includes cards at the rating cap and below', () => {
@@ -65,6 +77,31 @@ describe('catalog coverage', () => {
                 `missing risque coverage for tag: ${tag}`
             ).toBe(true);
         }
+    });
+
+    it('includes host-filter topic tags', () => {
+        expect(ALL_TAGS).toEqual(expect.arrayContaining([...TOPIC_TAGS]));
+    });
+
+    it('gives every tag enough cards for a two-player deal', () => {
+        for (const tag of ALL_TAGS) {
+            const pool = listDilemmasByRatings([], [tag]);
+            expect(pool.length, `thin coverage for tag: ${tag}`).toBeGreaterThanOrEqual(10);
+        }
+    });
+
+    it('keeps every tag usable at the default content ratings', () => {
+        for (const tag of ALL_TAGS) {
+            const pool = listDilemmasByRatings([...DEFAULT_RATING_FILTER], [tag]);
+            expect(pool.length, `no default-rating cards for tag: ${tag}`).toBeGreaterThan(0);
+        }
+    });
+
+    it('formats multi-word and AI tags for the lobby', () => {
+        expect(tagLabel('ai')).toBe('AI');
+        expect(tagLabel('end-of-life')).toBe('end of life');
+        expect(tagLabel('mental-health')).toBe('mental health');
+        expect(tagLabel('honesty')).toBe('honesty');
     });
 
     it('requires clear prompts, known tags, and complete judge priors', () => {

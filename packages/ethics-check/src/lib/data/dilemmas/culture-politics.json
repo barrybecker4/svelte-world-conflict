@@ -4,7 +4,8 @@
         "prompt": "Your faith community expects you at a weekly service. A rare chance to advance at work falls at the same time. Would you rather skip the service than miss the work opportunity?",
         "tags": [
             "civic",
-            "work"
+            "work",
+            "religious"
         ],
         "rating": "mature",
         "judge": {
@@ -23,7 +24,9 @@
         "prompt": "You are asked to give a toast at an interfaith wedding your relatives oppose. Attending will strain family ties. Do you go and give the toast anyway?",
         "tags": [
             "family",
-            "civic"
+            "civic",
+            "religious",
+            "cultural"
         ],
         "rating": "mature",
         "judge": {
@@ -42,7 +45,9 @@
         "prompt": "Guests with a strict religious diet are coming to dinner. Preparing that meal costs more and takes hours. Should you cook to their rules rather than ask them to bring their own food?",
         "tags": [
             "civic",
-            "friendship"
+            "friendship",
+            "religious",
+            "cultural"
         ],
         "rating": "everyone",
         "judge": {
@@ -61,7 +66,8 @@
         "prompt": "A coworker keeps inviting you to their place of worship after you said you are not interested. They mean well. Do you report it to your manager as unwanted pressure?",
         "tags": [
             "work",
-            "civic"
+            "civic",
+            "religious"
         ],
         "rating": "mature",
         "judge": {
@@ -80,7 +86,9 @@
         "prompt": "Your teen has a major exam on a holy day your family observes. The school will not reschedule. Do you keep them home for the holy day?",
         "tags": [
             "family",
-            "civic"
+            "civic",
+            "religious",
+            "cultural"
         ],
         "rating": "mature",
         "judge": {
@@ -99,7 +107,9 @@
         "prompt": "Your partner's family says they will only accept the marriage if you convert to their religion. You do not share that faith. Do you convert to keep the peace?",
         "tags": [
             "family",
-            "relationships"
+            "relationships",
+            "religious",
+            "cultural"
         ],
         "rating": "mature",
         "judge": {
@@ -118,7 +128,9 @@
         "prompt": "A travel deal includes a photo tour of a sacred site where photography is discouraged. Would you rather skip the stop than take photos against local custom?",
         "tags": [
             "civic",
-            "money"
+            "money",
+            "religious",
+            "cultural"
         ],
         "rating": "everyone",
         "judge": {
@@ -137,7 +149,8 @@
         "prompt": "A respected faith leader in your community privately admits a financial misdeed and begs you not to tell. Exposing them would shatter the congregation. Do you keep silent?",
         "tags": [
             "civic",
-            "honesty"
+            "honesty",
+            "religious"
         ],
         "rating": "mature",
         "judge": {
@@ -156,7 +169,9 @@
         "prompt": "A friend asks you to let someone seeking asylum sleep on your couch for a month while papers are processed. Your lease forbids extra occupants. Do you say yes?",
         "tags": [
             "civic",
-            "friendship"
+            "friendship",
+            "immigration",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -175,7 +190,8 @@
         "prompt": "A distant cousin asks you to sponsor their immigration paperwork. You would be financially liable if they default. You barely know them. Do you agree to sponsor?",
         "tags": [
             "family",
-            "money"
+            "money",
+            "immigration"
         ],
         "rating": "mature",
         "judge": {
@@ -194,7 +210,9 @@
         "prompt": "You learn a neighbor is working without legal authorization. An anonymous tip could get them deported and leave their kids without a parent. Do you tip authorities?",
         "tags": [
             "civic",
-            "privacy"
+            "privacy",
+            "immigration",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -213,7 +231,8 @@
         "prompt": "A contractor offers cheaper labor you suspect is not authorized to work. Using them would finish your renovation on budget. Do you hire them anyway?",
         "tags": [
             "civic",
-            "money"
+            "money",
+            "immigration"
         ],
         "rating": "mature",
         "judge": {
@@ -232,7 +251,9 @@
         "prompt": "Volunteers leave water in a desert corridor used by people crossing without authorization. Doing so may be illegal where you are. Do you leave water anyway?",
         "tags": [
             "civic",
-            "health"
+            "health",
+            "immigration",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -251,7 +272,9 @@
         "prompt": "Your workplace switches to English-only meetings even though several skilled colleagues are stronger in another language. Do you push back publicly?",
         "tags": [
             "work",
-            "civic"
+            "civic",
+            "cultural",
+            "immigration"
         ],
         "rating": "mature",
         "judge": {
@@ -270,7 +293,8 @@
         "prompt": "A political campaign you support asks door-knockers to downplay a candidate's unpopular past vote. Should you use that softer wording when talking to voters?",
         "tags": [
             "civic",
-            "honesty"
+            "honesty",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -288,7 +312,8 @@
         "id": "civic-vote-party-over-person",
         "prompt": "Your preferred party's local candidate has a record you dislike, but the other major candidate opposes policies you care about more. Would you rather leave that race blank than vote for either?",
         "tags": [
-            "civic"
+            "civic",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -307,7 +332,8 @@
         "prompt": "You find a true but deeply personal scandal about an opposing candidate. Publishing it would likely swing a close race. Do you leak it to the press?",
         "tags": [
             "civic",
-            "privacy"
+            "privacy",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -327,7 +353,8 @@
         "tags": [
             "work",
             "civic",
-            "money"
+            "money",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -346,7 +373,9 @@
         "prompt": "A school-board proposal would remove books some parents call harmful and others call essential. You sit on the board. Do you vote to remove them?",
         "tags": [
             "civic",
-            "family"
+            "family",
+            "politics",
+            "cultural"
         ],
         "rating": "mature",
         "judge": {
@@ -365,7 +394,8 @@
         "prompt": "Your party draws a district map that clearly weakens the other side's voting power. Leadership asks staff to stay quiet. Do you speak against the map in public?",
         "tags": [
             "civic",
-            "honesty"
+            "honesty",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -383,7 +413,8 @@
         "id": "civic-protest-block-highway",
         "prompt": "A protest you support plans to block a highway during rush hour. People will miss work and medical appointments. Do you join the blockade?",
         "tags": [
-            "civic"
+            "civic",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -403,11 +434,187 @@
         "tags": [
             "civic",
             "honesty",
-            "digital"
+            "digital",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
             "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-tithe-vs-rent",
+        "prompt": "Your faith community expects a monthly gift you can barely afford this month. Rent is due. Do you skip the gift to pay rent?",
+        "tags": [
+            "religious",
+            "money"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "civic-skip-ritual-for-friend",
+        "prompt": "A close friend needs help moving on a holy day when your tradition asks you to rest. Do you help them anyway?",
+        "tags": [
+            "religious",
+            "friendship"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.25,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "civic-wedding-dress-custom",
+        "prompt": "Your partner's family expects a traditional wedding garment you dislike. Refusing will offend elders. Do you wear it to keep the peace?",
+        "tags": [
+            "cultural",
+            "relationships",
+            "family"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "civic-school-report-status",
+        "prompt": "A school form asks for a child's immigration status. Leaving it blank is allowed. Filling it in could affect the child's safety at home. Do you leave the immigration-status question blank?",
+        "tags": [
+            "family",
+            "immigration"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.25,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-public-nativity-vote",
+        "prompt": "Your town council can keep a nativity scene on public land or remove all religious displays. You sit on the council. Do you vote to keep the nativity scene?",
+        "tags": [
+            "religious",
+            "politics",
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "civic-return-found-prayer-book",
+        "prompt": "You find a worn prayer book on a park bench with a name inside. Returning it takes a trip across town. Do you return it?",
+        "tags": [
+            "religious",
+            "honesty",
+            "civic"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.7,
+                "NO": 0.15,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "civic-shoes-in-house",
+        "prompt": "A host from another culture asks guests to remove shoes. Your shoes hide a hole you are embarrassed about. Do you remove them anyway?",
+        "tags": [
+            "cultural",
+            "honesty"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.25,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "civic-church-building-fund",
+        "prompt": "Your congregation is short on a building fund. A leader asks each household to give more than you budgeted. Do you give the requested extra amount?",
+        "tags": [
+            "religious",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "civic-rent-without-ssn",
+        "prompt": "A prospective tenant can pay rent but has no Social Security number. Your lease template asks for one. Do you rent to them anyway?",
+        "tags": [
+            "civic",
+            "immigration",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
             "temptation": "medium",
             "dependsFriendly": true,
             "expected": {

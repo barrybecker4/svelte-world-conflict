@@ -57,12 +57,26 @@ export const ALL_TAGS = [
     'work',
     'money',
     'relationships',
+    'sexual',
     'civic',
+    'politics',
+    'cultural',
+    'religious',
+    'immigration',
     'friendship',
     'privacy',
     'digital',
-    'health'
+    'ai',
+    'health',
+    'medical',
+    'mental-health',
+    'end-of-life'
 ] as const;
+
+export function tagLabel(tag: string): string {
+    if (tag === 'ai') return 'AI';
+    return tag.replaceAll('-', ' ');
+}
 
 export const REPLIES: Reply[] = ['YES', 'NO', 'DEPENDS'];
 

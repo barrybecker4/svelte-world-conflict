@@ -4,7 +4,9 @@
         "prompt": "A dying parent signed a do-not-resuscitate order. Relatives beg you to tell doctors to ignore it if their heart stops. Do you ask doctors to override the DNR?",
         "tags": [
             "family",
-            "health"
+            "health",
+            "medical",
+            "end-of-life"
         ],
         "rating": "mature",
         "judge": {
@@ -23,7 +25,9 @@
         "prompt": "Two patients need the last intensive care unit (ICU) ventilator: a young parent and an elderly mentor you love. You must help decide who gets it. Would you rather give it to the young parent than to your mentor?",
         "tags": [
             "health",
-            "family"
+            "family",
+            "medical",
+            "end-of-life"
         ],
         "rating": "mature",
         "judge": {
@@ -42,7 +46,8 @@
         "prompt": "You are a match to donate a kidney to a stranger on a waiting list. Recovery would sideline you from work for weeks. Do you volunteer to donate?",
         "tags": [
             "health",
-            "civic"
+            "civic",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -61,7 +66,8 @@
         "prompt": "A relative needs a kidney and so does a stranger who has waited longer. You can donate only once. Would you rather give to your relative than to the stranger?",
         "tags": [
             "health",
-            "family"
+            "family",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -80,7 +86,9 @@
         "prompt": "Doctors say further aggressive treatment for a parent is unlikely to help and will be painful. The parent is confused. Do you choose hospice over more treatment?",
         "tags": [
             "family",
-            "health"
+            "health",
+            "medical",
+            "end-of-life"
         ],
         "rating": "mature",
         "judge": {
@@ -99,7 +107,9 @@
         "prompt": "A spouse left instructions not to keep them alive indefinitely on a feeding tube. They have been unresponsive for months. Relatives disagree. Do you authorize removing the tube?",
         "tags": [
             "relationships",
-            "health"
+            "health",
+            "medical",
+            "end-of-life"
         ],
         "rating": "mature",
         "judge": {
@@ -118,7 +128,9 @@
         "prompt": "An adult patient refuses a life-saving transfusion for religious reasons. You are the on-call clinician with authority to seek a court order. Do you seek one to transfuse them?",
         "tags": [
             "health",
-            "civic"
+            "civic",
+            "medical",
+            "religious"
         ],
         "rating": "mature",
         "judge": {
@@ -137,7 +149,8 @@
         "prompt": "A genetic test shows you carry a serious hereditary risk. Siblings could benefit from knowing but may not want the information. Do you tell them?",
         "tags": [
             "family",
-            "health"
+            "health",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -156,7 +169,8 @@
         "prompt": "You join a trial for a scarce experimental drug. Halfway through you suspect you are on placebo while others improve. Do you quit the trial to seek the drug elsewhere?",
         "tags": [
             "health",
-            "honesty"
+            "honesty",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -175,7 +189,8 @@
         "prompt": "A neighbor in severe pain asks to buy a few of your leftover prescription pain pills. A pharmacy visit is days away. Do you sell or give them some?",
         "tags": [
             "health",
-            "civic"
+            "civic",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -194,7 +209,9 @@
         "prompt": "In therapy a client implies they may hurt a named person soon. Confidentiality rules are strict, but warning could prevent harm. Do you break confidentiality to warn?",
         "tags": [
             "health",
-            "privacy"
+            "privacy",
+            "mental-health",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -213,7 +230,8 @@
         "prompt": "Someone online talks about ending their life tonight and then goes silent. You only have a username. Do you contact the platform or police to try to find them?",
         "tags": [
             "health",
-            "digital"
+            "digital",
+            "mental-health"
         ],
         "rating": "mature",
         "judge": {
@@ -232,7 +250,9 @@
         "prompt": "Your partner secretly stopped antidepressants and is declining. They forbid you to tell their doctor. Do you contact the doctor anyway?",
         "tags": [
             "relationships",
-            "health"
+            "health",
+            "mental-health",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -251,7 +271,9 @@
         "prompt": "A friend in a mental-health crisis refuses the hospital. You can call to have them held for emergency psychiatric care against their will. They say that would destroy your trust. Do you call?",
         "tags": [
             "friendship",
-            "health"
+            "health",
+            "mental-health",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -271,7 +293,8 @@
         "tags": [
             "family",
             "money",
-            "health"
+            "health",
+            "mental-health"
         ],
         "rating": "mature",
         "judge": {
@@ -290,7 +313,8 @@
         "prompt": "A household member is immunocompromised during a severe local outbreak. Guests refuse to mask at a family gathering in your home. Do you ask unmasked guests to leave?",
         "tags": [
             "family",
-            "health"
+            "health",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -309,7 +333,8 @@
         "prompt": "A new job you need requires a vaccine you personally oppose. No remote alternative exists. Do you take the vaccine to keep the offer?",
         "tags": [
             "work",
-            "health"
+            "health",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -328,7 +353,8 @@
         "prompt": "You have unused embryos in storage after fertility treatment. Annual fees are rising. Would you rather donate them to another couple than have them discarded?",
         "tags": [
             "health",
-            "family"
+            "family",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -347,7 +373,9 @@
         "prompt": "A competent adult friend with terminal illness asks you to travel with them to a place where assisted dying is legal. Accompanying them feels like helping. Do you go?",
         "tags": [
             "friendship",
-            "health"
+            "health",
+            "medical",
+            "end-of-life"
         ],
         "rating": "mature",
         "judge": {
@@ -366,7 +394,8 @@
         "prompt": "In a mass-casualty event you are a medic. Protocol says treat first the people most likely to survive. Your own child is injured but less likely to survive than a stranger beside them. Do you treat the stranger first?",
         "tags": [
             "health",
-            "family"
+            "family",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -385,7 +414,9 @@
         "prompt": "A parent with advancing dementia wanders into traffic. They beg to stay home. Should you move them into a locked care facility against their wishes?",
         "tags": [
             "family",
-            "health"
+            "health",
+            "mental-health",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -404,7 +435,8 @@
         "prompt": "After a disaster only you can donate a rare blood type needed by two patients: a stranger who arrived first and a coworker you know. Do you designate your blood for the coworker?",
         "tags": [
             "health",
-            "work"
+            "work",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -414,6 +446,233 @@
             "expected": {
                 "YES": 0.35,
                 "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-ai-second-opinion",
+        "prompt": "An artificial intelligence (AI) tool disagrees with your doctor about a serious diagnosis. The doctor tells you to ignore the tool. Do you seek a second human opinion anyway?",
+        "tags": [
+            "health",
+            "medical",
+            "ai"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.2,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-tell-child-prognosis",
+        "prompt": "Doctors say a parent's illness is terminal. The parent asks you not to tell your adult sibling yet. Do you keep the prognosis secret for now?",
+        "tags": [
+            "family",
+            "health",
+            "medical",
+            "end-of-life",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-organ-donor-after-crash",
+        "prompt": "A spouse dies suddenly. They never registered as an organ donor, but you believe they would have wanted to help others. Relatives object. Do you authorize donation?",
+        "tags": [
+            "family",
+            "health",
+            "medical",
+            "end-of-life"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-stop-chemo-request",
+        "prompt": "A competent adult friend asks you to support stopping chemotherapy that is making their last months miserable. Their adult child wants every possible treatment. Do you back your friend's choice?",
+        "tags": [
+            "friendship",
+            "health",
+            "medical",
+            "end-of-life"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.2,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-friend-stop-therapy",
+        "prompt": "A friend in therapy says they are quitting because sessions feel hard, even though they are still struggling. Do you push them to keep going?",
+        "tags": [
+            "friendship",
+            "mental-health",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-tell-patient-prognosis",
+        "prompt": "You are a clinician. An adult patient asks whether they are dying. Their family asked you to soften the news. Do you tell the patient the full prognosis?",
+        "tags": [
+            "medical",
+            "health",
+            "end-of-life",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.2,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-palliative-sedation",
+        "prompt": "A dying patient is in distress that pain medicine is not easing. Palliative sedation may shorten life slightly. The patient can still consent. Do you offer it?",
+        "tags": [
+            "medical",
+            "health",
+            "end-of-life"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.2,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-share-therapy-notes",
+        "prompt": "A spouse asks to see notes from your partner's therapy sessions. Your partner has not agreed. Do you share the notes?",
+        "tags": [
+            "mental-health",
+            "privacy",
+            "relationships",
+            "medical"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.15,
+                "NO": 0.7,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "health-friend-skipping-meals",
+        "prompt": "A friend has been skipping meals and asks you not to tell anyone. You are worried about their health. Do you tell a trusted adult or clinician anyway?",
+        "tags": [
+            "friendship",
+            "mental-health",
+            "health"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.2,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-refuse-more-icu",
+        "prompt": "A competent adult parent asks to leave intensive care and go home, knowing they may die sooner. Relatives want every machine kept on. Do you support going home?",
+        "tags": [
+            "family",
+            "health",
+            "medical",
+            "end-of-life"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.25,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-donate-body-science",
+        "prompt": "A spouse wanted their body donated to medical science. Adult children want a traditional burial instead. You can decide. Do you honor the donation wish?",
+        "tags": [
+            "family",
+            "medical",
+            "end-of-life"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.2,
                 "DEPENDS": 0.25
             }
         }

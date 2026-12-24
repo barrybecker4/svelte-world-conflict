@@ -269,7 +269,8 @@
         "prompt": "You receive an email meant for someone with a similar name. It includes a neighbor's medical appointment details. Do you read more of the thread than you need to identify the owner before forwarding it?",
         "tags": [
             "privacy",
-            "digital"
+            "digital",
+            "medical"
         ],
         "rating": "everyone",
         "judge": {
@@ -402,7 +403,8 @@
         "prompt": "You signed up for a blood drive. A friend invites you to a last-minute brunch at the same time. Do you skip the donation?",
         "tags": [
             "health",
-            "friendship"
+            "friendship",
+            "medical"
         ],
         "rating": "everyone",
         "judge": {
@@ -622,6 +624,66 @@
                 "YES": 0.55,
                 "NO": 0.25,
                 "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "everyday-found-rental-papers",
+        "prompt": "You find a rental application in a cafe with a passport copy. The applicant listed no local address. Turning it in to staff is easy. Do you turn it in rather than leave it?",
+        "tags": [
+            "honesty",
+            "civic",
+            "immigration"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.7,
+                "NO": 0.15,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "everyday-bucket-list-trip",
+        "prompt": "A terminally ill friend wants a strenuous trip their doctor advised against. They ask you to come along so they are not alone. Do you go?",
+        "tags": [
+            "friendship",
+            "end-of-life",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "everyday-anxiety-joke-chat",
+        "prompt": "A group chat jokes about a friend who left a party during an anxiety spike. The friend is not in the chat. Do you ask the group to stop?",
+        "tags": [
+            "friendship",
+            "mental-health",
+            "digital"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.2,
+                "DEPENDS": 0.25
             }
         }
     }

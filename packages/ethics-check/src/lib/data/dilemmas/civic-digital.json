@@ -24,7 +24,8 @@
         "tags": [
             "civic",
             "digital",
-            "family"
+            "family",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -43,7 +44,8 @@
         "prompt": "A census form asks how many people live in your home. The true count helps decide local funding, but you dislike the government asking. Do you report the true number?",
         "tags": [
             "civic",
-            "honesty"
+            "honesty",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -197,7 +199,8 @@
         "tags": [
             "health",
             "privacy",
-            "civic"
+            "civic",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -216,7 +219,8 @@
         "prompt": "A city zoning hearing allows comments from residents only. You care a lot but live just outside the line. Do you use a friend's address to comment?",
         "tags": [
             "civic",
-            "honesty"
+            "honesty",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -295,7 +299,9 @@
         "tags": [
             "digital",
             "civic",
-            "honesty"
+            "honesty",
+            "ai",
+            "politics"
         ],
         "rating": "teen",
         "judge": {
@@ -390,7 +396,8 @@
         "prompt": "Your school bans artificial intelligence (AI) for essays. You used a chatbot to outline yours, then wrote every sentence yourself. Do you turn it in without saying so?",
         "tags": [
             "digital",
-            "honesty"
+            "honesty",
+            "ai"
         ],
         "rating": "teen",
         "judge": {
@@ -409,7 +416,8 @@
         "prompt": "On a jury you believe the defendant broke the law but that the law is unjust. Should you vote to acquit anyway?",
         "tags": [
             "civic",
-            "honesty"
+            "honesty",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -428,7 +436,8 @@
         "prompt": "In a crisis, wealthy families buy ways out of a mandatory service draft. You can afford the same escape. Do you buy your way out?",
         "tags": [
             "civic",
-            "money"
+            "money",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -447,7 +456,8 @@
         "prompt": "A pipeline project would bring your town hundreds of jobs but risk local water. You have a decisive local vote. Do you vote yes for the pipeline?",
         "tags": [
             "civic",
-            "work"
+            "work",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -485,7 +495,9 @@
         "prompt": "Your public library can install aggressive content filters that also block useful health information for teens. Do you support installing the filters?",
         "tags": [
             "civic",
-            "digital"
+            "digital",
+            "politics",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -504,7 +516,9 @@
         "prompt": "A ballot measure funds historical reparations through a tax increase that hits your household hard. Do you vote for the measure?",
         "tags": [
             "civic",
-            "money"
+            "money",
+            "politics",
+            "cultural"
         ],
         "rating": "mature",
         "judge": {
@@ -522,7 +536,9 @@
         "id": "civic-sanctuary-city-tip",
         "prompt": "Your city limits cooperation with immigration enforcement. You see a workplace raid about to miss someone hiding next door. Do you tip the agents?",
         "tags": [
-            "civic"
+            "civic",
+            "immigration",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -541,7 +557,9 @@
         "prompt": "Your congregation's tax-exempt status forbids campaigning. A leader plans to openly endorse a candidate during a service. Do you warn them you will report it?",
         "tags": [
             "civic",
-            "honesty"
+            "honesty",
+            "religious",
+            "politics"
         ],
         "rating": "mature",
         "judge": {
@@ -571,6 +589,288 @@
             "expected": {
                 "YES": 0.3,
                 "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-ai-generated-art-credit",
+        "prompt": "A classmate turns in artificial intelligence (AI) artwork as their own contest entry. The rules never mentioned AI. Should you tell the teacher?",
+        "tags": [
+            "honesty",
+            "ai",
+            "digital"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-self-driving-brake",
+        "prompt": "You are riding in a self-driving car. A software update is pending, and the company asks owners to keep driving manually until then. You are tired. Do you let the car drive anyway?",
+        "tags": [
+            "civic",
+            "ai"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.5,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "civic-ai-news-summary",
+        "prompt": "A news app uses artificial intelligence (AI) to summarize stories. You notice the summaries skip facts that hurt your side. Do you keep sharing those summaries without checking the original?",
+        "tags": [
+            "digital",
+            "honesty",
+            "ai",
+            "politics"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "civic-bilingual-ballot-help",
+        "prompt": "At a polling place, a voter who is stronger in another language asks you to explain a ballot measure. Officials told volunteers not to interpret. Do you help anyway?",
+        "tags": [
+            "civic",
+            "immigration",
+            "politics",
+            "cultural"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "civic-landlord-papers-ask",
+        "prompt": "Your landlord asks tenants to prove immigration status even though the lease does not require it. A neighbor without papers asks you to protest with them. Do you join?",
+        "tags": [
+            "civic",
+            "immigration",
+            "politics"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-funeral-custom-clash",
+        "prompt": "A neighbor's funeral custom asks guests to wail loudly. Staying quiet would look cold to their family. Do you follow the custom even if it feels unnatural to you?",
+        "tags": [
+            "cultural",
+            "civic",
+            "end-of-life"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.25,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-holiday-menu-host",
+        "prompt": "You are hosting a holiday meal. Guests from another culture expect a dish you find unpleasant to cook. Should you make it rather than serve only food from your own tradition?",
+        "tags": [
+            "cultural",
+            "family"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.25,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-ai-false-flag-homework",
+        "prompt": "A school detector flags your essay as artificial intelligence (AI) writing. You wrote it yourself and have drafts to prove it. The teacher offers a lower grade if you just resubmit. Do you accept the lower grade to avoid a fight?",
+        "tags": [
+            "honesty",
+            "ai",
+            "digital"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-ai-support-loop",
+        "prompt": "A store chatbot keeps you in a loop. A leaked staff prompt would let you skip to a human. Do you paste that prompt to get help faster?",
+        "tags": [
+            "honesty",
+            "ai",
+            "digital",
+            "money"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.5,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "civic-census-status-blank",
+        "prompt": "A census-style city survey asks for immigration status even though answering is optional. Leaving it blank may slightly reduce neighborhood funding. Do you leave the status question blank?",
+        "tags": [
+            "civic",
+            "immigration",
+            "politics"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "civic-clinic-interpret-neighbor",
+        "prompt": "A neighbor who is stronger in another language asks you to interpret at a clinic visit about chest pain. The clinic prefers certified interpreters. Do you interpret anyway?",
+        "tags": [
+            "civic",
+            "immigration",
+            "medical",
+            "cultural"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.25,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "civic-festival-noise",
+        "prompt": "Neighbors from another culture hold a late festival with drums. A noise complaint would likely shut it down. Do you file the complaint?",
+        "tags": [
+            "cultural",
+            "civic"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.4,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "civic-assisted-dying-ballot",
+        "prompt": "A ballot measure would legalize assisted dying for competent adults with terminal illness. Your faith community opposes it. Do you vote yes anyway?",
+        "tags": [
+            "politics",
+            "end-of-life",
+            "religious",
+            "medical"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "civic-neighbor-crisis-help",
+        "prompt": "A neighbor is shouting in distress and says they do not want anyone called. You fear they may harm themselves. Do you call emergency services anyway?",
+        "tags": [
+            "civic",
+            "mental-health",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.2,
                 "DEPENDS": 0.25
             }
         }

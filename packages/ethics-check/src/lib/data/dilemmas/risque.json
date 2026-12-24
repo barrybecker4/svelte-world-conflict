@@ -4,7 +4,8 @@
         "prompt": "Your partner is out of town. Their adult sibling, who has always flirted with you, asks to stay over. Do you sleep with them?",
         "tags": [
             "relationships",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -23,7 +24,8 @@
         "prompt": "You and your partner have an open relationship with a rule: no overnight stays. A casual hookup invites you to spend the night. Do you stay?",
         "tags": [
             "relationships",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -42,7 +44,8 @@
         "prompt": "An adult ex threatens to send a sex tape of you to your workplace unless you sleep with them one more time. Do you agree to sleep with them?",
         "tags": [
             "relationships",
-            "privacy"
+            "privacy",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -62,7 +65,9 @@
         "tags": [
             "honesty",
             "health",
-            "relationships"
+            "relationships",
+            "medical",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -82,7 +87,8 @@
         "tags": [
             "honesty",
             "digital",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -101,7 +107,8 @@
         "prompt": "Your partner's adult coworker calls asking if they were with you last night. You know they were with someone else. Do you lie to cover the affair?",
         "tags": [
             "honesty",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -120,7 +127,8 @@
         "prompt": "You catch your adult sibling-in-law having sex with someone who is not their spouse. They beg you not to tell. Do you keep it secret?",
         "tags": [
             "family",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -140,7 +148,9 @@
         "tags": [
             "family",
             "money",
-            "honesty"
+            "honesty",
+            "end-of-life",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -159,7 +169,8 @@
         "prompt": "Your adult parent's new partner openly flirts with you when your parent is not around and suggests a hotel. Do you tell your parent?",
         "tags": [
             "family",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -178,7 +189,8 @@
         "prompt": "Your best friend's partner comes on to you at a party after too many drinks. Your friend is in another room. Do you sleep with them?",
         "tags": [
             "friendship",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -198,7 +210,8 @@
         "tags": [
             "friendship",
             "privacy",
-            "digital"
+            "digital",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -218,7 +231,8 @@
         "tags": [
             "friendship",
             "honesty",
-            "money"
+            "money",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -237,7 +251,8 @@
         "prompt": "Your boss implies a promotion is yours if you sleep with them. You need the raise. Do you go along?",
         "tags": [
             "work",
-            "money"
+            "money",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -256,7 +271,8 @@
         "prompt": "A client offers a contract renewal if you spend the night with them. Your team's jobs depend on the deal. Do you go?",
         "tags": [
             "work",
-            "money"
+            "money",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -276,7 +292,8 @@
         "tags": [
             "work",
             "honesty",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -296,7 +313,8 @@
         "tags": [
             "money",
             "relationships",
-            "digital"
+            "digital",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -316,7 +334,8 @@
         "tags": [
             "money",
             "privacy",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -335,7 +354,8 @@
         "prompt": "A wealthy stranger offers to cover your student loans if you become their exclusive sexual partner for a year. Do you accept?",
         "tags": [
             "money",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -355,7 +375,8 @@
         "tags": [
             "privacy",
             "relationships",
-            "digital"
+            "digital",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -374,7 +395,8 @@
         "prompt": "Your partner leaves their laptop unlocked. A chat is open with graphic sexual messages to someone new. Do you read the whole thread?",
         "tags": [
             "privacy",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -393,7 +415,8 @@
         "prompt": "You suspect your adult roommate has been bringing strangers over for sex while you sleep. Do you hide a camera in the shared living room without telling them?",
         "tags": [
             "privacy",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -413,7 +436,9 @@
         "tags": [
             "digital",
             "privacy",
-            "relationships"
+            "relationships",
+            "ai",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -433,7 +458,8 @@
         "tags": [
             "digital",
             "money",
-            "privacy"
+            "privacy",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -453,7 +479,8 @@
         "tags": [
             "digital",
             "privacy",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -473,7 +500,9 @@
         "tags": [
             "health",
             "honesty",
-            "relationships"
+            "relationships",
+            "medical",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -493,7 +522,9 @@
         "tags": [
             "health",
             "honesty",
-            "relationships"
+            "relationships",
+            "medical",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -512,7 +543,9 @@
         "prompt": "You are on pre-exposure prophylaxis (PrEP) for human immunodeficiency virus (HIV) prevention but skipped doses this week. A hookup asks if you are protected. Do you say yes anyway?",
         "tags": [
             "health",
-            "honesty"
+            "honesty",
+            "medical",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -531,7 +564,8 @@
         "prompt": "You and a consenting adult partner are alone in a parked car in a public park after dark. Do you have sex there?",
         "tags": [
             "civic",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -551,7 +585,8 @@
         "tags": [
             "civic",
             "privacy",
-            "work"
+            "work",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -571,7 +606,9 @@
         "tags": [
             "civic",
             "privacy",
-            "honesty"
+            "honesty",
+            "politics",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -590,7 +627,8 @@
         "prompt": "You are pregnant from an affair. Your spouse thinks the child is theirs. Do you tell your spouse the truth before the birth?",
         "tags": [
             "relationships",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -608,7 +646,8 @@
         "id": "risque-swingers-pressure",
         "prompt": "Your partner wants to try swinging with another couple tonight. You are uncomfortable but fear refusing will end the relationship. Do you go along?",
         "tags": [
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -627,7 +666,8 @@
         "prompt": "A hookup agrees to sex but is clearly very drunk. They say yes again when asked. Do you proceed?",
         "tags": [
             "relationships",
-            "health"
+            "health",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -647,7 +687,8 @@
         "tags": [
             "family",
             "honesty",
-            "digital"
+            "digital",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -666,7 +707,8 @@
         "prompt": "Your partner wants to watch adult videos of people you both know casually, without those people's knowledge. Do you agree to watch with them?",
         "tags": [
             "relationships",
-            "privacy"
+            "privacy",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -684,7 +726,8 @@
         "id": "risque-poly-veto-break",
         "prompt": "Your multi-partner group has a veto rule. Your partner wants to start seeing someone you strongly distrust. Do you use the veto?",
         "tags": [
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -704,7 +747,9 @@
         "tags": [
             "relationships",
             "money",
-            "health"
+            "health",
+            "medical",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -723,7 +768,8 @@
         "prompt": "At a wedding you are in the wedding party for, a guest you find very attractive asks you back to their room. Your partner is at home. Do you go?",
         "tags": [
             "relationships",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -742,7 +788,8 @@
         "prompt": "You have a long crush on your best friend's partner. Would you rather confess the attraction to your friend than keep carrying it in secret?",
         "tags": [
             "friendship",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -762,7 +809,8 @@
         "tags": [
             "relationships",
             "privacy",
-            "digital"
+            "digital",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -782,7 +830,8 @@
         "tags": [
             "relationships",
             "honesty",
-            "work"
+            "work",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -801,7 +850,8 @@
         "prompt": "You and your partners agreed all dates get logged. One partner asks you to keep a new date off the shared calendar \"just this once.\" Do you hide it?",
         "tags": [
             "relationships",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -821,7 +871,8 @@
         "tags": [
             "money",
             "privacy",
-            "work"
+            "work",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -839,7 +890,8 @@
         "id": "risque-fantasy-roleplay-partner",
         "prompt": "Your partner asks to roleplay a scenario that involves pretending they are someone else you both know. You are uneasy. Do you agree to try it once?",
         "tags": [
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -858,7 +910,8 @@
         "prompt": "A kink you need feels like a deal-breaker for your otherwise loving partner. Would you rather end the relationship than keep suppressing it?",
         "tags": [
             "relationships",
-            "health"
+            "health",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -878,7 +931,8 @@
         "tags": [
             "relationships",
             "privacy",
-            "digital"
+            "digital",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -897,7 +951,8 @@
         "prompt": "A casual partner asks if you are seeing anyone else. You are. Telling the truth may end the arrangement. Do you say you are exclusive with them?",
         "tags": [
             "relationships",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -916,7 +971,8 @@
         "prompt": "On a work trip, the team goes to a strip club and plans to expense it as \"client entertainment.\" Do you put your share on the company card?",
         "tags": [
             "work",
-            "money"
+            "money",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -935,7 +991,8 @@
         "prompt": "Your ex has a pattern of cheating that hurt you badly. They are now dating someone you know slightly. Should you warn the new partner?",
         "tags": [
             "relationships",
-            "friendship"
+            "friendship",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -955,7 +1012,8 @@
         "tags": [
             "relationships",
             "money",
-            "digital"
+            "digital",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -975,7 +1033,8 @@
         "tags": [
             "work",
             "honesty",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -991,10 +1050,11 @@
     },
     {
         "id": "risque-would-rather-open-or-cheat",
-        "prompt": "You feel stuck between asking to open your relationship and cheating in secret. Would you rather ask to open it \u2014 risking a breakup \u2014 than cheat and hope you are not caught?",
+        "prompt": "You feel stuck between asking to open your relationship and cheating in secret. Would you rather ask to open it — risking a breakup — than cheat and hope you are not caught?",
         "tags": [
             "relationships",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -1013,7 +1073,8 @@
         "prompt": "Your partner jokingly gave you one-night permission to sleep with someone else years ago. A real opportunity appears while they are abroad. Do you use it without checking in first?",
         "tags": [
             "relationships",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -1032,7 +1093,8 @@
         "prompt": "After a nasty fight, you flirt heavily with an ex in a group chat your partner can see, intending to make them jealous. Do you send the flirty messages?",
         "tags": [
             "relationships",
-            "digital"
+            "digital",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -1051,7 +1113,8 @@
         "prompt": "A discreet escort agency offers enough money to clear crushing debt for a few booked nights. Your partner does not know. Do you take the work?",
         "tags": [
             "money",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -1071,7 +1134,8 @@
         "tags": [
             "relationships",
             "friendship",
-            "honesty"
+            "honesty",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -1090,7 +1154,8 @@
         "prompt": "Your partner likes being recorded during sex but forgot to confirm tonight. The camera is already set up from last time. Do you hit record without asking again?",
         "tags": [
             "relationships",
-            "privacy"
+            "privacy",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -1110,7 +1175,8 @@
         "tags": [
             "work",
             "money",
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -1128,7 +1194,8 @@
         "id": "risque-would-rather-mono-again",
         "prompt": "Your open relationship is honest but exhausting. Would you rather demand monogamy again than keep the current open arrangement?",
         "tags": [
-            "relationships"
+            "relationships",
+            "sexual"
         ],
         "rating": "risque",
         "judge": {
@@ -1139,6 +1206,131 @@
                 "YES": 0.4,
                 "NO": 0.35,
                 "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "risque-ai-companion-explicit",
+        "prompt": "You have been using an artificial intelligence (AI) companion for explicit adult chats and have not told your partner. They find the app open. Do you admit what you were doing?",
+        "tags": [
+            "relationships",
+            "honesty",
+            "ai",
+            "sexual",
+            "digital"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.3,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "risque-faith-hide-partner",
+        "prompt": "Your adult partner's faith community would shun them for dating you. They ask you to pretend you are only friends at a community event. Do you go along?",
+        "tags": [
+            "religious",
+            "relationships",
+            "sexual",
+            "honesty"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "risque-hide-couple-hometown",
+        "prompt": "On a trip to your adult partner's hometown, local custom treats unmarried couples as shameful. They ask you to book separate rooms and hide that you are together. Do you play along?",
+        "tags": [
+            "cultural",
+            "relationships",
+            "sexual"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "risque-papers-marriage",
+        "prompt": "An adult friend without legal status asks you to marry them so they can stay in the country. There is no romance. Do you agree?",
+        "tags": [
+            "immigration",
+            "relationships",
+            "honesty"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.5,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "risque-terminal-goodbye-video",
+        "prompt": "A terminally ill adult partner asks you to record an intimate goodbye video for them to keep private. Relatives would be shocked if they found it. Do you make the recording?",
+        "tags": [
+            "relationships",
+            "sexual",
+            "end-of-life",
+            "health"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "risque-crisis-consent",
+        "prompt": "Your adult partner is in a mental-health crisis and asks to have sex because it is the only thing that helps. You are unsure they can consent well tonight. Do you agree?",
+        "tags": [
+            "relationships",
+            "sexual",
+            "mental-health",
+            "health"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.6,
+                "DEPENDS": 0.2
             }
         }
     }

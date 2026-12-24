@@ -15,6 +15,7 @@ export {
     JUDGE_MS,
     GIVE_CARD_MS,
     ALL_TAGS,
+    tagLabel,
     RATING_ORDER,
     DEFAULT_RATING_FILTER,
     NO_ANSWER_REASON,

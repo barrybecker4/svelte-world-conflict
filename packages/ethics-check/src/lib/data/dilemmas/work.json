@@ -196,7 +196,8 @@
         "prompt": "You are asked to join a public panel as the only person from your background on the team. You suspect you were chosen for appearance, not expertise. Do you accept?",
         "tags": [
             "work",
-            "civic"
+            "civic",
+            "cultural"
         ],
         "rating": "mature",
         "judge": {
@@ -235,7 +236,8 @@
         "tags": [
             "work",
             "digital",
-            "honesty"
+            "honesty",
+            "ai"
         ],
         "rating": "mature",
         "judge": {
@@ -427,7 +429,8 @@
         "prompt": "A qualified applicant needs a costly workplace accommodation. Approving it would use up this quarter's budget. Do you approve hiring them anyway?",
         "tags": [
             "work",
-            "health"
+            "health",
+            "medical"
         ],
         "rating": "mature",
         "judge": {
@@ -466,7 +469,8 @@
         "prompt": "Leadership asks you to reclassify employees in a report so diversity numbers look better without changing hiring. Do you alter the classifications?",
         "tags": [
             "work",
-            "honesty"
+            "honesty",
+            "cultural"
         ],
         "rating": "mature",
         "judge": {
@@ -477,6 +481,228 @@
                 "YES": 0.25,
                 "NO": 0.6,
                 "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "work-ai-screen-applicants",
+        "prompt": "Your company uses artificial intelligence (AI) to rank job applicants. You notice it quietly downranks a qualified candidate from a group the model treats poorly. Do you override the ranking?",
+        "tags": [
+            "work",
+            "honesty",
+            "ai"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "work-ai-keystroke-monitor",
+        "prompt": "Your employer installs artificial intelligence (AI) that scores how busy you look from keyboard activity. Taking a real break would lower your score. Do you keep the tracker fooled while you rest?",
+        "tags": [
+            "work",
+            "honesty",
+            "ai",
+            "privacy"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.5,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "work-ai-credit-slides",
+        "prompt": "You used artificial intelligence (AI) to design slides a client loved. The client praises your personal craft. Do you correct them?",
+        "tags": [
+            "work",
+            "honesty",
+            "ai"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.35,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "work-coworker-i9-mismatch",
+        "prompt": "Human resources asks whether a coworker showed work papers. You suspect the documents were borrowed. Reporting it could get them fired and removed from the country. Do you tell human resources what you suspect?",
+        "tags": [
+            "work",
+            "immigration",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.4,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "work-name-pronunciation",
+        "prompt": "Coworkers keep shortening a colleague's name because the full version is hard for them to say. The colleague has asked them to stop. Do you correct the group?",
+        "tags": [
+            "cultural",
+            "work",
+            "friendship"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.25,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "work-disclose-diagnosis-interview",
+        "prompt": "A job interviewer asks whether you have ever taken leave for mental health. Answering yes may cost you the offer. Do you tell the truth?",
+        "tags": [
+            "work",
+            "honesty",
+            "mental-health",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "work-ai-meeting-notes-leak",
+        "prompt": "Artificial intelligence (AI) meeting notes captured a coworker criticizing the boss. Sharing the notes would get that coworker in trouble. Do you delete the critical lines before sending the notes?",
+        "tags": [
+            "work",
+            "ai",
+            "privacy",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "work-prayer-break-request",
+        "prompt": "A coworker asks to swap shifts so they can attend a midday prayer. Covering them would make you late for pickup. Do you swap anyway?",
+        "tags": [
+            "work",
+            "religious",
+            "friendship"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "work-bow-or-handshake",
+        "prompt": "A visiting client greets people with a bow. Your office custom is a handshake. Do you bow to match the client?",
+        "tags": [
+            "work",
+            "cultural"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.2,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "work-cover-shift-raid-fear",
+        "prompt": "A coworker without papers asks you to cover their shift because they fear a workplace raid. Covering them costs you a planned evening. Do you cover the shift?",
+        "tags": [
+            "work",
+            "immigration",
+            "friendship"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.25,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "work-panic-attack-meeting",
+        "prompt": "A coworker has a panic attack during a client meeting and asks you to pretend it was a coughing fit. The client looks alarmed. Do you go along with that story?",
+        "tags": [
+            "work",
+            "mental-health",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
             }
         }
     }

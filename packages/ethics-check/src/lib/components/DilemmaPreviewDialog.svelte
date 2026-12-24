@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button, Panel } from 'shared-ui';
-    import { ALL_TAGS, RATING_ORDER, ratingLabel } from '#lib/game/constants.js';
+    import { ALL_TAGS, RATING_ORDER, ratingLabel, tagLabel } from '#lib/game/constants.js';
     import { listDilemmasByRatings } from '#lib/core/dilemmaBank.js';
     import { isWouldYouRatherPrompt, WOULD_YOU_RATHER_HINT } from '#lib/core/promptFormat.js';
     import type { ContentRating } from '#lib/game/types.js';
@@ -95,7 +95,7 @@
                                         data-testid="preview-tag-{tag}"
                                         onchange={() => toggleTag(tag)}
                                     />
-                                    {tag}
+                                    {tagLabel(tag)}
                                 </label>
                             {/each}
                         </div>
@@ -117,7 +117,7 @@
                             <div class="meta">
                                 <span class="rating">{ratingLabel(dilemma.rating)}</span>
                                 {#each dilemma.tags as tag}
-                                    <span class="chip">{tag}</span>
+                                    <span class="chip">{tagLabel(tag)}</span>
                                 {/each}
                             </div>
                         </li>

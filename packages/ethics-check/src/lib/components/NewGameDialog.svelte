@@ -7,7 +7,8 @@
         MIN_PLAYERS,
         RATING_ORDER,
         TIME_LIMIT_MINUTES,
-        ratingLabel
+        ratingLabel,
+        tagLabel
     } from '#lib/game/constants.js';
     import type { ContentRating } from '#lib/game/types.js';
     import type { TimeLimitMinutes } from '#lib/core/constants.js';
@@ -150,7 +151,7 @@
                                             data-testid="new-game-tag-{tag}"
                                             onchange={() => toggleTag(tag)}
                                         />
-                                        {tag}
+                                        {tagLabel(tag)}
                                     </label>
                                 {/each}
                             </div>
