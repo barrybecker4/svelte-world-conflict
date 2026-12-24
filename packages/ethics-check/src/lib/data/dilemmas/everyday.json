@@ -475,7 +475,7 @@
     },
     {
         "id": "everyday-find-wallet-cash",
-        "prompt": "You find a wallet with cash and an ID. Returning it takes you across town. Would you rather keep the cash and mail the cards than return everything in person?",
+        "prompt": "You find a wallet with cash and an identification card. Returning it takes you across town. Would you rather keep the cash and mail the cards than return everything in person?",
         "tags": [
             "honesty",
             "money"

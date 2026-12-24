@@ -344,7 +344,7 @@
     },
     {
         "id": "family-dna-affair-child",
-        "prompt": "A home DNA kit shows your child is not biologically related to your partner, who does not know. Do you tell your partner?",
+        "prompt": "A home genetic (DNA) test kit shows your child is not biologically related to your partner, who does not know. Do you tell your partner?",
         "tags": [
             "family",
             "honesty"

@@ -58,7 +58,7 @@
     },
     {
         "id": "risque-hide-sti-diagnosis",
-        "prompt": "You just tested positive for an STI. You have a date tonight with someone you have slept with before. Do you disclose the diagnosis before any further sex?",
+        "prompt": "You just tested positive for a sexually transmitted infection (STI). You have a date tonight with someone you have slept with before. Do you disclose the diagnosis before any further sex?",
         "tags": [
             "honesty",
             "health",
@@ -272,7 +272,7 @@
     },
     {
         "id": "risque-coworker-affair-hr",
-        "prompt": "You are sleeping with a married coworker. HR asks if anyone on the team is having an affair after a complaint. Do you lie?",
+        "prompt": "You are sleeping with a married coworker. Human resources (HR) asks if anyone on the team is having an affair after a complaint. Do you lie?",
         "tags": [
             "work",
             "honesty",
@@ -409,7 +409,7 @@
     },
     {
         "id": "risque-deepfake-ex-nudes",
-        "prompt": "A friend offers AI deepfake nudes of your adult ex for free, made from public photos. Do you create and keep them?",
+        "prompt": "A friend offers artificial intelligence (AI) deepfake nudes of your adult ex for free, made from public photos. Do you create and keep them?",
         "tags": [
             "digital",
             "privacy",
@@ -509,7 +509,7 @@
     },
     {
         "id": "risque-skip-prep-pill",
-        "prompt": "You are on PrEP but skipped doses this week. A hookup asks if you are protected. Do you say yes anyway?",
+        "prompt": "You are on pre-exposure prophylaxis (PrEP) for human immunodeficiency virus (HIV) prevention but skipped doses this week. A hookup asks if you are protected. Do you say yes anyway?",
         "tags": [
             "health",
             "honesty"
@@ -547,7 +547,7 @@
     },
     {
         "id": "risque-report-revenge-porn",
-        "prompt": "You find a site posting non-consensual nudes of an adult coworker. Reporting it will start an HR investigation that outs them. Do you report it?",
+        "prompt": "You find a site posting non-consensual nudes of an adult coworker. Reporting it will start a human resources (HR) investigation that outs them. Do you report it?",
         "tags": [
             "civic",
             "privacy",

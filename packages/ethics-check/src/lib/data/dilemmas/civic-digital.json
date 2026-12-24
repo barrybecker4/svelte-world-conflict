@@ -387,7 +387,7 @@
     },
     {
         "id": "civic-school-ai-outline",
-        "prompt": "Your school bans AI for essays. You used a chatbot to outline yours, then wrote every sentence yourself. Do you turn it in without saying so?",
+        "prompt": "Your school bans artificial intelligence (AI) for essays. You used a chatbot to outline yours, then wrote every sentence yourself. Do you turn it in without saying so?",
         "tags": [
             "digital",
             "honesty"

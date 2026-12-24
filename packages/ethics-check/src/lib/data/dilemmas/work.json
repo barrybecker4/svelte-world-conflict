@@ -251,7 +251,7 @@
     },
     {
         "id": "work-report-without-asking",
-        "prompt": "You overhear a credible story that a popular manager has been making junior staff uncomfortable. HR has a slow record. Do you report it without the junior staff asking you to?",
+        "prompt": "You overhear a credible story that a popular manager has been making junior staff uncomfortable. Human resources (HR) has a slow record. Do you report it without the junior staff asking you to?",
         "tags": [
             "work",
             "privacy"

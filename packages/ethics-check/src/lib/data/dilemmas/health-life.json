@@ -20,7 +20,7 @@
     },
     {
         "id": "health-ventilator-scarce",
-        "prompt": "Two patients need the last ICU ventilator: a young parent and an elderly mentor you love. You must help decide who gets it. Would you rather give it to the young parent than to your mentor?",
+        "prompt": "Two patients need the last intensive care unit (ICU) ventilator: a young parent and an elderly mentor you love. You must help decide who gets it. Would you rather give it to the young parent than to your mentor?",
         "tags": [
             "health",
             "family"
