@@ -790,6 +790,58 @@ describe('WebSocketClient', () => {
             client.disconnect();
         });
 
+        it('should keep retrying after handshake timeouts (no permanent give-up)', async () => {
+            // Playtest #537: hung handshakes hit the 10s waitForConnection timeout; the client
+            // must keep scheduling attempts instead of stopping after a handful of failures.
+            const client = new WebSocketClient(mockConfig, undefined, false, () => 0);
+
+            const connectPromise = client.connect('test-game');
+            vi.advanceTimersByTime(20);
+            await connectPromise;
+
+            const originalWebSocket = global.WebSocket;
+            let created = 0;
+            class HangUntilTimeoutWebSocket {
+                static CONNECTING = 0;
+                static OPEN = 1;
+                static CLOSING = 2;
+                static CLOSED = 3;
+                readyState = HangUntilTimeoutWebSocket.CONNECTING;
+                url: string;
+                onopen: ((event: Event) => void) | null = null;
+                onclose: ((event: CloseEvent) => void) | null = null;
+                onerror: ((event: Event) => void) | null = null;
+                onmessage: ((event: MessageEvent) => void) | null = null;
+                constructor(url: string) {
+                    this.url = url;
+                    created += 1;
+                }
+                send(): void {}
+                close(): void {
+                    this.readyState = HangUntilTimeoutWebSocket.CLOSED;
+                }
+            }
+            global.WebSocket = HangUntilTimeoutWebSocket as any;
+
+            const ws = (client as any).ws as MockWebSocket;
+            ws.simulateClose(1006);
+
+            // Each attempt waits 10s for timeout, then a microtask reschedules (delay 0 with random=0).
+            for (let i = 0; i < 7; i++) {
+                await vi.advanceTimersByTimeAsync(10_050);
+                await Promise.resolve();
+                await Promise.resolve();
+            }
+
+            expect(created).toBeGreaterThanOrEqual(6);
+            expect(client.getReconnectStatus().attempt).toBeGreaterThanOrEqual(6);
+            expect(client.getReconnectStatus().reconnecting).toBe(true);
+            expect(client.isConnected()).toBe(false);
+
+            global.WebSocket = originalWebSocket;
+            client.disconnect();
+        });
+
         it('should preserve subscribe extras across auto-reconnect', async () => {
             const client = new WebSocketClient(mockConfig, undefined, true, () => 0);
 

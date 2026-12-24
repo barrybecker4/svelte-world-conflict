@@ -80,13 +80,18 @@ export function createTickRoomMatchSession<
     TState extends TickRoomMatchPhaseState,
     TAction extends { type: string; atTick?: number }
 >(config: TickRoomMatchSessionConfig<TState, TAction>): TickRoomMatchSession<TAction> {
-    const { room, sync, gapLostMessage, onConnected, onRoomError, clientDrive } = config;
-    // `offlineMessage` remains on the config for game UIs / API stability; terminal offline
-    // overlay is no longer raised on initial connect failure (auto-reconnect owns recovery).
+    const { room, sync, onConnected, onRoomError, clientDrive } = config;
+    // `offlineMessage` / `gapLostMessage` remain on the config for game UIs / API stability.
+    // Terminal overlays are not raised on connect failure or offline gaps — auto-reconnect
+    // owns recovery and requests a host snapshot after the socket returns.
 
     let started = false;
     let snapshotResyncInFlight = false;
     let snapshotRetryTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Gap or missed ticks while the socket was down — resync on the next open instead of a terminal overlay. */
+    let pendingResyncAfterReconnect = false;
+    /** True after the first successful open so we only force a snapshot on reconnects. */
+    let hasConnectedOnce = false;
     let clientDriveActive = false;
     let tickMs = clientDrive?.defaultTickMs ?? 50;
     let matchStartAt: number | null = null;
@@ -193,10 +198,14 @@ export function createTickRoomMatchSession<
         const state = sync.getSnapshot().state;
         if (state?.phase === 'finished') return;
         if (!room.isConnected()) {
-            onRoomError(gapLostMessage);
+            // Stay on auto-reconnect; raising a terminal Connection Failed overlay here
+            // freezes RTS UIs that swap the whole match for reload-only chrome.
+            pendingResyncAfterReconnect = true;
+            logger.warn(`[TickRoomMatchSession] ${reason}; room offline — will resync after reconnect`);
             return;
         }
         snapshotResyncInFlight = true;
+        pendingResyncAfterReconnect = false;
         logger.warn(`[TickRoomMatchSession] ${reason}; requesting room snapshot`);
         room.requestSnapshot();
         armSnapshotRetry();
@@ -332,6 +341,20 @@ export function createTickRoomMatchSession<
                 onConnected(connected);
                 if (connected) {
                     onRoomError(null);
+                    // Host subscribe already sends a snapshot on the first open. On later
+                    // reconnects (and when a gap was noted while offline), request again so
+                    // the client catches up even if the subscribe snapshot was missed.
+                    const shouldResync =
+                        pendingResyncAfterReconnect ||
+                        (hasConnectedOnce && sync.getSnapshot().state?.phase !== 'finished');
+                    hasConnectedOnce = true;
+                    if (shouldResync) {
+                        requestHostSnapshot(
+                            pendingResyncAfterReconnect
+                                ? 'Reconnected after offline gap'
+                                : 'Reconnected — refresh authoritative state'
+                        );
+                    }
                 } else {
                     snapshotResyncInFlight = false;
                     clearSnapshotRetry();

@@ -23,6 +23,8 @@
         isSpectating: boolean;
         hasResigned?: boolean;
         isConnected?: boolean;
+        /** Socket drop grace: amber "Reconnecting" instead of green Live / red Offline. */
+        reconnecting?: boolean;
         /** First connection still in flight: neutral "Connecting" instead of "Offline". */
         isConnecting?: boolean;
         onResign?: () => void;
@@ -51,6 +53,7 @@
         isSpectating,
         hasResigned = false,
         isConnected = false,
+        reconnecting = false,
         isConnecting = false,
         onResign = undefined,
         onLeave = undefined,
@@ -218,7 +221,13 @@
     </div>
 
     <div class="connection-status-bottom" data-testid="connection-status">
-        <ConnectionStatus {isConnected} connecting={isConnecting} size="sm" />
+        <ConnectionStatus
+            {isConnected}
+            {reconnecting}
+            connecting={isConnecting}
+            finished={isFinished}
+            size="sm"
+        />
     </div>
 </div>
 
