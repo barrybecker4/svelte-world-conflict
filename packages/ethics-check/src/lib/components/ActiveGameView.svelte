@@ -2,6 +2,7 @@
     import type { Snippet } from 'svelte';
     import { Accordion, AccordionItem, Button } from 'shared-ui';
     import { getDilemmaById } from '#lib/core/dilemmaBank.js';
+    import { isWouldYouRatherPrompt, WOULD_YOU_RATHER_HINT } from '#lib/core/promptFormat.js';
     import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import { attentionCueFromState, nextAttentionCue, type AttentionCueKind } from '#lib/game/attentionCue.js';
     import { cardMotionFromHands, resolvedTurnSnapshot, type CardMotion } from '#lib/game/cardMotion.js';
@@ -335,6 +336,9 @@
         <section class="panel action-panel" data-testid="action-panel">
             <p class="action-label">Your action</p>
             <h2>Ask someone</h2>
+            {#if selectedDilemma && isWouldYouRatherPrompt(dilemmaPrompt(selectedDilemma))}
+                <p class="format-hint" data-testid="would-you-rather-hint">{WOULD_YOU_RATHER_HINT}</p>
+            {/if}
             {#if soleTarget !== null}
                 <p class="hint">
                     Ask {playerName(soleTarget)}. If their answer matches your Reply ({replyLabel(myReply)}), you
@@ -378,7 +382,12 @@
     {#if (active?.dilemmaId && phase !== 'ASK') || (resolvedTurn && (motionActive || phase === 'GAME_OVER'))}
         <section class="panel dilemma" class:match-panel={resolvedTurn?.matched === true}>
             <h2>Dilemma</h2>
-            <p class="prompt">{active?.promptText ?? resolvedTurn?.prompt ?? dilemmaPrompt(active?.dilemmaId ?? '')}</p>
+            {@const shownPrompt =
+                active?.promptText ?? resolvedTurn?.prompt ?? dilemmaPrompt(active?.dilemmaId ?? '')}
+            <p class="prompt">{shownPrompt}</p>
+            {#if isWouldYouRatherPrompt(shownPrompt)}
+                <p class="format-hint" data-testid="would-you-rather-hint">{WOULD_YOU_RATHER_HINT}</p>
+            {/if}
             {#if active?.answer || resolvedTurn}
                 <p class="result">
                     Answer: <strong>{replyLabel(active?.answer ?? resolvedTurn?.answer)}</strong>
@@ -426,7 +435,12 @@
         <section class="panel action-panel" data-testid="action-panel">
             <p class="action-label">Your action</p>
             <h2>Your answer</h2>
-            <p class="hint">Answer Yes, No, or Depends. Depends needs a short written reason.</p>
+            <p class="hint">
+                Answer Yes, No, or Depends. Depends needs a short written reason.
+                {#if isWouldYouRatherPrompt(active?.promptText)}
+                    {WOULD_YOU_RATHER_HINT}.
+                {/if}
+            </p>
             <div class="row">
                 {#each ['YES', 'NO'] as ans}
                     <Button
@@ -912,6 +926,13 @@
         font-size: 1.18rem;
         line-height: 1.55;
         color: #f4f4f5;
+    }
+    .panel .format-hint {
+        margin: 0.45rem 0 0;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        color: #71717a;
+        letter-spacing: 0.01em;
     }
     .panel .asked-by {
         margin: 0.9rem 0 0;

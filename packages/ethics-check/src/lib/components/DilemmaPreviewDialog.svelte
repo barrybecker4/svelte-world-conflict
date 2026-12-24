@@ -2,6 +2,7 @@
     import { Button, Panel } from 'shared-ui';
     import { ALL_TAGS, RATING_ORDER, ratingAllowed } from '#lib/game/constants.js';
     import { listDilemmasByRatings } from '#lib/core/dilemmaBank.js';
+    import { isWouldYouRatherPrompt, WOULD_YOU_RATHER_HINT } from '#lib/core/promptFormat.js';
     import type { ContentRating } from '#lib/game/types.js';
 
     interface Props {
@@ -115,6 +116,11 @@
                     {#each matching as dilemma (dilemma.id)}
                         <li class="card" data-testid="preview-card">
                             <p class="prompt">{dilemma.prompt}</p>
+                            {#if isWouldYouRatherPrompt(dilemma.prompt)}
+                                <p class="format-hint" data-testid="would-you-rather-hint">
+                                    {WOULD_YOU_RATHER_HINT}
+                                </p>
+                            {/if}
                             <div class="meta">
                                 <span class="rating">{ratingLabel(dilemma.rating)}</span>
                                 {#each dilemma.tags as tag}
@@ -250,6 +256,13 @@
         font-size: 0.9rem;
         line-height: 1.4;
         color: #fafafa;
+    }
+
+    .format-hint {
+        margin: -0.25rem 0 0.5rem;
+        font-size: 0.72rem;
+        line-height: 1.35;
+        color: #71717a;
     }
 
     .meta {

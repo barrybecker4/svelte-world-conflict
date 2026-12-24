@@ -22,4 +22,5 @@ export {
 } from './judge';
 export type { JudgeDecision, DilemmaJudgeMeta, JudgeMetaLookup } from './judge';
 export { getJudgeMeta, listJudgeMetaIds } from './judgeMeta';
+export { isWouldYouRatherPrompt, WOULD_YOU_RATHER_HINT } from './promptFormat';
 export type { DilemmaJudgeFields } from './types';
