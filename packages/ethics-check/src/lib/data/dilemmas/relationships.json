@@ -116,7 +116,7 @@
     },
     {
         "id": "rel-stained-borrowed-jacket",
-        "prompt": "A roommate said you could borrow a jacket. You stain it and a cheap cleaner cannot fix it. Do you replace it before they notice?",
+        "prompt": "A roommate said you could borrow a jacket. You stain it and a cheap cleaner cannot fix it. Do you buy a replacement before they notice the stain?",
         "tags": [
             "friendship",
             "honesty"
@@ -154,7 +154,7 @@
     },
     {
         "id": "rel-still-follow-ex",
-        "prompt": "You still follow an ex on social media and like their posts. Your current partner asked you not to. Do you keep the follow and like in private?",
+        "prompt": "You still follow an ex on social media and like their posts. Your current partner asked you not to. Do you keep following and liking their posts in secret?",
         "tags": [
             "relationships",
             "digital"
@@ -268,7 +268,7 @@
     },
     {
         "id": "rel-ai-companion-evenings",
-        "prompt": "You have been using an AI chat companion for emotional support and have not told your partner. They ask why you have been distant in the evenings. Do you tell them about the chat?",
+        "prompt": "You have been using an artificial intelligence (AI) chat companion for emotional support and have not told your partner. They ask why you have been distant in the evenings. Do you tell them about the chat?",
         "tags": [
             "relationships",
             "digital"
@@ -282,6 +282,139 @@
                 "YES": 0.45,
                 "NO": 0.3,
                 "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "rel-friend-recovery-cover",
+        "prompt": "A friend in recovery drank at your party and asks you to hide it. Their sponsor will ask you what happened. Do you cover for them?",
+        "tags": [
+            "friendship",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "rel-borrowed-car-mileage",
+        "prompt": "You borrowed a friend's car and put more miles on it than you admitted. They ask how far you drove. Do you tell the true mileage?",
+        "tags": [
+            "friendship",
+            "honesty"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.3,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "rel-open-up-after-affair",
+        "prompt": "After your partner's affair, they propose an open relationship instead of breaking up. You still love them. Do you agree to open the relationship?",
+        "tags": [
+            "relationships",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.4,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "rel-hide-debt-engagement",
+        "prompt": "You are about to get engaged. You have large secret debt that would change the plans. Do you disclose the debt before proposing?",
+        "tags": [
+            "relationships",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.25,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "rel-friend-custody-lie",
+        "prompt": "A close friend in a custody fight asks you to claim you saw the other parent drunk. You did not. Do you lie for them in a statement?",
+        "tags": [
+            "friendship",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.65,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "rel-break-confidence-abuse",
+        "prompt": "A friend confides that their partner hit them and swears you to secrecy. You think they are in danger. Do you tell someone who can help?",
+        "tags": [
+            "friendship",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.2,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "rel-would-rather-distance-parents",
+        "prompt": "Your parents insult your partner every visit. Would you rather cut contact with your parents than keep exposing your partner to that?",
+        "tags": [
+            "family",
+            "relationships"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
             }
         }
     }

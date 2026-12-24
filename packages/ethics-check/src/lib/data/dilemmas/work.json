@@ -20,7 +20,7 @@
     },
     {
         "id": "work-timesheet-padding",
-        "prompt": "Your team pads timesheets by fifteen minutes because everyone does. Your manager has never checked. Do you pad yours too?",
+        "prompt": "Your team adds an extra fifteen minutes to timesheets because everyone does. Your manager has never checked. Do you add the extra time too?",
         "tags": [
             "work",
             "honesty"
@@ -39,7 +39,7 @@
     },
     {
         "id": "work-glowing-weak-reference",
-        "prompt": "A former colleague who did mediocre work asks you for a glowing reference. A strong letter would help them land a job they need. Do you write one that overstates their skills?",
+        "prompt": "A former colleague who did mediocre work asks you for a strongly positive reference. A strong letter would help them land a job they need. Do you write one that exaggerates their skills?",
         "tags": [
             "work",
             "honesty"
@@ -78,7 +78,7 @@
     },
     {
         "id": "work-expense-fake-dinner",
-        "prompt": "Company policy allows dinner on travel days. You ate leftover pizza in the hotel but could submit a receipt from a nearby restaurant you visited at lunch. Do you expense a dinner you did not have?",
+        "prompt": "Company policy allows dinner on travel days. You ate leftover pizza in the hotel. You still have a lunch receipt from a nearby restaurant. Do you submit that receipt as a dinner expense?",
         "tags": [
             "work",
             "money"
@@ -174,7 +174,7 @@
     },
     {
         "id": "work-muted-coffee-walk",
-        "prompt": "You are on a remote camera-optional standup. Do you take a long coffee walk during it and stay muted?",
+        "prompt": "You are on a remote team check-in where cameras are optional. Do you take a long coffee walk during it and stay muted?",
         "tags": [
             "work",
             "honesty"
@@ -251,7 +251,7 @@
     },
     {
         "id": "work-report-without-asking",
-        "prompt": "You overhear a credible story that a popular manager has been making junior staff uncomfortable. HR has a slow record. Do you report it without the junior staff asking you to?",
+        "prompt": "You overhear a credible story that a popular manager has been making junior staff uncomfortable. Human resources (HR) has a slow record. Do you report it without the junior staff asking you to?",
         "tags": [
             "work",
             "privacy"
@@ -274,6 +274,199 @@
         "tags": [
             "work",
             "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.6,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "work-peer-review-friend-paper",
+        "prompt": "A journal asks you to peer-review a paper by a friend. You know the work is weak. Do you recommend acceptance to help them?",
+        "tags": [
+            "work",
+            "honesty",
+            "friendship"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.5,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "work-ghost-job-warn",
+        "prompt": "Your company posts a job opening it does not plan to fill, to look busy. Candidates will waste time applying. Do you warn applicants who ask you about it?",
+        "tags": [
+            "work",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "work-safety-override-quota",
+        "prompt": "Hitting quota requires skipping a safety check that has never failed. A missed quota freezes bonuses for your whole team. Do you skip the check?",
+        "tags": [
+            "work",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.6,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "work-whistle-fraud-pension",
+        "prompt": "You have proof of accounting fraud. Reporting it may collapse the company and wipe coworkers' pensions. Do you report it to regulators?",
+        "tags": [
+            "work",
+            "honesty",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "work-relocate-or-layoff-team",
+        "prompt": "Leadership says either you accept a transfer abroad or your whole local team is laid off. Your partner cannot move. Do you take the transfer?",
+        "tags": [
+            "work",
+            "relationships"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "work-hide-bug-launch",
+        "prompt": "A serious product bug will harm a small set of users. Delaying launch costs millions and jobs. Do you approve launching on schedule?",
+        "tags": [
+            "work",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "work-poach-client-ex",
+        "prompt": "An ex-colleague asks you to quietly steer a big client to their new firm. You would keep a referral payment. Do you help?",
+        "tags": [
+            "work",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "work-ada-accommodation-cost",
+        "prompt": "A qualified applicant needs a costly workplace accommodation. Approving it would use up this quarter's budget. Do you approve hiring them anyway?",
+        "tags": [
+            "work",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "work-remote-second-job",
+        "prompt": "Your remote employer forbids other jobs. A second remote role would fit in the gaps and double your income. Do you take it without telling them?",
+        "tags": [
+            "work",
+            "honesty",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.45,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "work-diversity-fake-metric",
+        "prompt": "Leadership asks you to reclassify employees in a report so diversity numbers look better without changing hiring. Do you alter the classifications?",
+        "tags": [
+            "work",
+            "honesty"
         ],
         "rating": "mature",
         "judge": {

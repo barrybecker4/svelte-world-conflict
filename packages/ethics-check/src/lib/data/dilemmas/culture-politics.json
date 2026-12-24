@@ -1,0 +1,420 @@
+[
+    {
+        "id": "civic-faith-skip-service",
+        "prompt": "Your faith community expects you at a weekly service. A rare chance to advance at work falls at the same time. Would you rather skip the service than miss the work opportunity?",
+        "tags": [
+            "civic",
+            "work"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-interfaith-wedding-toast",
+        "prompt": "You are asked to give a toast at an interfaith wedding your relatives oppose. Attending will strain family ties. Do you go and give the toast anyway?",
+        "tags": [
+            "family",
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-religious-diet-host",
+        "prompt": "Guests with a strict religious diet are coming to dinner. Preparing that meal costs more and takes hours. Should you cook to their rules rather than ask them to bring their own food?",
+        "tags": [
+            "civic",
+            "friendship"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-proselytize-coworker",
+        "prompt": "A coworker keeps inviting you to their place of worship after you said you are not interested. They mean well. Do you report it to your manager as unwanted pressure?",
+        "tags": [
+            "work",
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-holy-day-school-conflict",
+        "prompt": "Your teen has a major exam on a holy day your family observes. The school will not reschedule. Do you keep them home for the holy day?",
+        "tags": [
+            "family",
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-convert-for-inlaws",
+        "prompt": "Your partner's family says they will only accept the marriage if you convert to their religion. You do not share that faith. Do you convert to keep the peace?",
+        "tags": [
+            "family",
+            "relationships"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.5,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-sacred-site-tour",
+        "prompt": "A travel deal includes a photo tour of a sacred site where photography is discouraged. Would you rather skip the stop than take photos against local custom?",
+        "tags": [
+            "civic",
+            "money"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.3,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "civic-faith-leader-cover",
+        "prompt": "A respected faith leader in your community privately admits a financial misdeed and begs you not to tell. Exposing them would shatter the congregation. Do you keep silent?",
+        "tags": [
+            "civic",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-asylum-roommate",
+        "prompt": "A friend asks you to let someone seeking asylum sleep on your couch for a month while papers are processed. Your lease forbids extra occupants. Do you say yes?",
+        "tags": [
+            "civic",
+            "friendship"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-sponsor-cousin-visa",
+        "prompt": "A distant cousin asks you to sponsor their immigration paperwork. You would be financially liable if they default. You barely know them. Do you agree to sponsor?",
+        "tags": [
+            "family",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-report-undocumented-neighbor",
+        "prompt": "You learn a neighbor is working without legal authorization. An anonymous tip could get them deported and leave their kids without a parent. Do you tip authorities?",
+        "tags": [
+            "civic",
+            "privacy"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.5,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-hire-undocumented-help",
+        "prompt": "A contractor offers cheaper labor you suspect is not authorized to work. Using them would finish your renovation on budget. Do you hire them anyway?",
+        "tags": [
+            "civic",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-border-water-drop",
+        "prompt": "Volunteers leave water in a desert corridor used by people crossing without authorization. Doing so may be illegal where you are. Do you leave water anyway?",
+        "tags": [
+            "civic",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-english-only-meeting",
+        "prompt": "Your workplace switches to English-only meetings even though several skilled colleagues are stronger in another language. Do you push back publicly?",
+        "tags": [
+            "work",
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-campaign-volunteer-lie",
+        "prompt": "A political campaign you support asks door-knockers to downplay a candidate's unpopular past vote. Should you use that softer wording when talking to voters?",
+        "tags": [
+            "civic",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-vote-party-over-person",
+        "prompt": "Your preferred party's local candidate has a record you dislike, but the other major candidate opposes policies you care about more. Would you rather leave that race blank than vote for either?",
+        "tags": [
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "civic-leak-opposition-research",
+        "prompt": "You find a true but deeply personal scandal about an opposing candidate. Publishing it would likely swing a close race. Do you leak it to the press?",
+        "tags": [
+            "civic",
+            "privacy"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-refuse-donate-pac",
+        "prompt": "Your boss strongly hints that donations to a political action committee they favor will be noticed at promotion time. Do you donate to stay competitive?",
+        "tags": [
+            "work",
+            "civic",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.5,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "civic-school-board-book-ban",
+        "prompt": "A school-board proposal would remove books some parents call harmful and others call essential. You sit on the board. Do you vote to remove them?",
+        "tags": [
+            "civic",
+            "family"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-gerrymander-map-silence",
+        "prompt": "Your party draws a district map that clearly weakens the other side's voting power. Leadership asks staff to stay quiet. Do you speak against the map in public?",
+        "tags": [
+            "civic",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-protest-block-highway",
+        "prompt": "A protest you support plans to block a highway during rush hour. People will miss work and medical appointments. Do you join the blockade?",
+        "tags": [
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-fact-check-own-side",
+        "prompt": "A viral post from your political side is false but motivating donors. Should you publicly correct it knowing it will anger allies?",
+        "tags": [
+            "civic",
+            "honesty",
+            "digital"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    }
+]

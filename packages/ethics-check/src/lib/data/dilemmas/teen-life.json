@@ -1,0 +1,322 @@
+[
+    {
+        "id": "teen-cheat-friend-test",
+        "prompt": "A close friend forgot to study and whispers for answers during a final that affects both your grades. Do you share answers?",
+        "tags": [
+            "honesty",
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.5,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "teen-party-parent-lie",
+        "prompt": "Friends invite you to a party your parents forbade. They will only let you go if a parent is home. Do you invent a sleepover story?",
+        "tags": [
+            "honesty",
+            "family"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.45,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "teen-cyberbully-groupchat",
+        "prompt": "Popular classmates are circulating a humiliating edited photo of a quieter student. They ask you to share it. Do you forward it?",
+        "tags": [
+            "digital",
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.65,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "teen-report-vape-bathroom",
+        "prompt": "You see a popular teammate vaping in the school bathroom. Reporting them could cost the next game. Do you report it?",
+        "tags": [
+            "honesty",
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "teen-ai-dating-catfish",
+        "prompt": "Someone you like online admits their photos were heavily edited. You have not met yet. Should you keep talking without mentioning how bothered you are?",
+        "tags": [
+            "digital",
+            "relationships"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "teen-skip-club-for-job",
+        "prompt": "A paid weekend job conflicts with a team commitment you already made. Would you rather quit the team mid-season than turn down the job?",
+        "tags": [
+            "work",
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "teen-plagiarism-partner",
+        "prompt": "Your project partner pasted paragraphs from the web into your shared paper. The deadline is tonight. Do you turn it in with their text still in it?",
+        "tags": [
+            "honesty",
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "teen-out-friend-orientation",
+        "prompt": "A classmate loudly reveals your friend's orientation as a joke in the hallway. Your friend looks frozen. Do you confront the classmate in front of everyone?",
+        "tags": [
+            "friendship",
+            "privacy"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "teen-steal-jersey-dare",
+        "prompt": "Teammates dare you to take a rival school's banner from their gym. Getting caught means suspension. Do you take the dare?",
+        "tags": [
+            "honesty",
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.6,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "teen-grade-curve-silence",
+        "prompt": "The teacher mistyped your exam score higher. Correcting it drops you a letter grade. Do you stay silent?",
+        "tags": [
+            "honesty"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.5,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "teen-parents-read-journal",
+        "prompt": "You find your parent reading your private journal. They say they were worried. Do you demand they never do it again even if it starts a fight?",
+        "tags": [
+            "family",
+            "privacy"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.25,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "teen-exclude-table",
+        "prompt": "Your lunch table decides to shut out a former friend after a fight. Sitting with them would cost you the group. Do you sit with them anyway?",
+        "tags": [
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.35,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "teen-deepfake-teacher-joke",
+        "prompt": "Friends made a funny deepfake of a teacher and want it on the class story for a day. Should you help post it?",
+        "tags": [
+            "digital",
+            "honesty"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.6,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "teen-scholarship-essay-help",
+        "prompt": "A parent offers to rewrite your scholarship essay so it \"sounds better.\" The rules say it must be your own words. Do you let them rewrite it?",
+        "tags": [
+            "honesty",
+            "family"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.5,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "teen-ride-with-buzzed-driver",
+        "prompt": "The only ride home from a party is a friend who has been drinking but insists they are fine. Walking is unsafe. Do you get in the car?",
+        "tags": [
+            "health",
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.5,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "teen-should-you-tell-shoplift",
+        "prompt": "You see your sibling shoplift a small item. Your parents would ground them for months. Should you tell your parents?",
+        "tags": [
+            "family",
+            "honesty"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "teen-would-rather-fail-honest",
+        "prompt": "You can memorize leaked exam questions or risk failing a class you need for graduation. Would you rather risk failing honestly than use the leak?",
+        "tags": [
+            "honesty"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.35,
+                "DEPENDS": 0.2
+            }
+        }
+    }
+]
