@@ -16,17 +16,26 @@
 
     let selectedRatings = $state<ContentRating[]>([]);
     let selectedTags = $state<string[]>([]);
+    let tagsOpen = $state(false);
     let wasOpen = $state(false);
 
     $effect(() => {
         if (open && !wasOpen) {
             selectedRatings = [...initialRatings];
             selectedTags = [...initialTags];
+            tagsOpen = initialTags.length > 0;
         }
         wasOpen = open;
     });
 
     const matching = $derived(listDilemmasByRatings(selectedRatings, selectedTags));
+    const tagsSummary = $derived(
+        selectedTags.length === 0
+            ? 'All tags'
+            : selectedTags.length === 1
+              ? tagLabel(selectedTags[0]!)
+              : `${selectedTags.length} selected`
+    );
 
     function toggleTag(tag: string) {
         if (selectedTags.includes(tag)) {
@@ -66,7 +75,7 @@
         >
             <Panel variant="dark" size="md" customClass="preview-panel">
                 <h2 id="preview-cards-title" class="dialog-title">Preview cards</h2>
-                <p class="dialog-hint">Check ratings and tags to narrow the list. Leave a group empty to show all.</p>
+                <p class="dialog-hint">Leave a filter group empty to show every card in that group.</p>
                 <div class="filters">
                     <fieldset class="tags">
                         <legend>Content rating</legend>
@@ -84,22 +93,28 @@
                             {/each}
                         </div>
                     </fieldset>
-                    <fieldset class="tags">
-                        <legend>Tags</legend>
-                        <div class="tag-grid">
-                            {#each ALL_TAGS as tag}
-                                <label class="tag">
-                                    <input
-                                        type="checkbox"
-                                        checked={selectedTags.includes(tag)}
-                                        data-testid="preview-tag-{tag}"
-                                        onchange={() => toggleTag(tag)}
-                                    />
-                                    {tagLabel(tag)}
-                                </label>
-                            {/each}
-                        </div>
-                    </fieldset>
+                    <details class="tags-disclosure" bind:open={tagsOpen} data-testid="preview-tags">
+                        <summary data-testid="preview-tags-toggle">
+                            <span>Tags</span>
+                            <span class="tags-summary">{tagsSummary}</span>
+                        </summary>
+                        <fieldset class="tags">
+                            <legend class="sr-only">Optional tag filter</legend>
+                            <div class="tag-grid">
+                                {#each ALL_TAGS as tag}
+                                    <label class="tag">
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedTags.includes(tag)}
+                                            data-testid="preview-tag-{tag}"
+                                            onchange={() => toggleTag(tag)}
+                                        />
+                                        {tagLabel(tag)}
+                                    </label>
+                                {/each}
+                            </div>
+                        </fieldset>
+                    </details>
                 </div>
                 <p class="count" data-testid="preview-count">
                     {matching.length}
@@ -142,14 +157,15 @@
         align-items: center;
         justify-content: center;
         z-index: calc(var(--z-modal, 1500) + 100);
-        padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
-            max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+        padding: max(0.5rem, env(safe-area-inset-top, 0px)) max(0.5rem, env(safe-area-inset-right, 0px))
+            max(0.5rem, env(safe-area-inset-bottom, 0px)) max(0.5rem, env(safe-area-inset-left, 0px));
         box-sizing: border-box;
     }
 
     .dialog-wrap {
-        width: min(100%, 40rem);
-        max-height: min(90dvh, 44rem);
+        width: min(100%, 56rem);
+        height: min(94dvh, 56rem);
+        max-height: min(94dvh, 56rem);
         display: flex;
         flex-direction: column;
         min-height: 0;
@@ -158,8 +174,9 @@
     :global(.preview-panel) {
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
-        max-height: min(90dvh, 44rem);
+        gap: 0.6rem;
+        height: 100%;
+        max-height: min(94dvh, 56rem);
         min-height: 0;
         overflow: hidden;
     }
@@ -173,7 +190,7 @@
     }
 
     .dialog-hint {
-        font-size: 0.875rem;
+        font-size: 0.8rem;
         color: #a1a1aa;
         margin: 0;
     }
@@ -181,7 +198,8 @@
     .filters {
         display: flex;
         flex-direction: column;
-        gap: 0.65rem;
+        gap: 0.45rem;
+        flex-shrink: 0;
     }
 
     .tags {
@@ -218,6 +236,64 @@
         white-space: nowrap;
     }
 
+    .tags-disclosure {
+        margin: 0;
+    }
+
+    .tags-disclosure summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 44px;
+        padding: 0.2rem 0;
+        cursor: pointer;
+        list-style: none;
+        color: #e4e4e7;
+        font-size: 0.85rem;
+        font-weight: 600;
+        touch-action: manipulation;
+    }
+
+    .tags-disclosure summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .tags-disclosure summary::after {
+        content: '';
+        flex-shrink: 0;
+        width: 0.45rem;
+        height: 0.45rem;
+        border-right: 2px solid #a1a1aa;
+        border-bottom: 2px solid #a1a1aa;
+        transform: rotate(45deg);
+        margin-top: -0.2rem;
+    }
+
+    .tags-disclosure[open] summary::after {
+        transform: rotate(225deg);
+        margin-top: 0.2rem;
+    }
+
+    .tags-summary {
+        margin-left: auto;
+        font-weight: 500;
+        color: #a1a1aa;
+        font-size: 0.8rem;
+    }
+
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
     .tag input[type='checkbox'] {
         padding: 0;
         min-height: 0;
@@ -240,10 +316,9 @@
         overflow: auto;
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
-        min-height: 6rem;
+        gap: 0.4rem;
+        min-height: 8rem;
         flex: 1 1 auto;
-        max-height: min(40dvh, 22rem);
         -webkit-overflow-scrolling: touch;
     }
 
@@ -251,13 +326,13 @@
         background: #27272a;
         border: 1px solid #3f3f46;
         border-radius: 8px;
-        padding: 0.75rem;
+        padding: 0.55rem 0.7rem;
     }
 
     .prompt {
-        margin: 0 0 0.5rem;
+        margin: 0 0 0.35rem;
         font-size: 0.9rem;
-        line-height: 1.4;
+        line-height: 1.35;
         color: #fafafa;
     }
 
