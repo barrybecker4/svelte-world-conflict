@@ -37,6 +37,17 @@
     }: Props = $props();
 
     let showPreview = $state(false);
+    let tagsOpen = $state(false);
+    let wasOpen = $state(false);
+
+    const tagsSummary = $derived(selectedTags.length === 0 ? 'All tags' : `${selectedTags.length} selected`);
+
+    $effect(() => {
+        if (open && !wasOpen) {
+            tagsOpen = selectedTags.length > 0;
+        }
+        wasOpen = open;
+    });
 
     function toggleTag(tag: string) {
         if (selectedTags.includes(tag)) {
@@ -122,35 +133,46 @@
                             Risqué includes explicit adult content. Not appropriate for children.
                         </p>
                     {/if}
-                    <label class="check">
-                        <input type="checkbox" bind:checked={timersEnabled} data-testid="new-game-timers" />
-                        Enable timer
-                    </label>
-                    {#if timersEnabled}
-                        <label>
-                            Time limit
-                            <select bind:value={timeLimitMinutes} data-testid="new-game-time-limit">
-                                {#each TIME_LIMIT_MINUTES as minutes}
-                                    <option value={minutes}>{minutes} min</option>
+                    <details class="tags-disclosure" bind:open={tagsOpen} data-testid="new-game-tags">
+                        <summary data-testid="new-game-tags-toggle">
+                            <span>Tags</span>
+                            <span class="tags-summary">{tagsSummary}</span>
+                        </summary>
+                        <fieldset class="tags">
+                            <legend class="sr-only">Optional tag filter</legend>
+                            <p class="tags-hint">Leave every tag unchecked to include the whole deck.</p>
+                            <div class="tag-grid">
+                                {#each ALL_TAGS as tag}
+                                    <label class="tag">
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedTags.includes(tag)}
+                                            data-testid="new-game-tag-{tag}"
+                                            onchange={() => toggleTag(tag)}
+                                        />
+                                        {tag}
+                                    </label>
                                 {/each}
-                            </select>
+                            </div>
+                        </fieldset>
+                    </details>
+                    <div class="timer-block">
+                        <p class="field-label">Timer</p>
+                        <label class="check">
+                            <input type="checkbox" bind:checked={timersEnabled} data-testid="new-game-timers" />
+                            Enable timer
                         </label>
-                    {/if}
-                    <fieldset class="tags">
-                        <legend>Tags (optional filter)</legend>
-                        <div class="tag-grid">
-                            {#each ALL_TAGS as tag}
-                                <label class="tag">
-                                    <input
-                                        type="checkbox"
-                                        checked={selectedTags.includes(tag)}
-                                        onchange={() => toggleTag(tag)}
-                                    />
-                                    {tag}
-                                </label>
-                            {/each}
-                        </div>
-                    </fieldset>
+                        {#if timersEnabled}
+                            <label>
+                                Time limit
+                                <select bind:value={timeLimitMinutes} data-testid="new-game-time-limit">
+                                    {#each TIME_LIMIT_MINUTES as minutes}
+                                        <option value={minutes}>{minutes} min</option>
+                                    {/each}
+                                </select>
+                            </label>
+                        {/if}
+                    </div>
                 </div>
                 {#if error}
                     <p class="dialog-err">{error}</p>
@@ -274,18 +296,93 @@
         min-height: 0;
         width: 1.15rem;
         height: 1.15rem;
+        accent-color: var(--game-accent, #f59e0b);
+    }
+
+    .tags-disclosure {
+        margin: 0.15rem 0 0;
+    }
+
+    .tags-disclosure summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 44px;
+        padding: 0.35rem 0;
+        cursor: pointer;
+        list-style: none;
+        color: #e4e4e7;
+        font-size: 0.85rem;
+        font-weight: 600;
+        touch-action: manipulation;
+    }
+
+    .tags-disclosure summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .tags-disclosure summary::after {
+        content: '';
+        flex-shrink: 0;
+        width: 0.45rem;
+        height: 0.45rem;
+        border-right: 2px solid #a1a1aa;
+        border-bottom: 2px solid #a1a1aa;
+        transform: rotate(45deg);
+        margin-top: -0.2rem;
+    }
+
+    .tags-disclosure[open] summary::after {
+        transform: rotate(225deg);
+        margin-top: 0.2rem;
+    }
+
+    .tags-summary {
+        margin-left: auto;
+        font-weight: 500;
+        color: #a1a1aa;
+        font-size: 0.8rem;
+    }
+
+    .tags-hint {
+        margin: 0 0 0.4rem;
+        font-size: 0.75rem;
+        color: #71717a;
+        line-height: 1.35;
+    }
+
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .timer-block {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        margin-top: 0.2rem;
+        padding-top: 0.7rem;
+        border-top: 1px solid #3f3f46;
+    }
+
+    .field-label {
+        margin: 0;
+        font-size: 0.8rem;
+        color: #a1a1aa;
     }
 
     .tags {
         border: none;
-        margin: 0;
+        margin: 0.15rem 0 0.35rem;
         padding: 0;
-    }
-
-    .tags legend {
-        font-size: 0.8rem;
-        color: #a1a1aa;
-        margin-bottom: 0.35rem;
     }
 
     .tag-grid {
