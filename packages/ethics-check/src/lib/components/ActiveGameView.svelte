@@ -3,6 +3,7 @@
     import { Accordion, AccordionItem, Button } from 'shared-ui';
     import { getDilemmaById } from '#lib/core/dilemmaBank.js';
     import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
+    import { attentionCueFromState, nextAttentionCue, type AttentionCueKind } from '#lib/game/attentionCue.js';
     import { cardMotionFromHands, resolvedTurnSnapshot, type CardMotion } from '#lib/game/cardMotion.js';
     import { playUiFromGameState } from '#lib/game/playUi.js';
     import type { GameRecord, Reply, VerdictVote } from '#lib/game/types.js';
@@ -37,6 +38,8 @@
     let previousHand = $state<string[]>([]);
     let hydratedMotion = $state(false);
     let motionTimers: ReturnType<typeof setTimeout>[] = [];
+    let lastAttentionCueKey: string | null = null;
+    let pendingAttentionPlay: AttentionCueKind | null = null;
 
     const cs = $derived(game.ethicsState);
     const active = $derived(cs.active);
@@ -71,7 +74,40 @@
     });
 
     $effect(() => {
-        audioSystem.initializeAudio?.();
+        void audioSystem.initializeAudio().then(() => playPendingAttentionCue());
+    });
+
+    function playPendingAttentionCue() {
+        if (!pendingAttentionPlay) return;
+        if (!audioSystem.getIsEnabled()) {
+            pendingAttentionPlay = null;
+            return;
+        }
+        if (!audioSystem.isAudioEnabled()) return;
+        const sound = pendingAttentionPlay === 'ask' ? SOUNDS.YOUR_TURN : SOUNDS.QUESTION;
+        pendingAttentionPlay = null;
+        playSoundSafe(audioSystem, sound);
+    }
+
+    $effect(() => {
+        const cue = attentionCueFromState(cs, mySlot);
+        const next = nextAttentionCue(lastAttentionCueKey, cue);
+        lastAttentionCueKey = next.lastKey;
+        if (next.play) pendingAttentionPlay = next.play;
+        else if (!cue) pendingAttentionPlay = null;
+        playPendingAttentionCue();
+    });
+
+    $effect(() => {
+        const retry = () => {
+            void audioSystem.initializeAudio().then(() => playPendingAttentionCue());
+        };
+        window.addEventListener('pointerup', retry);
+        window.addEventListener('keydown', retry);
+        return () => {
+            window.removeEventListener('pointerup', retry);
+            window.removeEventListener('keydown', retry);
+        };
     });
 
     $effect(() => {
