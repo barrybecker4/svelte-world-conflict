@@ -11,10 +11,10 @@
         IconButton,
         ToastContainer,
         toast,
-        getRoomConnectionErrorCopy,
         type ConnectionLabel
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
+    import { createScreenWakeLock, type ScreenWakeLockController } from 'multiplayer-framework/client';
     import type { WarfrontState } from '#lib/game/entities/gameTypes.js';
     import type { WarfrontPlayMode } from '#lib/game/playMode.js';
     import type { StructureTypeId } from '#lib/game/constants/structureTypes.js';
@@ -46,7 +46,6 @@
     import { teamLabel } from '#lib/game/teams/teams.js';
     import { shouldOpenTechTreeForSelection } from '#lib/game/research/researchPlant.js';
     import { playerViewPoint } from '#lib/game/ui/spectatorView.js';
-    import { ROOM_WORKER_CONFIG } from '#lib/room-config.js';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const HQ_MINIMAP_PULSE_MS = 4_000;
@@ -56,11 +55,6 @@
      * and keepalive body-size failures (Chrome ~64KB limit).
      */
     const LOCAL_CHECKPOINT_MS = 30_000;
-    const { instructions: ROOM_WORKER_INSTRUCTIONS } = getRoomConnectionErrorCopy({
-        workspacePackage: 'warfront',
-        workerLabel: 'Warfront',
-        localHost: ROOM_WORKER_CONFIG.localHost ?? 'localhost:8793'
-    });
     const RENDERER_INIT_ERROR = 'Failed to initialize the battlefield renderer. Refresh the page and try again.';
 
     interface Props {
@@ -98,8 +92,11 @@
     /** Debounced label: "connecting" until the first open, so the match never starts on "Offline". */
     let connectionLabel = $state<ConnectionLabel>('connecting');
     const connectionTracker = new ConnectionLabelTracker(label => (connectionLabel = label));
+    let reconnectAttempt = $state(0);
+    let wsReconnecting = $state(false);
     let roomError = $state<string | null>(null);
     let rendererReady = $state(false);
+    const wakeLock: ScreenWakeLockController = createScreenWakeLock();
     let techTreeOpen = $state(false);
     let controlsHelpOpen = $state(false);
 
@@ -116,6 +113,14 @@
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState));
+    const showReconnectBanner = $derived(
+        playMode === 'room' &&
+            latestState.phase !== 'finished' &&
+            (connectionLabel === 'connecting' ||
+                connectionLabel === 'reconnecting' ||
+                connectionLabel === 'offline' ||
+                wsReconnecting)
+    );
     const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
     const localEconomy = $derived(localSlotIndex !== null ? latestState.economies[localSlotIndex] : undefined);
     const myPlayerName = $derived(
@@ -305,13 +310,23 @@
             onState: state => {
                 latestState = state;
                 renderer?.setState(state);
+                if (state.phase === 'finished') {
+                    void wakeLock.disable();
+                }
             },
             onVision: next => {
                 vision = next;
                 renderer?.setVision(next);
             },
-            onConnected: connected => connectionTracker.setConnected(connected),
+            onConnected: connected => {
+                connectionTracker.setConnected(connected);
+                if (connected && playMode === 'room' && untrack(() => latestState.phase) !== 'finished') {
+                    void wakeLock.enable();
+                }
+            },
             onRoomError: error => {
+                // Keep the match mounted while auto-reconnect runs. A full-screen Connection
+                // Failed swap destroyed the Pixi host and left no Tap to reconnect control.
                 roomError = error;
                 if (error) connectionTracker.setFailed();
             },
@@ -373,6 +388,10 @@
         });
 
         if (playMode !== 'local') {
+            session.roomClient.onReconnectStatus(status => {
+                reconnectAttempt = status.attempt;
+                wsReconnecting = status.reconnecting;
+            });
             session.roomClient.onRematchCreated(id => {
                 rematchGameId = id;
             });
@@ -383,6 +402,10 @@
             untrack(() => initialState),
             playMode
         );
+
+        if (playMode === 'room' && untrack(() => initialState.phase) !== 'finished') {
+            void wakeLock.enable();
+        }
 
         if (playMode === 'local' && untrack(() => initialState.phase) !== 'finished') {
             checkpointInterval = setInterval(() => {
@@ -418,6 +441,7 @@
         if (minimapInterval) clearInterval(minimapInterval);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         void audioSystem.setBuildHum(false);
+        void wakeLock.disable();
         minimap?.destroy();
         controller?.destroy();
         renderer?.destroy();
@@ -556,15 +580,16 @@
     }
 </script>
 
-{#if roomError}
+{#if roomError === RENDERER_INIT_ERROR}
     <div class="room-error-container" data-testid="room-error">
-        <ConnectionError
-            errorMessage={roomError}
-            instructions={roomError === RENDERER_INIT_ERROR ? '' : ROOM_WORKER_INSTRUCTIONS}
-        />
+        <ConnectionError errorMessage={roomError} instructions="" />
     </div>
 {:else}
-    <div class="game-container" data-testid="game-interface">
+    <div
+        class="game-container"
+        class:connection-degraded={showReconnectBanner}
+        data-testid="game-interface"
+    >
         <div class="research-toasts">
             <ToastContainer />
         </div>
@@ -575,7 +600,8 @@
                     {localSlotIndex}
                     {isSpectating}
                     {hasResigned}
-                    isConnected={connectionLabel === 'live' || connectionLabel === 'reconnecting'}
+                    isConnected={connectionLabel === 'live'}
+                    reconnecting={connectionLabel === 'reconnecting' || wsReconnecting}
                     isConnecting={connectionLabel === 'connecting'}
                     onResign={localSlotIndex !== null ? () => (showResignConfirmModal = true) : undefined}
                     onLeave={handleLeave}
@@ -637,6 +663,34 @@
                         all idle). Space or O toggles the overview. Tab opens the tech tree. Question mark lists all
                         controls. Escape clears the selection.
                     </p>
+
+                    {#if showReconnectBanner}
+                        <div class="reconnect-banner" data-testid="reconnect-banner" role="status">
+                            {#if connectionLabel === 'connecting'}
+                                Connecting to room…
+                            {:else if connectionLabel === 'reconnecting' || wsReconnecting}
+                                Reconnecting…{reconnectAttempt > 0 ? ` (attempt ${reconnectAttempt})` : ''}
+                            {:else}
+                                Connection lost
+                                <button
+                                    type="button"
+                                    class="reconnect-btn"
+                                    data-testid="tap-reconnect"
+                                    onclick={() => session?.roomClient.requestReconnect()}
+                                >
+                                    Tap to reconnect
+                                </button>
+                                <button
+                                    type="button"
+                                    class="reconnect-btn reload-btn"
+                                    data-testid="reload-after-offline"
+                                    onclick={() => location.reload()}
+                                >
+                                    Reload
+                                </button>
+                            {/if}
+                        </div>
+                    {/if}
 
                     {#if rendererReady}
                         <div class="hud-top">
@@ -746,6 +800,42 @@
         flex-direction: column;
         overflow: hidden;
         overscroll-behavior: none;
+    }
+    .game-container.connection-degraded {
+        box-shadow: inset 0 0 0 3px rgba(251, 191, 36, 0.55);
+    }
+    .reconnect-banner {
+        position: absolute;
+        top: 0.75rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        justify-content: center;
+        max-width: min(92%, 28rem);
+        padding: 0.5rem 0.75rem;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(251, 191, 36, 0.45);
+        border-radius: 0.375rem;
+        color: #fde68a;
+        font-size: 0.85rem;
+    }
+    .reconnect-btn {
+        border: 1px solid rgba(52, 211, 153, 0.5);
+        background: #059669;
+        color: #ecfdf5;
+        border-radius: 0.375rem;
+        padding: 0.25rem 0.6rem;
+        cursor: pointer;
+        font-size: 0.8rem;
+    }
+    .reconnect-btn.reload-btn {
+        background: #334155;
+        border-color: rgba(148, 163, 184, 0.5);
+        color: #e2e8f0;
     }
     .research-toasts :global(.toast-container) {
         bottom: auto;

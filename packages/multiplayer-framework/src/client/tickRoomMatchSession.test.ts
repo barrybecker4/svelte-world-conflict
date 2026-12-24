@@ -333,7 +333,7 @@ describe('createTickRoomMatchSession', () => {
         expect(room.requestSnapshot).not.toHaveBeenCalled();
     });
 
-    it('surfaces gapLostMessage when a gap occurs while disconnected', async () => {
+    it('defers offline gaps to a snapshot resync after reconnect instead of a terminal error', async () => {
         const room = createFakeRoom();
         const sync = createFakeSync({ phase: 'playing', actionSeq: 0 });
         sync.setApplyResult('gap');
@@ -347,13 +347,39 @@ describe('createTickRoomMatchSession', () => {
             onRoomError
         });
         await session.start('game-1', 0);
+        expect(room.requestSnapshot).not.toHaveBeenCalled();
         room.emitConnection(false);
         onRoomError.mockClear();
 
         room.emitAction({ type: 'gameAction', seq: 5, action: { type: 'tickFrame' }, timestamp: 0 });
 
         expect(room.requestSnapshot).not.toHaveBeenCalled();
-        expect(onRoomError).toHaveBeenCalledWith(gapLostMessage);
+        expect(onRoomError).not.toHaveBeenCalled();
+
+        room.emitConnection(true);
+
+        expect(onRoomError).toHaveBeenCalledWith(null);
+        expect(room.requestSnapshot).toHaveBeenCalledOnce();
+    });
+
+    it('requests a host snapshot whenever the room reconnects during play', async () => {
+        const room = createFakeRoom();
+        const sync = createFakeSync({ phase: 'playing', actionSeq: 0 });
+        const session = createTickRoomMatchSession({
+            room,
+            sync,
+            offlineMessage,
+            gapLostMessage,
+            onConnected: vi.fn(),
+            onRoomError: vi.fn()
+        });
+        await session.start('game-1', 0);
+        expect(room.requestSnapshot).not.toHaveBeenCalled();
+
+        room.emitConnection(false);
+        room.emitConnection(true);
+
+        expect(room.requestSnapshot).toHaveBeenCalledOnce();
     });
 
     it('submit forwards to the room and destroy disconnects', async () => {
