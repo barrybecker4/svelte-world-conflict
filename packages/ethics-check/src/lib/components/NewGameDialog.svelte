@@ -241,7 +241,7 @@
         gap: 0.65rem;
     }
 
-    .dialog-fields label {
+    .dialog-fields label:not(.tag):not(.check) {
         display: flex;
         flex-direction: column;
         gap: 0.25rem;
@@ -249,7 +249,7 @@
         color: #a1a1aa;
     }
 
-    .dialog-fields input,
+    .dialog-fields input:not([type='checkbox']),
     .dialog-fields select {
         padding: 0.55rem 0.65rem;
         border-radius: 0.375rem;
@@ -297,16 +297,26 @@
     .tag {
         display: inline-flex;
         flex-direction: row;
-        gap: 0.35rem;
+        gap: 0.4rem;
         align-items: center;
         font-size: 0.85rem;
         color: #e4e4e7;
         background: #27272a;
-        padding: 0.45rem 0.7rem;
+        padding: 0.4rem 0.7rem;
         min-height: 44px;
         border-radius: 999px;
         box-sizing: border-box;
         touch-action: manipulation;
+        white-space: nowrap;
+    }
+
+    .tag input[type='checkbox'] {
+        padding: 0;
+        min-height: 0;
+        width: 1.15rem;
+        height: 1.15rem;
+        flex-shrink: 0;
+        accent-color: var(--game-accent, #f59e0b);
     }
 
     .dialog-err {
