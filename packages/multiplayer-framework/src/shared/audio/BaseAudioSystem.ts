@@ -401,12 +401,15 @@ export class BaseAudioSystem {
             if (!this.audioContext) {
                 this.audioContext = this.createAudioContext();
             }
-            this.primeAudioOutput(this.audioContext);
-            if (this.audioContext.state === 'suspended') {
+            const liveState = this.audioContext.state as string;
+            // Resume before priming: iOS ignores start() on a still-suspended context,
+            // and later SFX stay silent unless a gesture-time start actually ran.
+            if (liveState === 'suspended' || liveState === 'interrupted') {
                 this.gestureResumePromise = this.audioContext.resume().finally(() => {
                     this.gestureResumePromise = null;
                 });
             }
+            this.primeAudioOutput(this.audioContext);
             this.isInitialized = true;
             this.onUserGesture?.();
         } catch (error) {
@@ -493,7 +496,8 @@ export class BaseAudioSystem {
             return;
         }
 
-        if (this.audioContext?.state === 'suspended') {
+        const existingState = this.audioContext?.state as string | undefined;
+        if (existingState === 'suspended' || existingState === 'interrupted') {
             this.unlockListenerAdded = false;
         }
 

@@ -140,6 +140,41 @@ describe('BaseAudioSystem.unlockFromUserGesture', () => {
         expect(instances[0]!.resume).toHaveBeenCalled();
     });
 
+    it('resumes before priming output so iOS honors the gesture start()', () => {
+        const order: string[] = [];
+        class FakeAudioContext {
+            state = 'suspended';
+            sampleRate = 44100;
+            destination = {};
+            close = vi.fn().mockResolvedValue(undefined);
+            resume = vi.fn().mockImplementation(async function (this: { state: string }) {
+                order.push('resume');
+                this.state = 'running';
+            });
+            createBuffer = vi.fn(() => ({
+                getChannelData: () => new Float32Array(1)
+            }));
+            createBufferSource = vi.fn(() => ({
+                buffer: null as unknown,
+                connect: vi.fn(),
+                start: vi.fn(() => {
+                    order.push('start');
+                })
+            }));
+        }
+        vi.stubGlobal('AudioContext', FakeAudioContext);
+        vi.stubGlobal('window', {
+            AudioContext: FakeAudioContext,
+            webkitAudioContext: FakeAudioContext
+        });
+        vi.stubGlobal('navigator', { userActivation: { isActive: true } });
+
+        const audio = new BaseAudioSystem();
+        audio.unlockFromUserGesture();
+
+        expect(order).toEqual(['resume', 'start']);
+    });
+
     it('unlocks during initializeAudio when called inside transient activation', async () => {
         const { instances } = stubAudioGlobals({ userActivationActive: true });
         vi.stubGlobal('document', { addEventListener: vi.fn() });
@@ -240,5 +275,52 @@ describe('ConfigDrivenAudioSystem.playSound', () => {
         await audio.playSound('click');
 
         expect(instances[0]!.resume).toHaveBeenCalled();
+    });
+
+    it('resumes an interrupted context when resumeIfSuspended is set', async () => {
+        const starts: number[] = [];
+        class FakeAudioContext {
+            state = 'interrupted';
+            sampleRate = 44100;
+            destination = {};
+            close = vi.fn().mockResolvedValue(undefined);
+            resume = vi.fn().mockImplementation(async function (this: { state: string }) {
+                this.state = 'running';
+            });
+            createBuffer = vi.fn(() => ({
+                getChannelData: () => new Float32Array(8)
+            }));
+            createBufferSource = vi.fn(() => ({
+                buffer: null as unknown,
+                connect: vi.fn(),
+                start: vi.fn(() => {
+                    starts.push(1);
+                })
+            }));
+        }
+        vi.stubGlobal('AudioContext', FakeAudioContext);
+        vi.stubGlobal('window', {
+            AudioContext: FakeAudioContext,
+            webkitAudioContext: FakeAudioContext
+        });
+        vi.stubGlobal('navigator', {});
+        vi.stubGlobal('document', { addEventListener: vi.fn() });
+
+        const audio = new ConfigDrivenAudioSystem(
+            { click: { type: 'note', frequencies: [{ t: 0, p: 440, d: 1 }], volume: 0.5, length: 0.1 } },
+            { resumeIfSuspended: true }
+        );
+        // Seed a live context the way a prior gesture would, then simulate iOS interruption.
+        audio.unlockFromUserGesture();
+        const ctx = (audio as unknown as { audioContext: { state: string; resume: ReturnType<typeof vi.fn> } })
+            .audioContext;
+        ctx.state = 'interrupted';
+        starts.length = 0;
+        ctx.resume.mockClear();
+
+        await audio.playSound('click');
+
+        expect(ctx.resume).toHaveBeenCalled();
+        expect(starts.length).toBeGreaterThan(0);
     });
 });

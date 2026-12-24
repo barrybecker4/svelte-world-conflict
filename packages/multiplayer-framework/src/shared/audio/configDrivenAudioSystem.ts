@@ -1,5 +1,5 @@
 import type { SoundConfig } from './audioTypes';
-import { BaseAudioSystem, type BaseAudioSystemOptions } from './BaseAudioSystem';
+import { BaseAudioSystem, ensurePlaybackAudioSession, type BaseAudioSystemOptions } from './BaseAudioSystem';
 import { logger } from '../platform/logger';
 
 export interface ConfigDrivenAudioSystemOptions extends BaseAudioSystemOptions {
@@ -23,11 +23,16 @@ export class ConfigDrivenAudioSystem<TSound extends string> extends BaseAudioSys
     async playSound(soundType: TSound | string): Promise<void> {
         if (!this.getIsEnabled()) return;
 
+        ensurePlaybackAudioSession();
         await this.initializeAudio();
 
-        if (this.audioContext?.state === 'suspended') {
+        const needsResume = (state: string | undefined) =>
+            state !== undefined && state !== 'running' && state !== 'closed';
+
+        if (needsResume(this.audioContext?.state as string | undefined)) {
             // Prefer the gesture-blessed resume when unlock just ran; otherwise fall back
             // to resume() so SFX can still start once iOS allows it (resumeIfSuspended).
+            // iPhone reports "interrupted" after lock/tab switch, not only "suspended".
             if (this.gestureResumePromise) {
                 try {
                     await this.gestureResumePromise;
@@ -35,14 +40,14 @@ export class ConfigDrivenAudioSystem<TSound extends string> extends BaseAudioSys
                     return;
                 }
             }
-            if (this.resumeIfSuspended && this.audioContext?.state === 'suspended') {
+            if (this.resumeIfSuspended && needsResume(this.audioContext?.state as string | undefined)) {
                 try {
-                    await this.audioContext.resume();
+                    await this.audioContext!.resume();
                 } catch {
                     return;
                 }
             }
-            if (this.audioContext?.state === 'suspended') return;
+            if (needsResume(this.audioContext?.state as string | undefined)) return;
         }
 
         const config = this.configs[soundType as TSound];
