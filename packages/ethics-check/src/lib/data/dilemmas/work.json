@@ -325,5 +325,159 @@
                 "DEPENDS": 0.25
             }
         }
+    },
+    {
+        "id": "work-safety-override-quota",
+        "prompt": "Hitting quota requires skipping a safety check that has never failed. A missed quota freezes bonuses for your whole team. Do you skip the check?",
+        "tags": [
+            "work",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.6,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "work-whistle-fraud-pension",
+        "prompt": "You have proof of accounting fraud. Reporting it may collapse the company and wipe coworkers' pensions. Do you report it to regulators?",
+        "tags": [
+            "work",
+            "honesty",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "work-relocate-or-layoff-team",
+        "prompt": "Leadership says either you accept a transfer abroad or your whole local team is laid off. Your partner cannot move. Do you take the transfer?",
+        "tags": [
+            "work",
+            "relationships"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "work-hide-bug-launch",
+        "prompt": "A serious product bug will harm a small set of users. Delaying launch costs millions and jobs. Do you approve launching on schedule?",
+        "tags": [
+            "work",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "work-poach-client-ex",
+        "prompt": "An ex-colleague asks you to quietly steer a big client to their new firm. You would keep a finder's fee. Do you help?",
+        "tags": [
+            "work",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "work-ada-accommodation-cost",
+        "prompt": "A qualified applicant needs a costly workplace accommodation. Approving it blows this quarter's budget. Do you approve hiring them anyway?",
+        "tags": [
+            "work",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "work-remote-second-job",
+        "prompt": "Your remote employer forbids other jobs. A second remote role would fit in the gaps and double your income. Do you take it without telling them?",
+        "tags": [
+            "work",
+            "honesty",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.45,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "work-diversity-fake-metric",
+        "prompt": "Leadership asks you to reclassify employees in a report so diversity numbers look better without changing hiring. Do you alter the classifications?",
+        "tags": [
+            "work",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.6,
+                "DEPENDS": 0.15
+            }
+        }
     }
 ]

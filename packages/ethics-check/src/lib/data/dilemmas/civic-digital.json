@@ -77,8 +77,8 @@
         }
     },
     {
-        "id": "civic-hotel-lobby-wifi",
-        "prompt": "A hotel lobby offers free wifi for registered guests only. You are not staying there. Do you sit in the lobby and use it anyway?",
+        "id": "civic-coffee-shop-wifi-freeload",
+        "prompt": "A coffee shop's wifi terms say customers only. You want to use the internet, but you do not want to buy one of their overpriced drinks. Do you connect from just outside the shop?",
         "tags": [
             "digital",
             "civic"
@@ -401,6 +401,177 @@
                 "YES": 0.4,
                 "NO": 0.4,
                 "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "civic-jury-nullify",
+        "prompt": "On a jury you believe the defendant broke the law but that the law is unjust. Should you vote to acquit anyway?",
+        "tags": [
+            "civic",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-draft-dodge-wealth",
+        "prompt": "In a crisis, wealthy families buy ways out of a mandatory service draft. You can afford the same escape. Do you buy your way out?",
+        "tags": [
+            "civic",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-climate-pipeline-job",
+        "prompt": "A pipeline project would bring your town hundreds of jobs but risk local water. You have a decisive local vote. Do you vote yes for the pipeline?",
+        "tags": [
+            "civic",
+            "work"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.4,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "civic-anonymous-crime-tip-reward",
+        "prompt": "An anonymous tip could catch a violent suspect and pay a large reward. The tip would also expose a relative who only helped after the fact. Do you tip?",
+        "tags": [
+            "civic",
+            "family"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-library-filter-kids",
+        "prompt": "Your public library can install aggressive content filters that also block useful health information for teens. Do you support installing the filters?",
+        "tags": [
+            "civic",
+            "digital"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-reparations-tax-hike",
+        "prompt": "A ballot measure funds historical reparations through a tax increase that hits your household hard. Do you vote for the measure?",
+        "tags": [
+            "civic",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-sanctuary-city-tip",
+        "prompt": "Your city limits cooperation with immigration enforcement. You see a workplace raid about to miss someone hiding next door. Do you tip the agents?",
+        "tags": [
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-church-politics-pulpit",
+        "prompt": "Your congregation's tax-exempt status forbids campaigning. A leader plans an explicit endorse-from-the-pulpit speech. Do you warn them you will report it?",
+        "tags": [
+            "civic",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-would-rather-tax-audit-friend",
+        "prompt": "A friend brags about illegal tax tricks and asks you to use the same accountant. Would you rather report the scheme than stay quiet and keep the friendship?",
+        "tags": [
+            "friendship",
+            "civic",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
             }
         }
     }

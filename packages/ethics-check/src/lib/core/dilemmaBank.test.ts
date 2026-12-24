@@ -73,7 +73,10 @@ describe('catalog coverage', () => {
             const prompt = d.prompt.trim();
             expect(prompt.length, `${d.id} empty prompt`).toBeGreaterThan(0);
             expect(prompt.endsWith('?'), `${d.id} should end with ?`).toBe(true);
-            expect(/\bdo you\b/i.test(prompt), `${d.id} should ask Do you…`).toBe(true);
+            expect(
+                /\b(do you|should you|would you rather)\b/i.test(prompt),
+                `${d.id} should ask Do you / Should you / Would you rather…`
+            ).toBe(true);
             expect(d.tags.length, `${d.id} needs tags`).toBeGreaterThan(0);
             expect(
                 d.tags.every(t => knownTags.has(t)),

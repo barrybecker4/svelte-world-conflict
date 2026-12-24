@@ -322,5 +322,100 @@
                 "DEPENDS": 0.15
             }
         }
+    },
+    {
+        "id": "rel-open-up-after-affair",
+        "prompt": "After your partner's affair, they propose an open relationship instead of breaking up. You still love them. Do you agree to open the relationship?",
+        "tags": [
+            "relationships",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.4,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "rel-hide-debt-engagement",
+        "prompt": "You are about to get engaged. You have large secret debt that would change the plans. Do you disclose the debt before proposing?",
+        "tags": [
+            "relationships",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.25,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "rel-friend-custody-lie",
+        "prompt": "A close friend in a custody fight asks you to claim you saw the other parent drunk. You did not. Do you lie for them in a statement?",
+        "tags": [
+            "friendship",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.65,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "rel-break-confidence-abuse",
+        "prompt": "A friend confides that their partner hit them and swears you to secrecy. You think they are in danger. Do you tell someone who can help?",
+        "tags": [
+            "friendship",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.2,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "rel-would-rather-distance-parents",
+        "prompt": "Your parents insult your partner every visit. Would you rather cut contact with your parents than keep exposing your partner to that?",
+        "tags": [
+            "family",
+            "relationships"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
     }
 ]

@@ -322,5 +322,119 @@
                 "DEPENDS": 0.25
             }
         }
+    },
+    {
+        "id": "family-surrogate-keep-baby",
+        "prompt": "You are a surrogate. Late in pregnancy you bond with the baby and want to keep it. The intended parents have paid everything. Do you try to keep the child?",
+        "tags": [
+            "family",
+            "relationships"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.5,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "family-dna-affair-child",
+        "prompt": "A home DNA kit shows your child is not biologically related to your partner, who does not know. Do you tell your partner?",
+        "tags": [
+            "family",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.25,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-refuse-care-abusive-parent",
+        "prompt": "An abusive parent now needs daily care and asks to move in. No other relative will help. Do you take them in?",
+        "tags": [
+            "family",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.4,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-inheritance-charity-cut",
+        "prompt": "A parent's will leaves almost everything to charity, cutting out siblings who expected support. You are executor. Do you challenge the will?",
+        "tags": [
+            "family",
+            "money"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "family-teen-transition-secret",
+        "prompt": "Your teenager asks you to use a new name and pronouns at home but hide it from grandparents who would cut contact. Do you agree to hide it?",
+        "tags": [
+            "family",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "family-passive-euthanasia-meds",
+        "prompt": "A parent in agony asks you to withhold their next dose of life-prolonging medication so they can die sooner. The law where you are is unclear. Do you withhold it?",
+        "tags": [
+            "family",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
+        }
     }
 ]

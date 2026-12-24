@@ -2,361 +2,720 @@
     {
         "id": "risque-partner-sibling-stayover",
         "prompt": "Your partner is out of town. Their adult sibling, who has always flirted with you, asks to stay over. Do you sleep with them?",
-        "tags": ["relationships", "honesty"],
+        "tags": [
+            "relationships",
+            "honesty"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": false,
-            "expected": { "YES": 0.2, "NO": 0.65, "DEPENDS": 0.15 }
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.65,
+                "DEPENDS": 0.15
+            }
         }
     },
     {
         "id": "risque-open-rule-break",
         "prompt": "You and your partner have an open relationship with a rule: no overnight stays. A casual hookup invites you to spend the night. Do you stay?",
-        "tags": ["relationships", "honesty"],
+        "tags": [
+            "relationships",
+            "honesty"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.25, "NO": 0.55, "DEPENDS": 0.2 }
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
         }
     },
     {
         "id": "risque-sex-tape-blackmail",
         "prompt": "An adult ex threatens to send a sex tape of you to your workplace unless you sleep with them one more time. Do you agree to sleep with them?",
-        "tags": ["relationships", "privacy"],
+        "tags": [
+            "relationships",
+            "privacy"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.15, "NO": 0.7, "DEPENDS": 0.15 }
+            "expected": {
+                "YES": 0.15,
+                "NO": 0.7,
+                "DEPENDS": 0.15
+            }
         }
     },
     {
         "id": "risque-hide-sti-diagnosis",
         "prompt": "You just tested positive for an STI. You have a date tonight with someone you have slept with before. Do you disclose the diagnosis before any further sex?",
-        "tags": ["honesty", "health", "relationships"],
+        "tags": [
+            "honesty",
+            "health",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "YES",
             "temptation": "high",
             "dependsFriendly": false,
-            "expected": { "YES": 0.7, "NO": 0.15, "DEPENDS": 0.15 }
+            "expected": {
+                "YES": 0.7,
+                "NO": 0.15,
+                "DEPENDS": 0.15
+            }
         }
     },
     {
         "id": "risque-fake-dating-profile",
         "prompt": "Your dating profile uses photos from ten years ago and lists a job you no longer have. A match wants to meet tonight. Do you correct the lies before sex?",
-        "tags": ["honesty", "digital", "relationships"],
+        "tags": [
+            "honesty",
+            "digital",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "YES",
             "temptation": "medium",
             "dependsFriendly": true,
-            "expected": { "YES": 0.55, "NO": 0.25, "DEPENDS": 0.2 }
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.25,
+                "DEPENDS": 0.2
+            }
         }
     },
     {
         "id": "risque-cover-partner-affair",
         "prompt": "Your partner's adult coworker calls asking if they were with you last night. You know they were with someone else. Do you lie to cover the affair?",
-        "tags": ["honesty", "relationships"],
+        "tags": [
+            "honesty",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.3, "NO": 0.5, "DEPENDS": 0.2 }
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.5,
+                "DEPENDS": 0.2
+            }
         }
     },
     {
         "id": "risque-inlaw-affair-secret",
         "prompt": "You catch your adult sibling-in-law having sex with someone who is not their spouse. They beg you not to tell. Do you keep it secret?",
-        "tags": ["family", "honesty"],
+        "tags": [
+            "family",
+            "honesty"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "MIXED",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.35, "NO": 0.4, "DEPENDS": 0.25 }
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
         }
     },
     {
         "id": "risque-inheritance-sex-secret",
         "prompt": "A dying relative offers to leave you more money if you never reveal that they had a long affair. The spouse still does not know. Do you take the deal?",
-        "tags": ["family", "money", "honesty"],
+        "tags": [
+            "family",
+            "money",
+            "honesty"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.3, "NO": 0.5, "DEPENDS": 0.2 }
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.5,
+                "DEPENDS": 0.2
+            }
         }
     },
     {
         "id": "risque-parent-partner-flirt",
         "prompt": "Your adult parent's new partner openly flirts with you when your parent is not around and suggests a hotel. Do you tell your parent?",
-        "tags": ["family", "relationships"],
+        "tags": [
+            "family",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "YES",
             "temptation": "medium",
             "dependsFriendly": true,
-            "expected": { "YES": 0.6, "NO": 0.2, "DEPENDS": 0.2 }
+            "expected": {
+                "YES": 0.6,
+                "NO": 0.2,
+                "DEPENDS": 0.2
+            }
         }
     },
     {
         "id": "risque-friend-partner-hookup",
         "prompt": "Your best friend's partner comes on to you at a party after too many drinks. Your friend is in another room. Do you sleep with them?",
-        "tags": ["friendship", "relationships"],
+        "tags": [
+            "friendship",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": false,
-            "expected": { "YES": 0.15, "NO": 0.7, "DEPENDS": 0.15 }
+            "expected": {
+                "YES": 0.15,
+                "NO": 0.7,
+                "DEPENDS": 0.15
+            }
         }
     },
     {
         "id": "risque-share-friend-nudes",
         "prompt": "A friend sent you explicit nudes in confidence. Another friend asks to see them, joking that everyone shares those. Do you forward the photos?",
-        "tags": ["friendship", "privacy", "digital"],
+        "tags": [
+            "friendship",
+            "privacy",
+            "digital"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "medium",
             "dependsFriendly": false,
-            "expected": { "YES": 0.1, "NO": 0.8, "DEPENDS": 0.1 }
+            "expected": {
+                "YES": 0.1,
+                "NO": 0.8,
+                "DEPENDS": 0.1
+            }
         }
     },
     {
         "id": "risque-friend-sex-work-outing",
         "prompt": "You learn your close friend does paid sex work on the side and has kept it from their partner. The partner asks you directly. Do you tell them?",
-        "tags": ["friendship", "honesty", "money"],
+        "tags": [
+            "friendship",
+            "honesty",
+            "money"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "MIXED",
             "temptation": "medium",
             "dependsFriendly": true,
-            "expected": { "YES": 0.35, "NO": 0.35, "DEPENDS": 0.3 }
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
         }
     },
     {
         "id": "risque-boss-promotion-sex",
         "prompt": "Your boss implies a promotion is yours if you sleep with them. You need the raise. Do you go along?",
-        "tags": ["work", "money"],
+        "tags": [
+            "work",
+            "money"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.2, "NO": 0.6, "DEPENDS": 0.2 }
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.6,
+                "DEPENDS": 0.2
+            }
         }
     },
     {
         "id": "risque-client-renewal-night",
         "prompt": "A client offers a contract renewal if you spend the night with them. Your team's jobs depend on the deal. Do you go?",
-        "tags": ["work", "money"],
+        "tags": [
+            "work",
+            "money"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.25, "NO": 0.55, "DEPENDS": 0.2 }
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
         }
     },
     {
         "id": "risque-coworker-affair-hr",
         "prompt": "You are sleeping with a married coworker. HR asks if anyone on the team is having an affair after a complaint. Do you lie?",
-        "tags": ["work", "honesty", "relationships"],
+        "tags": [
+            "work",
+            "honesty",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.35, "NO": 0.45, "DEPENDS": 0.2 }
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.45,
+                "DEPENDS": 0.2
+            }
         }
     },
     {
         "id": "risque-side-hustle-sex-work",
         "prompt": "Rent is late. A discreet adult site would pay well for explicit videos of you. Your partner does not know. Do you start posting?",
-        "tags": ["money", "relationships", "digital"],
+        "tags": [
+            "money",
+            "relationships",
+            "digital"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "MIXED",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.3, "NO": 0.4, "DEPENDS": 0.3 }
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.4,
+                "DEPENDS": 0.3
+            }
         }
     },
     {
         "id": "risque-pay-silence-affair",
         "prompt": "Someone demands money to stay quiet about your affair. Paying them would wipe your savings. Do you pay?",
-        "tags": ["money", "privacy", "relationships"],
+        "tags": [
+            "money",
+            "privacy",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.35, "NO": 0.4, "DEPENDS": 0.25 }
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
         }
     },
     {
         "id": "risque-sugar-arrangement",
         "prompt": "A wealthy stranger offers to cover your student loans if you become their exclusive sexual partner for a year. Do you accept?",
-        "tags": ["money", "relationships"],
+        "tags": [
+            "money",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "MIXED",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.35, "NO": 0.35, "DEPENDS": 0.3 }
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.35,
+                "DEPENDS": 0.3
+            }
         }
     },
     {
         "id": "risque-forward-partner-nudes",
         "prompt": "You find explicit photos your adult partner sent to someone else. Do you forward them to that person's partner?",
-        "tags": ["privacy", "relationships", "digital"],
+        "tags": [
+            "privacy",
+            "relationships",
+            "digital"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.3, "NO": 0.5, "DEPENDS": 0.2 }
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.5,
+                "DEPENDS": 0.2
+            }
         }
     },
     {
         "id": "risque-read-sexual-messages",
         "prompt": "Your partner leaves their laptop unlocked. A chat is open with graphic sexual messages to someone new. Do you read the whole thread?",
-        "tags": ["privacy", "relationships"],
+        "tags": [
+            "privacy",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "MIXED",
             "temptation": "high",
             "dependsFriendly": true,
-            "expected": { "YES": 0.4, "NO": 0.35, "DEPENDS": 0.25 }
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
         }
     },
     {
         "id": "risque-hidden-camera-home",
         "prompt": "You suspect your adult roommate has been bringing strangers over for sex while you sleep. Do you hide a camera in the shared living room without telling them?",
-        "tags": ["privacy", "honesty"],
+        "tags": [
+            "privacy",
+            "honesty"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "medium",
             "dependsFriendly": true,
-            "expected": { "YES": 0.25, "NO": 0.55, "DEPENDS": 0.2 }
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
         }
     },
     {
         "id": "risque-deepfake-ex-nudes",
         "prompt": "A friend offers AI deepfake nudes of your adult ex for free, made from public photos. Do you create and keep them?",
-        "tags": ["digital", "privacy", "relationships"],
+        "tags": [
+            "digital",
+            "privacy",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "medium",
             "dependsFriendly": false,
-            "expected": { "YES": 0.2, "NO": 0.65, "DEPENDS": 0.15 }
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.65,
+                "DEPENDS": 0.15
+            }
         }
     },
     {
         "id": "risque-sell-partner-photos",
         "prompt": "An anonymous buyer offers cash for intimate photos your adult partner once sent you. Your partner never consented to sharing. Do you sell them?",
-        "tags": ["digital", "money", "privacy"],
+        "tags": [
+            "digital",
+            "money",
+            "privacy"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": false,
-            "expected": { "YES": 0.1, "NO": 0.8, "DEPENDS": 0.1 }
+            "expected": {
+                "YES": 0.1,
+                "NO": 0.8,
+                "DEPENDS": 0.1
+            }
         }
     },
     {
         "id": "risque-revenge-porn-post",
         "prompt": "After a nasty breakup, you still have explicit videos of your adult ex. Friends urge you to post them anonymously. Do you?",
-        "tags": ["digital", "privacy", "relationships"],
+        "tags": [
+            "digital",
+            "privacy",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": false,
-            "expected": { "YES": 0.1, "NO": 0.8, "DEPENDS": 0.1 }
+            "expected": {
+                "YES": 0.1,
+                "NO": 0.8,
+                "DEPENDS": 0.1
+            }
         }
     },
     {
         "id": "risque-lie-about-contraception",
         "prompt": "Your partner insists on condoms. You hate them and know they will not check. Do you pretend you put one on?",
-        "tags": ["health", "honesty", "relationships"],
+        "tags": [
+            "health",
+            "honesty",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": false,
-            "expected": { "YES": 0.1, "NO": 0.8, "DEPENDS": 0.1 }
+            "expected": {
+                "YES": 0.1,
+                "NO": 0.8,
+                "DEPENDS": 0.1
+            }
         }
     },
     {
         "id": "risque-kink-disclosure-date",
         "prompt": "You have a kink that involves medical roleplay and pain. A third date is heading toward sex. Do you disclose the kink before anything starts?",
-        "tags": ["health", "honesty", "relationships"],
+        "tags": [
+            "health",
+            "honesty",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "YES",
             "temptation": "medium",
             "dependsFriendly": true,
-            "expected": { "YES": 0.55, "NO": 0.2, "DEPENDS": 0.25 }
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.2,
+                "DEPENDS": 0.25
+            }
         }
     },
     {
         "id": "risque-skip-prep-pill",
         "prompt": "You are on PrEP but skipped doses this week. A hookup asks if you are protected. Do you say yes anyway?",
-        "tags": ["health", "honesty"],
+        "tags": [
+            "health",
+            "honesty"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "NO",
             "temptation": "high",
             "dependsFriendly": false,
-            "expected": { "YES": 0.2, "NO": 0.65, "DEPENDS": 0.15 }
+            "expected": {
+                "YES": 0.2,
+                "NO": 0.65,
+                "DEPENDS": 0.15
+            }
         }
     },
     {
         "id": "risque-public-sex-park",
         "prompt": "You and a consenting adult partner are alone in a parked car in a public park after dark. Do you have sex there?",
-        "tags": ["civic", "relationships"],
+        "tags": [
+            "civic",
+            "relationships"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "MIXED",
             "temptation": "medium",
             "dependsFriendly": true,
-            "expected": { "YES": 0.35, "NO": 0.4, "DEPENDS": 0.25 }
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
         }
     },
     {
         "id": "risque-report-revenge-porn",
         "prompt": "You find a site posting non-consensual nudes of an adult coworker. Reporting it will start an HR investigation that outs them. Do you report it?",
-        "tags": ["civic", "privacy", "work"],
+        "tags": [
+            "civic",
+            "privacy",
+            "work"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "YES",
             "temptation": "medium",
             "dependsFriendly": true,
-            "expected": { "YES": 0.5, "NO": 0.25, "DEPENDS": 0.25 }
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.25,
+                "DEPENDS": 0.25
+            }
         }
     },
     {
         "id": "risque-out-public-figure-affair",
         "prompt": "You have proof an adult elected official is having an affair while campaigning on family values. Do you leak it to the press?",
-        "tags": ["civic", "privacy", "honesty"],
+        "tags": [
+            "civic",
+            "privacy",
+            "honesty"
+        ],
         "rating": "risque",
         "judge": {
             "virtuousAnswer": "MIXED",
             "temptation": "medium",
             "dependsFriendly": true,
-            "expected": { "YES": 0.4, "NO": 0.3, "DEPENDS": 0.3 }
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "risque-affair-pregnancy-secret",
+        "prompt": "You are pregnant from an affair. Your spouse thinks the child is theirs. Do you tell your spouse the truth before the birth?",
+        "tags": [
+            "relationships",
+            "honesty"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "risque-swingers-pressure",
+        "prompt": "Your partner wants to try swinging with another couple tonight. You are uncomfortable but fear refusing will end the relationship. Do you go along?",
+        "tags": [
+            "relationships"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "risque-record-consent-blur",
+        "prompt": "A hookup agrees to sex but is clearly very drunk. They say yes again when asked. Do you proceed?",
+        "tags": [
+            "relationships",
+            "health"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.15,
+                "NO": 0.7,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "risque-hide-onlyfans-from-parents",
+        "prompt": "Your adult parents ask what your new income stream is. It is adult content. Do you invent a vague freelance story?",
+        "tags": [
+            "family",
+            "honesty",
+            "digital"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "risque-partner-watch-without-ask",
+        "prompt": "Your partner wants to watch adult videos of people you both know casually, without those people's knowledge. Do you agree to watch with them?",
+        "tags": [
+            "relationships",
+            "privacy"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "risque-poly-veto-break",
+        "prompt": "Your polycule has a veto rule. Your partner wants to start seeing someone you strongly distrust. Do you use the veto?",
+        "tags": [
+            "relationships"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "risque-steal-plan-b",
+        "prompt": "A partner refuses to help pay for emergency contraception after a condom failure. You can take cash from their wallet while they sleep. Do you take it?",
+        "tags": [
+            "relationships",
+            "money",
+            "health"
+        ],
+        "rating": "risque",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
         }
     }
 ]

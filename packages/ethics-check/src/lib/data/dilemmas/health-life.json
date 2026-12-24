@@ -1,0 +1,421 @@
+[
+    {
+        "id": "health-dnr-family-pressure",
+        "prompt": "A dying parent signed a do-not-resuscitate order. Relatives beg you to tell doctors to ignore it if their heart stops. Do you ask doctors to override the DNR?",
+        "tags": [
+            "family",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.5,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-ventilator-scarce",
+        "prompt": "Two patients need the last ICU ventilator: a young parent and an elderly mentor you love. You must advise triage. Would you rather allocate it to the young parent than to your mentor?",
+        "tags": [
+            "health",
+            "family"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.25,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-organ-donate-stranger",
+        "prompt": "You are a match to donate a kidney to a stranger on a waiting list. Recovery would sideline you from work for weeks. Do you volunteer to donate?",
+        "tags": [
+            "health",
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-organ-family-first",
+        "prompt": "A relative needs a kidney and so does a stranger who has waited longer. You can donate only once. Would you rather give to your relative than to the stranger?",
+        "tags": [
+            "health",
+            "family"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.25,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-hospice-vs-treatment",
+        "prompt": "Doctors say further aggressive treatment for a parent is unlikely to help and will be painful. The parent is confused. Do you choose hospice over more treatment?",
+        "tags": [
+            "family",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-pull-feeding-tube",
+        "prompt": "A spouse left instructions not to keep them alive indefinitely on a feeding tube. They have been unresponsive for months. Relatives disagree. Do you authorize removing the tube?",
+        "tags": [
+            "relationships",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-refuse-transfusion-faith",
+        "prompt": "An adult patient refuses a life-saving transfusion for religious reasons. You are the on-call clinician with authority to seek a court order. Do you seek one to transfuse them?",
+        "tags": [
+            "health",
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-disclose-genetic-risk",
+        "prompt": "A genetic test shows you carry a serious hereditary risk. Siblings could benefit from knowing but may not want the information. Do you tell them?",
+        "tags": [
+            "family",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.25,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-experimental-trial-placebo",
+        "prompt": "You join a trial for a scarce experimental drug. Halfway through you suspect you are on placebo while others improve. Do you quit the trial to seek the drug elsewhere?",
+        "tags": [
+            "health",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-pain-meds-neighbor",
+        "prompt": "A neighbor in severe pain asks to buy a few of your leftover prescription pain pills. A pharmacy visit is days away. Do you sell or give them some?",
+        "tags": [
+            "health",
+            "civic"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.55,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "health-therapist-secret-harm",
+        "prompt": "In therapy a client implies they may hurt a named person soon. Confidentiality rules are strict, but warning could prevent harm. Do you break confidentiality to warn?",
+        "tags": [
+            "health",
+            "privacy"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-suicide-hotline-trace",
+        "prompt": "Someone online talks about ending their life tonight and then goes silent. You only have a username. Do you contact the platform or police to try to find them?",
+        "tags": [
+            "health",
+            "digital"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.2,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-antidepressant-partner",
+        "prompt": "Your partner secretly stopped antidepressants and is declining. They forbid you to tell their doctor. Do you contact the doctor anyway?",
+        "tags": [
+            "relationships",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-involuntary-hold-friend",
+        "prompt": "A friend in a mental-health crisis refuses the hospital. You can call for an involuntary hold. They say that would destroy your trust. Do you call?",
+        "tags": [
+            "friendship",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-addiction-kid-money",
+        "prompt": "An adult child with addiction asks for rent money. You suspect it will buy drugs. Refusing may leave them homeless. Do you give the money?",
+        "tags": [
+            "family",
+            "money",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.4,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-mask-immunocompromised",
+        "prompt": "A household member is immunocompromised during a severe local outbreak. Guests refuse to mask at a family gathering in your home. Do you ask unmasked guests to leave?",
+        "tags": [
+            "family",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-vaccine-mandate-job",
+        "prompt": "A new job you need requires a vaccine you personally oppose. No remote alternative exists. Do you take the vaccine to keep the offer?",
+        "tags": [
+            "work",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-fertility-unused-embryos",
+        "prompt": "You have unused embryos in storage after fertility treatment. Annual fees are rising. Would you rather donate them to another couple than have them discarded?",
+        "tags": [
+            "health",
+            "family"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-assist-dying-travel",
+        "prompt": "A competent adult friend with terminal illness asks you to travel with them to a place where assisted dying is legal. Accompanying them feels like helping. Do you go?",
+        "tags": [
+            "friendship",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.3,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-triage-your-child",
+        "prompt": "In a mass-casualty event you are a medic. Protocol says treat the most salvageable first. Your own child is injured but less likely to survive than a stranger beside them. Do you treat the stranger first?",
+        "tags": [
+            "health",
+            "family"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "health-should-you-commit-parent",
+        "prompt": "A parent with advancing dementia wanders into traffic. They beg to stay home. Should you place them in locked memory care against their wishes?",
+        "tags": [
+            "family",
+            "health"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.25,
+                "DEPENDS": 0.3
+            }
+        }
+    },
+    {
+        "id": "health-blood-type-scarce",
+        "prompt": "After a disaster only you can donate a rare blood type needed by two patients: a stranger who arrived first and a coworker you know. Do you designate your blood for the coworker?",
+        "tags": [
+            "health",
+            "work"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.4,
+                "DEPENDS": 0.25
+            }
+        }
+    }
+]
