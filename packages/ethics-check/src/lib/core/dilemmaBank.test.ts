@@ -66,4 +66,28 @@ describe('catalog coverage', () => {
             ).toBe(true);
         }
     });
+
+    it('requires clear prompts, known tags, and complete judge priors', () => {
+        const knownTags = new Set<string>(ALL_TAGS);
+        for (const d of allDilemmas) {
+            const prompt = d.prompt.trim();
+            expect(prompt.length, `${d.id} empty prompt`).toBeGreaterThan(0);
+            expect(prompt.endsWith('?'), `${d.id} should end with ?`).toBe(true);
+            expect(/\bdo you\b/i.test(prompt), `${d.id} should ask Do you…`).toBe(true);
+            expect(d.tags.length, `${d.id} needs tags`).toBeGreaterThan(0);
+            expect(
+                d.tags.every(t => knownTags.has(t)),
+                `${d.id} unknown tag(s): ${d.tags.join(',')}`
+            ).toBe(true);
+            expect(new Set(d.tags).size, `${d.id} duplicate tags`).toBe(d.tags.length);
+            const { expected } = d.judge;
+            const sum = expected.YES + expected.NO + expected.DEPENDS;
+            expect(sum, `${d.id} expected sum`).toBeGreaterThan(0.99);
+            expect(sum, `${d.id} expected sum`).toBeLessThan(1.01);
+            for (const key of ['YES', 'NO', 'DEPENDS'] as const) {
+                expect(expected[key], `${d.id} ${key}`).toBeGreaterThanOrEqual(0);
+                expect(expected[key], `${d.id} ${key}`).toBeLessThanOrEqual(1);
+            }
+        }
+    });
 });

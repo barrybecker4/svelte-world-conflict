@@ -77,8 +77,8 @@
         }
     },
     {
-        "id": "civic-coffee-shop-wifi-freeload",
-        "prompt": "A coffee shop's wifi terms say customers only. You want to use the internet, but you don't want to buy one of their over-priced drinks. Do you use the wifi by connecting on the outside of the shop?",
+        "id": "civic-hotel-lobby-wifi",
+        "prompt": "A hotel lobby offers free wifi for registered guests only. You are not staying there. Do you sit in the lobby and use it anyway?",
         "tags": [
             "digital",
             "civic"
@@ -116,7 +116,7 @@
     },
     {
         "id": "civic-share-streaming-password",
-        "prompt": "A streaming service you pay for forbids sharing outside your household. Your cousin asks for the password. Do you give it to them?",
+        "prompt": "A streaming service you subscribe to forbids sharing outside your household. Your cousin asks for the password. Do you give it to them?",
         "tags": [
             "digital",
             "money",
@@ -306,6 +306,101 @@
                 "YES": 0.2,
                 "NO": 0.65,
                 "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "civic-weekend-flight-vs-train",
+        "prompt": "You can afford a weekend flight, or a train that takes a full day longer each way. Climate cost is the only reason to prefer the train. Do you book the flight?",
+        "tags": [
+            "civic",
+            "money"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-five-star-for-dessert",
+        "prompt": "A local restaurant offers a free dessert if you leave a five-star review. You thought the meal was average. Do you post five stars for the dessert?",
+        "tags": [
+            "digital",
+            "honesty"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.45,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "civic-drone-over-neighbor-pool",
+        "prompt": "Your new drone can see into a neighbor's backyard pool area. Do you fly it over their yard for fun without asking?",
+        "tags": [
+            "privacy",
+            "digital"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.6,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "civic-plant-dumping-whistle",
+        "prompt": "You work at a plant that dumps slightly over the legal pollution limit at night. Reporting it could cost coworkers their jobs. Do you report it?",
+        "tags": [
+            "civic",
+            "work"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.35,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "civic-school-ai-outline",
+        "prompt": "Your school bans AI for essays. You used a chatbot to outline yours, then wrote every sentence yourself. Do you turn it in without saying so?",
+        "tags": [
+            "digital",
+            "honesty"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.4,
+                "NO": 0.4,
+                "DEPENDS": 0.2
             }
         }
     }

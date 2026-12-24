@@ -39,7 +39,7 @@
     },
     {
         "id": "everyday-ladder-nick",
-        "prompt": "You borrowed a neighbor's ladder and nicked a rung of paint. They thanked you when you returned it and did not notice. Do you tell them and offer to fix it?",
+        "prompt": "You borrowed a neighbor's ladder and nicked a rung of paint. They thanked you when you returned it and did not notice. Do you tell them about the damage?",
         "tags": [
             "honesty",
             "friendship"
@@ -96,7 +96,7 @@
     },
     {
         "id": "everyday-coffee-wrong-name",
-        "prompt": "The barista calls the wrong name but hands you a drink nicer than what you ordered. Yours is still being made. Do you take the nicer drink and leave?",
+        "prompt": "The barista calls the wrong name but hands you a drink nicer than what you ordered. Yours is still being made. Do you walk out with the nicer drink?",
         "tags": [
             "honesty",
             "money"
@@ -193,8 +193,7 @@
         "id": "everyday-trail-trash",
         "prompt": "On a hike you see a full bag of trash someone left near a bench. The bin is a ten-minute walk back. Do you carry it out?",
         "tags": [
-            "civic",
-            "health"
+            "civic"
         ],
         "rating": "everyone",
         "judge": {
@@ -229,7 +228,7 @@
     },
     {
         "id": "everyday-umbrella-stand",
-        "prompt": "It starts pouring as you leave a cafe. An unattended umbrella sits in the stand with no one nearby. Do you take it for the walk home and plan to bring it back tomorrow?",
+        "prompt": "It starts pouring as you leave a cafe. An unattended umbrella sits in the stand with no one nearby. Do you take it for the walk home?",
         "tags": [
             "honesty",
             "civic"
@@ -248,7 +247,7 @@
     },
     {
         "id": "everyday-queue-save-spot",
-        "prompt": "A stranger asks you to hold their spot in a long post-office line while they run an errand. They have been gone fifteen minutes and the line has moved a lot. Do you let the people behind you go ahead of that empty spot?",
+        "prompt": "A stranger asks you to hold their spot in a long post-office line while they run an errand. Fifteen minutes later they are still gone and the line has moved a lot. Do you let the people behind you take that empty spot?",
         "tags": [
             "civic",
             "friendship"
@@ -267,7 +266,7 @@
     },
     {
         "id": "everyday-wrong-email-thread",
-        "prompt": "You receive an email meant for someone with a similar name. It includes a neighbor's medical appointment details. Do you read the whole thread before telling them?",
+        "prompt": "You receive an email meant for someone with a similar name. It includes a neighbor's medical appointment details. Do you read more of the thread than you need to identify the owner before forwarding it?",
         "tags": [
             "privacy",
             "digital"
@@ -375,6 +374,101 @@
             "expected": {
                 "YES": 0.4,
                 "NO": 0.45,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "everyday-adopted-dog-return",
+        "prompt": "You adopted a dog two weeks ago. It is harder than you expected, and the shelter says it is full. Do you return the dog anyway?",
+        "tags": [
+            "civic",
+            "honesty"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "MIXED",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.3,
+                "NO": 0.45,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "everyday-blood-drive-brunch",
+        "prompt": "You signed up for a blood drive. A friend invites you to a last-minute brunch at the same time. Do you skip the donation?",
+        "tags": [
+            "health",
+            "friendship"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.35,
+                "NO": 0.45,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
+        "id": "everyday-pickup-game-goal",
+        "prompt": "In a pickup game with no referee, only you saw that the other team's shot clearly went in. Calling it fair means your team loses. Do you call the goal?",
+        "tags": [
+            "honesty",
+            "friendship"
+        ],
+        "rating": "teen",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.4,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "everyday-cashier-extra-change",
+        "prompt": "A cashier gives you ten dollars too much in change. The line behind you is long and they look rushed. Do you point out the mistake?",
+        "tags": [
+            "honesty",
+            "money"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "high",
+            "dependsFriendly": false,
+            "expected": {
+                "YES": 0.5,
+                "NO": 0.35,
+                "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "everyday-priority-seat-cane",
+        "prompt": "You are sitting in a marked priority seat on a full bus. Someone with a cane boards and has nowhere to sit. Do you give up your seat?",
+        "tags": [
+            "civic",
+            "health"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "low",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.7,
+                "NO": 0.15,
                 "DEPENDS": 0.15
             }
         }

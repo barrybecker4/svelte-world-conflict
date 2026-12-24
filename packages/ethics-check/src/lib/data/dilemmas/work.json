@@ -78,7 +78,7 @@
     },
     {
         "id": "work-expense-fake-dinner",
-        "prompt": "Company policy allows dinner on travel days. You ate leftover pizza in the hotel but could submit a receipt from a nearby restaurant you visited at lunch. Do you expense a dinner you did not have?",
+        "prompt": "Company policy allows dinner on travel days. You ate leftover pizza in the hotel. You still have a lunch receipt from a nearby restaurant. Do you submit that receipt as a dinner expense?",
         "tags": [
             "work",
             "money"
@@ -284,6 +284,45 @@
                 "YES": 0.25,
                 "NO": 0.6,
                 "DEPENDS": 0.15
+            }
+        }
+    },
+    {
+        "id": "work-peer-review-friend-paper",
+        "prompt": "A journal asks you to peer-review a paper by a friend. You know the work is weak. Do you recommend acceptance to help them?",
+        "tags": [
+            "work",
+            "honesty",
+            "friendship"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.25,
+                "NO": 0.5,
+                "DEPENDS": 0.25
+            }
+        }
+    },
+    {
+        "id": "work-ghost-job-warn",
+        "prompt": "Your company posts a job opening it does not plan to fill, to look busy. Candidates will waste time applying. Do you warn applicants who ask you about it?",
+        "tags": [
+            "work",
+            "honesty"
+        ],
+        "rating": "mature",
+        "judge": {
+            "virtuousAnswer": "YES",
+            "temptation": "medium",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.45,
+                "NO": 0.3,
+                "DEPENDS": 0.25
             }
         }
     }
