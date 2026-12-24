@@ -20,7 +20,7 @@
     },
     {
         "id": "work-timesheet-padding",
-        "prompt": "Your team pads timesheets by fifteen minutes because everyone does. Your manager has never checked. Do you pad yours too?",
+        "prompt": "Your team adds an extra fifteen minutes to timesheets because everyone does. Your manager has never checked. Do you add the extra time too?",
         "tags": [
             "work",
             "honesty"
@@ -39,7 +39,7 @@
     },
     {
         "id": "work-glowing-weak-reference",
-        "prompt": "A former colleague who did mediocre work asks you for a glowing reference. A strong letter would help them land a job they need. Do you write one that overstates their skills?",
+        "prompt": "A former colleague who did mediocre work asks you for a strongly positive reference. A strong letter would help them land a job they need. Do you write one that exaggerates their skills?",
         "tags": [
             "work",
             "honesty"
@@ -174,7 +174,7 @@
     },
     {
         "id": "work-muted-coffee-walk",
-        "prompt": "You are on a remote camera-optional standup. Do you take a long coffee walk during it and stay muted?",
+        "prompt": "You are on a remote team check-in where cameras are optional. Do you take a long coffee walk during it and stay muted?",
         "tags": [
             "work",
             "honesty"
@@ -405,7 +405,7 @@
     },
     {
         "id": "work-poach-client-ex",
-        "prompt": "An ex-colleague asks you to quietly steer a big client to their new firm. You would keep a finder's fee. Do you help?",
+        "prompt": "An ex-colleague asks you to quietly steer a big client to their new firm. You would keep a referral payment. Do you help?",
         "tags": [
             "work",
             "money"
@@ -424,7 +424,7 @@
     },
     {
         "id": "work-ada-accommodation-cost",
-        "prompt": "A qualified applicant needs a costly workplace accommodation. Approving it blows this quarter's budget. Do you approve hiring them anyway?",
+        "prompt": "A qualified applicant needs a costly workplace accommodation. Approving it would use up this quarter's budget. Do you approve hiring them anyway?",
         "tags": [
             "work",
             "health"

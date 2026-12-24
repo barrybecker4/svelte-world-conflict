@@ -136,7 +136,7 @@
     },
     {
         "id": "civic-one-star-to-sting",
-        "prompt": "A small shop was rude to you. A one-star review would be factually about the service, but you mainly want them to feel it. Do you post the review?",
+        "prompt": "A small shop was rude to you. A one-star review would be factually about the service, but you mainly want to punish them. Do you post the review?",
         "tags": [
             "civic",
             "digital"
@@ -538,7 +538,7 @@
     },
     {
         "id": "civic-church-politics-pulpit",
-        "prompt": "Your congregation's tax-exempt status forbids campaigning. A leader plans an explicit endorse-from-the-pulpit speech. Do you warn them you will report it?",
+        "prompt": "Your congregation's tax-exempt status forbids campaigning. A leader plans to openly endorse a candidate during a service. Do you warn them you will report it?",
         "tags": [
             "civic",
             "honesty"

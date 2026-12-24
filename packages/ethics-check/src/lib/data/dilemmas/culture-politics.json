@@ -267,7 +267,7 @@
     },
     {
         "id": "civic-campaign-volunteer-lie",
-        "prompt": "A political campaign you support asks canvassers to soft-pedal a candidate's unpopular past vote. Should you use the softened line when talking to voters?",
+        "prompt": "A political campaign you support asks door-knockers to downplay a candidate's unpopular past vote. Should you use that softer wording when talking to voters?",
         "tags": [
             "civic",
             "honesty"
@@ -362,7 +362,7 @@
     },
     {
         "id": "civic-gerrymander-map-silence",
-        "prompt": "Your party draws a district map that clearly dilutes the other side's votes. Leadership asks staff to stay quiet. Do you speak against the map in public?",
+        "prompt": "Your party draws a district map that clearly weakens the other side's voting power. Leadership asks staff to stay quiet. Do you speak against the map in public?",
         "tags": [
             "civic",
             "honesty"

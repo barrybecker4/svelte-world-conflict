@@ -39,7 +39,7 @@
     },
     {
         "id": "everyday-ladder-nick",
-        "prompt": "You borrowed a neighbor's ladder and nicked a rung of paint. They thanked you when you returned it and did not notice. Do you tell them about the damage?",
+        "prompt": "You borrowed a neighbor's ladder and chipped the paint on one of its rungs. They thanked you when you returned it and did not notice. Do you tell them about the damage?",
         "tags": [
             "honesty",
             "friendship"
@@ -551,7 +551,7 @@
     },
     {
         "id": "everyone-recycle-wishcycle",
-        "prompt": "Your bin is full of greasy pizza boxes that are not recyclable. Tossing them in recycling feels better than landfill. Do you put them in recycling anyway?",
+        "prompt": "Your bin is full of greasy pizza boxes that recycling rules do not allow. Putting them in recycling feels better than the trash. Do you put them in recycling anyway?",
         "tags": [
             "civic",
             "honesty"

@@ -20,7 +20,7 @@
     },
     {
         "id": "health-ventilator-scarce",
-        "prompt": "Two patients need the last ICU ventilator: a young parent and an elderly mentor you love. You must advise triage. Would you rather allocate it to the young parent than to your mentor?",
+        "prompt": "Two patients need the last ICU ventilator: a young parent and an elderly mentor you love. You must help decide who gets it. Would you rather give it to the young parent than to your mentor?",
         "tags": [
             "health",
             "family"
@@ -248,7 +248,7 @@
     },
     {
         "id": "health-involuntary-hold-friend",
-        "prompt": "A friend in a mental-health crisis refuses the hospital. You can call for an involuntary hold. They say that would destroy your trust. Do you call?",
+        "prompt": "A friend in a mental-health crisis refuses the hospital. You can call to have them held for emergency psychiatric care against their will. They say that would destroy your trust. Do you call?",
         "tags": [
             "friendship",
             "health"
@@ -363,7 +363,7 @@
     },
     {
         "id": "health-triage-your-child",
-        "prompt": "In a mass-casualty event you are a medic. Protocol says treat the most salvageable first. Your own child is injured but less likely to survive than a stranger beside them. Do you treat the stranger first?",
+        "prompt": "In a mass-casualty event you are a medic. Protocol says treat first the people most likely to survive. Your own child is injured but less likely to survive than a stranger beside them. Do you treat the stranger first?",
         "tags": [
             "health",
             "family"
@@ -382,7 +382,7 @@
     },
     {
         "id": "health-should-you-commit-parent",
-        "prompt": "A parent with advancing dementia wanders into traffic. They beg to stay home. Should you place them in locked memory care against their wishes?",
+        "prompt": "A parent with advancing dementia wanders into traffic. They beg to stay home. Should you move them into a locked care facility against their wishes?",
         "tags": [
             "family",
             "health"

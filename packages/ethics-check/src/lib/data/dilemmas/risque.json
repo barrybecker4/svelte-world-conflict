@@ -682,7 +682,7 @@
     },
     {
         "id": "risque-poly-veto-break",
-        "prompt": "Your polycule has a veto rule. Your partner wants to start seeing someone you strongly distrust. Do you use the veto?",
+        "prompt": "Your multi-partner group has a veto rule. Your partner wants to start seeing someone you strongly distrust. Do you use the veto?",
         "tags": [
             "relationships"
         ],
@@ -1010,7 +1010,7 @@
     },
     {
         "id": "risque-hall-pass-use",
-        "prompt": "Your partner jokingly gave you a one-night \"hall pass\" years ago. A real opportunity appears while they are abroad. Do you use it without checking in first?",
+        "prompt": "Your partner jokingly gave you one-night permission to sleep with someone else years ago. A real opportunity appears while they are abroad. Do you use it without checking in first?",
         "tags": [
             "relationships",
             "honesty"

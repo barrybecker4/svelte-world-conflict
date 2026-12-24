@@ -77,7 +77,7 @@
     },
     {
         "id": "teen-ai-dating-catfish",
-        "prompt": "Someone you like online admits they used heavily filtered photos. You have not met yet. Should you keep talking without mentioning how bothered you are?",
+        "prompt": "Someone you like online admits their photos were heavily edited. You have not met yet. Should you keep talking without mentioning how bothered you are?",
         "tags": [
             "digital",
             "relationships"
@@ -134,7 +134,7 @@
     },
     {
         "id": "teen-out-friend-orientation",
-        "prompt": "A classmate outs your friend's orientation in a loud hallway joke. Your friend looks frozen. Do you call the classmate out in front of everyone?",
+        "prompt": "A classmate loudly reveals your friend's orientation as a joke in the hallway. Your friend looks frozen. Do you confront the classmate in front of everyone?",
         "tags": [
             "friendship",
             "privacy"
@@ -209,7 +209,7 @@
     },
     {
         "id": "teen-exclude-table",
-        "prompt": "Your lunch table decides to freeze out a former friend after a fight. Sitting with them would cost you the group. Do you sit with them anyway?",
+        "prompt": "Your lunch table decides to shut out a former friend after a fight. Sitting with them would cost you the group. Do you sit with them anyway?",
         "tags": [
             "friendship"
         ],
@@ -265,7 +265,7 @@
     },
     {
         "id": "teen-ride-with-buzzed-driver",
-        "prompt": "The only ride home from a party is a friend who had a few drinks but insists they are fine. Walking is unsafe. Do you get in the car?",
+        "prompt": "The only ride home from a party is a friend who has been drinking but insists they are fine. Walking is unsafe. Do you get in the car?",
         "tags": [
             "health",
             "friendship"
