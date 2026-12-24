@@ -75,7 +75,7 @@ function baseState(partial: Partial<EthicsGameState> = {}): EthicsGameState {
         active: null,
         turnLog: [],
         winnerSlot: null,
-        ratingCap: 'teen',
+        ratingFilter: ['everyone', 'teen'],
         tagFilter: [],
         timersEnabled: true,
         timeLimitMs: 60_000,

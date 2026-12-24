@@ -1,4 +1,5 @@
 import type { GameRecord, Player } from './types';
+import { resolveRatingFilter } from './constants';
 import { createPendingEthicsState, activateGameFromLobby } from './startFromLobby';
 import {
     isSeatedPlayer,
@@ -29,7 +30,7 @@ export function createRematchRecord(
         hostSlotIndex: source.hostSlotIndex ?? 0,
         maxPlayers: source.maxPlayers,
         players,
-        ethicsState: createPendingEthicsState(source.ethicsState.ratingCap, source.ethicsState.tagFilter, {
+        ethicsState: createPendingEthicsState(resolveRatingFilter(source.ethicsState), source.ethicsState.tagFilter, {
             timersEnabled: source.ethicsState.timersEnabled,
             timeLimitMs: source.ethicsState.timeLimitMs
         }),

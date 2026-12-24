@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getDilemmaById } from '#lib/core/dilemmaBank.js';
 import { PLAYER_COLORS } from './constants';
 import { activateGameFromLobby, canHostStart, createPendingEthicsState } from './startFromLobby';
 import type { GameRecord, Player } from './types';
@@ -16,7 +17,7 @@ function pendingGame(namedCount: number, maxPlayers = namedCount): GameRecord {
         hostSlotIndex: 0,
         players,
         maxPlayers,
-        ethicsState: createPendingEthicsState('teen', []),
+        ethicsState: createPendingEthicsState(['everyone', 'teen'], []),
         createdAt: 1,
         lastMoveAt: 1,
         lastUpdateAt: 1
@@ -67,5 +68,27 @@ describe('startFromLobby judge mode', () => {
         const game = pendingGame(1, 2);
         expect(canHostStart(game)).toBe(false);
         expect(() => activateGameFromLobby(game, 1_000)).toThrow(/Need at least 2 players/);
+    });
+
+    it('defaults pending games to everyone, teen, and mature', () => {
+        expect(createPendingEthicsState().ratingFilter).toEqual(['everyone', 'teen', 'mature']);
+    });
+
+    it('deals only the selected ratings', () => {
+        const game = pendingGame(2, 2);
+        game.ethicsState.ratingFilter = ['everyone'];
+        activateGameFromLobby(game, 1_000);
+        const ids = [...Object.values(game.ethicsState.hands).flat(), ...game.ethicsState.dilemmaDeck];
+        expect(ids.length).toBeGreaterThan(0);
+        expect(ids.every(id => getDilemmaById(id)?.rating === 'everyone')).toBe(true);
+    });
+
+    it('still expands a legacy rating cap when no rating list is stored', () => {
+        const game = pendingGame(2, 2);
+        game.ethicsState.ratingFilter = undefined as unknown as typeof game.ethicsState.ratingFilter;
+        game.ethicsState.ratingCap = 'everyone';
+        activateGameFromLobby(game, 1_000);
+        const ids = [...Object.values(game.ethicsState.hands).flat(), ...game.ethicsState.dilemmaDeck];
+        expect(ids.every(id => getDilemmaById(id)?.rating === 'everyone')).toBe(true);
     });
 });

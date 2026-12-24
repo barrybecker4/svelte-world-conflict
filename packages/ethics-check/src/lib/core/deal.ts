@@ -1,18 +1,20 @@
 import { shuffleInPlace } from 'multiplayer-framework/shared';
 import {
+    DEFAULT_RATING_FILTER,
     DEFAULT_TIME_LIMIT_MS,
     DEFAULT_TIMERS_ENABLED,
     handSizeForPlayerCount,
-    ratingAllowed,
+    normalizeRatingFilter,
     REPLIES
 } from './constants';
 import { durationForPhase } from './phases';
 import type { ActiveTurn, EthicsGameState, ContentRating, Dilemma, Player, Reply } from './types';
 
-export function filterDilemmas(all: Dilemma[], ratingCap: ContentRating, tagFilter: string[]): Dilemma[] {
+export function filterDilemmas(all: Dilemma[], ratingFilter: ContentRating[], tagFilter: string[]): Dilemma[] {
+    const ratings = normalizeRatingFilter(ratingFilter);
     const tags = tagFilter.map(t => t.toLowerCase());
     return all.filter(d => {
-        if (!ratingAllowed(d.rating, ratingCap)) return false;
+        if (ratings.length > 0 && !ratings.includes(d.rating)) return false;
         if (tags.length === 0) return true;
         return d.tags.some(t => tags.includes(t.toLowerCase()));
     });
@@ -79,7 +81,7 @@ export function createEmptyActiveTurn(askingSlot: number): ActiveTurn {
 export function dealInitialState(
     players: Player[],
     dilemmaIds: string[],
-    ratingCap: ContentRating,
+    ratingFilter: ContentRating[],
     tagFilter: string[],
     now: number,
     rng: () => number = Math.random,
@@ -112,6 +114,7 @@ export function dealInitialState(
     const timersEnabled = timer.timersEnabled ?? DEFAULT_TIMERS_ENABLED;
     const timeLimitMs = timer.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS;
     const askDuration = durationForPhase('ASK', { timersEnabled, timeLimitMs });
+    const selectedRatings = normalizeRatingFilter(ratingFilter);
 
     return {
         phase: 'ASK',
@@ -128,7 +131,7 @@ export function dealInitialState(
         active: createEmptyActiveTurn(firstAsker),
         turnLog: [],
         winnerSlot: null,
-        ratingCap,
+        ratingFilter: selectedRatings.length ? selectedRatings : [...DEFAULT_RATING_FILTER],
         tagFilter,
         timersEnabled,
         timeLimitMs,

@@ -3,7 +3,13 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
-    import { MAX_PLAYERS, MIN_PLAYERS, PLAYER_COLORS } from '#lib/game/constants.js';
+    import {
+        formatRatingFilter,
+        MAX_PLAYERS,
+        MIN_PLAYERS,
+        PLAYER_COLORS,
+        resolveRatingFilter
+    } from '#lib/game/constants.js';
     import type { GameRecord } from '#lib/game/types.js';
 
     interface Props {
@@ -53,7 +59,7 @@
                     : `${Math.round((game?.ethicsState?.timeLimitMs ?? 60_000) / 60_000)} min`;
             return {
                 prefix: 'Deck',
-                text: `${game?.ethicsState?.ratingCap ?? 'teen'} · ${tags} · ${timer}`
+                text: `${formatRatingFilter(resolveRatingFilter(game?.ethicsState ?? {}))} · ${tags} · ${timer}`
             };
         },
         copy: {

@@ -1,14 +1,21 @@
 <script lang="ts">
     import { Button, Panel } from 'shared-ui';
     import DilemmaPreviewDialog from '#lib/components/DilemmaPreviewDialog.svelte';
-    import { ALL_TAGS, MAX_PLAYERS, MIN_PLAYERS, TIME_LIMIT_MINUTES } from '#lib/game/constants.js';
+    import {
+        ALL_TAGS,
+        MAX_PLAYERS,
+        MIN_PLAYERS,
+        RATING_ORDER,
+        TIME_LIMIT_MINUTES,
+        ratingLabel
+    } from '#lib/game/constants.js';
     import type { ContentRating } from '#lib/game/types.js';
     import type { TimeLimitMinutes } from '#lib/core/constants.js';
 
     interface Props {
         open: boolean;
         maxPlayers: number;
-        ratingCap: ContentRating;
+        selectedRatings: ContentRating[];
         selectedTags: string[];
         timersEnabled: boolean;
         timeLimitMinutes: TimeLimitMinutes;
@@ -20,7 +27,7 @@
     let {
         open,
         maxPlayers = $bindable(),
-        ratingCap = $bindable(),
+        selectedRatings = $bindable(),
         selectedTags = $bindable(),
         timersEnabled = $bindable(),
         timeLimitMinutes = $bindable(),
@@ -36,6 +43,14 @@
             selectedTags = selectedTags.filter(t => t !== tag);
         } else {
             selectedTags = [...selectedTags, tag];
+        }
+    }
+
+    function toggleRating(rating: ContentRating) {
+        if (selectedRatings.includes(rating)) {
+            selectedRatings = selectedRatings.filter(r => r !== rating);
+        } else {
+            selectedRatings = [...selectedRatings, rating];
         }
     }
 
@@ -86,16 +101,23 @@
                             data-testid="new-game-players"
                         />
                     </label>
-                    <label>
-                        Content rating
-                        <select bind:value={ratingCap} data-testid="new-game-rating">
-                            <option value="everyone">Everyone</option>
-                            <option value="teen">Teen</option>
-                            <option value="mature">Mature</option>
-                            <option value="risque">⚠ Risqué — adults only</option>
-                        </select>
-                    </label>
-                    {#if ratingCap === 'risque'}
+                    <fieldset class="tags">
+                        <legend>Content rating</legend>
+                        <div class="tag-grid">
+                            {#each RATING_ORDER as rating}
+                                <label class="tag">
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedRatings.includes(rating)}
+                                        data-testid="new-game-rating-{rating}"
+                                        onchange={() => toggleRating(rating)}
+                                    />
+                                    {rating === 'risque' ? '⚠ Risqué — adults only' : ratingLabel(rating)}
+                                </label>
+                            {/each}
+                        </div>
+                    </fieldset>
+                    {#if selectedRatings.includes('risque')}
                         <p class="rating-warning" data-testid="risque-rating-warning" role="status">
                             Risqué includes explicit adult content. Not appropriate for children.
                         </p>
@@ -139,7 +161,14 @@
                     </Button>
                     <div class="dialog-actions-end">
                         <Button variant="ghost" onclick={onclose}>Cancel</Button>
-                        <Button variant="primary" onclick={oncreate} data-testid="create-game">Create Game</Button>
+                        <Button
+                            variant="primary"
+                            onclick={oncreate}
+                            disabled={selectedRatings.length === 0}
+                            data-testid="create-game"
+                        >
+                            Create Game
+                        </Button>
                     </div>
                 </div>
             </Panel>
@@ -148,7 +177,7 @@
 
     <DilemmaPreviewDialog
         open={showPreview}
-        initialRating={ratingCap}
+        initialRatings={selectedRatings}
         initialTags={selectedTags}
         onclose={() => (showPreview = false)}
     />

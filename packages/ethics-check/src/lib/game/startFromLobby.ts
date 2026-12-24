@@ -1,6 +1,12 @@
-import { DEFAULT_TIME_LIMIT_MS, DEFAULT_TIMERS_ENABLED, MIN_PLAYERS } from './constants';
+import {
+    DEFAULT_RATING_FILTER,
+    DEFAULT_TIME_LIMIT_MS,
+    DEFAULT_TIMERS_ENABLED,
+    MIN_PLAYERS,
+    resolveRatingFilter
+} from './constants';
 import { cardsNeededToDeal, dealInitialState, filterDilemmas } from '#lib/core/deal.js';
-import { listDilemmas } from '#lib/core/dilemmaBank.js';
+import { listDilemmasByRatings } from '#lib/core/dilemmaBank.js';
 import type { ContentRating, GameRecord } from './types';
 
 export function countNamedPlayers(game: GameRecord): number {
@@ -24,11 +30,11 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
         throw new Error(`Need at least ${MIN_PLAYERS} players`);
     }
 
-    const ratingCap = game.ethicsState?.ratingCap ?? 'teen';
+    const ratingFilter = resolveRatingFilter(game.ethicsState ?? {});
     const tagFilter = game.ethicsState?.tagFilter ?? [];
     const timersEnabled = game.ethicsState?.timersEnabled ?? DEFAULT_TIMERS_ENABLED;
     const timeLimitMs = game.ethicsState?.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS;
-    const pool = listDilemmas(ratingCap, tagFilter);
+    const pool = listDilemmasByRatings(ratingFilter, tagFilter);
     const needed = cardsNeededToDeal(n);
     if (pool.length < needed) {
         throw new Error(
@@ -44,7 +50,7 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
     game.ethicsState = dealInitialState(
         game.players,
         pool.map(d => d.id),
-        ratingCap,
+        ratingFilter,
         tagFilter,
         now,
         Math.random,
@@ -60,8 +66,8 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
 }
 
 export function createPendingEthicsState(
-    ratingCap: ContentRating,
-    tagFilter: string[],
+    ratingFilter: ContentRating[] = DEFAULT_RATING_FILTER,
+    tagFilter: string[] = [],
     timer: { timersEnabled?: boolean; timeLimitMs?: number } = {}
 ) {
     return {
@@ -79,7 +85,7 @@ export function createPendingEthicsState(
         active: null,
         turnLog: [],
         winnerSlot: null,
-        ratingCap,
+        ratingFilter: resolveRatingFilter({ ratingFilter }),
         tagFilter,
         timersEnabled: timer.timersEnabled ?? DEFAULT_TIMERS_ENABLED,
         timeLimitMs: timer.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS,

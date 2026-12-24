@@ -28,7 +28,7 @@ function makeGame(): GameRecord {
             { slotIndex: 1, name: 'Bob', color: '#000', isAI: false },
             { slotIndex: 2, name: 'Carol', color: '#0f0', isAI: false }
         ],
-        ethicsState: createPendingEthicsState('teen', []),
+        ethicsState: createPendingEthicsState(),
         createdAt: Date.now(),
         lastMoveAt: Date.now(),
         lastUpdateAt: Date.now()

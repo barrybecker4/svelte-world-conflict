@@ -34,6 +34,7 @@ export class GameApiClient {
         playerName: string,
         opts?: {
             maxPlayers?: number;
+            ratings?: ContentRating[];
             ratingCap?: ContentRating;
             tagFilter?: string[];
             timersEnabled?: boolean;
@@ -43,6 +44,7 @@ export class GameApiClient {
         return postNamedSeatCreate({
             playerName,
             maxPlayers: opts?.maxPlayers,
+            ratings: opts?.ratings,
             ratingCap: opts?.ratingCap,
             tagFilter: opts?.tagFilter,
             timersEnabled: opts?.timersEnabled,

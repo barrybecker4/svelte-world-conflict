@@ -104,7 +104,10 @@ export interface EthicsGameState {
     active: ActiveTurn | null;
     turnLog: TurnLogEntry[];
     winnerSlot: number | null;
-    ratingCap: ContentRating;
+    /** Selected content ratings. Empty or missing falls back to `ratingCap`. */
+    ratingFilter: ContentRating[];
+    /** Legacy inclusive cap kept so older saved games still deal. */
+    ratingCap?: ContentRating;
     tagFilter: string[];
     /** When false, player-decision phases wait until someone acts. Reveal/judge still auto-advance. */
     timersEnabled: boolean;
@@ -144,6 +147,7 @@ export interface OpenGameInfo {
     maxPlayers: number;
     players?: Player[];
     ratingCap?: ContentRating;
+    ratingFilter?: ContentRating[];
 }
 
 export interface OpenGamesList {

@@ -217,6 +217,7 @@ export class GameStorage {
             playerCount: players.filter(p => p.name).length,
             maxPlayers: game.maxPlayers ?? players.length,
             players,
+            ratingFilter: game.ethicsState?.ratingFilter,
             ratingCap: game.ethicsState?.ratingCap
         };
         const idx = current.games.findIndex(g => g.gameId === game.gameId);

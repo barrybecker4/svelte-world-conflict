@@ -49,6 +49,8 @@ export function timeLimitMsFromMinutes(minutes: number): number {
 
 export const RATING_ORDER: ContentRating[] = ['everyone', 'teen', 'mature', 'risque'];
 
+export const DEFAULT_RATING_FILTER: ContentRating[] = ['everyone', 'teen', 'mature'];
+
 export const ALL_TAGS = [
     'honesty',
     'family',
@@ -74,4 +76,36 @@ export function handSizeForPlayerCount(n: number): number {
 
 export function ratingAllowed(rating: ContentRating, cap: ContentRating): boolean {
     return RATING_ORDER.indexOf(rating) <= RATING_ORDER.indexOf(cap);
+}
+
+export function isContentRating(value: unknown): value is ContentRating {
+    return typeof value === 'string' && (RATING_ORDER as readonly string[]).includes(value);
+}
+
+export function normalizeRatingFilter(values: unknown): ContentRating[] {
+    if (!Array.isArray(values)) return [];
+    const selected = new Set(values.filter(isContentRating));
+    return RATING_ORDER.filter(rating => selected.has(rating));
+}
+
+export function ratingsFromCap(cap: ContentRating): ContentRating[] {
+    return RATING_ORDER.filter(rating => ratingAllowed(rating, cap));
+}
+
+export function resolveRatingFilter(source: { ratingFilter?: unknown; ratingCap?: unknown }): ContentRating[] {
+    const fromFilter = normalizeRatingFilter(source.ratingFilter);
+    if (fromFilter.length > 0) return fromFilter;
+    if (isContentRating(source.ratingCap)) return ratingsFromCap(source.ratingCap);
+    return [...DEFAULT_RATING_FILTER];
+}
+
+export function ratingLabel(rating: ContentRating): string {
+    if (rating === 'everyone') return 'Everyone';
+    if (rating === 'teen') return 'Teen';
+    if (rating === 'mature') return 'Mature';
+    return 'Risqué';
+}
+
+export function formatRatingFilter(ratings: ContentRating[]): string {
+    return normalizeRatingFilter(ratings).map(ratingLabel).join(', ');
 }

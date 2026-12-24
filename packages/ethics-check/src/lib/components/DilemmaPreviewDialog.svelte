@@ -1,18 +1,18 @@
 <script lang="ts">
     import { Button, Panel } from 'shared-ui';
-    import { ALL_TAGS, RATING_ORDER, ratingAllowed } from '#lib/game/constants.js';
+    import { ALL_TAGS, RATING_ORDER, ratingLabel } from '#lib/game/constants.js';
     import { listDilemmasByRatings } from '#lib/core/dilemmaBank.js';
     import { isWouldYouRatherPrompt, WOULD_YOU_RATHER_HINT } from '#lib/core/promptFormat.js';
     import type { ContentRating } from '#lib/game/types.js';
 
     interface Props {
         open: boolean;
-        initialRating: ContentRating;
+        initialRatings: ContentRating[];
         initialTags: string[];
         onclose: () => void;
     }
 
-    let { open, initialRating, initialTags, onclose }: Props = $props();
+    let { open, initialRatings, initialTags, onclose }: Props = $props();
 
     let selectedRatings = $state<ContentRating[]>([]);
     let selectedTags = $state<string[]>([]);
@@ -20,7 +20,7 @@
 
     $effect(() => {
         if (open && !wasOpen) {
-            selectedRatings = RATING_ORDER.filter(rating => ratingAllowed(rating, initialRating));
+            selectedRatings = [...initialRatings];
             selectedTags = [...initialTags];
         }
         wasOpen = open;
@@ -42,13 +42,6 @@
         } else {
             selectedRatings = [...selectedRatings, rating];
         }
-    }
-
-    function ratingLabel(rating: ContentRating): string {
-        if (rating === 'everyone') return 'Everyone';
-        if (rating === 'teen') return 'Teen';
-        if (rating === 'mature') return 'Mature';
-        return 'Risqué';
     }
 </script>
 

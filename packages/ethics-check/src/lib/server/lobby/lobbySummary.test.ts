@@ -17,7 +17,7 @@ function game(overrides: Partial<GameRecord> = {}): GameRecord {
             { slotIndex: 2, name: '', color: '#fff', isAI: false },
             { slotIndex: 3, name: '', color: '#0f0', isAI: false }
         ],
-        ethicsState: createPendingEthicsState('teen', []),
+        ethicsState: createPendingEthicsState(),
         createdAt: now,
         lastMoveAt: now,
         lastUpdateAt: now,

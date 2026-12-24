@@ -21,6 +21,10 @@ test.describe('Ethics Check lobby create', () => {
 
         const dialog = page.getByTestId('new-game-dialog');
         await expect(dialog).toBeVisible();
+        await expect(page.getByTestId('new-game-rating-everyone')).toBeChecked();
+        await expect(page.getByTestId('new-game-rating-teen')).toBeChecked();
+        await expect(page.getByTestId('new-game-rating-mature')).toBeChecked();
+        await expect(page.getByTestId('new-game-rating-risque')).not.toBeChecked();
         const hittable = await dialog.evaluate(el => {
             const rect = el.getBoundingClientRect();
             const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);

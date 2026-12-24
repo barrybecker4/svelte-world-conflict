@@ -20,6 +20,7 @@
     import NewGameDialog from '#lib/components/NewGameDialog.svelte';
     import {
         DEFAULT_MAX_PLAYERS,
+        DEFAULT_RATING_FILTER,
         DEFAULT_TIME_LIMIT_MINUTES,
         DEFAULT_TIMERS_ENABLED,
         MAX_PLAYERS
@@ -43,7 +44,7 @@
     let showInstructionsModal = $state(false);
     let showCreate = $state(false);
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
-    let ratingCap = $state<ContentRating>('teen');
+    let selectedRatings = $state<ContentRating[]>([...DEFAULT_RATING_FILTER]);
     let selectedTags = $state<string[]>([]);
     let timersEnabled = $state(DEFAULT_TIMERS_ENABLED);
     let timeLimitMinutes = $state<TimeLimitMinutes>(DEFAULT_TIME_LIMIT_MINUTES);
@@ -58,11 +59,15 @@
             lobby.requestName(() => void handleCreateGame());
             return;
         }
+        if (selectedRatings.length === 0) {
+            lobby.error = 'Select at least one content rating';
+            return;
+        }
         lobby.error = null;
         try {
             const result = await GameApiClient.createGame(lobby.playerName, {
                 maxPlayers,
-                ratingCap,
+                ratings: selectedRatings,
                 tagFilter: selectedTags,
                 timersEnabled,
                 timeLimitMinutes: Number(timeLimitMinutes) as TimeLimitMinutes
@@ -107,7 +112,7 @@
     <NewGameDialog
         open={showCreate}
         bind:maxPlayers
-        bind:ratingCap
+        bind:selectedRatings
         bind:selectedTags
         bind:timersEnabled
         bind:timeLimitMinutes
@@ -118,11 +123,7 @@
 
     {#if lobby.view === 'home'}
         <div class="home-wrap">
-            <PlatformAuthChip
-                user={data.user}
-                signInUrl={data.signInUrl}
-                accountProfileUrl={data.accountProfileUrl}
-            />
+            <PlatformAuthChip user={data.user} signInUrl={data.signInUrl} accountProfileUrl={data.accountProfileUrl} />
             <Home
                 gameTitle="Ethics Check"
                 tagline="Would you? Could you? Prove it."
@@ -210,8 +211,7 @@
     .home-wrap :global(.home-bg) {
         flex: 1;
         min-height: 0;
-        padding: 1.25rem max(1rem, env(safe-area-inset-right, 0px)) 1.5rem
-            max(1rem, env(safe-area-inset-left, 0px));
+        padding: 1.25rem max(1rem, env(safe-area-inset-right, 0px)) 1.5rem max(1rem, env(safe-area-inset-left, 0px));
         box-sizing: border-box;
         align-items: flex-start;
     }

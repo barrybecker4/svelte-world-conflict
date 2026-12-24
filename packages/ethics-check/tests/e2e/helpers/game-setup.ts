@@ -11,12 +11,7 @@ export const TEST_PLAYERS = {
 
 const GAME_PREFIX = 'echeck_game_';
 
-async function setPlayerStorage(
-    page: Page,
-    gameId: string,
-    slotIndex: number,
-    playerName: string
-): Promise<void> {
+async function setPlayerStorage(page: Page, gameId: string, slotIndex: number, playerName: string): Promise<void> {
     await page.evaluate(
         ({ key, slotIndex: slot, playerName: name }) => {
             localStorage.setItem(
@@ -40,7 +35,7 @@ export async function createEthicsCheckGame(
 ): Promise<{ gameId: string; roomCode?: string; playerSlotIndex: number; playerName: string }> {
     const maxPlayers = opts?.maxPlayers ?? 3;
     const res = await page.request.post('/api/game/new', {
-        data: { playerName, maxPlayers, ratingCap: 'teen' },
+        data: { playerName, maxPlayers, ratings: ['everyone', 'teen', 'mature'] },
         timeout: 10_000
     });
     const json = await res.json();

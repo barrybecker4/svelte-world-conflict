@@ -6,7 +6,7 @@ Uses the shared multiplayer platform for sync and persistence. Lobby join mode i
 
 ## Content rating
 
-Host picks an inclusive **Content rating** cap when creating a game: **Everyone** < **Teen** < **Mature** < **Risqué**. The deck includes every Dilemma at or below that cap. **Risqué** is adult party content (explicit sex, crude language, dark taboos among consenting adults). Default lobby cap is Teen.
+Host checks one or more **Content ratings** when creating a game: **Everyone**, **Teen**, **Mature**, **Risqué**. The deck includes only Dilemmas whose rating is checked. **Risqué** is adult party content (explicit sex, crude language, dark taboos among consenting adults). Default lobby selection is Everyone, Teen, and Mature.
 
 ## Language
 

@@ -7,12 +7,15 @@ import { generateGameId, handleApiError } from '#lib/server/api-utils.js';
 import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
 import {
     DEFAULT_MAX_PLAYERS,
+    DEFAULT_RATING_FILTER,
     DEFAULT_TIME_LIMIT_MS,
     DEFAULT_TIMERS_ENABLED,
     MAX_PLAYERS,
     MIN_PLAYERS,
     PLAYER_COLORS,
-    RATING_ORDER,
+    isContentRating,
+    normalizeRatingFilter,
+    ratingsFromCap,
     timeLimitMsFromMinutes
 } from '#lib/game/constants.js';
 import { createPendingEthicsState } from '#lib/game/startFromLobby.js';
@@ -27,6 +30,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         const body = (await request.json()) as {
             playerName?: string;
             maxPlayers?: number;
+            ratings?: ContentRating[];
             ratingCap?: ContentRating;
             tagFilter?: string[];
             timersEnabled?: boolean;
@@ -44,10 +48,15 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             Math.min(MAX_PLAYERS, PLAYER_COLORS.length)
         );
 
-        const ratingCap: ContentRating =
-            body.ratingCap && (RATING_ORDER as readonly string[]).includes(body.ratingCap)
-                ? body.ratingCap
-                : 'teen';
+        let ratingFilter = DEFAULT_RATING_FILTER;
+        if (Array.isArray(body.ratings)) {
+            ratingFilter = normalizeRatingFilter(body.ratings);
+            if (ratingFilter.length === 0) {
+                return json({ error: 'Select at least one content rating' }, { status: 400 });
+            }
+        } else if (isContentRating(body.ratingCap)) {
+            ratingFilter = ratingsFromCap(body.ratingCap);
+        }
         const tagFilter = Array.isArray(body.tagFilter)
             ? body.tagFilter
                   .filter(t => typeof t === 'string')
@@ -84,7 +93,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             hostSlotIndex: creator.slotIndex,
             maxPlayers,
             players,
-            ethicsState: createPendingEthicsState(ratingCap, tagFilter, { timersEnabled, timeLimitMs }),
+            ethicsState: createPendingEthicsState(ratingFilter, tagFilter, { timersEnabled, timeLimitMs }),
             createdAt: now,
             lastMoveAt: now,
             lastUpdateAt: now

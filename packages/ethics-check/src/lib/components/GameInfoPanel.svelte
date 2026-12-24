@@ -10,6 +10,7 @@
     } from 'shared-ui';
     import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import { formatPhaseSeconds, PHASE_LABELS } from '#lib/game/phaseLabels.js';
+    import { formatRatingFilter, resolveRatingFilter } from '#lib/game/constants.js';
     import { VERSION } from '#lib/version.js';
     import type { GameRecord } from '#lib/game/types.js';
 
@@ -57,16 +58,14 @@
     );
     const timerActive = $derived(!isGameOver && cs.phaseEndsAt > 0);
     const secondsLeft = $derived(timerActive ? Math.max(0, Math.ceil((cs.phaseEndsAt - now) / 1000)) : 0);
-    const countdownTicks = $derived(
-        timerActive && cs.phase !== 'JUDGE' && secondsLeft > 0 && secondsLeft <= 10
-    );
+    const countdownTicks = $derived(timerActive && cs.phase !== 'JUDGE' && secondsLeft > 0 && secondsLeft <= 10);
     const askingName = $derived(game.players.find(p => p.slotIndex === cs.askingSlot)?.name ?? `P${cs.askingSlot}`);
     const answeringSlot = $derived(cs.active?.answeringSlot ?? null);
     const lastTurn = $derived(cs.turnLog.length > 0 ? cs.turnLog[cs.turnLog.length - 1] : null);
     const challenges = $derived(cs.turnLog.filter(entry => entry.challenge).length);
     const matches = $derived(cs.turnLog.filter(entry => entry.matched).length);
     const deckLabel = $derived(
-        cs.tagFilter.length > 0 ? `${cs.ratingCap} · ${cs.tagFilter.length} tags` : `${cs.ratingCap} · all tags`
+        `${formatRatingFilter(resolveRatingFilter(cs))} · ${cs.tagFilter.length > 0 ? `${cs.tagFilter.length} tags` : 'all tags'}`
     );
     const timerLabel = $derived(
         cs.timersEnabled === false ? 'Off' : `${Math.round((cs.timeLimitMs ?? 60_000) / 60_000)} min`

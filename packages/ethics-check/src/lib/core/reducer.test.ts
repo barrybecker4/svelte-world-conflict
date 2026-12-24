@@ -30,7 +30,7 @@ function makeGame(playerCount: number, now = 1_000, rng: () => number = rngFrom(
         hostSlotIndex: 0,
         players,
         maxPlayers: playerCount,
-        ethicsState: dealInitialState(players, [...FAKE_IDS], 'mature', [], now, rng, {
+        ethicsState: dealInitialState(players, [...FAKE_IDS], ['everyone', 'teen', 'mature'], [], now, rng, {
             timersEnabled: true
         }),
         createdAt: now,
