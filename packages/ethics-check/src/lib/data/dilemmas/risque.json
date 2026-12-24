@@ -1171,7 +1171,7 @@
     },
     {
         "id": "risque-bonus-for-silence-hookup",
-        "prompt": "After a drunken hookup with a senior at a conference, they offer to push your bonus if you never mention it. Do you take the deal?",
+        "prompt": "After a drunken hookup at a conference with a senior at the company, they offer to push your bonus if you never mention the hookup. Do you take the deal?",
         "tags": [
             "work",
             "money",
