@@ -189,7 +189,8 @@ export class GameStorage {
     async deleteGame(gameId: string): Promise<void> {
         const game = await this.fetchRaw(gameId);
         await this.removeFromOpenGamesList(gameId);
-        if (game && game.status !== 'COMPLETED') {
+        // PENDING lobby prune / last-seat leave are not Abandoned; only ACTIVE in-progress games are.
+        if (game?.status === 'ACTIVE') {
             await GameStatsService.create(this.platform).recordGameAbandoned(gameId);
         }
         await this.kv.delete(`${GAME_KEY_PREFIX}${gameId}`);

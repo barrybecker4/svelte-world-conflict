@@ -1,7 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '#lib/server/GameStorage.js';
-import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
 import type { ContentRating, GameRecord, Player } from '#lib/game/types.js';
 import { generateGameId, handleApiError } from '#lib/server/api-utils.js';
 import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
@@ -102,7 +101,6 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         const plat = requirePlatform(platform);
         const storage = GameStorage.create(plat);
         await storage.saveGame(game);
-        await GameStatsService.create(plat).recordGameStarted(game);
         void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'ethics-check', 'started');
 
         try {
