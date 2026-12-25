@@ -9,6 +9,10 @@
         startWaitingRoomGame
     } from '#lib/composables/waiting-room/waitingRoomApi.js';
     import {
+        buildWaitingRoomJoinResult,
+        preserveWaitingRoomPlayerId
+    } from '#lib/composables/waiting-room/waitingRoomSeat.js';
+    import {
         loadGameCreator,
         removeGameCreator,
         loadPlayerName,
@@ -98,11 +102,12 @@
                 };
             },
             saveGameCreator(id, record) {
+                const next = preserveWaitingRoomPlayerId(loadGameCreator(id), record);
                 saveGameCreator(id, {
-                    playerId: record.playerId,
-                    playerSlotIndex: record.playerSlotIndex,
-                    playerName: record.playerName,
-                    isCreator: record.isCreator
+                    playerId: next.playerId,
+                    playerSlotIndex: next.playerSlotIndex,
+                    playerName: next.playerName,
+                    isCreator: next.isCreator
                 });
             },
             clearGameCreator() {
@@ -126,12 +131,7 @@
                     playerName: name,
                     isCreator: false
                 });
-                return {
-                    player: {
-                        slotIndex: result.playerSlotIndex,
-                        name
-                    }
-                };
+                return buildWaitingRoomJoinResult(result.playerSlotIndex, name);
             },
             async startGame(id) {
                 await startWaitingRoomGame(id);
