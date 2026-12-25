@@ -343,9 +343,7 @@ describe('winning', () => {
         answer(matchGame, 1_000, rng, 'YES');
         expect(matchGame.ethicsState.winnerSlot).toBe(matchAsker);
         expect(matchGame.ethicsState.hands[String(matchAsker)]).toHaveLength(0);
-        expect(matchGame.ethicsState.phase).toBe('REVEAL');
-        expect(matchGame.status).toBe('ACTIVE');
-        reduce(matchGame, { type: 'CONTINUE', actorSlot: matchAsker }, 1_000);
+        // Winning match completes immediately (no REVEAL+Continue gate).
         expect(matchGame.ethicsState.phase).toBe('GAME_OVER');
         expect(matchGame.status).toBe('COMPLETED');
 

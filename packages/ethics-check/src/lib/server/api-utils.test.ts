@@ -7,7 +7,7 @@ vi.mock('shared-ui', () => ({
 import { generateGameId } from './api-utils';
 
 describe('api-utils', () => {
-    it('generateGameId uses ttt- prefix via generateShortGameId', () => {
-        expect(generateGameId()).toBe('ttt-abcdef012345');
+    it('generateGameId uses echeck- prefix via generateShortGameId', () => {
+        expect(generateGameId()).toBe('echeck-abcdef012345');
     });
 });

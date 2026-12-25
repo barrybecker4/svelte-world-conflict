@@ -498,13 +498,7 @@
                 {/if}
                 <h2>{active?.matched ? 'Match' : 'Result'}</h2>
                 {#if playUi.actionKind === 'continue'}
-                    <p class="hint">
-                        {#if cs.winnerSlot === mySlot}
-                            That match emptied your hand. Continue to finish the game.
-                        {:else}
-                            Continue when you are ready for the next turn.
-                        {/if}
-                    </p>
+                    <p class="hint">Continue when you are ready for the next turn.</p>
                     <Button
                         variant="primary"
                         size="lg"

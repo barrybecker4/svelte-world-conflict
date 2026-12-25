@@ -201,7 +201,8 @@ function holdResultForContinue(game: GameRecord, now: number): void {
 function afterAnswerResolved(game: GameRecord, now: number): void {
     const state = game.ethicsState;
     if (state.winnerSlot !== null) {
-        holdResultForContinue(game, now);
+        // Complete immediately so usage-stats record the finish (timers default off; REVEAL+Continue was easy to skip).
+        finishTurnWithoutChallenge(game, now);
         return;
     }
     openChallengeWindow(game, now);

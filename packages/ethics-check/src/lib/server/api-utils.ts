@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { generateShortGameId } from 'shared-ui';
 
 export function generateGameId(): string {
-    return generateShortGameId('ttt');
+    return generateShortGameId('echeck');
 }
 
 export function getErrorMessage(error: unknown): string {

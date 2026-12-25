@@ -46,6 +46,21 @@ describe('Ethics Check GameStatsService', () => {
         const daily = await stats.getDailyStats(today);
         expect(daily?.gamesStarted).toBe(1);
         expect(daily?.completedGames).toBe(1);
+        expect(daily?.totalHumanPlayers).toBe(3);
+        expect(daily?.gamesWithMultipleHumans).toBe(1);
         expect(daily?.startedPlayerNames).toEqual(['Alice', 'Bob', 'Carol']);
+        expect(daily?.uniquePlayerNames).toEqual(['Alice', 'Bob', 'Carol']);
+    });
+
+    it('records abandoned ACTIVE games as incomplete with Abandoned error', async () => {
+        const stats = GameStatsService.create(setupPlatform());
+        await stats.recordGameAbandoned('echeck-abandoned');
+
+        const today = new Date().toISOString().split('T')[0];
+        const daily = await stats.getDailyStats(today);
+        expect(daily?.incompleteGames).toBe(1);
+        expect(daily?.errors).toEqual([
+            expect.objectContaining({ type: 'Abandoned', message: 'Abandoned echeck-abandoned' })
+        ]);
     });
 });
