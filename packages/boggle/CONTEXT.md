@@ -15,7 +15,7 @@ One timed session on a single **Board** from lobby start through score reveal.
 _Avoid_: hand, level
 
 **Word submission**:
-A **Player** enters a word via the text input; valid words append to their private list during play.
+A **Player** enters a word by dragging a path across the **Board**, tapping letters then Add/Enter, or typing in the text input; valid words append to their private list during play.
 _Avoid_: guess, answer
 
 **Duplicate word**:

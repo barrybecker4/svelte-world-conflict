@@ -259,6 +259,11 @@
         wordDraft = wordFromPath(room.game.boggle.grid, path);
     }
 
+    function handleBoardPathComplete(path: BoardCell[]) {
+        handleBoardPathChange(path);
+        submitWordDraft();
+    }
+
     function handleWordDraftInput() {
         boardPath = [];
     }
@@ -427,6 +432,7 @@
                                         disabled={!canEnterWords}
                                         selectedPath={boardPath}
                                         onpathchange={handleBoardPathChange}
+                                        onpathcomplete={handleBoardPathComplete}
                                     />
                                 {/if}
 

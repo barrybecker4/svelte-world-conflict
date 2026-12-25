@@ -1,5 +1,12 @@
 <script lang="ts">
-    import { applyCellDragEnter, applyCellTap, pathIndex, type BoardCell } from '#lib/game/boardPath.js';
+    import {
+        applyCellDragEnter,
+        applyCellTap,
+        cellFromPointInset,
+        pathIndex,
+        type BoardCell,
+        type CellRect
+    } from '#lib/game/boardPath.js';
 
     interface Props {
         grid: string[][];
@@ -7,19 +14,31 @@
         disabled?: boolean;
         selectedPath?: BoardCell[];
         onpathchange?: (path: BoardCell[]) => void;
+        /** Fired when a drag gesture ends (release after moving across cells). */
+        onpathcomplete?: (path: BoardCell[]) => void;
     }
 
-    let { grid, interactive = false, disabled = false, selectedPath = [], onpathchange }: Props = $props();
+    let {
+        grid,
+        interactive = false,
+        disabled = false,
+        selectedPath = [],
+        onpathchange,
+        onpathcomplete
+    }: Props = $props();
 
     const size = $derived(grid.length);
 
     let boardEl: HTMLDivElement | undefined = $state();
-    let dragPointerId: number | null = null;
+    let dragPointerId: number | null = $state(null);
     let dragStart: BoardCell | null = null;
-    let dragMoved = false;
-    let dragPath: BoardCell[] = [];
-    /** Suppress the synthetic click after a touch/pen gesture. */
+    let dragMoved = $state(false);
+    let dragPath: BoardCell[] = $state([]);
+    /** Suppress the synthetic click after a pointer gesture. */
     let suppressClick = false;
+
+    /** Live drag path while swiping; otherwise the committed tap path. */
+    const displayPath = $derived(dragMoved && dragPath.length > 0 ? dragPath : selectedPath);
 
     function handleCellClick(r: number, c: number) {
         if (!interactive || disabled || !onpathchange) return;
@@ -30,44 +49,56 @@
         onpathchange(applyCellTap(selectedPath, r, c, size));
     }
 
-    function cellFromPoint(clientX: number, clientY: number): BoardCell | null {
-        const el = document.elementFromPoint(clientX, clientY);
-        const cellBtn = el?.closest?.('[data-cell-r]') as HTMLElement | null;
-        if (!cellBtn || !boardEl?.contains(cellBtn)) return null;
-        const r = Number(cellBtn.dataset.cellR);
-        const c = Number(cellBtn.dataset.cellC);
-        if (!Number.isInteger(r) || !Number.isInteger(c)) return null;
-        return { r, c };
+    function collectCellRects(): CellRect[][] {
+        if (!boardEl) return [];
+        const rects: CellRect[][] = [];
+        for (let r = 0; r < size; r++) {
+            const row: CellRect[] = [];
+            for (let c = 0; c < size; c++) {
+                const el = boardEl.querySelector(`[data-cell-r="${r}"][data-cell-c="${c}"]`) as HTMLElement | null;
+                if (!el) {
+                    row.push({ left: 0, top: 0, width: 0, height: 0 });
+                    continue;
+                }
+                const box = el.getBoundingClientRect();
+                row.push({ left: box.left, top: box.top, width: box.width, height: box.height });
+            }
+            rects.push(row);
+        }
+        return rects;
+    }
+
+    function pathsEqual(a: BoardCell[], b: BoardCell[]): boolean {
+        return a.length === b.length && a.every((p, i) => p.r === b[i]?.r && p.c === b[i]?.c);
     }
 
     function handlePointerDown(e: PointerEvent, r: number, c: number) {
         if (!interactive || disabled || !onpathchange) return;
-        // Mouse uses click for tap semantics; only capture touch/pen for swipe paths.
-        if (e.pointerType === 'mouse') return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();
         dragPointerId = e.pointerId;
         dragStart = { r, c };
         dragMoved = false;
         dragPath = [];
-        (e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId);
+        // Capture on the board so the start cell does not keep :hover/:active for the whole drag.
+        boardEl?.setPointerCapture?.(e.pointerId);
     }
 
     function handlePointerMove(e: PointerEvent) {
         if (dragPointerId === null || e.pointerId !== dragPointerId || !onpathchange || !dragStart) return;
-        const cell = cellFromPoint(e.clientX, e.clientY);
+        const cell = cellFromPointInset(e.clientX, e.clientY, collectCellRects());
         if (!cell) return;
         if (cell.r === dragStart.r && cell.c === dragStart.c && !dragMoved) return;
 
         if (!dragMoved) {
             dragMoved = true;
             dragPath = applyCellDragEnter([], dragStart.r, dragStart.c, size);
+            // Sync the start letter into the input/parent path immediately.
+            onpathchange(dragPath);
         }
 
         const next = applyCellDragEnter(dragPath, cell.r, cell.c, size);
-        const changed =
-            next.length !== dragPath.length ||
-            next.some((p, i) => p.r !== dragPath[i]?.r || p.c !== dragPath[i]?.c);
-        if (changed) {
+        if (!pathsEqual(next, dragPath)) {
             dragPath = next;
             onpathchange(dragPath);
         }
@@ -77,29 +108,52 @@
         if (dragPointerId === null || e.pointerId !== dragPointerId) return;
         const start = dragStart;
         const wasMoved = dragMoved;
+        const completedPath = dragPath;
+        const isCancel = e.type === 'pointercancel';
+        if (boardEl?.hasPointerCapture?.(e.pointerId)) {
+            boardEl.releasePointerCapture(e.pointerId);
+        }
         dragPointerId = null;
         dragStart = null;
         dragMoved = false;
         dragPath = [];
         suppressClick = true;
 
-        if (!wasMoved && start && onpathchange) {
+        if (wasMoved) {
+            if (!isCancel && completedPath.length > 0) {
+                onpathcomplete?.(completedPath);
+            }
+            return;
+        }
+
+        if (start && onpathchange) {
             onpathchange(applyCellTap(selectedPath, start.r, start.c, size));
         }
     }
 </script>
 
-<div class="board" data-testid="boggle-board" style:--board-size={size} bind:this={boardEl}>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+    class="board"
+    role="group"
+    aria-label="Letter board"
+    data-testid="boggle-board"
+    style:--board-size={size}
+    bind:this={boardEl}
+    onpointermove={handlePointerMove}
+    onpointerup={endPointerGesture}
+    onpointercancel={endPointerGesture}
+>
     {#each grid as row, r}
         {#each row as cell, c}
-            {@const pathIdx = pathIndex(selectedPath, r, c)}
+            {@const pathIdx = pathIndex(displayPath, r, c)}
             {@const isSelected = pathIdx >= 0}
             {#if interactive}
                 <button
                     type="button"
                     class="cell interactive"
                     class:selected={isSelected}
-                    class:last-selected={isSelected && pathIdx === selectedPath.length - 1}
+                    class:last-selected={isSelected && pathIdx === displayPath.length - 1}
                     {disabled}
                     aria-label="{cell}{isSelected ? `, letter ${pathIdx + 1} in word` : ''}"
                     data-testid="boggle-cell-{r}-{c}"
@@ -107,9 +161,6 @@
                     data-cell-c={c}
                     onclick={() => handleCellClick(r, c)}
                     onpointerdown={e => handlePointerDown(e, r, c)}
-                    onpointermove={handlePointerMove}
-                    onpointerup={endPointerGesture}
-                    onpointercancel={endPointerGesture}
                 >
                     <span class="letter">{cell}</span>
                 </button>
@@ -183,19 +234,26 @@
         opacity: 0.65;
     }
 
-    .cell.selected {
+    /* Selected must beat :hover — pointer capture can leave :hover on the start cell. */
+    .cell.interactive.selected,
+    .cell.interactive.selected:hover,
+    .cell.interactive.selected:active {
         background: linear-gradient(145deg, #3f3f46, #27272a);
         border-color: var(--game-accent-primary, #a78bfa);
         box-shadow:
             inset 0 1px 0 rgba(255, 255, 255, 0.12),
             0 0 0 1px color-mix(in srgb, var(--game-accent-primary, #a78bfa) 35%, transparent);
+        transform: none;
     }
 
-    .cell.last-selected {
+    .cell.interactive.last-selected,
+    .cell.interactive.last-selected:hover,
+    .cell.interactive.last-selected:active {
         background: linear-gradient(145deg, #52525b, #3f3f46);
         box-shadow:
             inset 0 1px 0 rgba(255, 255, 255, 0.16),
             0 0 0 2px var(--game-accent-primary, #a78bfa);
+        transform: none;
     }
 
     .letter {

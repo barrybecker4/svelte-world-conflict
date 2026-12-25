@@ -30,7 +30,7 @@
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
-            placeholder="Tap letters or type…"
+            placeholder="Drag, tap, or type…"
             bind:value={draft}
             oninput={() => ondraftinput?.()}
             {disabled}
