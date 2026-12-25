@@ -118,6 +118,53 @@ describe('SingularitySyncClient', () => {
             expect(client.getSnapshot().localSeq).toBe(1);
         });
 
+        it('applies company financials and macro sync so HUD stays current', () => {
+            const client = new SingularitySyncClient();
+            client.applySnapshot(
+                makeGameState({
+                    tickCount: 0,
+                    companies: {
+                        c1: { id: 'c1', cash: 100, netWorth: 200, brandStrength: 0.4 }
+                    },
+                    macro: { fiatConfidence: 90, monetaryStandard: 'fiat' }
+                }),
+                0
+            );
+
+            const result = client.applyAction(
+                1,
+                advanceAction({
+                    tickCount: 1,
+                    currentDate: '2029-06-11T00:00:00.000Z',
+                    companiesFinancials: {
+                        c1: {
+                            id: 'c1',
+                            name: 'Acme',
+                            founderId: 'p1',
+                            status: 'active',
+                            cash: 204_520_000,
+                            netWorth: 73_930_000_000,
+                            valuation: 70_000_000_000,
+                            sharePrice: 70,
+                            totalDebt: 0,
+                            valuationAtStartOfYear: 60_000_000_000,
+                            industry: 'ai_ml'
+                        }
+                    },
+                    macroSync: { fiatConfidence: 35, monetaryStandard: 'fiat' }
+                })
+            );
+
+            expect(result).toBe('ok');
+            const state = client.getSnapshot().state!;
+            expect(state.currentDate).toBe('2029-06-11T00:00:00.000Z');
+            const c1 = state.companies?.c1 as Record<string, unknown>;
+            expect(c1.cash).toBe(204_520_000);
+            expect(c1.netWorth).toBe(73_930_000_000);
+            expect(c1.brandStrength).toBe(0.4);
+            expect(state.macro?.fiatConfidence).toBe(35);
+        });
+
         it('returns gap when seq jumps', () => {
             const client = new SingularitySyncClient();
             client.applySnapshot(makeGameState(), 0);

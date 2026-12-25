@@ -409,13 +409,15 @@ export class GameRoom {
             gameRecord.gameState = this.loop.state!;
         }
 
+        // Always pass broadcast context so the 5s idle heartbeat can re-send presentation
+        // (policy pause banner, company financials) when a prior notify was dropped.
         const saveSucceeded = await persistTickState(
             gameRecord,
             this.dependencies.gameStorage,
             active,
             now,
             stateMutated,
-            stateMutated ? { action, result: reduceResult } : undefined,
+            { action, result: reduceResult },
             this.dependencies.env.SHARED_STATE_WORKER_URL
         );
 

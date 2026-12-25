@@ -12,6 +12,10 @@ import type { SingularityWireAction, SingularityActionPresentation } from '#lib/
 import { createActionSyncClient, type ActionSyncClient } from 'multiplayer-framework/shared';
 import { serializeGameState } from '#lib/game/state/gameStateSerializer.js';
 import { applyPolicySyncPresentationToData } from '#lib/game/state/policySyncPresentation.js';
+import {
+    applyCompanyFinancialSyncToData,
+    applyMacroTickSyncToData
+} from '#lib/game/state/tickSyncPresentation.js';
 
 export interface SingularitySyncState {
     state: GameStateData | null;
@@ -20,6 +24,9 @@ export interface SingularitySyncState {
 }
 
 function applySimulationPresentationToData(state: GameStateData, presentation: SingularityActionPresentation): void {
+    // Macro before policy so client-side consumers see up-to-date fiatConfidence with pending votes.
+    applyMacroTickSyncToData(state, presentation.macroSync);
+    applyCompanyFinancialSyncToData(state, presentation.companiesFinancials);
     if (presentation.newEventLogEntries?.length) {
         state.eventLog = [...(state.eventLog ?? []), ...presentation.newEventLogEntries];
     }

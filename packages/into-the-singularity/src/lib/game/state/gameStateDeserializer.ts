@@ -32,7 +32,6 @@ import {
 import type { TechMilestone } from '#lib/game/techTree/techTreeMilestonesTypes.js';
 import { normalizeCompanyMoneyFields, normalizeMacroWholeUnitFields } from '#lib/game/utils/moneyRounding.js';
 import { normalizeMacroPolicyShape } from '#lib/game/state/normalizeMacroPolicyShape.js';
-import { prunePendingPolicyQuestionsByMacroGate } from '#lib/game/policy/policyQueue.js';
 
 interface SerializedGameState {
     companies?: Record<string, Company> | Map<string, Company>;
@@ -154,7 +153,9 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
         if (gs.macro) {
             normalizeMacroWholeUnitFields(gs.macro);
             normalizeMacroPolicyShape(gs.macro);
-            prunePendingPolicyQuestionsByMacroGate(gs.macro);
+            // Do not prune pending policy by macro gates here: clients apply server-authoritative
+            // pending rows over WS while local fiatConfidence can still be stale (#540).
+            // Server hydration/simulation still prune via hydrateGameState / macroAndEvents.
             backfillAchievedMilestoneDates(gs.macro, gs.config?.startDate ?? gs.currentDate);
         }
         for (const c of gs.companies.values()) {
@@ -209,7 +210,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
     if (macro) {
         backfillAchievedMilestoneDates(macro, config?.startDate ?? currentDate);
         normalizeMacroPolicyShape(macro);
-        prunePendingPolicyQuestionsByMacroGate(macro);
+        // Server-authoritative pending rows must survive client deserialize (#540).
     }
     applySavedGlobalProgressToTechCatalog(serialized.techMilestones as TechMilestone[] | undefined);
 

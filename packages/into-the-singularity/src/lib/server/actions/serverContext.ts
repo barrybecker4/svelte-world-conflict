@@ -16,7 +16,7 @@ import { applyGameEndChecks } from '#lib/game/lifecycle/gameEndChecks.js';
 import { appendGameEndEvent } from '#lib/game/lifecycle/appendGameEndEvent.js';
 import { logger } from 'multiplayer-framework/shared';
 import type { ActiveLoopEntry } from '#lib/server/game/loop/gameLoopMerge.js';
-import type { GameRecord, GameState, PlayerRecord } from '#lib/game/types.js';
+import type { GameRecord } from '#lib/game/types.js';
 import type {
     SingularityReducerServerContext,
     AdvanceSimulationServerResult,
@@ -28,51 +28,11 @@ import type {
     SingularityProposalAction,
     SingularityActionPresentation
 } from '#lib/game/actions/types.js';
-import type { GameEvent, SerializedGameEvent } from '#lib/game/types/events/gameEvent.js';
-import { buildPolicySyncPresentation } from '#lib/game/state/policySyncPresentation.js';
-
-function serializeEventEntry(e: GameEvent): SerializedGameEvent {
-    return {
-        id: e.id,
-        type: e.type,
-        title: e.title,
-        description: e.description,
-        timestamp: e.timestamp instanceof Date ? e.timestamp.toISOString() : (e.timestamp as string),
-        ...(e.severity !== undefined && { severity: e.severity }),
-        ...(e.companyId !== undefined && { companyId: e.companyId }),
-        ...(e.companyName !== undefined && { companyName: e.companyName }),
-        ...(e.isGood !== undefined && { isGood: e.isGood }),
-        ...(e.data !== undefined && { data: e.data })
-    };
-}
-
-function buildSimulationPresentation(
-    state: GameState,
-    players: PlayerRecord[],
-    prevEventLogLen: number,
-    prevMacroHistoryLen: number,
-    daysProcessed: number,
-    policyResolved: boolean,
-    gameCompleted: boolean
-): SingularityActionPresentation {
-    const newEventLogEntries = (state.eventLog ?? []).slice(prevEventLogLen).map(serializeEventEntry);
-
-    const newMacroHistoryEntries = (state.macroHistory ?? []).slice(prevMacroHistoryLen).map(entry => ({
-        date: entry.date instanceof Date ? entry.date.toISOString() : String(entry.date),
-        indicators: entry.indicators
-    }));
-
-    return {
-        tickCount: state.tickCount,
-        currentDate: state.currentDate instanceof Date ? state.currentDate.toISOString() : String(state.currentDate),
-        newEventLogEntries: newEventLogEntries.length > 0 ? newEventLogEntries : undefined,
-        newMacroHistoryEntries: newMacroHistoryEntries.length > 0 ? newMacroHistoryEntries : undefined,
-        daysProcessed,
-        policyResolved,
-        gameCompleted,
-        ...buildPolicySyncPresentation(state, players, policyResolved)
-    };
-}
+import {
+    buildSimulationPresentation,
+    collectEventLogIds,
+    collectMacroHistoryDateKeys
+} from '#lib/game/state/tickSyncPresentation.js';
 
 export function createSingularityServerContext(active: ActiveLoopEntry): SingularityReducerServerContext {
     return {
@@ -91,8 +51,8 @@ export function createSingularityServerContext(active: ActiveLoopEntry): Singula
 
         executeAdvanceSimulation(game: GameRecord, now: number, elapsedSeconds: number): AdvanceSimulationServerResult {
             const state = active.state;
-            const prevEventLogLen = state.eventLog?.length ?? 0;
-            const prevMacroHistoryLen = state.macroHistory?.length ?? 0;
+            const prevEventIds = collectEventLogIds(state.eventLog);
+            const prevMacroHistoryDateKeys = collectMacroHistoryDateKeys(state.macroHistory);
             const accumulatedDays = active.accumulatedDays;
 
             const tickResult = advanceSimulation({
@@ -110,8 +70,8 @@ export function createSingularityServerContext(active: ActiveLoopEntry): Singula
             const presentationDeltas = buildSimulationPresentation(
                 state,
                 game.players,
-                prevEventLogLen,
-                prevMacroHistoryLen,
+                prevEventIds,
+                prevMacroHistoryDateKeys,
                 tickResult.daysProcessed,
                 tickResult.policyResolved,
                 tickResult.gameCompleted
