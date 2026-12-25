@@ -68,7 +68,8 @@ function appendLog(game: GameRecord): void {
             outcome = 'FORFEIT_CHALLENGER';
         } else if (a.defense === null && a.challengeReason) {
             outcome = 'FORFEIT_ANSWERER';
-        } else if (state.judgeMode && state.judgeVerdict) {
+        } else if (state.judgeVerdict) {
+            // Two-human judgeMode or jury-tie breaker.
             outcome = state.judgeVerdict;
         } else if (bluff > sincere) outcome = 'BLUFF';
         else if (sincere > bluff) outcome = 'SINCERE';
@@ -138,7 +139,11 @@ function resolveVotes(game: GameRecord, now: number): void {
     a.voteReveal = true;
     const { sincere, bluff } = tallyVerdictVotes(a);
     if (sincere === bluff) {
-        finishTurnWithoutChallenge(game, now);
+        // Keep human ballots; do not use applyJudgeVerdictToActive (it replaces votes).
+        const decision = decideJudgeVerdictWithMeta(game, getJudgeMeta);
+        state.judgeVerdict = decision.verdict;
+        state.judgeReason = decision.reason;
+        beginTransferAfterVerdict(game, now, decision.verdict === 'BLUFF');
         return;
     }
     beginTransferAfterVerdict(game, now, bluff > sincere);

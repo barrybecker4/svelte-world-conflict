@@ -1,6 +1,6 @@
 # Ethics Check
 
-Party game of moral dilemmas: each player holds a **Hand** of **Dilemma** cards and a secret **Reply**. On your turn you ask another player a dilemma aiming for an answer that matches your Reply. Players may **Challenge** answers they think are dishonest. With three or more humans the table casts a **Verdict vote** after written pleas; whenever exactly two humans remain (including after someone leaves mid-match) a rule-based **Judge** rules Sincere or Bluff instead. If a leave would leave only one human, the match ends with no winner. First empty hand after a matching Reply wins.
+Party game of moral dilemmas: each player holds a **Hand** of **Dilemma** cards and a secret **Reply**. On your turn you ask another player a dilemma aiming for an answer that matches your Reply. Players may **Challenge** answers they think are dishonest. With three or more humans the table casts a **Verdict vote** after written pleas; a tied vote is broken by the rule-based **Judge**. Whenever exactly two humans remain (including after someone leaves mid-match) the Judge rules every Challenge instead of a vote. If a leave would leave only one human, the match ends with no winner. First empty hand after a matching Reply wins.
 
 Uses the shared multiplayer platform for sync and persistence. Lobby join mode is **single** (**Join game**). Friends join with the 4-character **Room code**. Host may start once at least two seats are named (2–12).
 
@@ -43,11 +43,11 @@ Written reply from the Answering player during a Challenge.
 _Avoid_: plea (use for Challenger rebuttal)
 
 **Verdict vote**:
-Simultaneous Sincere / Bluff ballot after Challenge pleas (3+ human tables). The Answering player does not vote; their sincerity is the question.
+Simultaneous Sincere / Bluff ballot after Challenge pleas (3+ human tables). The Answering player does not vote; their sincerity is the question. A tied tally is broken by the **Judge**.
 _Avoid_: halo/pitchfork (classic theme; use Sincere/Bluff in UI)
 
 **Judge**:
-Rule-based AI that issues the Sincere / Bluff verdict whenever exactly two humans remain. Does not ask, answer, Challenge, or hold a Hand. Catalog Dilemmas carry nested `judge` priors (virtuous answer, temptation, expected mix) beside `tags` / `rating`.
+Rule-based AI that issues the Sincere / Bluff verdict whenever exactly two humans remain, and that breaks tied Verdict votes on larger tables. Does not ask, answer, Challenge, or hold a Hand. Catalog Dilemmas carry nested `judge` priors (virtuous answer, temptation, expected mix) beside `tags` / `rating`.
 _Avoid_: AI player (when a racing seat is meant)
 
 **Hand**:

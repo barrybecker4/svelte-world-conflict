@@ -320,18 +320,86 @@ describe('challenge votes', () => {
         expect(game.ethicsState.active?.giveToSlot).toBe(0);
     });
 
-    it('skips the give on a tie and continues to the next ask', () => {
+    it('breaks a five-player tie with the Judge and continues to give-card', () => {
         const rng = rngFrom(11);
         const game = makeGame(5, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
         voteAll(game, 1_000, ['SINCERE', 'BLUFF', 'SINCERE', 'BLUFF', 'BLUFF']);
 
-        expect(game.ethicsState.phase).toBe('ASK');
-        expect(game.ethicsState.askingSlot).toBe(1);
-        expect(game.ethicsState.turnIndex).toBe(1);
-        expect(game.ethicsState.winnerSlot).toBeNull();
-        expect(game.ethicsState.active?.giveFromSlot).toBeNull();
+        expect(game.ethicsState.judgeMode).toBe(false);
+        expect(game.ethicsState.judgeVerdict).toBeTruthy();
+        expect(game.ethicsState.judgeReason).toBeTruthy();
+        expect(game.ethicsState.phase).toBe('GIVE_CARD');
+        expect(game.ethicsState.active?.votes).toEqual({
+            '0': 'SINCERE',
+            '2': 'SINCERE',
+            '3': 'BLUFF',
+            '4': 'BLUFF'
+        });
+        const bluffWins = game.ethicsState.judgeVerdict === 'BLUFF';
+        expect(game.ethicsState.active?.giveFromSlot).toBe(bluffWins ? 0 : 1);
+        expect(game.ethicsState.active?.giveToSlot).toBe(bluffWins ? 1 : 0);
+    });
+
+    it('breaks a three-player 1–1 split with the Judge', () => {
+        const rng = rngFrom(45);
+        const game = makeGame(3, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'NO');
+        openVote(game, 1_000);
+        reduce(game, { type: 'VOTE', vote: 'SINCERE', actorSlot: 0 }, 1_000);
+        reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 2 }, 1_000);
+
+        expect(game.ethicsState.judgeMode).toBe(false);
+        expect(game.ethicsState.judgeVerdict).toBeTruthy();
+        expect(game.ethicsState.phase).toBe('GIVE_CARD');
+        expect(game.ethicsState.active?.votes).toEqual({ '0': 'SINCERE', '2': 'BLUFF' });
+        const verdict = game.ethicsState.judgeVerdict!;
+        const reason = game.ethicsState.judgeReason!;
+        const bluffWins = verdict === 'BLUFF';
+        expect(game.ethicsState.active?.giveFromSlot).toBe(bluffWins ? 0 : 1);
+        expect(game.ethicsState.active?.giveToSlot).toBe(bluffWins ? 1 : 0);
+
+        const giver = game.ethicsState.active!.giveFromSlot!;
+        const dilemmaId = game.ethicsState.hands[String(giver)]![0]!;
+        reduce(game, { type: 'GIVE_CARD', actorSlot: giver, dilemmaId }, 1_000, rng);
+        const challenge = game.ethicsState.turnLog.at(-1)?.challenge;
+        expect(challenge?.outcome).toBe(verdict);
+        expect(challenge?.sincereVotes).toBe(1);
+        expect(challenge?.bluffVotes).toBe(1);
+        expect(challenge?.judgeReason).toBe(reason);
+    });
+
+    it('leaves the Judge out when the human tally has a majority', () => {
+        const rng = rngFrom(46);
+        const game = makeGame(3, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'NO');
+        openVote(game, 1_000);
+        reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 0 }, 1_000);
+        reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 2 }, 1_000);
+
+        expect(game.ethicsState.judgeVerdict).toBeNull();
+        expect(game.ethicsState.judgeReason).toBeNull();
+        expect(game.ethicsState.phase).toBe('GIVE_CARD');
+        expect(game.ethicsState.active?.giveFromSlot).toBe(0);
+        expect(game.ethicsState.active?.giveToSlot).toBe(1);
+    });
+
+    it('breaks a 0–0 vote timeout with the Judge', () => {
+        const rng = rngFrom(47);
+        const game = makeGame(3, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'NO');
+        openVote(game, 1_000);
+        expect(game.ethicsState.phase).toBe('VOTE');
+        expect(game.ethicsState.active?.votes).toEqual({});
+
+        applyTimeout(game, game.ethicsState.phaseEndsAt, rng);
+
+        expect(game.ethicsState.judgeVerdict).toBeTruthy();
+        expect(game.ethicsState.phase).toBe('GIVE_CARD');
+        const bluffWins = game.ethicsState.judgeVerdict === 'BLUFF';
+        expect(game.ethicsState.active?.giveFromSlot).toBe(bluffWins ? 0 : 1);
+        expect(game.ethicsState.active?.giveToSlot).toBe(bluffWins ? 1 : 0);
     });
 
     it('does not let the answering player vote on their own answer', () => {

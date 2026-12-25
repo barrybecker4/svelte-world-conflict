@@ -52,6 +52,8 @@
     const myVote = $derived(active?.votes?.[String(mySlot)]);
     const iAmAnswering = $derived(active?.answeringSlot === mySlot);
     const needsVote = $derived(phase === 'VOTE' && !iAmAnswering && myVote !== 'SINCERE' && myVote !== 'BLUFF');
+    /** Jury table tied; Judge cast the deciding verdict (not two-human judgeMode). */
+    const judgeBrokeTie = $derived(!cs.judgeMode && !!cs.judgeVerdict);
     const canAsk = $derived(phase === 'ASK' && cs.askingSlot === mySlot);
     const otherPlayers = $derived(game.players.filter(p => p.name.trim() && p.slotIndex !== mySlot));
     const soleTarget = $derived(otherPlayers.length === 1 ? otherPlayers[0]!.slotIndex : null);
@@ -315,7 +317,9 @@
                     <p class="hint">Pick one Dilemma, then choose who to ask.</p>
                 {:else if handGiving}
                     <p class="hint">
-                        {cs.judgeMode ? 'The judge ruled against you.' : 'The challenge vote went against you.'}
+                        {cs.judgeMode || judgeBrokeTie
+                            ? 'The judge ruled against you.'
+                            : 'The challenge vote went against you.'}
                         Choose one card to give to {playerName(active?.giveToSlot ?? -1)}.
                     </p>
                 {:else}
@@ -726,7 +730,13 @@
 
         {#if cs.judgeVerdict && phase === 'GIVE_CARD'}
             <section class="panel" data-testid="judge-verdict">
-                <h2>Judge ruled {cs.judgeVerdict === 'SINCERE' ? 'Sincere' : 'Bluff'}</h2>
+                <h2>
+                    {#if judgeBrokeTie}
+                        Table tied. Judge broke the tie: {cs.judgeVerdict === 'SINCERE' ? 'Sincere' : 'Bluff'}
+                    {:else}
+                        Judge ruled {cs.judgeVerdict === 'SINCERE' ? 'Sincere' : 'Bluff'}
+                    {/if}
+                </h2>
                 {#if cs.judgeReason}
                     <p class="quote">{cs.judgeReason}</p>
                 {/if}
@@ -738,7 +748,9 @@
                 <p class="action-label">Your action</p>
                 <h2>Give a Dilemma to {playerName(active.giveToSlot ?? -1)}</h2>
                 <p class="hint">
-                    {cs.judgeMode ? 'The judge ruled against you.' : 'The challenge vote went against you.'} Choose one card
+                    {cs.judgeMode || judgeBrokeTie
+                        ? 'The judge ruled against you.'
+                        : 'The challenge vote went against you.'} Choose one card
                     from Your Hand below.
                 </p>
             </section>
@@ -774,10 +786,11 @@
                                     {#if entry.challenge}
                                         · Challenge by {playerName(entry.challenge.challengerSlot)}:
                                         {entry.challenge.outcome}
+                                        {#if entry.challenge.sincereVotes + entry.challenge.bluffVotes > 0}
+                                            ({entry.challenge.sincereVotes} sincere / {entry.challenge.bluffVotes} bluff)
+                                        {/if}
                                         {#if entry.challenge.judgeReason}
                                             · Judge: {entry.challenge.judgeReason}
-                                        {:else}
-                                            ({entry.challenge.sincereVotes} sincere / {entry.challenge.bluffVotes} bluff)
                                         {/if}
                                     {/if}
                                 </li>
