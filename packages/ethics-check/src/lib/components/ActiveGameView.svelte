@@ -329,7 +329,7 @@
                     <p class="muted" data-testid="empty-hand">No Dilemma cards in your hand.</p>
                 {:else}
                     <ul class="hand">
-                        {#each displayedHand as id}
+                        {#each displayedHand as id (id)}
                             <li>
                                 <button
                                     type="button"
@@ -919,6 +919,8 @@
     .hand button.selected,
     .targets button.selected {
         border-color: var(--game-accent, #f59e0b);
+        background: color-mix(in srgb, var(--game-accent, #f59e0b) 18%, #27272a);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--game-accent, #f59e0b) 55%, transparent);
     }
     .targets {
         display: flex;
@@ -974,8 +976,9 @@
         color: var(--game-accent, #f59e0b);
     }
     .hand button:disabled {
-        opacity: 0.9;
-        cursor: default;
+        opacity: 0.45;
+        cursor: not-allowed;
+        filter: grayscale(0.35);
     }
     .panel .prompt {
         margin: 0;

@@ -30,6 +30,10 @@
         main
     }: Props = $props();
 
+    /** True at the off-canvas breakpoint — closed drawers must not receive hits. */
+    let isMobileLayout = $state(false);
+    const drawerInert = $derived(isMobileLayout && !open);
+
     function closePanel() {
         open = false;
         onClose?.();
@@ -46,8 +50,17 @@
     }
 
     onMount(() => {
+        const mq = window.matchMedia(`(max-width: ${mobileBreakpoint}px)`);
+        const syncMobile = () => {
+            isMobileLayout = mq.matches;
+        };
+        syncMobile();
+        mq.addEventListener('change', syncMobile);
         window.addEventListener('keydown', handleKeydown);
-        return () => window.removeEventListener('keydown', handleKeydown);
+        return () => {
+            mq.removeEventListener('change', syncMobile);
+            window.removeEventListener('keydown', handleKeydown);
+        };
     });
 </script>
 
@@ -67,7 +80,15 @@
             ></div>
         {/if}
 
-        <aside class="collapsible-panel {panelClass}" class:open class:expand-small-mobile={expandPanelOnSmallMobile}>
+        <aside
+            class="collapsible-panel {panelClass}"
+            class:open
+            class:expand-small-mobile={expandPanelOnSmallMobile}
+            inert={drawerInert ? true : undefined}
+            aria-hidden={drawerInert ? true : undefined}
+            data-testid="collapsible-side-panel"
+            data-drawer-inert={drawerInert ? 'true' : 'false'}
+        >
             {@render panel()}
         </aside>
 
@@ -142,10 +163,14 @@
             transform: translateX(-100%);
             transition: transform 0.3s ease-in-out;
             box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3);
+            /* Closed off-canvas drawers must not steal taps (Android Chrome hit-tests
+               fixed+transform layers against the pre-transform box more aggressively). */
+            pointer-events: none;
         }
 
         .collapsible-panel.open {
             transform: translateX(0);
+            pointer-events: auto;
         }
 
         .collapsible-panel.open ~ .collapsible-main .collapsible-toggle {
