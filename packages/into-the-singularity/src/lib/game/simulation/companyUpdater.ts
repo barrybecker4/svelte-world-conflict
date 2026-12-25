@@ -37,15 +37,15 @@ import {
 const FIAT_SHARE_PRICE_BANKRUPTCY_THRESHOLD = 0.01;
 
 /**
- * Delisting is meant for insolvent shells, not firms with real equity but depressed quotes (e.g. huge
- * share count so nominal BTC/share is tiny while valuation and net worth remain large).
+ * Automatic bankruptcy is meant for insolvent shells, not firms with real equity but a collapsed
+ * valuation or quote (e.g. negative operating cash beside a huge portfolio, or a huge share count).
  */
-const DELISTING_WAIVER_VALUATION_VS_ANNUAL_COSTS = 3;
-const DELISTING_WAIVER_NET_WORTH_RUNWAY_MULTIPLE = 4;
-const DELISTING_WAIVER_MAX_DEBT_FRACTION_OF_NET_WORTH = 0.08;
-const DELISTING_WAIVER_MAX_DEBT_VS_ANNUAL_COSTS = 0.5;
+const BANKRUPTCY_WAIVER_VALUATION_VS_ANNUAL_COSTS = 3;
+const BANKRUPTCY_WAIVER_NET_WORTH_RUNWAY_MULTIPLE = 4;
+const BANKRUPTCY_WAIVER_MAX_DEBT_FRACTION_OF_NET_WORTH = 0.08;
+const BANKRUPTCY_WAIVER_MAX_DEBT_VS_ANNUAL_COSTS = 0.5;
 
-function shouldWaiveSharePriceDelistingForStrongFundamentals(
+function shouldWaiveAutomaticBankruptcyForStrongFundamentals(
     company: Company,
     state: GameState,
     dailyCosts: DailyCosts
@@ -64,15 +64,22 @@ function shouldWaiveSharePriceDelistingForStrongFundamentals(
     const debtLight =
         debt <=
         Math.max(
-            annualCosts * DELISTING_WAIVER_MAX_DEBT_VS_ANNUAL_COSTS,
-            netWorth * DELISTING_WAIVER_MAX_DEBT_FRACTION_OF_NET_WORTH
+            annualCosts * BANKRUPTCY_WAIVER_MAX_DEBT_VS_ANNUAL_COSTS,
+            netWorth * BANKRUPTCY_WAIVER_MAX_DEBT_FRACTION_OF_NET_WORTH
         );
     if (!debtLight) return false;
 
     if (annualCosts <= 0) return true;
-    const valuationVsBurn = valuation >= annualCosts * DELISTING_WAIVER_VALUATION_VS_ANNUAL_COSTS;
-    const netWorthRunway = netWorth >= annualCosts * DELISTING_WAIVER_NET_WORTH_RUNWAY_MULTIPLE;
+    const valuationVsBurn = valuation >= annualCosts * BANKRUPTCY_WAIVER_VALUATION_VS_ANNUAL_COSTS;
+    const netWorthRunway = netWorth >= annualCosts * BANKRUPTCY_WAIVER_NET_WORTH_RUNWAY_MULTIPLE;
     return valuationVsBurn || netWorthRunway;
+}
+
+function shouldWaiveSharePriceDelisting(company: Company, state: GameState, dailyCosts: DailyCosts): boolean {
+    const netCash = company.cash - (company.totalDebt ?? 0);
+    const annualCosts = (dailyCosts.total ?? 0) * 365;
+    const cashSolvent = netCash >= 0 && company.cash >= annualCosts;
+    return cashSolvent || shouldWaiveAutomaticBankruptcyForStrongFundamentals(company, state, dailyCosts);
 }
 
 export interface UpdateCompanyOptions {
@@ -131,10 +138,16 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
     const daysSinceStart = (currentTime - startTime) / (1000 * 60 * 60 * 24);
     const inBankruptcyGracePeriod = daysSinceStart < 7;
 
-    if (!inBankruptcyGracePeriod && (rawValuation <= 0 || previousValuation <= 0)) {
+    if (
+        !inBankruptcyGracePeriod &&
+        (rawValuation <= 0 || previousValuation <= 0) &&
+        !shouldWaiveAutomaticBankruptcyForStrongFundamentals(company, state, dailyCosts)
+    ) {
         declareValuationBankruptcy(company, state, previousValuation, rawValuation, dailyRevenue, dailyCosts);
         return;
     }
+    // The daily change cap is relative, so a company that survived at zero could never recover.
+    if (previousValuation <= 0) previousValuation = rawValuation;
 
     const minValuation = previousValuation * 0.1;
     const safeRawValuation = Math.max(minValuation, rawValuation);
@@ -169,18 +182,8 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
             if (!sharePriceBankrupt && company.sharePrice < minSharePriceBtc) {
                 sharePriceBankrupt = true;
             }
-            if (sharePriceBankrupt) {
-                const netCash = company.cash - (company.totalDebt ?? 0);
-                const annualCosts = (dailyCosts.total ?? 0) * 365;
-                const cashSolvent = netCash >= 0 && company.cash >= annualCosts;
-                const fundamentalsSolvent = shouldWaiveSharePriceDelistingForStrongFundamentals(
-                    company,
-                    state,
-                    dailyCosts
-                );
-                if (cashSolvent || fundamentalsSolvent) {
-                    sharePriceBankrupt = false;
-                }
+            if (sharePriceBankrupt && shouldWaiveSharePriceDelisting(company, state, dailyCosts)) {
+                sharePriceBankrupt = false;
             }
             if (sharePriceBankrupt) {
                 const previousPrice = options?.previousSharePrice ?? company.sharePrice;
@@ -217,10 +220,8 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
             }
         } else {
             sharePriceBankrupt = company.sharePrice < FIAT_SHARE_PRICE_BANKRUPTCY_THRESHOLD;
-            if (sharePriceBankrupt) {
-                const netCash = company.cash - (company.totalDebt ?? 0);
-                const annualCosts = (dailyCosts.total ?? 0) * 365;
-                if (netCash >= 0 && company.cash >= annualCosts) sharePriceBankrupt = false;
+            if (sharePriceBankrupt && shouldWaiveSharePriceDelisting(company, state, dailyCosts)) {
+                sharePriceBankrupt = false;
             }
             if (sharePriceBankrupt) {
                 const bankruptcySnapshot = { sharePrice: company.sharePrice, valuation: company.valuation };

@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { updateCompany } from '../loop/CompanyUpdater';
-import type { Company, GameState } from '#lib/game/types.js';
+import type { Company, GameState, MacroState } from '#lib/game/types.js';
+import { calculateValuation } from '#lib/game/company/formulas.js';
 import { createInitialGameState } from '#lib/game/state/gameStateFactory.js';
 import type { GameConfiguration, PlayerSetup } from '#lib/game/types.js';
 import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '#lib/game/constants/gameConstants.js';
-import { calculatePortfolioValue } from '#lib/game/market/investments.js';
+import { calculatePortfolioValue, createEmptyPortfolio } from '#lib/game/market/investments.js';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {
@@ -42,6 +43,98 @@ function minimalSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
         ...overrides
     };
 }
+
+/** A company well past the grace period, with no staff and no holdings. */
+function establishedCompany(monetaryStandard: MacroState['monetaryStandard'] = 'fiat') {
+    const config = minimalConfig({ startDate: new Date('2030-01-01') });
+    const state = createInitialGameState(config, minimalSetup(), 'player-1');
+    const company = Array.from(state.companies.values())[0];
+    state.currentDate = new Date('2030-01-10');
+    state.macro.monetaryStandard = monetaryStandard;
+    company.humanEmployees = 0;
+    company.aiEmployees = { assistants: 0, workers: 0, managers: 0, executives: 0 };
+    company.portfolio = createEmptyPortfolio();
+    company.totalDebt = 0;
+    company.sharesOutstanding = 10_000_000;
+    return { state, company };
+}
+
+const HUGE_STOCK_INDEX_UNITS = 1e12;
+
+describe('updateCompany automatic bankruptcy waiver', () => {
+    it('stays active with negative cash and a huge portfolio when raw valuation is zero', () => {
+        const { state, company } = establishedCompany();
+        company.valuation = 1_000_000;
+        company.trailingAnnualRevenue = 1000;
+        company.cash = -1e9;
+        company.portfolio.stock_index = HUGE_STOCK_INDEX_UNITS;
+        expect(calculateValuation(company, state.macro)).toBe(0);
+
+        updateCompany(company, state);
+
+        expect(company.status).toBe('active');
+        expect(company.netWorth).toBeGreaterThan(1e13);
+    });
+
+    it('lets a solvent company with zero valuation recover once it has revenue', () => {
+        const { state, company } = establishedCompany();
+        company.valuation = 0;
+        company.trailingAnnualRevenue = 1e9;
+        company.cash = 0;
+        company.portfolio.stock_index = HUGE_STOCK_INDEX_UNITS;
+
+        updateCompany(company, state);
+
+        expect(company.status).toBe('active');
+        expect(company.valuation).toBeGreaterThan(0);
+        expect(company.sharePrice).toBeGreaterThan(0);
+    });
+
+    it.each(['fiat', 'transitional'] as const)(
+        'does not delist under %s when cash is thin and the portfolio is huge',
+        monetaryStandard => {
+            const { state, company } = establishedCompany(monetaryStandard);
+            company.valuation = 80_000;
+            company.trailingAnnualRevenue = 1;
+            company.cash = 0;
+            company.portfolio.stock_index = HUGE_STOCK_INDEX_UNITS;
+
+            updateCompany(company, state);
+
+            expect(company.sharePrice).toBeLessThan(0.01);
+            expect(company.status).toBe('active');
+        }
+    );
+
+    it('still declares valuation bankruptcy when debt exceeds assets', () => {
+        const { state, company } = establishedCompany();
+        company.valuation = 1_000_000;
+        company.trailingAnnualRevenue = 1000;
+        company.cash = 0;
+        company.totalDebt = 1e15;
+        company.portfolio.stock_index = HUGE_STOCK_INDEX_UNITS;
+
+        updateCompany(company, state);
+
+        expect(company.status).toBe('bankrupt');
+        expect(company.bankruptcyCause?.details?.mechanism).toBe('valuation_zero');
+    });
+
+    it('still delists under fiat when debt exceeds assets', () => {
+        const { state, company } = establishedCompany();
+        company.valuation = 80_000;
+        company.trailingAnnualRevenue = 1e9;
+        company.cash = 0;
+        // Exceeds assets while staying small enough for revenue to keep raw valuation positive.
+        company.totalDebt = 1_000_000;
+        company.sharesOutstanding = 1e18;
+
+        updateCompany(company, state);
+
+        expect(company.status).toBe('bankrupt');
+        expect(company.bankruptcyCause?.details?.mechanism).toBe('share_price_delisting');
+    });
+});
 
 describe('updateCompany', () => {
     it('leaves company bankrupt and does not append another bankruptcy event', () => {
