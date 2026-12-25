@@ -377,7 +377,7 @@ describe('updateCompany', () => {
         }
     });
 
-    it('declares fiat share-price bankruptcy below $0.01', () => {
+    it('declares fiat share-price bankruptcy below $0.01 when debt is heavy', () => {
         vi.spyOn(Math, 'random').mockReturnValue(0.5);
         try {
             const config = minimalConfig({ startDate: new Date('2030-01-01') });
@@ -390,7 +390,8 @@ describe('updateCompany', () => {
             company.trailingAnnualRevenue = 1;
             company.sharesOutstanding = 10_000_000;
             company.cash = 0;
-            company.totalDebt = 1;
+            // Heavy debt fails the fundamentals waiver (debt light check).
+            company.totalDebt = 50_000;
             company.humanEmployees = 0;
             company.aiEmployees = { assistants: 0, workers: 0, managers: 0, executives: 0 };
             if (!company.portfolio) {
