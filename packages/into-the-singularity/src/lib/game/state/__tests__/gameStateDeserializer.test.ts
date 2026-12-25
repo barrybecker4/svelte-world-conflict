@@ -345,4 +345,35 @@ describe('deserializeGameState', () => {
         };
         expect(() => deserializeGameState(serialized as any)).toThrow(/Date is required/);
     });
+
+    it('keeps server pending policy rows even when local fiatConfidence fails the macro gate', () => {
+        const state = minimalGameState({
+            macro: minimalMacro({
+                fiatConfidence: 90,
+                pendingPolicyQuestions: [
+                    {
+                        question: {
+                            id: 'btc_public_obligations_btc',
+                            milestoneId: 'advanced_llms',
+                            questionText: 'Should governments accept Bitcoin for tax settlement?',
+                            baseProbability: 0.38,
+                            requirements: [],
+                            effectsYes: [],
+                            effectsNo: []
+                        },
+                        votes: new Map(),
+                        deadline: new Date(Date.now() + 60_000),
+                        voteDeadlineAt: Date.now() + 60_000,
+                        resolved: false
+                    }
+                ]
+            })
+        });
+        state.timeControl = new TimeControlImpl(1);
+        state.companies.set('c1', minimalCompany({ id: 'c1' }));
+
+        const restored = deserializeGameState(state);
+        expect(restored.macro.pendingPolicyQuestions).toHaveLength(1);
+        expect(restored.macro.pendingPolicyQuestions[0]?.question.id).toBe('btc_public_obligations_btc');
+    });
 });

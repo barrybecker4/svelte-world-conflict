@@ -1,7 +1,29 @@
-import type { ProposalTerms, ProposalType } from '#lib/game/types.js';
+import type { ProposalTerms, ProposalType, Company } from '#lib/game/types.js';
 import type { SerializedGameEvent } from '#lib/game/types/events/gameEvent.js';
 import type { MacroHistorySnapshot } from '#lib/game/types/macro/state.js';
 import type { GameStateData, PolicyDecision } from '#lib/game/types.js';
+
+/** Slim per-company fields the HUD and ranking need each tick. */
+export type CompanyFinancialSync = {
+    id: string;
+    name: string;
+    founderId: string;
+    status: Company['status'];
+    cash: number;
+    netWorth: number;
+    valuation: number;
+    sharePrice: number;
+    totalDebt: number;
+    valuationAtStartOfYear: number;
+    industry: Company['industry'];
+    isAI?: boolean;
+};
+
+/** Macro fields needed for policy gates and currency display between full snapshots. */
+export type MacroTickSync = {
+    fiatConfidence: number;
+    monetaryStandard: NonNullable<GameStateData['macro']>['monetaryStandard'];
+};
 
 // ─── Player action variants ───────────────────────────────────────────────────
 
@@ -51,6 +73,10 @@ export interface SingularityActionPresentation {
     // Simulation tick deltas
     newEventLogEntries?: SerializedGameEvent[];
     newMacroHistoryEntries?: Array<{ date: string; indicators: MacroHistorySnapshot }>;
+    /** Slim company financials so HUD cash/net worth stay current between full snapshots. */
+    companiesFinancials?: Record<string, CompanyFinancialSync>;
+    /** Macro fields needed for policy gates and currency display between full snapshots. */
+    macroSync?: MacroTickSync;
     tickCount?: number;
     currentDate?: string;
     daysProcessed?: number;

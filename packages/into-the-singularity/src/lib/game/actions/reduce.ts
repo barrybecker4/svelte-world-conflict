@@ -19,6 +19,10 @@ import type {
 import type { SerializedGameEvent } from '#lib/game/types/events/gameEvent.js';
 import type { MacroHistoryEntry } from '#lib/game/types.js';
 import { applyPolicySyncPresentationToData } from '#lib/game/state/policySyncPresentation.js';
+import {
+    applyCompanyFinancialSyncToData,
+    applyMacroTickSyncToData
+} from '#lib/game/state/tickSyncPresentation.js';
 
 // ─── Result types ─────────────────────────────────────────────────────────────
 
@@ -85,6 +89,9 @@ export function makeMinimalGameRecord(state: GameState, players: PlayerRecord[])
 }
 
 function applySimulationDeltas(state: GameState, pres: SingularityActionPresentation): void {
+    const asData = state as unknown as import('#lib/game/types.js').GameStateData;
+    applyMacroTickSyncToData(asData, pres.macroSync);
+    applyCompanyFinancialSyncToData(asData, pres.companiesFinancials);
     if (pres.newEventLogEntries?.length) {
         const newEntries = pres.newEventLogEntries.map((e: SerializedGameEvent) => ({
             ...e,
@@ -105,7 +112,7 @@ function applySimulationDeltas(state: GameState, pres: SingularityActionPresenta
     if (pres.currentDate) {
         state.currentDate = new Date(pres.currentDate);
     }
-    applyPolicySyncPresentationToData(state as unknown as import('#lib/game/types.js').GameStateData, pres);
+    applyPolicySyncPresentationToData(asData, pres);
 }
 
 // ─── Main reducer ─────────────────────────────────────────────────────────────
@@ -183,6 +190,8 @@ export function toWireAction(action: SingularityWireAction, result?: ReduceSingu
     const hasContent =
         (pres.newEventLogEntries?.length ?? 0) > 0 ||
         (pres.newMacroHistoryEntries?.length ?? 0) > 0 ||
+        (pres.companiesFinancials != null && Object.keys(pres.companiesFinancials).length > 0) ||
+        pres.macroSync !== undefined ||
         pres.tickCount !== undefined ||
         pres.currentDate !== undefined ||
         pres.policyPauseForHumanVotes !== undefined ||
