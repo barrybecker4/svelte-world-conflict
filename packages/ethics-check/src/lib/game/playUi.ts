@@ -1,4 +1,5 @@
 import type { ActiveTurn, EthicsGameState, EthicsPhase, VerdictVote } from './types';
+import { waitingToChallengeOrPass } from './formatNames.js';
 
 export type LocalActionKind =
     | 'ask'
@@ -19,6 +20,8 @@ export interface PlayUiContext {
     myVote: VerdictVote | undefined;
     active: ActiveTurn | null;
     answeringHandCount: number;
+    /** Names of remaining players who still need to challenge or pass (for wait banners). */
+    waitingChallengerNames?: string[];
 }
 
 export interface PlayUiState {
@@ -61,7 +64,7 @@ export function isMyChallengeTurn(ctx: PlayUiContext): boolean {
 }
 
 export function resolvePlayUi(ctx: PlayUiContext): PlayUiState {
-    const { phase, askingSlot, mySlot, myVote, active } = ctx;
+    const { phase, askingSlot, mySlot, myVote, active, waitingChallengerNames } = ctx;
 
     const asking = phase === 'ASK' && askingSlot === mySlot;
     const continuing = phase === 'REVEAL' && askingSlot === mySlot;
@@ -100,7 +103,7 @@ export function resolvePlayUi(ctx: PlayUiContext): PlayUiState {
         actionKind = 'continue';
         bannerText = 'Continue when you are ready';
     } else if (phase === 'CHALLENGE_WINDOW' && active?.matched && askingSlot === mySlot) {
-        bannerText = 'Waiting for other players to challenge or pass';
+        bannerText = waitingToChallengeOrPass(waitingChallengerNames ?? []);
     }
 
     const needsAction = actionKind !== null;
@@ -113,7 +116,8 @@ export function resolvePlayUi(ctx: PlayUiContext): PlayUiState {
 
 export function playUiFromGameState(
     state: Pick<EthicsGameState, 'phase' | 'askingSlot' | 'hands' | 'active'>,
-    mySlot: number
+    mySlot: number,
+    waitingChallengerNames: string[] = []
 ): PlayUiState {
     const active = state.active;
     const myVote = active?.votes?.[String(mySlot)];
@@ -125,6 +129,7 @@ export function playUiFromGameState(
         myHandCount: handCountFromState(state.hands, mySlot),
         myVote,
         active,
-        answeringHandCount: answeringSlot == null ? 0 : handCountFromState(state.hands, answeringSlot)
+        answeringHandCount: answeringSlot == null ? 0 : handCountFromState(state.hands, answeringSlot),
+        waitingChallengerNames
     });
 }

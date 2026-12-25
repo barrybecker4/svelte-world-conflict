@@ -23,8 +23,9 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Challenges',
         icon: '⚖️',
         content: [
-            'Anyone who thinks the answer was dishonest can challenge — with a written reason.',
+            'Anyone who thinks the answer was dishonest can challenge — with a written reason. Tap <strong>Pass</strong> if you are not challenging.',
             'If the answer matched your Reply, you are not asked to challenge. Other players may still challenge.',
+            'When only one player still needs to challenge or pass, they have 20 seconds before the game auto-passes them.',
             'The answering player writes a defense; you may add a short rebuttal.',
             'With three or more players, everyone votes <strong>Sincere</strong> or <strong>Bluff</strong>. When exactly two players remain (including after someone leaves), a rule-based <strong>Judge</strong> issues the verdict.',
             'The loser receives a Dilemma from the winner. Players with one card left cannot challenge or be challenged.'

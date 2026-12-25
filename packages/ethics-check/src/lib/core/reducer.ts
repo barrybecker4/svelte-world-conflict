@@ -1,3 +1,9 @@
+import {
+    allEligibleChallengersPassed,
+    anyoneCanChallenge,
+    canChallenge,
+    syncLastPlayerChallengeDeadline
+} from './challengeWindow';
 import { NO_ANSWER_REASON } from './constants';
 import { createEmptyActiveTurn, drawDilemma, drawReply } from './deal';
 import { EthicsRuleError } from './errors';
@@ -140,32 +146,6 @@ function applyMatchResolution(game: GameRecord, rng: () => number): void {
     }
 }
 
-function canChallenge(game: GameRecord, actorSlot: number): boolean {
-    const state = game.ethicsState;
-    const a = state.active;
-    if (!a || a.answeringSlot === null) return false;
-    if (handOf(state, actorSlot).length === 1) return false;
-    if (handOf(state, a.answeringSlot).length === 1) return false;
-    if (actorSlot === a.answeringSlot) return false;
-    // A matching answer already scored; the asking player has nothing to contest.
-    if (actorSlot === a.askingSlot && a.matched === true) return false;
-    return true;
-}
-
-function anyoneCanChallenge(game: GameRecord): boolean {
-    return occupiedSlots(game).some(slot => canChallenge(game, slot));
-}
-
-function eligibleChallengers(game: GameRecord): number[] {
-    return occupiedSlots(game).filter(slot => canChallenge(game, slot));
-}
-
-function allEligibleChallengersPassed(game: GameRecord): boolean {
-    const passed = game.ethicsState.active?.challengePassedSlots ?? [];
-    const eligible = eligibleChallengers(game);
-    return eligible.length > 0 && eligible.every(slot => passed.includes(slot));
-}
-
 function openChallengeWindow(game: GameRecord, now: number): void {
     const state = game.ethicsState;
     const a = state.active!;
@@ -179,7 +159,9 @@ function openChallengeWindow(game: GameRecord, now: number): void {
     }
     if (!anyoneCanChallenge(game)) {
         holdResultForContinue(game, now);
+        return;
     }
+    syncLastPlayerChallengeDeadline(game, now);
 }
 
 function holdResultForContinue(game: GameRecord, now: number): void {
@@ -424,7 +406,9 @@ function applyPassChallenge(
     game.lastMoveAt = now;
     if (allEligibleChallengersPassed(game)) {
         finishTurnWithoutChallenge(game, now);
+        return game;
     }
+    syncLastPlayerChallengeDeadline(game, now);
     return game;
 }
 

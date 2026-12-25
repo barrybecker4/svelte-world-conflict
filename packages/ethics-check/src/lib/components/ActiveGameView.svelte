@@ -6,6 +6,7 @@
     import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import { attentionCueFromState, nextAttentionCue, type AttentionCueKind } from '#lib/game/attentionCue.js';
     import { cardMotionFromHands, resolvedTurnSnapshot, type CardMotion } from '#lib/game/cardMotion.js';
+    import { waitingToChallengeOrPass } from '#lib/game/formatNames.js';
     import { playUiFromGameState } from '#lib/game/playUi.js';
     import type { GameRecord, Reply, VerdictVote } from '#lib/game/types.js';
     import { GameApiClient } from '#lib/GameApiClient.js';
@@ -41,6 +42,7 @@
     let motionTimers: ReturnType<typeof setTimeout>[] = [];
     let lastAttentionCueKey: string | null = null;
     let pendingAttentionPlay: AttentionCueKind | null = null;
+    let now = $state(Date.now());
 
     const cs = $derived(game.ethicsState);
     const active = $derived(cs.active);
@@ -51,17 +53,16 @@
     const canAsk = $derived(phase === 'ASK' && cs.askingSlot === mySlot);
     const otherPlayers = $derived(game.players.filter(p => p.name.trim() && p.slotIndex !== mySlot));
     const soleTarget = $derived(otherPlayers.length === 1 ? otherPlayers[0]!.slotIndex : null);
-    const playUi = $derived(playUiFromGameState(cs, mySlot));
     const resolvedTurn = $derived(resolvedTurnSnapshot(cs));
     const motionActive = $derived(motionPhase !== 'idle');
     const displayedHand = $derived(heldHand ?? myHand);
-    const showHand = $derived(!playUi.hideHand || motionActive);
-    const handSelectable = $derived(playUi.actionKind === 'ask' && !motionActive);
-    const handGiving = $derived(playUi.actionKind === 'give_card');
     const passedChallenge = $derived((active?.challengePassedSlots ?? []).includes(mySlot));
-    const myChallengeTurn = $derived(playUi.actionKind === 'challenge' && !motionActive);
     const turnLogTitle = $derived(cs.turnLog.length > 0 ? `Turn log (${cs.turnLog.length})` : 'Turn log');
     const shownPrompt = $derived(active?.promptText ?? resolvedTurn?.prompt ?? dilemmaPrompt(active?.dilemmaId ?? ''));
+    const challengeTimerActive = $derived(phase === 'CHALLENGE_WINDOW' && cs.phaseEndsAt > 0);
+    const challengeSecondsLeft = $derived(
+        challengeTimerActive ? Math.max(0, Math.ceil((cs.phaseEndsAt - now) / 1000)) : 0
+    );
 
     $effect(() => {
         void phase;
@@ -73,6 +74,14 @@
         challengeReason = '';
         defenseText = '';
         rebuttalText = '';
+    });
+
+    $effect(() => {
+        if (!challengeTimerActive) return;
+        const id = setInterval(() => {
+            now = Date.now();
+        }, 250);
+        return () => clearInterval(id);
     });
 
     $effect(() => {
@@ -174,15 +183,12 @@
     const waitingChallengerNames = $derived(
         game.players.filter(p => p.name.trim() && slotCanStillChallenge(p.slotIndex)).map(p => p.name)
     );
-
-    function waitingChallengerLabel(): string {
-        if (waitingChallengerNames.length === 0) return 'the other players';
-        if (waitingChallengerNames.length === 1) return waitingChallengerNames[0]!;
-        if (waitingChallengerNames.length === 2) {
-            return `${waitingChallengerNames[0]} and ${waitingChallengerNames[1]}`;
-        }
-        return `${waitingChallengerNames.slice(0, -1).join(', ')}, and ${waitingChallengerNames.at(-1)}`;
-    }
+    const waitingChallengeStatus = $derived(waitingToChallengeOrPass(waitingChallengerNames));
+    const playUi = $derived(playUiFromGameState(cs, mySlot, waitingChallengerNames));
+    const showHand = $derived(!playUi.hideHand || motionActive);
+    const handSelectable = $derived(playUi.actionKind === 'ask' && !motionActive);
+    const handGiving = $derived(playUi.actionKind === 'give_card');
+    const myChallengeTurn = $derived(playUi.actionKind === 'challenge' && !motionActive);
 
     function prefersReducedMotion(): boolean {
         return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -531,31 +537,43 @@
                 {#if active?.askingSlot === mySlot && active.matched}
                     <h2>Match</h2>
                     <p class="status" data-testid="match-waiting">
-                        Waiting for {waitingChallengerLabel()} to challenge or pass.
-                        {#if cs.timersEnabled !== false}
-                            If nobody challenges before time runs out, the next turn starts.
+                        {waitingChallengeStatus}.
+                        {#if challengeTimerActive}
+                            Last player auto-passes in {challengeSecondsLeft}s.
                         {/if}
                     </p>
                 {:else}
                     <h2>Challenge?</h2>
                     {#if active?.answeringSlot === mySlot}
-                        <p class="status">
-                            You answered. Other players may challenge if they think the answer was dishonest.
+                        <p class="status" data-testid="answerer-waiting">
+                            You answered. {waitingChallengeStatus}.
+                            {#if challengeTimerActive}
+                                Last player auto-passes in {challengeSecondsLeft}s.
+                            {/if}
                         </p>
                     {:else}
                         {#if active?.askingSlot === mySlot && !active.askerPassedChallenge}
                             <p class="hint">
-                                You asked this Dilemma, so you get the first chance to challenge or pass.
+                                You asked this Dilemma, so you get the first chance to challenge or pass. Pass if you
+                                are not challenging.
                             </p>
                         {:else if active?.askingSlot !== mySlot && !active?.askerPassedChallenge}
                             <p class="status">
                                 Waiting for {playerName(active?.askingSlot ?? -1)} to challenge or pass.
                             </p>
                         {:else if passedChallenge}
-                            <p class="hint">You passed. Waiting to see if anyone challenges.</p>
+                            <p class="hint" data-testid="passed-waiting">
+                                You passed. {waitingChallengeStatus}.
+                                {#if challengeTimerActive}
+                                    Last player auto-passes in {challengeSecondsLeft}s.
+                                {/if}
+                            </p>
                         {:else if !canChallengeNow()}
                             <p class="status" data-testid="match-waiting">
-                                Waiting for {waitingChallengerLabel()} to challenge or pass.
+                                {waitingChallengeStatus}.
+                                {#if challengeTimerActive}
+                                    Last player auto-passes in {challengeSecondsLeft}s.
+                                {/if}
                             </p>
                         {/if}
                         {#if !canChallengeNow() && myHand.length === 1}
@@ -563,11 +581,18 @@
                         {:else if !canChallengeNow() && active?.answeringSlot != null && handCount(active.answeringSlot) === 1}
                             <p class="hint">A player with one Dilemma left cannot be challenged.</p>
                         {:else if myChallengeTurn}
+                            <p class="hint">
+                                Pass if you are not challenging. Challenge needs a short written reason.
+                                {#if challengeTimerActive}
+                                    Auto-pass in {challengeSecondsLeft}s if you do nothing.
+                                {/if}
+                            </p>
                             <div class="pass-row">
                                 <Button
-                                    variant="ghost"
+                                    variant="secondary"
                                     size="lg"
                                     disabled={busy}
+                                    data-testid="pass-challenge"
                                     onclick={() => run(() => api.passChallenge(mySlot))}>Pass</Button
                                 >
                             </div>
@@ -907,8 +932,16 @@
     }
     .pass-row :global(.btn-base) {
         width: auto;
-        min-width: 7.5rem;
-        max-width: 10rem;
+        min-width: 8.5rem;
+        max-width: 12rem;
+        color: #f4f4f5;
+        border-color: #71717a;
+        background: #27272a;
+    }
+    .pass-row :global(.btn-base:hover:not(.btn-disabled):not(.btn-loading)) {
+        border-color: var(--game-accent-soft, #fbbf24);
+        background: #3f3f46;
+        color: #fafafa;
     }
     .reply-bar {
         display: flex;

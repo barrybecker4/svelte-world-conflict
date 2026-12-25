@@ -158,7 +158,27 @@ describe('resolvePlayUi', () => {
         expect(ui.needsAction).toBe(false);
         expect(ui.actionKind).toBeNull();
         expect(ui.hideHand).toBe(false);
-        expect(ui.bannerText).toBe('Waiting for other players to challenge or pass');
+        expect(ui.bannerText).toBe('Waiting for the other players to challenge or pass');
+    });
+
+    it('names remaining challengers on the match wait banner', () => {
+        const ui = resolvePlayUi(
+            ctx({
+                phase: 'CHALLENGE_WINDOW',
+                mySlot: 0,
+                myHandCount: 4,
+                answeringHandCount: 5,
+                waitingChallengerNames: ['Alex', 'Sam'],
+                active: active({
+                    askingSlot: 0,
+                    answeringSlot: 1,
+                    matched: true,
+                    askerPassedChallenge: true,
+                    challengePassedSlots: [0]
+                })
+            })
+        );
+        expect(ui.bannerText).toBe('Waiting for Alex and Sam to challenge or pass');
     });
 
     it('does not treat a one-card hand as a challenge turn', () => {

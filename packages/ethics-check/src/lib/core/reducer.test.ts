@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { NO_ANSWER_REASON, PLAYER_COLORS, handSizeForPlayerCount } from './constants';
+import { applyActiveLeave } from './leave';
+import {
+    CHALLENGE_WINDOW_MS,
+    NO_ANSWER_REASON,
+    PLAYER_COLORS,
+    handSizeForPlayerCount
+} from './constants';
 import { dealInitialState } from './deal';
 import { EthicsRuleError, applyTimeout, reduce } from './reducer';
 import type { GameRecord, Player, Reply, VerdictVote } from './types';
@@ -431,6 +437,74 @@ describe('timeouts', () => {
         expect(game.ethicsState.active?.answer).toBe('DEPENDS');
         expect(game.ethicsState.active?.dependsReason).toBe(NO_ANSWER_REASON);
         expect(game.ethicsState.active?.dependsReason).toBe('No answer given');
+    });
+});
+
+describe('last-player challenge timeout', () => {
+    it('starts a 20s deadline on an untimed two-player miss', () => {
+        const rng = rngFrom(40);
+        const game = makeGame(2, 1_000, rng);
+        game.ethicsState.timersEnabled = false;
+        game.ethicsState.phaseEndsAt = 0;
+        playToChallengeWindow(game, 5_000, rng, 'NO');
+
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        expect(game.ethicsState.phaseEndsAt).toBe(5_000 + CHALLENGE_WINDOW_MS);
+    });
+
+    it('does not start the 20s clock on a three-player miss until one remains', () => {
+        const rng = rngFrom(41);
+        const game = makeGame(3, 1_000, rng);
+        game.ethicsState.timersEnabled = false;
+        game.ethicsState.phaseEndsAt = 0;
+        playToChallengeWindow(game, 5_000, rng, 'NO');
+
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        expect(game.ethicsState.phaseEndsAt).toBe(0);
+
+        reduce(game, { type: 'PASS_CHALLENGE', actorSlot: 0 }, 6_000);
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        expect(game.ethicsState.phaseEndsAt).toBe(6_000 + CHALLENGE_WINDOW_MS);
+    });
+
+    it('auto-passes the last player when the 20s deadline expires', () => {
+        const rng = rngFrom(42);
+        const game = makeGame(2, 1_000, rng);
+        game.ethicsState.timersEnabled = false;
+        playToChallengeWindow(game, 5_000, rng, 'NO');
+        const endsAt = game.ethicsState.phaseEndsAt;
+        expect(endsAt).toBe(5_000 + CHALLENGE_WINDOW_MS);
+
+        applyTimeout(game, endsAt, rng);
+        expect(game.ethicsState.phase).toBe('ASK');
+        expect(game.ethicsState.turnIndex).toBe(1);
+        expect(game.ethicsState.askingSlot).toBe(1);
+    });
+
+    it('takes the earlier of the phase timer and the last-player 20s clock', () => {
+        const rng = rngFrom(43);
+        const game = makeGame(3, 1_000, rng);
+        game.ethicsState.timersEnabled = true;
+        game.ethicsState.timeLimitMs = 60_000;
+        playToChallengeWindow(game, 5_000, rng, 'YES');
+
+        // Match auto-passes the asker; only slot 2 remains → 20s, not 60s.
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        expect(game.ethicsState.phaseEndsAt).toBe(5_000 + CHALLENGE_WINDOW_MS);
+    });
+
+    it('starts the 20s clock when a leave leaves one undecided challenger', () => {
+        const rng = rngFrom(44);
+        const game = makeGame(4, 1_000, rng);
+        game.ethicsState.timersEnabled = false;
+        playToChallengeWindow(game, 5_000, rng, 'NO');
+        reduce(game, { type: 'PASS_CHALLENGE', actorSlot: 0 }, 6_000);
+        expect(game.ethicsState.phaseEndsAt).toBe(0);
+
+        // Slots 2 and 3 still undecided; remove slot 2 → only slot 3 remains.
+        applyActiveLeave(game, 2, 7_000);
+        expect(game.ethicsState.phase).toBe('CHALLENGE_WINDOW');
+        expect(game.ethicsState.phaseEndsAt).toBe(7_000 + CHALLENGE_WINDOW_MS);
     });
 });
 

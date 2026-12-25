@@ -35,7 +35,7 @@ Required written explanation when the answer is Depends.
 _Avoid_: excuse (prefer reason)
 
 **Challenge**:
-Claim that the Answering player was not honest, with a written **Challenge reason**. After a matching Reply, the Asking player does not challenge; other eligible players may still Challenge. After a miss, the Asking player still gets the first chance. When nobody can Challenge, the result stays on screen until the Asking player continues.
+Claim that the Answering player was not honest, with a written **Challenge reason**. Eligible players may **Pass** instead of challenging. After a matching Reply, the Asking player does not challenge; other eligible players may still Challenge. After a miss, the Asking player still gets the first chance. When nobody can Challenge, the result stays on screen until the Asking player continues. When only one eligible player still needs to challenge or pass, they have **20 seconds** before the game auto-passes them and continues.
 _Avoid_: accuse
 
 **Defense**:

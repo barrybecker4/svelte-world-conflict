@@ -13,6 +13,14 @@ export { durationForPhase, setPhase } from './phases';
 export { EthicsRuleError } from './errors';
 export { reduce, advancePhases, applyTimeout } from './reducer';
 export { applyActiveLeave, nextAskingSlot } from './leave';
+export {
+    canChallenge,
+    eligibleChallengers,
+    remainingUndecidedChallengers,
+    allEligibleChallengersPassed,
+    anyoneCanChallenge,
+    syncLastPlayerChallengeDeadline
+} from './challengeWindow';
 export { redactGameForSlot } from './redact';
 export { allDilemmas, getDilemmaById, listDilemmas, listDilemmasByRatings, listAllTags } from './dilemmaBank';
 export {

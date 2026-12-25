@@ -1,3 +1,8 @@
+import {
+    allEligibleChallengersPassed,
+    eligibleChallengers,
+    syncLastPlayerChallengeDeadline
+} from './challengeWindow';
 import { createEmptyActiveTurn } from './deal';
 import { EthicsRuleError } from './errors';
 import { applyJudgeVerdictToActive, decideJudgeVerdictWithMeta } from './judge';
@@ -146,27 +151,6 @@ function resolveVotes(game: GameRecord, now: number): void {
     beginTransferAfterVerdict(game, now, bluff > sincere);
 }
 
-function canChallenge(game: GameRecord, actorSlot: number): boolean {
-    const state = game.ethicsState;
-    const a = state.active;
-    if (!a || a.answeringSlot === null) return false;
-    if (handOf(state, actorSlot).length === 1) return false;
-    if (handOf(state, a.answeringSlot).length === 1) return false;
-    if (actorSlot === a.answeringSlot) return false;
-    if (actorSlot === a.askingSlot && a.matched === true) return false;
-    return true;
-}
-
-function eligibleChallengers(game: GameRecord): number[] {
-    return occupiedSlots(game).filter(slot => canChallenge(game, slot));
-}
-
-function allEligibleChallengersPassed(game: GameRecord): boolean {
-    const passed = game.ethicsState.active?.challengePassedSlots ?? [];
-    const eligible = eligibleChallengers(game);
-    return eligible.length > 0 && eligible.every(slot => passed.includes(slot));
-}
-
 function allVoted(game: GameRecord): boolean {
     const a = game.ethicsState.active;
     if (!a) return false;
@@ -267,7 +251,9 @@ function recoverPhaseAfterLeave(game: GameRecord, leftSlot: number, now: number)
             }
             if (!eligibleChallengers(game).length || allEligibleChallengersPassed(game)) {
                 finishTurnWithoutChallenge(game, now);
+                return;
             }
+            syncLastPlayerChallengeDeadline(game, now);
             return;
         }
         case 'CHALLENGE_PLEA':
