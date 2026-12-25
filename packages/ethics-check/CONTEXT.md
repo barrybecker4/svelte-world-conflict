@@ -43,7 +43,7 @@ Written reply from the Answering player during a Challenge.
 _Avoid_: plea (use for Challenger rebuttal)
 
 **Verdict vote**:
-Simultaneous Sincere / Bluff ballot after Challenge pleas (3+ human tables).
+Simultaneous Sincere / Bluff ballot after Challenge pleas (3+ human tables). The Answering player does not vote; their sincerity is the question.
 _Avoid_: halo/pitchfork (classic theme; use Sincere/Bluff in UI)
 
 **Judge**:

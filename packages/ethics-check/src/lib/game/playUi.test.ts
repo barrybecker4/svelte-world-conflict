@@ -246,6 +246,23 @@ describe('resolvePlayUi', () => {
         });
     });
 
+    it('does not ask the answering player to vote on their own answer', () => {
+        const ui = resolvePlayUi(
+            ctx({
+                phase: 'VOTE',
+                mySlot: 1,
+                myVote: undefined,
+                active: active({ answeringSlot: 1, challengerSlot: 0 })
+            })
+        );
+        expect(ui).toMatchObject({
+            needsAction: false,
+            hideHand: false,
+            actionKind: null,
+            bannerText: null
+        });
+    });
+
     it('keeps Your Hand as the GIVE_CARD picker', () => {
         const ui = resolvePlayUi(
             ctx({

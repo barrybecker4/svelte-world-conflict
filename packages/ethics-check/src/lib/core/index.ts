@@ -21,6 +21,7 @@ export {
     anyoneCanChallenge,
     syncLastPlayerChallengeDeadline
 } from './challengeWindow';
+export { canVote, eligibleVoters, allEligibleVotersVoted, tallyVerdictVotes } from './voteWindow';
 export { redactGameForSlot } from './redact';
 export { allDilemmas, getDilemmaById, listDilemmas, listDilemmasByRatings, listAllTags } from './dilemmaBank';
 export {

@@ -12,6 +12,7 @@ import { getJudgeMeta } from './judgeMeta';
 import { applyActiveLeave, nextAskingSlot } from './leave';
 import { setPhase } from './phases';
 import type { EthicsAction, EthicsGameState, GameRecord, Player, Reply, TurnLogEntry, VerdictVote } from './types';
+import { allEligibleVotersVoted, canVote, tallyVerdictVotes } from './voteWindow';
 
 export { EthicsRuleError } from './errors';
 
@@ -81,9 +82,7 @@ function appendLog(game: GameRecord): void {
         return;
     }
     if (a.challengerSlot !== null) {
-        const votes = Object.values(a.votes);
-        const sincere = votes.filter(v => v === 'SINCERE').length;
-        const bluff = votes.filter(v => v === 'BLUFF').length;
+        const { sincere, bluff } = tallyVerdictVotes(a);
         let outcome: NonNullable<TurnLogEntry['challenge']>['outcome'] = 'TIE';
         if (a.challengeReason === null && a.challengerSlot !== null) {
             outcome = 'FORFEIT_CHALLENGER';
@@ -205,9 +204,7 @@ function resolveVotes(game: GameRecord, now: number): void {
     const state = game.ethicsState;
     const a = state.active!;
     a.voteReveal = true;
-    const votes = Object.values(a.votes);
-    const sincere = votes.filter(v => v === 'SINCERE').length;
-    const bluff = votes.filter(v => v === 'BLUFF').length;
+    const { sincere, bluff } = tallyVerdictVotes(a);
 
     if (sincere === bluff) {
         finishTurnWithoutChallenge(game, now);
@@ -279,14 +276,8 @@ function applyGiveCard(
     void rng;
 }
 
-function occupiedVoteCount(game: GameRecord): number {
-    return occupiedSlots(game).length;
-}
-
 function allVoted(game: GameRecord): boolean {
-    const a = game.ethicsState.active;
-    if (!a) return false;
-    return Object.keys(a.votes).length >= occupiedVoteCount(game);
+    return allEligibleVotersVoted(game);
 }
 
 export function reduce(
@@ -478,6 +469,9 @@ function applyVote(game: GameRecord, action: Extract<EthicsAction, { type: 'VOTE
     if (state.judgeMode) throw new EthicsRuleError('The AI judge rules Challenges in this game');
     if (state.phase !== 'VOTE') throw new EthicsRuleError('Not the vote phase');
     if (!occupiedSlots(game).includes(action.actorSlot)) throw new EthicsRuleError('Not seated');
+    if (!canVote(game, action.actorSlot)) {
+        throw new EthicsRuleError('The answering player cannot vote on their own answer');
+    }
     if (action.vote !== 'SINCERE' && action.vote !== 'BLUFF') throw new EthicsRuleError('Invalid vote');
     const a = state.active!;
     a.votes[String(action.actorSlot)] = action.vote;

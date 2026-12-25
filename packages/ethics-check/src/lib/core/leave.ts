@@ -1,14 +1,11 @@
-import {
-    allEligibleChallengersPassed,
-    eligibleChallengers,
-    syncLastPlayerChallengeDeadline
-} from './challengeWindow';
+import { allEligibleChallengersPassed, eligibleChallengers, syncLastPlayerChallengeDeadline } from './challengeWindow';
 import { createEmptyActiveTurn } from './deal';
 import { EthicsRuleError } from './errors';
 import { applyJudgeVerdictToActive, decideJudgeVerdictWithMeta } from './judge';
 import { getJudgeMeta } from './judgeMeta';
 import { setPhase } from './phases';
 import type { EthicsGameState, GameRecord, Player, TurnLogEntry } from './types';
+import { allEligibleVotersVoted, tallyVerdictVotes } from './voteWindow';
 
 function namedPlayers(game: GameRecord): Player[] {
     return game.players.filter(p => p.name.trim());
@@ -65,9 +62,7 @@ function appendLog(game: GameRecord): void {
         matched: a.matched
     };
     if (a.challengerSlot !== null) {
-        const votes = Object.values(a.votes);
-        const sincere = votes.filter(v => v === 'SINCERE').length;
-        const bluff = votes.filter(v => v === 'BLUFF').length;
+        const { sincere, bluff } = tallyVerdictVotes(a);
         let outcome: NonNullable<TurnLogEntry['challenge']>['outcome'] = 'TIE';
         if (a.challengeReason === null && a.challengerSlot !== null) {
             outcome = 'FORFEIT_CHALLENGER';
@@ -141,9 +136,7 @@ function resolveVotes(game: GameRecord, now: number): void {
     const state = game.ethicsState;
     const a = state.active!;
     a.voteReveal = true;
-    const votes = Object.values(a.votes);
-    const sincere = votes.filter(v => v === 'SINCERE').length;
-    const bluff = votes.filter(v => v === 'BLUFF').length;
+    const { sincere, bluff } = tallyVerdictVotes(a);
     if (sincere === bluff) {
         finishTurnWithoutChallenge(game, now);
         return;
@@ -152,9 +145,7 @@ function resolveVotes(game: GameRecord, now: number): void {
 }
 
 function allVoted(game: GameRecord): boolean {
-    const a = game.ethicsState.active;
-    if (!a) return false;
-    return Object.keys(a.votes).length >= occupiedSlots(game).length;
+    return allEligibleVotersVoted(game);
 }
 
 function returnLeaverAssets(state: EthicsGameState, slot: number): void {

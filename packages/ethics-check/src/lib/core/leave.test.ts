@@ -102,14 +102,13 @@ describe('mid-game leave', () => {
         expect(game.ethicsState.phase).toBe('VOTE');
 
         reduce(game, { type: 'VOTE', vote: 'BLUFF' as VerdictVote, actorSlot: 0 }, 1_000);
-        reduce(game, { type: 'VOTE', vote: 'BLUFF' as VerdictVote, actorSlot: 1 }, 1_000);
         reduce(game, { type: 'LEAVE', actorSlot: 3 }, 1_100);
 
         expect(game.ethicsState.judgeMode).toBe(false);
         expect(game.ethicsState.phase).toBe('VOTE');
         expect(Object.keys(game.ethicsState.active!.votes)).not.toContain('3');
 
-        reduce(game, { type: 'VOTE', vote: 'SINCERE' as VerdictVote, actorSlot: 2 }, 1_200);
+        reduce(game, { type: 'VOTE', vote: 'BLUFF' as VerdictVote, actorSlot: 2 }, 1_200);
         expect(game.ethicsState.phase).toBe('GIVE_CARD');
         expect(game.ethicsState.active?.giveFromSlot).toBe(0);
         expect(game.ethicsState.active?.giveToSlot).toBe(1);

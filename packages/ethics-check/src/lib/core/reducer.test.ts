@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyActiveLeave } from './leave';
-import {
-    CHALLENGE_WINDOW_MS,
-    NO_ANSWER_REASON,
-    PLAYER_COLORS,
-    handSizeForPlayerCount
-} from './constants';
+import { CHALLENGE_WINDOW_MS, NO_ANSWER_REASON, PLAYER_COLORS, handSizeForPlayerCount } from './constants';
 import { dealInitialState } from './deal';
 import { EthicsRuleError, applyTimeout, reduce } from './reducer';
 import type { GameRecord, Player, Reply, VerdictVote } from './types';
@@ -90,7 +85,9 @@ function openVote(game: GameRecord, now: number, challenger = 0, answerer = 1): 
 }
 
 function voteAll(game: GameRecord, now: number, votes: VerdictVote[]): void {
+    const answeringSlot = game.ethicsState.active?.answeringSlot;
     for (let i = 0; i < votes.length; i++) {
+        if (i === answeringSlot) continue;
         reduce(game, { type: 'VOTE', vote: votes[i]!, actorSlot: i }, now);
     }
 }
@@ -304,7 +301,7 @@ describe('challenge votes', () => {
         const game = makeGame(4, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
-        voteAll(game, 1_000, ['BLUFF', 'BLUFF', 'BLUFF', 'SINCERE']);
+        voteAll(game, 1_000, ['BLUFF', 'SINCERE', 'BLUFF', 'SINCERE']);
 
         expect(game.ethicsState.phase).toBe('GIVE_CARD');
         expect(game.ethicsState.active?.giveFromSlot).toBe(0);
@@ -316,7 +313,7 @@ describe('challenge votes', () => {
         const game = makeGame(4, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
-        voteAll(game, 1_000, ['SINCERE', 'SINCERE', 'SINCERE', 'BLUFF']);
+        voteAll(game, 1_000, ['SINCERE', 'BLUFF', 'SINCERE', 'BLUFF']);
 
         expect(game.ethicsState.phase).toBe('GIVE_CARD');
         expect(game.ethicsState.active?.giveFromSlot).toBe(1);
@@ -325,16 +322,45 @@ describe('challenge votes', () => {
 
     it('skips the give on a tie and continues to the next ask', () => {
         const rng = rngFrom(11);
-        const game = makeGame(4, 1_000, rng);
+        const game = makeGame(5, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
-        voteAll(game, 1_000, ['SINCERE', 'SINCERE', 'BLUFF', 'BLUFF']);
+        voteAll(game, 1_000, ['SINCERE', 'BLUFF', 'SINCERE', 'BLUFF', 'BLUFF']);
 
         expect(game.ethicsState.phase).toBe('ASK');
         expect(game.ethicsState.askingSlot).toBe(1);
         expect(game.ethicsState.turnIndex).toBe(1);
         expect(game.ethicsState.winnerSlot).toBeNull();
         expect(game.ethicsState.active?.giveFromSlot).toBeNull();
+    });
+
+    it('does not let the answering player vote on their own answer', () => {
+        const rng = rngFrom(28);
+        const game = makeGame(3, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'NO');
+        openVote(game, 1_000);
+
+        expect(() => reduce(game, { type: 'VOTE', vote: 'SINCERE', actorSlot: 1 }, 1_000)).toThrow(
+            /answering player|own answer|cannot vote/i
+        );
+        expect(game.ethicsState.phase).toBe('VOTE');
+        expect(game.ethicsState.active?.votes).toEqual({});
+    });
+
+    it('resolves the vote when every player except the answerer has voted', () => {
+        const rng = rngFrom(29);
+        const game = makeGame(3, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'NO');
+        openVote(game, 1_000);
+
+        reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 0 }, 1_000);
+        expect(game.ethicsState.phase).toBe('VOTE');
+        reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 2 }, 1_000);
+
+        expect(game.ethicsState.phase).toBe('GIVE_CARD');
+        expect(game.ethicsState.active?.giveFromSlot).toBe(0);
+        expect(game.ethicsState.active?.giveToSlot).toBe(1);
+        expect(game.ethicsState.active?.votes).toEqual({ '0': 'BLUFF', '2': 'BLUFF' });
     });
 });
 
@@ -358,7 +384,7 @@ describe('winning', () => {
         openVote(giveGame, 1_000);
         const lastCard = giveGame.ethicsState.hands['0']![0]!;
         giveGame.ethicsState.hands['0'] = [lastCard];
-        voteAll(giveGame, 1_000, ['BLUFF', 'BLUFF', 'BLUFF', 'BLUFF']);
+        voteAll(giveGame, 1_000, ['BLUFF', 'SINCERE', 'BLUFF', 'BLUFF']);
         expect(giveGame.ethicsState.phase).toBe('GIVE_CARD');
         reduce(giveGame, { type: 'GIVE_CARD', actorSlot: 0, dilemmaId: lastCard }, 1_000, rngFrom(13));
 

@@ -50,6 +50,8 @@
     const myHand = $derived(Array.isArray(cs.hands[String(mySlot)]) ? (cs.hands[String(mySlot)] as string[]) : []);
     const myReply = $derived(cs.replies[String(mySlot)]);
     const myVote = $derived(active?.votes?.[String(mySlot)]);
+    const iAmAnswering = $derived(active?.answeringSlot === mySlot);
+    const needsVote = $derived(phase === 'VOTE' && !iAmAnswering && myVote !== 'SINCERE' && myVote !== 'BLUFF');
     const canAsk = $derived(phase === 'ASK' && cs.askingSlot === mySlot);
     const otherPlayers = $derived(game.players.filter(p => p.name.trim() && p.slotIndex !== mySlot));
     const soleTarget = $derived(otherPlayers.length === 1 ? otherPlayers[0]!.slotIndex : null);
@@ -667,12 +669,8 @@
         {/if}
 
         {#if phase === 'VOTE'}
-            <section
-                class="panel"
-                class:action-panel={myVote !== 'SINCERE' && myVote !== 'BLUFF'}
-                data-testid={myVote !== 'SINCERE' && myVote !== 'BLUFF' ? 'action-panel' : undefined}
-            >
-                {#if myVote !== 'SINCERE' && myVote !== 'BLUFF'}
+            <section class="panel" class:action-panel={needsVote} data-testid={needsVote ? 'action-panel' : undefined}>
+                {#if needsVote}
                     <p class="action-label">Your action</p>
                 {/if}
                 <h2>Was the answer sincere?</h2>
@@ -685,7 +683,9 @@
                 {#if active?.rebuttal}
                     <p class="quote">Rebuttal: {active.rebuttal}</p>
                 {/if}
-                {#if myVote === 'SINCERE' || myVote === 'BLUFF'}
+                {#if iAmAnswering}
+                    <p class="status" data-testid="answerer-vote-waiting">The table is judging your answer.</p>
+                {:else if myVote === 'SINCERE' || myVote === 'BLUFF'}
                     <p class="status">
                         You voted {myVote === 'SINCERE' ? 'Sincere' : 'Bluff'}. Waiting for the rest of the table.
                     </p>
