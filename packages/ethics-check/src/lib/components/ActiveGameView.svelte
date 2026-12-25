@@ -276,9 +276,14 @@
         {/if}
 
         {#if phase === 'GAME_OVER'}
-            <section class="panel win">
-                <h2>{playerName(cs.winnerSlot ?? 0)} wins!</h2>
-                <p class="status">Empty hand after a matching Reply.</p>
+            <section class="panel win" data-testid="game-over-panel">
+                {#if cs.endedByLeave}
+                    <h2>Match ended</h2>
+                    <p class="status">A player left and too few people remained to continue.</p>
+                {:else}
+                    <h2>{playerName(cs.winnerSlot ?? 0)} wins!</h2>
+                    <p class="status">Empty hand after a matching Reply.</p>
+                {/if}
             </section>
         {/if}
 

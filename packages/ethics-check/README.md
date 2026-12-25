@@ -1,6 +1,6 @@
 # Ethics Check
 
-Multiplayer moral-dilemma party game (2–12 players) built with SvelteKit and the [multiplayer-framework](../multiplayer-framework). Players ask dilemmas aiming to match a secret Reply, with timed written challenges. Tables of 3+ humans use jury votes; two-human games use a rule-based AI judge for Challenge verdicts.
+Multiplayer moral-dilemma party game (2–12 players) built with SvelteKit and the [multiplayer-framework](../multiplayer-framework). Players ask dilemmas aiming to match a secret Reply, with timed written challenges. Tables of 3+ humans use jury votes; whenever exactly two humans remain (including after a mid-match leave) a rule-based AI judge decides Challenge verdicts. Leaving with only one human left ends the match.
 
 ## Running locally
 

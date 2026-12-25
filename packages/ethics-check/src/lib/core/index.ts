@@ -10,7 +10,9 @@ export {
     createEmptyActiveTurn
 } from './deal';
 export { durationForPhase, setPhase } from './phases';
-export { reduce, advancePhases, applyTimeout, EthicsRuleError } from './reducer';
+export { EthicsRuleError } from './errors';
+export { reduce, advancePhases, applyTimeout } from './reducer';
+export { applyActiveLeave, nextAskingSlot } from './leave';
 export { redactGameForSlot } from './redact';
 export { allDilemmas, getDilemmaById, listDilemmas, listDilemmasByRatings, listAllTags } from './dilemmaBank';
 export {

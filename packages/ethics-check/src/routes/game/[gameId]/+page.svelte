@@ -166,9 +166,16 @@
         }
     }
 
-    function leaveGame() {
+    async function leaveGame() {
         showQuitConfirm = false;
-        void goto('/');
+        if (mySlotIndex !== null && game?.status === 'ACTIVE') {
+            try {
+                await new GameApiClient(gameId).leave(mySlotIndex);
+            } catch {
+                /* still leave locally if the server reject; seat may already be empty */
+            }
+        }
+        await goto('/');
     }
 </script>
 
@@ -263,7 +270,7 @@
     <ConfirmationModal
         isOpen={showQuitConfirm}
         title="Leave game?"
-        message="Return to the home page? The other players can keep playing."
+        message="Leave the match? Remaining players keep playing. If only one player would remain, the game ends."
         confirmText="Leave"
         onconfirm={leaveGame}
         oncancel={() => (showQuitConfirm = false)}

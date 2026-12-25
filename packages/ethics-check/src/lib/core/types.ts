@@ -118,6 +118,8 @@ export interface EthicsGameState {
     judgeMode: boolean;
     judgeVerdict: VerdictVote | null;
     judgeReason: string | null;
+    /** True when the match ended because too few humans remained after a leave. */
+    endedByLeave?: boolean;
 }
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
@@ -173,4 +175,5 @@ export type EthicsAction =
     | { type: 'VOTE'; vote: VerdictVote; actorSlot: number }
     | { type: 'GIVE_CARD'; dilemmaId: string; actorSlot: number }
     | { type: 'HOST_ADVANCE'; actorSlot: number }
+    | { type: 'LEAVE'; actorSlot: number }
     | { type: 'TIMEOUT' };

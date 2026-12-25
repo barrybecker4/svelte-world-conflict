@@ -16,19 +16,22 @@ export function createRematchRecord(
     now = Date.now(),
     _initiatorSlotIndex = 0
 ): GameRecord {
-    const players: Player[] = source.players.map(p => ({
-        slotIndex: p.slotIndex,
+    // Mid-game leaves clear a seat name; rematch keeps only remaining humans and reindexes.
+    const named = source.players.filter(p => p.name.trim());
+    const players: Player[] = named.map((p, i) => ({
+        slotIndex: i,
         name: p.name,
         color: p.color,
         isAI: false,
         ...(p.userId !== undefined ? { userId: p.userId } : {})
     }));
+    const hostFromSource = named.findIndex(p => p.slotIndex === (source.hostSlotIndex ?? 0));
 
     const game: GameRecord = {
         gameId: newGameId,
         status: 'PENDING',
-        hostSlotIndex: source.hostSlotIndex ?? 0,
-        maxPlayers: source.maxPlayers,
+        hostSlotIndex: hostFromSource >= 0 ? hostFromSource : 0,
+        maxPlayers: Math.max(players.length, 2),
         players,
         ethicsState: createPendingEthicsState(resolveRatingFilter(source.ethicsState), source.ethicsState.tagFilter, {
             timersEnabled: source.ethicsState.timersEnabled,

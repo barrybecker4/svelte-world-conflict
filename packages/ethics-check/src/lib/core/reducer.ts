@@ -1,16 +1,13 @@
 import { NO_ANSWER_REASON } from './constants';
 import { createEmptyActiveTurn, drawDilemma, drawReply } from './deal';
+import { EthicsRuleError } from './errors';
 import { applyJudgeVerdictToActive, decideJudgeVerdictWithMeta } from './judge';
 import { getJudgeMeta } from './judgeMeta';
+import { applyActiveLeave, nextAskingSlot } from './leave';
 import { setPhase } from './phases';
 import type { EthicsAction, EthicsGameState, GameRecord, Player, Reply, TurnLogEntry, VerdictVote } from './types';
 
-export class EthicsRuleError extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = 'EthicsRuleError';
-    }
-}
+export { EthicsRuleError } from './errors';
 
 function namedPlayers(game: GameRecord): Player[] {
     return game.players.filter(p => p.name.trim());
@@ -32,13 +29,6 @@ function announceOneCard(state: EthicsGameState, slot: number): void {
     if (handOf(state, slot).length === 1 && !state.oneCardAnnounced.includes(slot)) {
         state.oneCardAnnounced.push(slot);
     }
-}
-
-function nextAskingSlot(game: GameRecord, from: number): number {
-    const slots = occupiedSlots(game);
-    const idx = slots.indexOf(from);
-    if (idx < 0) return slots[0]!;
-    return slots[(idx + 1) % slots.length]!;
 }
 
 function beginAsk(game: GameRecord, askingSlot: number, now: number): void {
@@ -348,6 +338,8 @@ export function reduce(
             return applyGive(game, action, now, rng);
         case 'HOST_ADVANCE':
             return applyHostAdvance(game, action, now, rng);
+        case 'LEAVE':
+            return applyActiveLeave(game, action.actorSlot, now);
         case 'TIMEOUT':
             return applyTimeout(game, now, rng);
         default:
@@ -436,11 +428,7 @@ function applyPassChallenge(
     return game;
 }
 
-function applyContinue(
-    game: GameRecord,
-    action: Extract<EthicsAction, { type: 'CONTINUE' }>,
-    now: number
-): GameRecord {
+function applyContinue(game: GameRecord, action: Extract<EthicsAction, { type: 'CONTINUE' }>, now: number): GameRecord {
     const state = game.ethicsState;
     if (state.phase !== 'REVEAL') throw new EthicsRuleError('Not waiting to continue');
     const a = state.active;

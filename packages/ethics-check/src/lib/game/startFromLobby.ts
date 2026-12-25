@@ -92,7 +92,8 @@ export function createPendingEthicsState(
         oneCardAnnounced: [],
         judgeMode: false,
         judgeVerdict: null,
-        judgeReason: null
+        judgeReason: null,
+        endedByLeave: false
     };
 }
 

@@ -138,7 +138,8 @@ export function dealInitialState(
         oneCardAnnounced: [],
         judgeMode: n === 2,
         judgeVerdict: null,
-        judgeReason: null
+        judgeReason: null,
+        endedByLeave: false
     };
 }
 
