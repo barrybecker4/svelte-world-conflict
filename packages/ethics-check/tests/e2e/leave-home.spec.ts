@@ -126,7 +126,10 @@ test.describe('Ethics Check leave destination', () => {
 
             await expectHomePage(page1);
 
-            await expect(page2.getByTestId('game-over-panel')).toBeVisible({ timeout: 15_000 });
+            await expect(page2.getByTestId('game-summary-dialog')).toBeVisible({ timeout: 15_000 });
+            await expect(page2.getByTestId('game-summary-winner')).toHaveText('Match ended');
+            await page2.getByTestId('game-summary-close').click();
+            await expect(page2.getByTestId('game-over-panel')).toBeVisible();
             await expect(page2.getByRole('heading', { name: 'Match ended' })).toBeVisible();
             const after = await readGame(page2, gameId, 1);
             expect(after.status).toBe('COMPLETED');
@@ -229,7 +232,9 @@ test.describe('Ethics Check leave destination', () => {
             await finishGameByMatchingAnswers(page1, gameId);
             await page1.reload();
             await expect(page1.getByTestId('game-phase')).toHaveText('Game over', { timeout: 15_000 });
-            await page1.getByTestId('leave-btn').click();
+            await expect(page1.getByTestId('game-summary-dialog')).toBeVisible({ timeout: 15_000 });
+            await expect(page1.getByTestId('game-summary-winner')).toBeVisible();
+            await page1.getByTestId('game-summary-home').click();
 
             await expectHomePage(page1);
         } finally {

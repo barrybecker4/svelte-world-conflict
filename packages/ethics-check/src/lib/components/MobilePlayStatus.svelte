@@ -21,14 +21,25 @@
     const cs = $derived(game.ethicsState);
     const timerActive = $derived(!isGameOver && cs.phaseEndsAt > 0);
     const secondsLeft = $derived(timerActive ? Math.max(0, Math.ceil((cs.phaseEndsAt - now) / 1000)) : 0);
-    const askingName = $derived(
-        game.players.find(p => p.slotIndex === cs.askingSlot)?.name ?? `P${cs.askingSlot}`
+    const askingName = $derived(game.players.find(p => p.slotIndex === cs.askingSlot)?.name ?? `P${cs.askingSlot}`);
+    const winnerName = $derived(
+        cs.winnerSlot === null
+            ? null
+            : (game.players.find(p => p.slotIndex === cs.winnerSlot)?.name ?? `P${cs.winnerSlot}`)
     );
 </script>
 
 <div class="mobile-status" data-testid="mobile-play-status" role="status">
     <span class="phase" data-testid="mobile-phase">{PHASE_LABELS[cs.phase]}</span>
-    {#if timerActive}
+    {#if isGameOver}
+        <span class="result" data-testid="mobile-game-over">
+            {#if cs.endedByLeave || !winnerName}
+                No winner
+            {:else}
+                {winnerName} wins
+            {/if}
+        </span>
+    {:else if timerActive}
         <span class="timer" class:urgent={secondsLeft <= 10} data-testid="mobile-timer">
             {formatPhaseSeconds(secondsLeft)}
         </span>
@@ -74,6 +85,15 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         color: #a1a1aa;
+    }
+
+    .result {
+        margin-left: auto;
+        font-weight: 700;
+        color: #bbf7d0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     @media (max-width: 1024px) {

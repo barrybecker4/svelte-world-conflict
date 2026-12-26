@@ -15,9 +15,12 @@
     import EthicsCheckWaitingRoom from '#lib/components/EthicsCheckWaitingRoom.svelte';
     import ActiveGameView from '#lib/components/ActiveGameView.svelte';
     import GameInfoPanel from '#lib/components/GameInfoPanel.svelte';
+    import GameSummaryDialog from '#lib/components/GameSummaryDialog.svelte';
     import MobilePlayStatus from '#lib/components/MobilePlayStatus.svelte';
+    import { audioSystem, playSoundSafe } from '#lib/client/audio/index.js';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
+    import { gameOverFanfare } from '#lib/game/gameSummary.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
     import { VERSION } from '#lib/version.js';
@@ -37,6 +40,8 @@
     let sidePanelOpen = $state(false);
     let showInstructions = $state(false);
     let showQuitConfirm = $state(false);
+    let showGameSummary = $state(false);
+    let announcedGameOverId = $state<string | null>(null);
 
     const gameId = $derived(page.params.gameId as string);
     const localPlayerName = $derived(
@@ -54,15 +59,27 @@
         game = data;
         if (data.status === 'PENDING') {
             phase = 'waiting';
-            return;
-        }
-        if (data.status === 'ACTIVE') {
+        } else if (data.status === 'ACTIVE') {
             phase = 'playing';
-            return;
-        }
-        if (data.status === 'COMPLETED') {
+        } else if (data.status === 'COMPLETED') {
             phase = 'completed';
         }
+        announceGameOver(data);
+    }
+
+    function announceGameOver(data: GameRecord) {
+        const over = data.status === 'COMPLETED' || data.ethicsState.phase === 'GAME_OVER';
+        if (!over) {
+            showGameSummary = false;
+            announcedGameOverId = null;
+            return;
+        }
+        if (announcedGameOverId === data.gameId) return;
+        announcedGameOverId = data.gameId;
+        showGameSummary = true;
+        const fanfare = gameOverFanfare(data, mySlotIndex);
+        if (!fanfare) return;
+        void audioSystem.initializeAudio().then(() => playSoundSafe(audioSystem, fanfare));
     }
 
     function handleWsGameUpdate() {
@@ -163,6 +180,7 @@
             rematchError = e instanceof Error ? e.message : 'Rematch failed';
         } finally {
             rematchBusy = false;
+            if (rematchError) showGameSummary = true;
         }
     }
 
@@ -208,6 +226,10 @@
                         sidePanelOpen = false;
                         showInstructions = true;
                     }}
+                    onShowSummary={() => {
+                        sidePanelOpen = false;
+                        showGameSummary = true;
+                    }}
                     onResign={() => {
                         sidePanelOpen = false;
                         showQuitConfirm = true;
@@ -225,6 +247,7 @@
                             onUpdated={updated => {
                                 applyGame(updated);
                             }}
+                            onShowSummary={() => (showGameSummary = true)}
                         >
                             {#snippet footer()}
                                 {#if phase === 'completed'}
@@ -274,6 +297,20 @@
         confirmText="Leave"
         onconfirm={leaveGame}
         oncancel={() => (showQuitConfirm = false)}
+    />
+{/if}
+
+{#if showGameSummary && game && mySlotIndex !== null}
+    <GameSummaryDialog
+        open={showGameSummary}
+        {game}
+        mySlot={mySlotIndex}
+        {rematchBusy}
+        {rematchError}
+        onclose={() => (showGameSummary = false)}
+        onRematch={handleRematch}
+        onJoinRematch={handleRematch}
+        onHome={() => goto('/')}
     />
 {/if}
 

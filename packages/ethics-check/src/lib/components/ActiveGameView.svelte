@@ -18,10 +18,11 @@
         game: GameRecord;
         mySlot: number;
         onUpdated: (game: GameRecord) => void;
+        onShowSummary?: () => void;
         footer?: Snippet;
     }
 
-    let { game, mySlot, onUpdated, footer }: Props = $props();
+    let { game, mySlot, onUpdated, onShowSummary, footer }: Props = $props();
 
     let selectedDilemma = $state<string | null>(null);
     let targetSlot = $state<number | null>(null);
@@ -223,7 +224,7 @@
         motion = nextMotion;
         heldHand = resolved.askingSlot === mySlot ? [...handBefore] : null;
         motionPhase = 'discard';
-        if (resolved.askingSlot === mySlot) {
+        if (resolved.askingSlot === mySlot && cs.phase !== 'GAME_OVER') {
             playSoundSafe(audioSystem, resolved.matched ? SOUNDS.MATCH : SOUNDS.MISS);
         }
         const discardWait = prefersReducedMotion() ? 0 : DISCARD_MS;
@@ -287,17 +288,26 @@
 
         {#if phase === 'GAME_OVER'}
             <section class="panel win" data-testid="game-over-panel">
+                <p class="game-over-kicker">Game over</p>
                 {#if cs.endedByLeave}
                     <h2>Match ended</h2>
                     <p class="status">A player left and too few people remained to continue.</p>
+                {:else if cs.winnerSlot === mySlot}
+                    <h2>You win!</h2>
+                    <p class="status">You emptied your hand after a matching Reply.</p>
                 {:else}
                     <h2>{playerName(cs.winnerSlot ?? 0)} wins!</h2>
                     <p class="status">Empty hand after a matching Reply.</p>
                 {/if}
+                {#if onShowSummary}
+                    <Button variant="secondary" size="md" onclick={onShowSummary} data-testid="view-game-summary">
+                        View summary
+                    </Button>
+                {/if}
             </section>
         {/if}
 
-        {#if !playUi.hideReply}
+        {#if !playUi.hideReply && phase !== 'GAME_OVER'}
             <section class="panel private reply-bar">
                 <div>
                     <h2>Desired Reply</h2>
@@ -750,8 +760,7 @@
                 <p class="hint">
                     {cs.judgeMode || judgeBrokeTie
                         ? 'The judge ruled against you.'
-                        : 'The challenge vote went against you.'} Choose one card
-                    from Your Hand below.
+                        : 'The challenge vote went against you.'} Choose one card from Your Hand below.
                 </p>
             </section>
         {:else if phase === 'GIVE_CARD'}
@@ -1065,8 +1074,25 @@
         gap: 0.5rem;
         font-size: 0.9rem;
     }
+    .win {
+        border-color: #34d399;
+        box-shadow: 0 0 0 1px rgb(52 211 153 / 0.35);
+        background: color-mix(in srgb, #34d399 10%, #18181b);
+    }
+    .game-over-kicker {
+        margin: 0 0 0.35rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #86efac;
+    }
     .win h2 {
         color: #34d399;
+        font-size: 1.7rem;
+    }
+    .win :global(.btn-base) {
+        margin-top: 0.75rem;
     }
     .match-panel {
         border-color: #34d399;

@@ -22,6 +22,7 @@
         isConnected?: boolean;
         isGameOver?: boolean;
         onShowInstructions?: () => void;
+        onShowSummary?: () => void;
         onResign?: () => void;
         onLeave?: () => void;
     }
@@ -32,6 +33,7 @@
         isConnected = false,
         isGameOver = false,
         onShowInstructions,
+        onShowSummary,
         onResign,
         onLeave
     }: Props = $props();
@@ -206,11 +208,24 @@
         </ul>
     </div>
 
-    {#if isGameOver && onLeave}
+    {#if isGameOver}
         <div class="action-section">
-            <Button variant="primary" size="md" onclick={onLeave} customClass="leave-btn" data-testid="leave-btn">
-                Home
-            </Button>
+            {#if onShowSummary}
+                <Button
+                    variant="secondary"
+                    size="md"
+                    onclick={onShowSummary}
+                    customClass="summary-btn"
+                    data-testid="panel-view-summary"
+                >
+                    View summary
+                </Button>
+            {/if}
+            {#if onLeave}
+                <Button variant="primary" size="md" onclick={onLeave} customClass="leave-btn" data-testid="leave-btn">
+                    Home
+                </Button>
+            {/if}
         </div>
     {/if}
 
@@ -414,9 +429,13 @@
     }
 
     .action-section {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
         padding-top: 0.35rem;
     }
 
+    :global(.summary-btn),
     :global(.leave-btn) {
         width: 100%;
     }
