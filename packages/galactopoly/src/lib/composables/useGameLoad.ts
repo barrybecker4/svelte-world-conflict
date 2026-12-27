@@ -4,7 +4,7 @@
 import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
 import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
 import type { GalactopolyActionPresentation } from '#lib/game/actions/types.js';
-import { clearEvents } from '#lib/client/stores/playerEventStore.js';
+import { hydrateEvents } from '#lib/client/stores/playerEventStore.js';
 import { stashOpeningPresentation } from '#lib/client/stores/pendingOpeningPresentation.js';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -40,9 +40,6 @@ export function useGameLoad(getGameId: () => string, callbacks: UseGameLoadCallb
         setLoading(true);
         setError(null);
         const isFirstHydrate = !hasHydrated;
-        if (isFirstHydrate) {
-            clearEvents();
-        }
         try {
             const gameId = getGameId();
             const apiClient = new GameApiClient(gameId);
@@ -62,6 +59,10 @@ export function useGameLoad(getGameId: () => string, callbacks: UseGameLoadCallb
             }
 
             if (response.gameState) {
+                if (isFirstHydrate) {
+                    // Restore persisted log (or clear when history is empty / older games)
+                    hydrateEvents(response.gameState.playerEventHistory);
+                }
                 setGameState(response.gameState);
                 hasHydrated = true;
                 setLoading(false);
