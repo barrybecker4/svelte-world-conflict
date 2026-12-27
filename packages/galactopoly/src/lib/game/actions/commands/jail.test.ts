@@ -2,6 +2,7 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import { GalactopolyGameStateFactory } from '#lib/game/state/GalactopolyGameStateFactory.js';
 import type { GameSettings, PlayerSlot } from '#lib/game/entities/gameTypes.js';
 import { applyJailAction } from './jail';
+import { applyBuyProperty } from './property';
 import { reduceGalactopoly } from '../reduce';
 import { TurnManager } from '#lib/game/mechanics/TurnManager.js';
 import { DiceRoller } from '#lib/game/mechanics/DiceRoller.js';
@@ -58,6 +59,10 @@ describe('applyJailAction roll-doubles', () => {
 
         expect(gs.state.hasRolled).toBe(true);
         expect(gs.state.doublesCount).toBe(0);
+        // Escape with 3+3 lands on an unowned property — resolve Buy first.
+        expect(gs.state.pendingPurchase).toBeDefined();
+        expect(TurnManager.canEndTurn(gs, 0)).toBe(false);
+        applyBuyProperty(gs, 0, gs.state.pendingPurchase!.propertyId);
         expect(TurnManager.canEndTurn(gs, 0)).toBe(true);
     });
 

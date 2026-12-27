@@ -9,6 +9,7 @@ import { formatPlayerNameForLog, formatPropertyNameForLog } from '#lib/utils/log
 import { formatCredits } from '#lib/utils/formatUtils.js';
 import { addToLotteryPool } from '#lib/game/utils/lotteryPoolUtils.js';
 import type { ApplyGalactopolyResult } from '../types';
+import { clearPendingPurchase } from '#lib/game/utils/pendingPurchase.js';
 import {
     calculateAdjustedPrice,
     clearNegativeCreditsIfNonNegative,
@@ -28,6 +29,7 @@ export function applyBuyProperty(
     requireCurrentTurn(gs, playerSlot);
     const result = PropertyManager.buyProperty(gs, playerSlot, propertyId);
     if (!result.success) throw new Error(result.error || 'Failed to buy property');
+    clearPendingPurchase(gs);
 
     const player = requirePlayer(gs, playerSlot);
     const setCompletion = PropertyManager.checkSetCompletion(gs, playerSlot, propertyId);
@@ -87,6 +89,7 @@ export function applyDeclineProperty(
     if (!auctionResult.success || !auctionResult.auction) {
         throw new Error(auctionResult.error || 'Failed to start auction');
     }
+    clearPendingPurchase(gs);
 
     playerEvents.push(auctionStartEvent(player, playerSlot, propertyId, propertyName));
     pushAiAuctionEvents(gs, playerEvents);

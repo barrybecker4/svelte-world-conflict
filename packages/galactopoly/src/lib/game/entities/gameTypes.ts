@@ -219,6 +219,13 @@ export interface GalactopolyGameStateData {
 
     // Auctions
     activeAuction?: AuctionState; // Current auction data
+
+    /**
+     * Outstanding Buy / Decline decision after landing on an unowned property.
+     * Cleared when the player buys or declines (auction starts). Persisted so reload
+     * can restore the prompt and so end-turn/roll stay blocked until resolved.
+     */
+    pendingPurchase?: { propertyId: number; playerSlot: number };
 }
 
 export interface MovementReplay {

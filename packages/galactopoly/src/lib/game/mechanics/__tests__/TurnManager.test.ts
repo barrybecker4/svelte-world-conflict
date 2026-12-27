@@ -136,6 +136,15 @@ describe('TurnManager', () => {
 
             expect(canEnd).toBe(true);
         });
+
+        it('should return false when a purchase decision is still pending', () => {
+            state.state.currentPlayerSlot = 0;
+            state.state.hasRolled = true;
+            state.state.lastDiceRoll = { die1: 2, die2: 3, total: 5, isDoubles: false };
+            state.state.pendingPurchase = { propertyId: 1, playerSlot: 0 };
+
+            expect(TurnManager.canEndTurn(state, 0)).toBe(false);
+        });
     });
 
     describe('eliminatePlayer', () => {
