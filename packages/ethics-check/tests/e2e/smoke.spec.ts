@@ -42,7 +42,7 @@ test.describe('Ethics Check smoke', () => {
             await expect(page1.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
             await expect(page2.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
             await expect(page1.getByTestId('sidebar-judge')).toBeVisible();
-            await expect(page1.getByTestId('hand-card')).toHaveCount(5);
+            await expect(page1.getByTestId('hand-card')).toHaveCount(4);
         } finally {
             await page1.close();
             await page2.close();

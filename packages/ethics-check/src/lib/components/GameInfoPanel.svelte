@@ -117,13 +117,8 @@
         </p>
     {/if}
 
-    <div class="stats" data-testid="game-stats">
-        <span class="section-label">Game</span>
-        <div class="stat-row">
-            <span>Phase</span>
-            <strong data-testid="game-phase">{PHASE_LABELS[cs.phase]}</strong>
-        </div>
-        {#if !isGameOver && timerActive}
+    {#if !isGameOver && timerActive}
+        <div class="stats">
             <div class="stat-row" class:urgent={secondsLeft <= 10}>
                 <span>Time left</span>
                 <strong data-testid="game-timer">{formatPhaseSeconds(secondsLeft)}</strong>
@@ -132,7 +127,70 @@
                 <span>Asking</span>
                 <strong data-testid="asking-player">{askingName}</strong>
             </div>
-        {/if}
+        </div>
+    {/if}
+
+    <div class="players" data-testid="player-list">
+        <span class="section-label">Players</span>
+        <ul>
+            {#each namedPlayers as player (player.slotIndex)}
+                {@const role = roleLabel(player.slotIndex)}
+                {@const count = handCount(player.slotIndex)}
+                {@const lastCard = count === 1 && cs.oneCardAnnounced.includes(player.slotIndex)}
+                <li
+                    class="player-row"
+                    class:you={player.slotIndex === mySlotIndex}
+                    class:asking={player.slotIndex === cs.askingSlot && !isGameOver}
+                    class:winner={isGameOver && cs.winnerSlot === player.slotIndex}
+                    data-testid="sidebar-player-{player.slotIndex}"
+                >
+                    <span class="player-name">
+                        <span class="player-dot" style:background={player.color} aria-hidden="true"></span>
+                        <TruncatedName name={player.name} />
+                        {#if player.slotIndex === mySlotIndex}
+                            <span class="you-label">(you)</span>
+                        {/if}
+                        <span class="hand-count" data-testid="hand-count-{player.slotIndex}"
+                            >{count} {count === 1 ? 'card' : 'cards'}</span
+                        >
+                    </span>
+                    {#if role || lastCard}
+                        <span class="player-meta">
+                            {#if lastCard}
+                                <span class="badge">1 left</span>
+                            {/if}
+                            {#if role}
+                                <span class="role">{role}</span>
+                            {/if}
+                        </span>
+                    {/if}
+                </li>
+            {/each}
+            {#if cs.judgeMode}
+                <li class="player-row judge-row" data-testid="sidebar-judge">
+                    <span class="player-name">
+                        <span class="player-dot judge-dot" aria-hidden="true"></span>
+                        Judge
+                    </span>
+                    <span class="player-meta">
+                        <span class="role">AI · Challenges only</span>
+                        {#if cs.judgeVerdict}
+                            <span class="role" data-testid="judge-sidebar-verdict"
+                                >{cs.judgeVerdict === 'SINCERE' ? 'Sincere' : 'Bluff'}</span
+                            >
+                        {/if}
+                    </span>
+                </li>
+            {/if}
+        </ul>
+    </div>
+
+    <details class="stats" data-testid="game-stats">
+        <summary>Game details</summary>
+        <div class="stat-row">
+            <span>Phase</span>
+            <strong data-testid="game-phase">{PHASE_LABELS[cs.phase]}</strong>
+        </div>
         <div class="stat-row">
             <span>Turn</span>
             <strong data-testid="turn-number">{cs.turnIndex + 1}</strong>
@@ -169,57 +227,7 @@
                 {/if}
             </p>
         {/if}
-    </div>
-
-    <div class="players" data-testid="player-list">
-        <span class="section-label">Players</span>
-        <ul>
-            {#each namedPlayers as player (player.slotIndex)}
-                {@const role = roleLabel(player.slotIndex)}
-                {@const count = handCount(player.slotIndex)}
-                <li
-                    class="player-row"
-                    class:you={player.slotIndex === mySlotIndex}
-                    class:asking={player.slotIndex === cs.askingSlot && !isGameOver}
-                    class:winner={isGameOver && cs.winnerSlot === player.slotIndex}
-                    data-testid="sidebar-player-{player.slotIndex}"
-                >
-                    <span class="player-name">
-                        <span class="player-dot" style:background={player.color} aria-hidden="true"></span>
-                        <TruncatedName name={player.name} />
-                        {#if player.slotIndex === mySlotIndex}
-                            <span class="you-label">(you)</span>
-                        {/if}
-                    </span>
-                    <span class="player-meta">
-                        <span class="hand-count" data-testid="hand-count-{player.slotIndex}">{count}</span>
-                        {#if count === 1 && cs.oneCardAnnounced.includes(player.slotIndex)}
-                            <span class="badge">1 left</span>
-                        {/if}
-                        {#if role}
-                            <span class="role">{role}</span>
-                        {/if}
-                    </span>
-                </li>
-            {/each}
-            {#if cs.judgeMode}
-                <li class="player-row judge-row" data-testid="sidebar-judge">
-                    <span class="player-name">
-                        <span class="player-dot judge-dot" aria-hidden="true"></span>
-                        Judge
-                    </span>
-                    <span class="player-meta">
-                        <span class="role">AI · Challenges only</span>
-                        {#if cs.judgeVerdict}
-                            <span class="role" data-testid="judge-sidebar-verdict"
-                                >{cs.judgeVerdict === 'SINCERE' ? 'Sincere' : 'Bluff'}</span
-                            >
-                        {/if}
-                    </span>
-                </li>
-            {/if}
-        </ul>
-    </div>
+    </details>
 
     {#if isGameOver}
         <div class="action-section">
@@ -322,6 +330,15 @@
         flex-direction: column;
     }
 
+    summary {
+        min-height: 44px;
+        line-height: 44px;
+        font-size: 0.9rem;
+        color: #cbd5e1;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+
     .stat-row {
         display: flex;
         align-items: baseline;
@@ -414,9 +431,12 @@
     }
 
     .hand-count {
+        flex-shrink: 0;
+        margin-left: auto;
+        font-size: 0.8rem;
+        font-weight: 500;
         font-variant-numeric: tabular-nums;
-        font-weight: 700;
-        color: #e4e4e7;
+        color: #a1a1aa;
     }
 
     .badge {

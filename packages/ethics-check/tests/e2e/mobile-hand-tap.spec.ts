@@ -33,9 +33,10 @@ for (const profile of PHONE_PROFILES) {
 
                 await expect(page1.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
                 await expect(page2.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
-                await expect(page1.getByTestId('your-action-banner')).toContainText('pick a Dilemma', {
-                    timeout: 15_000
-                });
+                await expect(page1.getByTestId('ask-headline')).toContainText(
+                    `Pick one ${TEST_PLAYERS.PLAYER2} would say`,
+                    { timeout: 15_000 }
+                );
 
                 const drawer = page1.getByTestId('collapsible-side-panel');
                 await expect(drawer).toHaveAttribute('data-drawer-inert', 'true');
@@ -48,22 +49,22 @@ for (const profile of PHONE_PROFILES) {
                     return {
                         hitsCard: !!el?.closest?.('[data-testid="hand-card"]'),
                         hitsPanel: !!el?.closest?.('.collapsible-panel'),
-                        panelPointerEvents: getComputedStyle(
-                            document.querySelector('.collapsible-panel') as Element
-                        ).pointerEvents
+                        panelPointerEvents: getComputedStyle(document.querySelector('.collapsible-panel') as Element)
+                            .pointerEvents
                     };
                 });
                 expect(hit.hitsCard).toBe(true);
                 expect(hit.hitsPanel).toBe(false);
                 expect(hit.panelPointerEvents).toBe('none');
 
-                const card = page1.getByTestId('hand-card').first();
+                const card = page1.getByTestId('hand-card').last();
                 await expect(card).toBeEnabled();
                 await card.tap();
                 await expect(card).toHaveClass(/selected/);
 
-                const ask = page1.getByRole('button', { name: 'Ask', exact: true });
+                const ask = page1.getByRole('button', { name: `Ask ${TEST_PLAYERS.PLAYER2}` });
                 await expect(ask).toBeEnabled();
+                await expect(ask).toBeInViewport({ ratio: 1 });
                 await ask.tap();
 
                 await expect(page2.getByRole('button', { name: 'Yes', exact: true })).toBeVisible({
