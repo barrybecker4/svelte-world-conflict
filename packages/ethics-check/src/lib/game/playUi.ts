@@ -26,6 +26,7 @@ export interface PlayUiState {
     /** Hide Desired Reply while answering or deciding to Challenge. */
     hideReply: boolean;
     actionKind: LocalActionKind;
+    /** Null while asking: AskPanel's headline already says what to do. */
     bannerText: string | null;
 }
 
@@ -72,7 +73,6 @@ export function resolvePlayUi(ctx: PlayUiContext): PlayUiState {
 
     if (asking) {
         actionKind = 'ask';
-        bannerText = 'Your turn — pick a Dilemma and ask someone';
     } else if (answering) {
         actionKind = 'answer';
         bannerText = 'Your turn — answer this Dilemma';

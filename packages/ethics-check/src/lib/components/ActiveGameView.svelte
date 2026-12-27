@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import { Accordion, AccordionItem, Button } from 'shared-ui';
+    import AskPanel from './AskPanel.svelte';
     import { getDilemmaById } from '#lib/core/dilemmaBank.js';
     import { isWouldYouRatherPrompt, WOULD_YOU_RATHER_HINT } from '#lib/core/promptFormat.js';
     import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
@@ -24,8 +25,6 @@
 
     let { game, mySlot, onUpdated, onShowSummary, footer }: Props = $props();
 
-    let selectedDilemma = $state<string | null>(null);
-    let targetSlot = $state<number | null>(null);
     let dependsReason = $state('');
     let wantsDepends = $state(false);
     let challengeReason = $state('');
@@ -57,7 +56,6 @@
     const judgeBrokeTie = $derived(!cs.judgeMode && !!cs.judgeVerdict);
     const canAsk = $derived(phase === 'ASK' && cs.askingSlot === mySlot);
     const otherPlayers = $derived(game.players.filter(p => p.name.trim() && p.slotIndex !== mySlot));
-    const soleTarget = $derived(otherPlayers.length === 1 ? otherPlayers[0]!.slotIndex : null);
     const resolvedTurn = $derived(resolvedTurnSnapshot(cs));
     const motionActive = $derived(motionPhase !== 'idle');
     const displayedHand = $derived(heldHand ?? myHand);
@@ -72,8 +70,6 @@
     $effect(() => {
         void phase;
         void cs.turnIndex;
-        selectedDilemma = null;
-        targetSlot = soleTarget;
         dependsReason = '';
         wantsDepends = false;
         challengeReason = '';
@@ -191,7 +187,6 @@
     const waitingChallengeStatus = $derived(waitingToChallengeOrPass(waitingChallengerNames));
     const playUi = $derived(playUiFromGameState(cs, mySlot, waitingChallengerNames));
     const showHand = $derived(!playUi.hideHand || motionActive);
-    const handSelectable = $derived(playUi.actionKind === 'ask' && !motionActive);
     const handGiving = $derived(playUi.actionKind === 'give_card');
     const myChallengeTurn = $derived(playUi.actionKind === 'challenge' && !motionActive);
 
@@ -264,13 +259,8 @@
     }
 
     function onHandCardClick(id: string) {
-        if (handGiving) {
-            void run(() => api.giveCard(mySlot, id));
-            return;
-        }
-        if (handSelectable) {
-            selectedDilemma = id;
-        }
+        if (!handGiving) return;
+        void run(() => api.giveCard(mySlot, id));
     }
 </script>
 
@@ -307,7 +297,7 @@
             </section>
         {/if}
 
-        {#if !playUi.hideReply && phase !== 'GAME_OVER'}
+        {#if !playUi.hideReply && !canAsk && phase !== 'GAME_OVER'}
             <section class="panel private reply-bar">
                 <div>
                     <h2>Desired Reply</h2>
@@ -323,9 +313,7 @@
                     <p class="action-label">Your action</p>
                 {/if}
                 <h2>Your Hand</h2>
-                {#if handSelectable}
-                    <p class="hint">Pick one Dilemma, then choose who to ask.</p>
-                {:else if handGiving}
+                {#if handGiving}
                     <p class="hint">
                         {cs.judgeMode || judgeBrokeTie
                             ? 'The judge ruled against you.'
@@ -344,10 +332,9 @@
                                 <button
                                     type="button"
                                     data-testid="hand-card"
-                                    class:selected={handSelectable && selectedDilemma === id}
                                     class:discarding={motionPhase === 'discard' && motion?.discardedId === id}
                                     class:drawing={motionPhase === 'draw' && motion?.drawnId === id}
-                                    disabled={(!handSelectable && !handGiving) || busy || motionActive}
+                                    disabled={!handGiving || busy || motionActive}
                                     onclick={() => onHandCardClick(id)}
                                 >
                                     {dilemmaPrompt(id)}
@@ -359,48 +346,14 @@
             </section>
         {/snippet}
 
-        {#if phase === 'ASK' && cs.askingSlot === mySlot && !motionActive}
-            {@render handPanel()}
-            <section class="panel action-panel" data-testid="action-panel">
-                <p class="action-label">Your action</p>
-                <h2>Ask someone</h2>
-                {#if selectedDilemma && isWouldYouRatherPrompt(dilemmaPrompt(selectedDilemma))}
-                    <p class="format-hint" data-testid="would-you-rather-hint">{WOULD_YOU_RATHER_HINT}</p>
-                {/if}
-                {#if soleTarget !== null}
-                    <p class="hint">
-                        Ask {playerName(soleTarget)}. If their answer matches your Reply ({replyLabel(myReply)}), you
-                        discard that Dilemma.
-                    </p>
-                {:else}
-                    <p class="hint">
-                        Choose a player. If their answer matches your Reply ({replyLabel(myReply)}), you discard that
-                        Dilemma.
-                    </p>
-                    <div class="targets">
-                        {#each otherPlayers as p}
-                            <button
-                                type="button"
-                                class:selected={targetSlot === p.slotIndex}
-                                onclick={() => (targetSlot = p.slotIndex)}
-                            >
-                                {p.name}
-                            </button>
-                        {/each}
-                    </div>
-                {/if}
-                <Button
-                    variant="primary"
-                    size="lg"
-                    disabled={!selectedDilemma || targetSlot === null || busy}
-                    onclick={() =>
-                        selectedDilemma != null &&
-                        targetSlot != null &&
-                        run(() => api.ask(mySlot, selectedDilemma!, targetSlot!))}
-                >
-                    Ask
-                </Button>
-            </section>
+        {#if canAsk && !motionActive}
+            <AskPanel
+                hand={displayedHand}
+                replyText={replyLabel(myReply)}
+                {otherPlayers}
+                {busy}
+                onAsk={(dilemmaId, targetSlot) => void run(() => api.ask(mySlot, dilemmaId, targetSlot))}
+            />
         {:else if phase === 'ASK' && !motionActive}
             <section class="panel">
                 <p class="status">Waiting for {playerName(cs.askingSlot)} to pick a Dilemma and ask someone.</p>
@@ -912,8 +865,7 @@
         flex-direction: column;
         gap: 0.5rem;
     }
-    .hand button,
-    .targets button {
+    .hand button {
         width: 100%;
         text-align: left;
         background: #27272a;
@@ -924,22 +876,6 @@
         color: inherit;
         touch-action: manipulation;
         font-size: 1rem;
-    }
-    .hand button.selected,
-    .targets button.selected {
-        border-color: var(--game-accent, #f59e0b);
-        background: color-mix(in srgb, var(--game-accent, #f59e0b) 18%, #27272a);
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--game-accent, #f59e0b) 55%, transparent);
-    }
-    .targets {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        margin-bottom: 0.75rem;
-    }
-    .targets button {
-        width: auto;
-        min-width: 44px;
     }
     .row {
         display: flex;

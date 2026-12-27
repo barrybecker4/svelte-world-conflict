@@ -20,11 +20,10 @@ test.describe('Ethics Check play sync', () => {
             await expect(page3.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
 
             await expect(page2.getByTestId('my-reply')).not.toHaveText('…');
-            await expect(page2.getByTestId('hand-card')).toHaveCount(5);
+            await expect(page2.getByTestId('hand-card')).toHaveCount(4);
 
             await page1.getByTestId('hand-card').first().click();
-            await page1.getByRole('button', { name: TEST_PLAYERS.PLAYER2 }).click();
-            await page1.getByRole('button', { name: 'Ask', exact: true }).click();
+            await page1.getByRole('button', { name: `Ask ${TEST_PLAYERS.PLAYER2}` }).click();
 
             await expect(page2.getByTestId('game-phase')).toHaveText('Answer', { timeout: 10_000 });
             await expect(page2.getByTestId('my-reply')).toHaveCount(0);
@@ -74,8 +73,7 @@ test.describe('Ethics Check play sync', () => {
             await expect(page1.getByTestId('game-interface')).toBeVisible({ timeout: 30_000 });
 
             await page1.getByTestId('hand-card').first().click();
-            await page1.getByRole('button', { name: TEST_PLAYERS.PLAYER2 }).click();
-            await page1.getByRole('button', { name: 'Ask', exact: true }).click();
+            await page1.getByRole('button', { name: `Ask ${TEST_PLAYERS.PLAYER2}` }).click();
             const timedReplyRes = await page1.request.get(`/api/game/${gameId}?forSlot=0`);
             const timedReplyJson = (await timedReplyRes.json()) as { ethicsState: { replies: Record<string, string> } };
             const timedMiss = timedReplyJson.ethicsState.replies['0'] === 'YES' ? 'No' : 'Yes';
@@ -102,7 +100,7 @@ test.describe('Ethics Check play sync', () => {
             await expect(page1.getByTestId('sidebar-judge')).toBeVisible();
 
             await page1.getByTestId('hand-card').first().click();
-            await page1.getByRole('button', { name: 'Ask', exact: true }).click();
+            await page1.getByRole('button', { name: `Ask ${TEST_PLAYERS.PLAYER2}` }).click();
 
             await expect(page2.getByTestId('game-phase')).toHaveText('Answer', { timeout: 10_000 });
             const judgeReplyRes = await page1.request.get(`/api/game/${gameId}?forSlot=0`);

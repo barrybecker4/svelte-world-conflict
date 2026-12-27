@@ -48,9 +48,9 @@ describe('resolvePlayUi', () => {
             handIsInput: true,
             hideHand: false,
             hideReply: false,
-            actionKind: 'ask'
+            actionKind: 'ask',
+            bannerText: null
         });
-        expect(ui.bannerText).toContain('pick a Dilemma');
     });
 
     it('waits during ASK for other players and keeps the hand visible', () => {
