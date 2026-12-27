@@ -5,6 +5,7 @@ import { formatPlayerNameForLog } from '#lib/utils/logMessageUtils.js';
 import type { MovementReplay } from '#lib/game/entities/gameTypes.js';
 import { addReplayToState } from '#lib/game/utils/movementReplayUtils.js';
 import { processAutomaticLandingActions } from '#lib/game/utils/landingProcessing.js';
+import { setPendingPurchaseFromLanding } from '#lib/game/utils/pendingPurchase.js';
 import { collectMovementLogEvents } from '#lib/game/utils/movementLogEvents.js';
 import type { LandingAction } from '#lib/game/mechanics/LandingHandler.js';
 import type { DiceRoll } from '#lib/game/mechanics/DiceRoller.js';
@@ -163,6 +164,7 @@ function processReleasedFromJail(
         landingAction: movement.landingAction
     });
     appendLandingEvents(gs, playerSlot, player, movement.landingAction, extraEvents);
+    setPendingPurchaseFromLanding(gs, playerSlot, movement.landingAction);
     addReplayToState(gs, movement.movementReplays);
     return { ...movement, extraEvents };
 }

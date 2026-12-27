@@ -60,6 +60,11 @@
             return false;
         }
 
+        // Server-persisted Buy / Decline must be resolved before ending turn
+        if (gameState.pendingPurchase?.playerSlot === playerSlotIndex) {
+            return false;
+        }
+
         if (isPlayerInJail) {
             const playerCredits = gameState.playerCredits?.[playerSlotIndex] || 0;
             if (playerCredits < 0) {
@@ -175,7 +180,13 @@
             if (jailStatus?.canPay && canAffordJailFine && !hasGetOutOfJailCard) return 'jail-pay';
             return 'jail-roll';
         }
-        if (!isPlayerInJail && onRollDice && shouldShowRollDiceButton(gameState)) {
+        if (
+            !isPlayerInJail &&
+            onRollDice &&
+            shouldShowRollDiceButton(gameState) &&
+            gameState.pendingPurchase?.playerSlot !== playerSlotIndex &&
+            !hasPendingAction
+        ) {
             return canRollAgainThisTurn(gameState) ? 'roll-again' : 'roll';
         }
         if (gameState.hasRolled && onEndTurn && canEndTurn && !isEndTurnDisabled) {
@@ -244,7 +255,7 @@
                                 ? 'use-card'
                                 : undefined}
                     />
-                {:else if currentTurnSlotIndex === playerSlotIndex && onRollDice && !isPlayerInJail && shouldShowRollDiceButton(gameState)}
+                {:else if currentTurnSlotIndex === playerSlotIndex && onRollDice && !isPlayerInJail && shouldShowRollDiceButton(gameState) && gameState.pendingPurchase?.playerSlot !== playerSlotIndex && !hasPendingAction}
                     {#if canRollAgainThisTurn(gameState) && gameState.lastDiceRoll}
                         <button
                             class="game-button game-button-primary"

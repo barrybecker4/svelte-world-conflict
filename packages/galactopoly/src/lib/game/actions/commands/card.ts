@@ -10,6 +10,7 @@ import {
     createLandingEvent
 } from '#lib/game/utils/movementLogEvents.js';
 import { processAutomaticLandingActions } from '#lib/game/utils/landingProcessing.js';
+import { setPendingPurchaseFromLanding } from '#lib/game/utils/pendingPurchase.js';
 import { formatPlayerNameForLog } from '#lib/utils/logMessageUtils.js';
 import { addReplayToState, createMovementReplay } from '#lib/game/utils/movementReplayUtils.js';
 import type { ApplyGalactopolyResult } from '../types';
@@ -186,6 +187,7 @@ export function applyExecuteCardAction(
         if (landingEvent) playerEvents.push(landingEvent);
         const processed = processAutomaticLandingActions(gs, playerSlot, landing.landingAction);
         if (processed?.playerEvent) playerEvents.push(processed.playerEvent);
+        setPendingPurchaseFromLanding(gs, playerSlot, landing.landingAction);
     }
 
     return {

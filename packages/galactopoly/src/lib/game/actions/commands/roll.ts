@@ -4,11 +4,16 @@ import type { PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
 import { collectMovementLogEvents } from '#lib/game/utils/movementLogEvents.js';
 import { addReplayToState } from '#lib/game/utils/movementReplayUtils.js';
 import { processAutomaticLandingActions } from '#lib/game/utils/landingProcessing.js';
+import {
+    assertNoPendingPurchase,
+    setPendingPurchaseFromLanding
+} from '#lib/game/utils/pendingPurchase.js';
 import type { ApplyGalactopolyResult } from '../types';
 import { createJailSentEvent, requireCurrentTurn, requirePlayer } from './helpers';
 import { buildMovementReplays, resolvePlayerMovement, type PlayerMovementResult } from './movement';
 
 function validateDiceRoll(gs: GalactopolyGameState, playerSlot: number): void {
+    assertNoPendingPurchase(gs, playerSlot);
     const canRollAgain = gs.state.lastDiceRoll?.isDoubles && gs.state.doublesCount > 0 && gs.state.doublesCount < 3;
     if (gs.state.hasRolled && !canRollAgain) {
         throw new Error('Already rolled this turn');
@@ -90,6 +95,7 @@ export function applyRoll(
 
     addReplayToState(gs, movementReplays);
     const processed = processAutomaticLandingActions(gs, playerSlot, movement.landingAction);
+    setPendingPurchaseFromLanding(gs, playerSlot, movement.landingAction);
     const playerEvents = collectRollEvents(gs, player, playerSlot, movement, roll, processed?.playerEvent);
 
     return { presentation: rollPresentation(movement, roll, movementReplays, playerEvents) };

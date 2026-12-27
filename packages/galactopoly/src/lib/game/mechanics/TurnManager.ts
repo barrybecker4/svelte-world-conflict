@@ -2,6 +2,7 @@
  * Turn management for Galactopoly
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
+import { clearPendingPurchase, hasPendingPurchase } from '../utils/pendingPurchase';
 import { getActivePlayers } from './playerUtils';
 
 export class TurnManager {
@@ -19,6 +20,7 @@ export class TurnManager {
             } else {
                 state.state.endResult = 'DRAWN_GAME';
             }
+            clearPendingPurchase(state);
             return;
         }
 
@@ -32,6 +34,7 @@ export class TurnManager {
         state.state.doublesCount = 0;
         state.state.canBuild = false;
         state.state.lastDiceRoll = undefined;
+        clearPendingPurchase(state);
     }
 
     /**
@@ -44,6 +47,11 @@ export class TurnManager {
 
         // Must have rolled
         if (!state.state.hasRolled) {
+            return false;
+        }
+
+        // Must resolve Buy / Decline before ending the turn
+        if (hasPendingPurchase(state, playerSlot)) {
             return false;
         }
 

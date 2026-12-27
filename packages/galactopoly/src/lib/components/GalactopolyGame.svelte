@@ -13,6 +13,7 @@
     import { createVictoryHandler, createEliminationHandler } from '#lib/client/handlers/gameStateEffectHandlers.js';
     import { useGameLoad } from '#lib/composables/useGameLoad.js';
     import { useLandingActions } from '#lib/composables/useLandingActions.js';
+    import { restorePendingPurchaseForPlayer } from '#lib/composables/restorePendingPurchase.js';
     import { useGameModals } from '#lib/composables/useGameModals.js';
     import { useGameWebSocket } from '#lib/composables/useGameWebSocket.js';
     import { GalactopolySyncClient } from '#lib/client/sync/GalactopolySyncClient.js';
@@ -374,6 +375,26 @@
     // Update gameActionsState.hasPendingAction when landingActionsState changes
     $effect(() => {
         gameActionsState.hasPendingAction = landingActionsState.hasPendingAction;
+    });
+
+    // After reload / rejoin, restore Buy Property prompt from persisted pendingPurchase
+    $effect(() => {
+        const restored = restorePendingPurchaseForPlayer(gameState, playerSlotIndex);
+        if (!restored.shouldShowBuyModal || !restored.landingAction) {
+            return;
+        }
+        const current = landingActionsState.pendingLandingAction;
+        if (
+            current?.type === 'buy-property' &&
+            current.propertyId === restored.landingAction.propertyId
+        ) {
+            if (!modalState.showBuyPropertyModal) {
+                modalState.showBuyPropertyModal = true;
+            }
+            return;
+        }
+        landingActions.setPendingAction(restored.landingAction);
+        modalState.showBuyPropertyModal = true;
     });
 
     // Initialize trade actions composable

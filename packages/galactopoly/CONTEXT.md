@@ -58,6 +58,10 @@ _Avoid_: jail, brig
 Buying an unowned **Property** when the current **Player** declines purchase.
 _Avoid_: bid war
 
+**Pending purchase**:
+Server-persisted Buy / Decline decision after landing on an unowned **Property**; blocks end turn and further rolls until resolved, and restores the prompt after reload.
+_Avoid_: buy modal state (client-only)
+
 **Trade**:
 Negotiated exchange of cash, **Properties**, or cards between **Players**.
 _Avoid_: deal, swap
