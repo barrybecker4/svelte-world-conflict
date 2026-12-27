@@ -10,7 +10,13 @@
     } from 'shared-ui';
     import { audioSystem, playSoundSafe, SOUNDS } from '#lib/client/audio/index.js';
     import { formatPhaseSeconds, PHASE_LABELS } from '#lib/game/phaseLabels.js';
-    import { formatRatingFilter, resolveRatingFilter } from '#lib/game/constants.js';
+    import {
+        DEFAULT_GAME_DURATION,
+        formatRatingFilter,
+        gameDurationLabel,
+        isGameDuration,
+        resolveRatingFilter
+    } from '#lib/game/constants.js';
     import { VERSION } from '#lib/version.js';
     import type { GameRecord } from '#lib/game/types.js';
 
@@ -68,6 +74,9 @@
     const matches = $derived(cs.turnLog.filter(entry => entry.matched).length);
     const deckLabel = $derived(
         `${formatRatingFilter(resolveRatingFilter(cs))} · ${cs.tagFilter.length > 0 ? `${cs.tagFilter.length} tags` : 'all tags'}`
+    );
+    const durationLabel = $derived(
+        gameDurationLabel(isGameDuration(cs.gameDuration) ? cs.gameDuration : DEFAULT_GAME_DURATION)
     );
     const timerLabel = $derived(
         cs.timersEnabled === false ? 'Off' : `${Math.round((cs.timeLimitMs ?? 60_000) / 60_000)} min`
@@ -143,6 +152,10 @@
         <div class="stat-row">
             <span>Deck</span>
             <strong data-testid="deck-settings">{deckLabel}</strong>
+        </div>
+        <div class="stat-row">
+            <span>Duration</span>
+            <strong data-testid="duration-settings">{durationLabel}</strong>
         </div>
         <div class="stat-row">
             <span>Timer</span>

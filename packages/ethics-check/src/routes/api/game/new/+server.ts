@@ -5,6 +5,7 @@ import type { ContentRating, GameRecord, Player } from '#lib/game/types.js';
 import { generateGameId, handleApiError } from '#lib/server/api-utils.js';
 import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
 import {
+    DEFAULT_GAME_DURATION,
     DEFAULT_MAX_PLAYERS,
     DEFAULT_RATING_FILTER,
     DEFAULT_TIME_LIMIT_MS,
@@ -13,12 +14,14 @@ import {
     MIN_PLAYERS,
     PLAYER_COLORS,
     isContentRating,
+    isGameDuration,
     normalizeRatingFilter,
     ratingsFromCap,
     timeLimitMsFromMinutes
 } from '#lib/game/constants.js';
 import { createPendingEthicsState } from '#lib/game/startFromLobby.js';
 import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
+import type { GameDuration } from '#lib/game/types.js';
 
 function clamp(n: number, lo: number, hi: number): number {
     return Math.min(hi, Math.max(lo, n));
@@ -34,6 +37,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             tagFilter?: string[];
             timersEnabled?: boolean;
             timeLimitMinutes?: number;
+            gameDuration?: GameDuration;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) {
@@ -67,6 +71,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             body.timeLimitMinutes !== undefined
                 ? timeLimitMsFromMinutes(Number(body.timeLimitMinutes))
                 : DEFAULT_TIME_LIMIT_MS;
+        const gameDuration = isGameDuration(body.gameDuration) ? body.gameDuration : DEFAULT_GAME_DURATION;
 
         const gameId = generateGameId();
         const creator: Player = {
@@ -92,7 +97,11 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
             hostSlotIndex: creator.slotIndex,
             maxPlayers,
             players,
-            ethicsState: createPendingEthicsState(ratingFilter, tagFilter, { timersEnabled, timeLimitMs }),
+            ethicsState: createPendingEthicsState(ratingFilter, tagFilter, {
+                timersEnabled,
+                timeLimitMs,
+                gameDuration
+            }),
             createdAt: now,
             lastMoveAt: now,
             lastUpdateAt: now

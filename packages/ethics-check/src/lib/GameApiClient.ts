@@ -1,4 +1,4 @@
-import type { ContentRating, GameRecord, OpenGameInfo, Reply, VerdictVote } from '#lib/game/types.js';
+import type { ContentRating, GameDuration, GameRecord, OpenGameInfo, Reply, VerdictVote } from '#lib/game/types.js';
 import {
     postNamedSeatCreate,
     fetchNamedSeatGameState,
@@ -39,6 +39,7 @@ export class GameApiClient {
             tagFilter?: string[];
             timersEnabled?: boolean;
             timeLimitMinutes?: number;
+            gameDuration?: GameDuration;
         }
     ): Promise<CreateGameResponse> {
         return postNamedSeatCreate({
@@ -48,7 +49,8 @@ export class GameApiClient {
             ratingCap: opts?.ratingCap,
             tagFilter: opts?.tagFilter,
             timersEnabled: opts?.timersEnabled,
-            timeLimitMinutes: opts?.timeLimitMinutes
+            timeLimitMinutes: opts?.timeLimitMinutes,
+            gameDuration: opts?.gameDuration
         }) as Promise<CreateGameResponse>;
     }
 

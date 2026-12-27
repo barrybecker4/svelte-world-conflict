@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { applyActiveLeave } from './leave';
-import { CHALLENGE_WINDOW_MS, NO_ANSWER_REASON, PLAYER_COLORS, handSizeForPlayerCount } from './constants';
+import { CHALLENGE_WINDOW_MS, NO_ANSWER_REASON, PLAYER_COLORS, handSizeFor } from './constants';
 import { dealInitialState } from './deal';
 import { EthicsRuleError, applyTimeout, reduce } from './reducer';
-import type { GameRecord, Player, Reply, VerdictVote } from './types';
+import type { GameDuration, GameRecord, Player, Reply, VerdictVote } from './types';
 
 function rngFrom(seed: number) {
     let s = seed;
@@ -23,7 +23,12 @@ function seatedPlayers(n: number): Player[] {
     }));
 }
 
-function makeGame(playerCount: number, now = 1_000, rng: () => number = rngFrom(1)): GameRecord {
+function makeGame(
+    playerCount: number,
+    now = 1_000,
+    rng: () => number = rngFrom(1),
+    gameDuration: GameDuration = 'normal'
+): GameRecord {
     const players = seatedPlayers(playerCount);
     return {
         gameId: 'test-game',
@@ -32,7 +37,8 @@ function makeGame(playerCount: number, now = 1_000, rng: () => number = rngFrom(
         players,
         maxPlayers: playerCount,
         ethicsState: dealInitialState(players, [...FAKE_IDS], ['everyone', 'teen', 'mature'], [], now, rng, {
-            timersEnabled: true
+            timersEnabled: true,
+            gameDuration
         }),
         createdAt: now,
         lastMoveAt: now,
@@ -94,13 +100,28 @@ function voteAll(game: GameRecord, now: number, votes: VerdictVote[]): void {
 
 describe('deal hand sizes', () => {
     it.each([
-        [2, 5],
-        [3, 5],
-        [6, 4],
-        [8, 3]
-    ] as const)('deals %i players %i cards each', (playerCount, expectedHand) => {
-        expect(handSizeForPlayerCount(playerCount)).toBe(expectedHand);
-        const game = makeGame(playerCount);
+        [2, 'short', 3],
+        [2, 'normal', 4],
+        [2, 'long', 5],
+        [3, 'short', 3],
+        [3, 'normal', 4],
+        [3, 'long', 5],
+        [6, 'short', 2],
+        [6, 'normal', 3],
+        [6, 'long', 4],
+        [9, 'short', 2],
+        [9, 'normal', 3],
+        [9, 'long', 4],
+        [10, 'short', 1],
+        [10, 'normal', 2],
+        [10, 'long', 3],
+        [12, 'short', 1],
+        [12, 'normal', 2],
+        [12, 'long', 3]
+    ] as const)('deals %i players %s → %i cards each', (playerCount, duration, expectedHand) => {
+        expect(handSizeFor(playerCount, duration)).toBe(expectedHand);
+        const game = makeGame(playerCount, 1_000, rngFrom(1), duration);
+        expect(game.ethicsState.gameDuration).toBe(duration);
         for (let slot = 0; slot < playerCount; slot++) {
             expect(game.ethicsState.hands[String(slot)]).toHaveLength(expectedHand);
         }

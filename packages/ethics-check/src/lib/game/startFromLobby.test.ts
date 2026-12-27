@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { cardsNeededToDeal } from '#lib/core/deal.js';
 import { getDilemmaById } from '#lib/core/dilemmaBank.js';
 import { PLAYER_COLORS } from './constants';
+import { createRematchRecord } from './rematch';
 import { activateGameFromLobby, canHostStart, createPendingEthicsState } from './startFromLobby';
 import type { GameRecord, Player } from './types';
 
@@ -32,11 +34,48 @@ describe('startFromLobby judge mode', () => {
         expect(game.status).toBe('ACTIVE');
         expect(game.players).toHaveLength(2);
         expect(game.ethicsState.judgeMode).toBe(true);
-        expect(game.ethicsState.hands['0']).toHaveLength(5);
-        expect(game.ethicsState.hands['1']).toHaveLength(5);
+        expect(game.ethicsState.hands['0']).toHaveLength(4);
+        expect(game.ethicsState.hands['1']).toHaveLength(4);
+        expect(game.ethicsState.gameDuration).toBe('normal');
         expect(game.ethicsState.timersEnabled).toBe(false);
         expect(game.ethicsState.timeLimitMs).toBe(60_000);
         expect(game.ethicsState.phaseEndsAt).toBe(0);
+    });
+
+    it('keeps pending duration and deals matching hand sizes', () => {
+        const game = pendingGame(3, 3);
+        game.ethicsState.gameDuration = 'short';
+        expect(cardsNeededToDeal(3, 'short')).toBe(9);
+        activateGameFromLobby(game, 1_000);
+        expect(game.ethicsState.gameDuration).toBe('short');
+        expect(game.ethicsState.hands['0']).toHaveLength(3);
+        expect(game.ethicsState.hands['1']).toHaveLength(3);
+        expect(game.ethicsState.hands['2']).toHaveLength(3);
+    });
+
+    it('deals one card each for 12 players on short', () => {
+        const game = pendingGame(12, 12);
+        game.ethicsState.gameDuration = 'short';
+        expect(cardsNeededToDeal(12, 'short')).toBe(12);
+        activateGameFromLobby(game, 1_000);
+        for (let slot = 0; slot < 12; slot++) {
+            expect(game.ethicsState.hands[String(slot)]).toHaveLength(1);
+        }
+    });
+
+    it('defaults pending games to normal duration', () => {
+        expect(createPendingEthicsState().gameDuration).toBe('normal');
+        expect(createPendingEthicsState(['everyone'], [], { gameDuration: 'long' }).gameDuration).toBe('long');
+    });
+
+    it('carries duration into a rematch', () => {
+        const source = pendingGame(3, 3);
+        source.status = 'COMPLETED';
+        source.ethicsState.gameDuration = 'long';
+        source.ethicsState.phase = 'GAME_OVER';
+        source.ethicsState.winnerSlot = 0;
+        const rematch = createRematchRecord(source, 'rematch-duration', 2_000);
+        expect(rematch.ethicsState.gameDuration).toBe('long');
     });
 
     it('starts timed when the lobby enabled timers', () => {

@@ -4,7 +4,10 @@
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import {
+        DEFAULT_GAME_DURATION,
         formatRatingFilter,
+        gameDurationLabel,
+        isGameDuration,
         MAX_PLAYERS,
         MIN_PLAYERS,
         PLAYER_COLORS,
@@ -53,13 +56,18 @@
                 (game?.ethicsState?.tagFilter?.length ?? 0) > 0
                     ? `${game!.ethicsState.tagFilter.length} tags`
                     : 'all tags';
+            const duration = gameDurationLabel(
+                isGameDuration(game?.ethicsState?.gameDuration)
+                    ? game!.ethicsState.gameDuration!
+                    : DEFAULT_GAME_DURATION
+            );
             const timer =
                 game?.ethicsState?.timersEnabled === false
                     ? 'timer off'
                     : `${Math.round((game?.ethicsState?.timeLimitMs ?? 60_000) / 60_000)} min`;
             return {
                 prefix: 'Deck',
-                text: `${formatRatingFilter(resolveRatingFilter(game?.ethicsState ?? {}))} · ${tags} · ${timer}`
+                text: `${formatRatingFilter(resolveRatingFilter(game?.ethicsState ?? {}))} · ${tags} · ${duration} · ${timer}`
             };
         },
         copy: {

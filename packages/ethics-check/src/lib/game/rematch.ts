@@ -35,7 +35,8 @@ export function createRematchRecord(
         players,
         ethicsState: createPendingEthicsState(resolveRatingFilter(source.ethicsState), source.ethicsState.tagFilter, {
             timersEnabled: source.ethicsState.timersEnabled,
-            timeLimitMs: source.ethicsState.timeLimitMs
+            timeLimitMs: source.ethicsState.timeLimitMs,
+            gameDuration: source.ethicsState.gameDuration
         }),
         createdAt: now,
         lastMoveAt: now,

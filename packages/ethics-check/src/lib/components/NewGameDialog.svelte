@@ -3,14 +3,17 @@
     import DilemmaPreviewDialog from '#lib/components/DilemmaPreviewDialog.svelte';
     import {
         ALL_TAGS,
+        GAME_DURATIONS,
         MAX_PLAYERS,
         MIN_PLAYERS,
         RATING_ORDER,
         TIME_LIMIT_MINUTES,
+        gameDurationLabel,
+        handSizeFor,
         ratingLabel,
         tagLabel
     } from '#lib/game/constants.js';
-    import type { ContentRating } from '#lib/game/types.js';
+    import type { ContentRating, GameDuration } from '#lib/game/types.js';
     import type { TimeLimitMinutes } from '#lib/core/constants.js';
 
     interface Props {
@@ -18,6 +21,7 @@
         maxPlayers: number;
         selectedRatings: ContentRating[];
         selectedTags: string[];
+        gameDuration: GameDuration;
         timersEnabled: boolean;
         timeLimitMinutes: TimeLimitMinutes;
         error: string | null;
@@ -30,6 +34,7 @@
         maxPlayers = $bindable(),
         selectedRatings = $bindable(),
         selectedTags = $bindable(),
+        gameDuration = $bindable(),
         timersEnabled = $bindable(),
         timeLimitMinutes = $bindable(),
         error,
@@ -42,6 +47,7 @@
     let wasOpen = $state(false);
 
     const tagsSummary = $derived(selectedTags.length === 0 ? 'All tags' : `${selectedTags.length} selected`);
+    const cardsEach = $derived(handSizeFor(Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, maxPlayers || MIN_PLAYERS)), gameDuration));
 
     $effect(() => {
         if (open && !wasOpen) {
@@ -113,6 +119,17 @@
                             data-testid="new-game-players"
                         />
                     </label>
+                    <label>
+                        Duration
+                        <select bind:value={gameDuration} data-testid="new-game-duration">
+                            {#each GAME_DURATIONS as duration}
+                                <option value={duration}>{gameDurationLabel(duration)}</option>
+                            {/each}
+                        </select>
+                    </label>
+                    <p class="duration-hint" data-testid="new-game-cards-each">
+                        {cardsEach} card{cardsEach === 1 ? '' : 's'} each
+                    </p>
                     <fieldset class="tags">
                         <legend>Content rating</legend>
                         <div class="tag-grid">
@@ -245,6 +262,13 @@
         font-size: 0.875rem;
         color: #a1a1aa;
         margin: 0;
+    }
+
+    .duration-hint {
+        margin: -0.35rem 0 0;
+        font-size: 0.75rem;
+        color: #71717a;
+        line-height: 1.35;
     }
 
     .rating-warning {

@@ -5,6 +5,7 @@ export type {
     EthicsPhase,
     ContentRating,
     Dilemma,
+    GameDuration,
     GameRecord,
     GameStatus,
     OpenGameInfo,

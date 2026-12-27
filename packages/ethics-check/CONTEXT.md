@@ -50,6 +50,10 @@ _Avoid_: halo/pitchfork (classic theme; use Sincere/Bluff in UI)
 Rule-based AI that issues the Sincere / Bluff verdict whenever exactly two humans remain, and that breaks tied Verdict votes on larger tables. Does not ask, answer, Challenge, or hold a Hand. Catalog Dilemmas carry nested `judge` priors (virtuous answer, temptation, expected mix) beside `tags` / `rating`.
 _Avoid_: AI player (when a racing seat is meant)
 
+**Duration**:
+Host-chosen game length at create time: **Short**, **Normal** (default), or **Long**. Controls how many Dilemma cards each player is dealt, scaled by player count (for example 3 players get 3 / 4 / 5 cards; 12 players get 1 / 2 / 3).
+_Avoid_: length (when Duration is meant), rounds
+
 **Hand**:
-A player's remaining Dilemma cards.
+A player's remaining Dilemma cards. Opening hand size depends on player count and **Duration**.
 _Avoid_: deck (deck is the shared draw pile)

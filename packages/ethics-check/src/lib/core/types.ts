@@ -2,6 +2,8 @@ export type Reply = 'YES' | 'NO' | 'DEPENDS';
 
 export type ContentRating = 'everyone' | 'teen' | 'mature' | 'risque';
 
+export type GameDuration = 'short' | 'normal' | 'long';
+
 export type EthicsPhase =
     | 'ASK'
     | 'ANSWER'
@@ -113,6 +115,8 @@ export interface EthicsGameState {
     timersEnabled: boolean;
     /** Player-decision time limit when timers are enabled. */
     timeLimitMs: number;
+    /** Short / Normal / Long — controls deal hand size with player count. Missing ⇒ Normal. */
+    gameDuration?: GameDuration;
     oneCardAnnounced: number[];
     /** Two-human games: AI judge rules Challenges instead of a table vote. */
     judgeMode: boolean;

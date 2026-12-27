@@ -1,14 +1,16 @@
 import { shuffleInPlace } from 'multiplayer-framework/shared';
 import {
+    DEFAULT_GAME_DURATION,
     DEFAULT_RATING_FILTER,
     DEFAULT_TIME_LIMIT_MS,
     DEFAULT_TIMERS_ENABLED,
-    handSizeForPlayerCount,
+    handSizeFor,
+    isGameDuration,
     normalizeRatingFilter,
     REPLIES
 } from './constants';
 import { durationForPhase } from './phases';
-import type { ActiveTurn, EthicsGameState, ContentRating, Dilemma, Player, Reply } from './types';
+import type { ActiveTurn, EthicsGameState, ContentRating, Dilemma, GameDuration, Player, Reply } from './types';
 
 export function filterDilemmas(all: Dilemma[], ratingFilter: ContentRating[], tagFilter: string[]): Dilemma[] {
     const ratings = normalizeRatingFilter(ratingFilter);
@@ -85,11 +87,12 @@ export function dealInitialState(
     tagFilter: string[],
     now: number,
     rng: () => number = Math.random,
-    timer: { timersEnabled?: boolean; timeLimitMs?: number } = {}
+    options: { timersEnabled?: boolean; timeLimitMs?: number; gameDuration?: GameDuration } = {}
 ): EthicsGameState {
     const named = players.filter(p => p.name.trim());
     const n = named.length;
-    const handSize = handSizeForPlayerCount(n);
+    const gameDuration = isGameDuration(options.gameDuration) ? options.gameDuration : DEFAULT_GAME_DURATION;
+    const handSize = handSizeFor(n, gameDuration);
     const deck = [...dilemmaIds];
     shuffleInPlace(deck, rng);
 
@@ -111,8 +114,8 @@ export function dealInitialState(
     }
 
     const firstAsker = named[0]!.slotIndex;
-    const timersEnabled = timer.timersEnabled ?? DEFAULT_TIMERS_ENABLED;
-    const timeLimitMs = timer.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS;
+    const timersEnabled = options.timersEnabled ?? DEFAULT_TIMERS_ENABLED;
+    const timeLimitMs = options.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS;
     const askDuration = durationForPhase('ASK', { timersEnabled, timeLimitMs });
     const selectedRatings = normalizeRatingFilter(ratingFilter);
 
@@ -135,6 +138,7 @@ export function dealInitialState(
         tagFilter,
         timersEnabled,
         timeLimitMs,
+        gameDuration,
         oneCardAnnounced: [],
         judgeMode: n === 2,
         judgeVerdict: null,
@@ -143,6 +147,9 @@ export function dealInitialState(
     };
 }
 
-export function cardsNeededToDeal(playerCount: number): number {
-    return handSizeForPlayerCount(playerCount) * playerCount;
+export function cardsNeededToDeal(
+    playerCount: number,
+    gameDuration: GameDuration = DEFAULT_GAME_DURATION
+): number {
+    return handSizeFor(playerCount, gameDuration) * playerCount;
 }

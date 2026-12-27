@@ -1,4 +1,4 @@
-import type { ContentRating, Reply } from './types';
+import type { ContentRating, GameDuration, Reply } from './types';
 
 export const PLAYER_COLORS = [
     '#a78bfa',
@@ -82,10 +82,31 @@ export const REPLIES: Reply[] = ['YES', 'NO', 'DEPENDS'];
 
 export const NO_ANSWER_REASON = 'No answer given';
 
+export const GAME_DURATIONS = ['short', 'normal', 'long'] as const satisfies readonly GameDuration[];
+export const DEFAULT_GAME_DURATION: GameDuration = 'normal';
+
+export type { GameDuration };
+
+export function isGameDuration(value: unknown): value is GameDuration {
+    return typeof value === 'string' && (GAME_DURATIONS as readonly string[]).includes(value);
+}
+
+export function gameDurationLabel(duration: GameDuration): string {
+    if (duration === 'short') return 'Short';
+    if (duration === 'long') return 'Long';
+    return 'Normal';
+}
+
+/** Cards each player receives at deal, by player count and Duration. */
+export function handSizeFor(playerCount: number, duration: GameDuration = DEFAULT_GAME_DURATION): number {
+    const short = playerCount <= 5 ? 3 : playerCount <= 9 ? 2 : 1;
+    const resolved = isGameDuration(duration) ? duration : DEFAULT_GAME_DURATION;
+    return short + GAME_DURATIONS.indexOf(resolved);
+}
+
+/** @deprecated Prefer `handSizeFor(n, duration)`. Defaults to Normal. */
 export function handSizeForPlayerCount(n: number): number {
-    if (n <= 5) return 5;
-    if (n <= 7) return 4;
-    return 3;
+    return handSizeFor(n, DEFAULT_GAME_DURATION);
 }
 
 export function ratingAllowed(rating: ContentRating, cap: ContentRating): boolean {

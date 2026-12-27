@@ -19,6 +19,7 @@
     import { VERSION } from '#lib/version.js';
     import NewGameDialog from '#lib/components/NewGameDialog.svelte';
     import {
+        DEFAULT_GAME_DURATION,
         DEFAULT_MAX_PLAYERS,
         DEFAULT_RATING_FILTER,
         DEFAULT_TIME_LIMIT_MINUTES,
@@ -26,7 +27,7 @@
         MAX_PLAYERS
     } from '#lib/game/constants.js';
     import type { TimeLimitMinutes } from '#lib/core/constants.js';
-    import type { ContentRating } from '#lib/game/types.js';
+    import type { ContentRating, GameDuration } from '#lib/game/types.js';
 
     let { data } = $props();
 
@@ -46,6 +47,7 @@
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
     let selectedRatings = $state<ContentRating[]>([...DEFAULT_RATING_FILTER]);
     let selectedTags = $state<string[]>([]);
+    let gameDuration = $state<GameDuration>(DEFAULT_GAME_DURATION);
     let timersEnabled = $state(DEFAULT_TIMERS_ENABLED);
     let timeLimitMinutes = $state<TimeLimitMinutes>(DEFAULT_TIME_LIMIT_MINUTES);
 
@@ -69,6 +71,7 @@
                 maxPlayers,
                 ratings: selectedRatings,
                 tagFilter: selectedTags,
+                gameDuration,
                 timersEnabled,
                 timeLimitMinutes: Number(timeLimitMinutes) as TimeLimitMinutes
             });
@@ -114,6 +117,7 @@
         bind:maxPlayers
         bind:selectedRatings
         bind:selectedTags
+        bind:gameDuration
         bind:timersEnabled
         bind:timeLimitMinutes
         error={lobby.error}

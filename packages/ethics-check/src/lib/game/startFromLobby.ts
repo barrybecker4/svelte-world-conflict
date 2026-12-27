@@ -1,13 +1,15 @@
 import {
+    DEFAULT_GAME_DURATION,
     DEFAULT_RATING_FILTER,
     DEFAULT_TIME_LIMIT_MS,
     DEFAULT_TIMERS_ENABLED,
+    isGameDuration,
     MIN_PLAYERS,
     resolveRatingFilter
 } from './constants';
 import { cardsNeededToDeal, dealInitialState, filterDilemmas } from '#lib/core/deal.js';
 import { listDilemmasByRatings } from '#lib/core/dilemmaBank.js';
-import type { ContentRating, GameRecord } from './types';
+import type { ContentRating, GameDuration, GameRecord } from './types';
 
 export function countNamedPlayers(game: GameRecord): number {
     return game.players.filter(p => p.name.trim()).length;
@@ -34,8 +36,11 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
     const tagFilter = game.ethicsState?.tagFilter ?? [];
     const timersEnabled = game.ethicsState?.timersEnabled ?? DEFAULT_TIMERS_ENABLED;
     const timeLimitMs = game.ethicsState?.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS;
+    const gameDuration = isGameDuration(game.ethicsState?.gameDuration)
+        ? game.ethicsState.gameDuration
+        : DEFAULT_GAME_DURATION;
     const pool = listDilemmasByRatings(ratingFilter, tagFilter);
-    const needed = cardsNeededToDeal(n);
+    const needed = cardsNeededToDeal(n, gameDuration);
     if (pool.length < needed) {
         throw new Error(
             `Not enough dilemmas for ${n} players with current filters (need ${needed}, have ${pool.length})`
@@ -56,7 +61,8 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
         Math.random,
         {
             timersEnabled,
-            timeLimitMs
+            timeLimitMs,
+            gameDuration
         }
     );
     game.ethicsState.judgeMode = n === 2;
@@ -68,7 +74,7 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
 export function createPendingEthicsState(
     ratingFilter: ContentRating[] = DEFAULT_RATING_FILTER,
     tagFilter: string[] = [],
-    timer: { timersEnabled?: boolean; timeLimitMs?: number } = {}
+    options: { timersEnabled?: boolean; timeLimitMs?: number; gameDuration?: GameDuration } = {}
 ) {
     return {
         phase: 'ASK' as const,
@@ -87,8 +93,9 @@ export function createPendingEthicsState(
         winnerSlot: null,
         ratingFilter: resolveRatingFilter({ ratingFilter }),
         tagFilter,
-        timersEnabled: timer.timersEnabled ?? DEFAULT_TIMERS_ENABLED,
-        timeLimitMs: timer.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS,
+        timersEnabled: options.timersEnabled ?? DEFAULT_TIMERS_ENABLED,
+        timeLimitMs: options.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS,
+        gameDuration: isGameDuration(options.gameDuration) ? options.gameDuration : DEFAULT_GAME_DURATION,
         oneCardAnnounced: [],
         judgeMode: false,
         judgeVerdict: null,

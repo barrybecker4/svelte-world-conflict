@@ -19,6 +19,11 @@ export {
     RATING_ORDER,
     DEFAULT_RATING_FILTER,
     NO_ANSWER_REASON,
+    GAME_DURATIONS,
+    DEFAULT_GAME_DURATION,
+    isGameDuration,
+    gameDurationLabel,
+    handSizeFor,
     handSizeForPlayerCount,
     ratingAllowed,
     isContentRating,
@@ -33,3 +38,5 @@ export {
     DEFAULT_TIME_LIMIT_MS,
     timeLimitMsFromMinutes
 } from '#lib/core/constants.js';
+
+export type { GameDuration } from '#lib/core/types.js';
