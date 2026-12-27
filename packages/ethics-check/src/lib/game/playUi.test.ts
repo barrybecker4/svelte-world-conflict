@@ -47,9 +47,7 @@ describe('resolvePlayUi', () => {
             needsAction: true,
             handIsInput: true,
             hideHand: false,
-            hideReply: false,
-            actionKind: 'ask',
-            bannerText: null
+            actionKind: 'ask'
         });
     });
 
@@ -59,12 +57,11 @@ describe('resolvePlayUi', () => {
             needsAction: false,
             handIsInput: false,
             hideHand: false,
-            actionKind: null,
-            bannerText: null
+            actionKind: null
         });
     });
 
-    it('hides the hand and Reply while answering', () => {
+    it('hides the hand while answering', () => {
         const ui = resolvePlayUi(
             ctx({
                 phase: 'ANSWER',
@@ -76,12 +73,11 @@ describe('resolvePlayUi', () => {
             needsAction: true,
             handIsInput: false,
             hideHand: true,
-            hideReply: true,
             actionKind: 'answer'
         });
     });
 
-    it('keeps the Reply visible while waiting for someone else to answer', () => {
+    it('keeps the hand visible while waiting for someone else to answer', () => {
         const ui = resolvePlayUi(
             ctx({
                 phase: 'ANSWER',
@@ -91,12 +87,12 @@ describe('resolvePlayUi', () => {
         );
         expect(ui).toMatchObject({
             needsAction: false,
-            hideReply: false,
+            hideHand: false,
             actionKind: null
         });
     });
 
-    it('marks challenge turn as other action and hides the hand and Reply', () => {
+    it('marks challenge turn as other action and hides the hand', () => {
         const ui = resolvePlayUi(
             ctx({
                 phase: 'CHALLENGE_WINDOW',
@@ -110,12 +106,11 @@ describe('resolvePlayUi', () => {
             needsAction: true,
             handIsInput: false,
             hideHand: true,
-            hideReply: true,
             actionKind: 'challenge'
         });
     });
 
-    it('keeps the Reply visible for players who are not challenging this turn', () => {
+    it('keeps the hand visible for players who are not challenging this turn', () => {
         const answering = resolvePlayUi(
             ctx({
                 phase: 'CHALLENGE_WINDOW',
@@ -125,7 +120,7 @@ describe('resolvePlayUi', () => {
                 active: active({ askingSlot: 0, answeringSlot: 1 })
             })
         );
-        expect(answering.hideReply).toBe(false);
+        expect(answering.hideHand).toBe(false);
 
         const waiting = resolvePlayUi(
             ctx({
@@ -136,7 +131,7 @@ describe('resolvePlayUi', () => {
                 active: active({ askingSlot: 0, answeringSlot: 1, askerPassedChallenge: false })
             })
         );
-        expect(waiting.hideReply).toBe(false);
+        expect(waiting.hideHand).toBe(false);
     });
 
     it('does not offer the asking player a challenge turn after a matching answer', () => {
@@ -158,27 +153,6 @@ describe('resolvePlayUi', () => {
         expect(ui.needsAction).toBe(false);
         expect(ui.actionKind).toBeNull();
         expect(ui.hideHand).toBe(false);
-        expect(ui.bannerText).toBe('Waiting for the other players to challenge or pass');
-    });
-
-    it('names remaining challengers on the match wait banner', () => {
-        const ui = resolvePlayUi(
-            ctx({
-                phase: 'CHALLENGE_WINDOW',
-                mySlot: 0,
-                myHandCount: 4,
-                answeringHandCount: 5,
-                waitingChallengerNames: ['Alex', 'Sam'],
-                active: active({
-                    askingSlot: 0,
-                    answeringSlot: 1,
-                    matched: true,
-                    askerPassedChallenge: true,
-                    challengePassedSlots: [0]
-                })
-            })
-        );
-        expect(ui.bannerText).toBe('Waiting for Alex and Sam to challenge or pass');
     });
 
     it('does not treat a one-card hand as a challenge turn', () => {
@@ -241,8 +215,7 @@ describe('resolvePlayUi', () => {
         expect(done).toMatchObject({
             needsAction: false,
             hideHand: false,
-            actionKind: null,
-            bannerText: null
+            actionKind: null
         });
     });
 
@@ -258,8 +231,7 @@ describe('resolvePlayUi', () => {
         expect(ui).toMatchObject({
             needsAction: false,
             hideHand: false,
-            actionKind: null,
-            bannerText: null
+            actionKind: null
         });
     });
 
@@ -291,9 +263,7 @@ describe('resolvePlayUi', () => {
         expect(ui).toMatchObject({
             needsAction: true,
             hideHand: false,
-            hideReply: false,
-            actionKind: 'continue',
-            bannerText: 'Continue when you are ready'
+            actionKind: 'continue'
         });
     });
 
@@ -308,14 +278,12 @@ describe('resolvePlayUi', () => {
         );
         expect(ui.needsAction).toBe(false);
         expect(ui.actionKind).toBeNull();
-        expect(ui.bannerText).toBeNull();
     });
 
-    it('shows no banner during JUDGE or GAME_OVER', () => {
+    it('needs no action during JUDGE or GAME_OVER', () => {
         for (const phase of ['JUDGE', 'GAME_OVER'] as const) {
             const ui = resolvePlayUi(ctx({ phase, mySlot: 0, active: active() }));
             expect(ui.needsAction).toBe(false);
-            expect(ui.bannerText).toBeNull();
             expect(ui.hideHand).toBe(false);
         }
     });
