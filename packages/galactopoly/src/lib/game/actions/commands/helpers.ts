@@ -83,13 +83,6 @@ export function calculateAdjustedPrice(gs: GalactopolyGameState, propertyId: num
     return Math.floor(basePrice * multiplier);
 }
 
-function setCompletionSuffix(setCompletion: { completed: boolean; setName?: string }): string {
-    if (setCompletion.completed && setCompletion.setName) {
-        return ` and completes the <strong>${setCompletion.setName}</strong> set!`;
-    }
-    return '';
-}
-
 export function createPurchaseEvents(
     player: Player,
     playerSlot: number,
@@ -98,12 +91,16 @@ export function createPurchaseEvents(
     setCompletion: { completed: boolean; setName?: string },
     propertyId?: number
 ): PlayerEventPayload[] {
-    const message =
-        `${formatPlayerNameForLog(player.name, playerSlot)} buys ${formatPropertyNameForLog(propertyName, propertyId)} for ${formatCredits(price)}` +
-        setCompletionSuffix(setCompletion);
-    const events = [createPlayerEvent(playerSlot, player.name, player.token, 'buy-property', message)];
+    const playerLabel = formatPlayerNameForLog(player.name, playerSlot);
+    const purchaseMessage =
+        `${playerLabel} buys ${formatPropertyNameForLog(propertyName, propertyId)} for ${formatCredits(price)}`;
+    const events = [createPlayerEvent(playerSlot, player.name, player.token, 'buy-property', purchaseMessage)];
     if (setCompletion.completed) {
-        events.push(createPlayerEvent(playerSlot, player.name, player.token, 'complete-set', message));
+        const setLabel = setCompletion.setName
+            ? ` the <strong>${setCompletion.setName}</strong> set`
+            : ' a set';
+        const completeMessage = `${playerLabel} completes${setLabel}!`;
+        events.push(createPlayerEvent(playerSlot, player.name, player.token, 'complete-set', completeMessage));
     }
     return events;
 }
