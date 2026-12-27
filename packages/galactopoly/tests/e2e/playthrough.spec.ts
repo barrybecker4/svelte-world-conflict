@@ -43,6 +43,21 @@ async function auctionOpen(page: Page): Promise<boolean> {
 }
 
 async function skipTurnBanner(page: Page): Promise<void> {
+    const dismiss = page.getByRole('button', { name: 'Dismiss turn banner' });
+    if (
+        await dismiss
+            .first()
+            .isVisible()
+            .catch(() => false)
+    ) {
+        await dismiss
+            .first()
+            .click()
+            .catch(() => undefined);
+        await page.waitForTimeout(300);
+        return;
+    }
+    // Legacy fallback (older banner used role=button on the strip itself)
     const banner = page.getByRole('button', { name: /it is your turn to roll dice|is taking their turn/i });
     if (
         await banner

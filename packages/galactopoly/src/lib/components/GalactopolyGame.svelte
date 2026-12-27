@@ -49,6 +49,10 @@
         completeOtherPlayerTurnBanner,
         otherPlayerTurnBanner
     } from '#lib/client/stores/turnBannerStore.js';
+    import {
+        loadShownEliminations,
+        persistShownElimination
+    } from '#lib/client/shownEliminationsStorage.js';
 
     let {
         gameId,
@@ -191,11 +195,11 @@
     let showBankruptcyModal = $state(false);
     let showFeedbackDialog = $state(false);
 
-    // Elimination dialog state
+    // Elimination dialog state (sessionStorage so reload does not re-block with BANKRUPTCY)
     let showEliminationDialog = $state(false);
     let eliminatedPlayer = $state<{ slotIndex: number; name: string; token: string } | null>(null);
     let bankruptcyMessage = $state<string | null>(null);
-    let shownEliminations = $state(new Set<number>());
+    let shownEliminations = $state(loadShownEliminations(gameId));
     // Track eliminated players whose tokens should still be visible (until dialog dismissed or next turn)
     let visibleEliminatedPlayers = $state(new Set<number>());
     // Track previous turn number to detect turn advancement
@@ -447,6 +451,7 @@
         },
         addShownElimination: slotIndex => {
             shownEliminations = new Set([...shownEliminations, slotIndex]);
+            persistShownElimination(gameId, slotIndex);
         },
         waitForPlayerAnimations
     });

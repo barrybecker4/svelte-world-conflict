@@ -2,8 +2,33 @@
  * Turn management for Galactopoly
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
+import type { Player } from '../entities/gameTypes';
 import { clearPendingPurchase, hasPendingPurchase } from '../utils/pendingPurchase';
 import { getActivePlayers } from './playerUtils';
+
+/**
+ * When the current seat is no longer active (just eliminated/disconnected), pick the
+ * next active seat after them in turnOrder instead of always wrapping to index 0.
+ */
+export function nextActiveSlotAfter(
+    currentSlot: number,
+    activePlayers: Player[],
+    turnOrder: number[] | undefined
+): number {
+    const activeSlots = activePlayers.map(p => p.slotIndex);
+    const order = turnOrder && turnOrder.length > 0 ? turnOrder : activeSlots;
+    const start = order.indexOf(currentSlot);
+    if (start < 0) {
+        return activePlayers[0].slotIndex;
+    }
+    for (let i = 1; i <= order.length; i++) {
+        const slot = order[(start + i) % order.length];
+        if (activeSlots.includes(slot)) {
+            return slot;
+        }
+    }
+    return activePlayers[0].slotIndex;
+}
 
 export class TurnManager {
     /**
@@ -24,11 +49,17 @@ export class TurnManager {
             return;
         }
 
-        // Find current player index
+        // Find current player among actives. If they were just eliminated/disconnected,
+        // findIndex is -1 — advance from their place in turnOrder, not from index 0.
+        let nextSlot: number;
         const currentIndex = activePlayers.findIndex(p => p.slotIndex === state.currentPlayerSlot);
-        const nextIndex = (currentIndex + 1) % activePlayers.length;
+        if (currentIndex >= 0) {
+            nextSlot = activePlayers[(currentIndex + 1) % activePlayers.length].slotIndex;
+        } else {
+            nextSlot = nextActiveSlotAfter(state.currentPlayerSlot, activePlayers, state.state.turnOrder);
+        }
 
-        state.currentPlayerSlot = activePlayers[nextIndex].slotIndex;
+        state.currentPlayerSlot = nextSlot;
         state.state.turnNumber += 1;
         state.state.hasRolled = false;
         state.state.doublesCount = 0;

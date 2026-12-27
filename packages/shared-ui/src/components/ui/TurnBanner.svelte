@@ -25,49 +25,75 @@
         prefix = undefined
     }: Props = $props();
 
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    let fadeTimer: ReturnType<typeof setTimeout> | null = null;
+    let completeTimer: ReturnType<typeof setTimeout> | null = null;
+    let startAnimTimer: ReturnType<typeof setTimeout> | null = null;
     let animationComplete = $state(false);
     let animating = $state(false);
     let fadingOut = $state(false);
+    let completedNotified = false;
 
-    const hasContent = $derived(
-        (type === 'turn' && player) || (type === 'elimination' && player) || type === 'victory'
+    const contentKey = $derived(
+        type === 'victory'
+            ? `victory:${winner === 'DRAWN_GAME' ? 'draw' : (winner && winner !== 'DRAWN_GAME' ? winner.slotIndex : 'none')}`
+            : player
+              ? `${type}:${player.slotIndex}`
+              : ''
     );
 
+    function clearTimers() {
+        if (fadeTimer) clearTimeout(fadeTimer);
+        if (completeTimer) clearTimeout(completeTimer);
+        if (startAnimTimer) clearTimeout(startAnimTimer);
+        fadeTimer = null;
+        completeTimer = null;
+        startAnimTimer = null;
+    }
+
+    function notifyComplete() {
+        if (completedNotified) return;
+        completedNotified = true;
+        animationComplete = true;
+        onComplete();
+    }
+
+    // Restart only when the logical banner identity changes — not when the parent
+    // passes a fresh player object each render (that used to clear timers forever
+    // and hang movement queues waiting on showOtherPlayerTurnBanner).
     $effect(() => {
-        if (!hasContent) return;
+        const key = contentKey;
+        const bannerDuration = duration;
+        if (!key) return;
+
+        completedNotified = false;
         animationComplete = false;
         animating = false;
         fadingOut = false;
+        clearTimers();
 
-        setTimeout(() => {
+        startAnimTimer = setTimeout(() => {
             animating = true;
         }, 10);
 
-        if (timer) {
-            clearTimeout(timer);
-        }
-
-        if (duration > 0) {
-            const fadeStartMs = Math.max(0, duration - 500);
-            timer = setTimeout(() => {
+        if (bannerDuration > 0) {
+            const fadeStartMs = Math.max(0, bannerDuration - 500);
+            fadeTimer = setTimeout(() => {
                 fadingOut = true;
-                setTimeout(() => {
-                    animationComplete = true;
-                    onComplete();
+                completeTimer = setTimeout(() => {
+                    notifyComplete();
                 }, 500);
             }, fadeStartMs);
         }
 
         return () => {
-            if (timer) clearTimeout(timer);
+            clearTimers();
         };
     });
 
     onDestroy(() => {
-        if (timer) {
-            clearTimeout(timer);
-        }
+        clearTimers();
+        // Always resolve waiters (movement queue) even if unmounted mid-banner.
+        notifyComplete();
     });
 
     const playerColor = $derived(
@@ -91,20 +117,13 @@
     );
 
     function skipBanner() {
-        if (timer) clearTimeout(timer);
-        animationComplete = true;
-        onComplete();
+        clearTimers();
+        notifyComplete();
     }
 </script>
 
-{#if isVisible && !animationComplete}
-    <div
-        class="banner-container"
-        onclick={skipBanner}
-        onkeydown={e => e.key === 'Enter' && skipBanner()}
-        role="button"
-        tabindex="0"
-    >
+{#if isVisible && !animationComplete && contentKey}
+    <div class="banner-container" role="status" aria-live="polite">
         <div
             class="banner"
             class:animating
@@ -119,6 +138,9 @@
                 </span>
             {/if}
             <span class="banner-text">{resolvedBannerText}</span>
+            <button type="button" class="banner-skip" onclick={skipBanner} aria-label="Dismiss turn banner">
+                Dismiss
+            </button>
         </div>
     </div>
 {/if}
@@ -129,15 +151,16 @@
         top: 0;
         left: 0;
         right: 0;
-        bottom: 0;
+        /* Do not cover the board center — Roll Dice lives around mid-viewport.
+           A full-bleed hit target here previously intercepted roll clicks. */
+        bottom: auto;
         z-index: 1000;
         pointer-events: none;
-        cursor: pointer;
     }
 
     .banner {
-        position: absolute;
-        top: 40%;
+        position: relative;
+        top: 0;
         left: 0;
         width: 100%;
         min-height: 3.5rem;
@@ -148,6 +171,7 @@
         gap: 0.5rem;
         padding: 0.4em 1rem;
         border: 2px solid black;
+        border-top: none;
         color: white;
         z-index: 100;
         font-size: clamp(1.5rem, 5vh, 6rem);
@@ -158,11 +182,31 @@
         transition:
             opacity 0.8s ease-in-out,
             transform 0.8s ease-in-out;
-        pointer-events: auto;
+        /* Visual only — gameplay controls underneath must remain clickable.
+           Only the explicit Dismiss control receives pointer events. */
+        pointer-events: none;
         box-sizing: border-box;
 
         opacity: 0;
-        transform: translate3d(10px, -20px, 0);
+        transform: translate3d(0, -100%, 0);
+    }
+
+    .banner-skip {
+        pointer-events: auto;
+        cursor: pointer;
+        margin-left: 0.75rem;
+        padding: 0.25rem 0.75rem;
+        font-size: clamp(0.75rem, 2vh, 1rem);
+        font-weight: 700;
+        color: #0f172a;
+        background: rgba(255, 255, 255, 0.9);
+        border: 2px solid #0f172a;
+        border-radius: 0.375rem;
+        text-shadow: none;
+    }
+
+    .banner-skip:hover {
+        background: #fff;
     }
 
     .banner-prefix {
@@ -179,7 +223,7 @@
 
     .banner.animating {
         opacity: 1;
-        transform: translate3d(10px, 20px, 0);
+        transform: translate3d(0, 0, 0);
     }
 
     .banner.fading-out {
