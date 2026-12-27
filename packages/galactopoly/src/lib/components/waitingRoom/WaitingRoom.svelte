@@ -9,6 +9,7 @@
         saveGameCreator,
         savePlayerName
     } from '#lib/client/stores/clientStorage.js';
+    import { buildWaitingRoomJoinResult } from '#lib/composables/waiting-room/waitingRoomSeat.js';
     import { GALACTOPOLY_CONSTANTS as GAME_CONSTANTS } from '#lib/game/constants/gameConstants.js';
     import { getPlayerColor } from '#lib/game/constants/playerConfigs.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
@@ -66,7 +67,11 @@
                     )?.slotIndex;
                 if (typeof open !== 'number') throw new Error('No open seat');
                 const result = await client.joinGame(name, open);
-                return { player: result.player };
+                return buildWaitingRoomJoinResult(
+                    result.player.slotIndex,
+                    result.player.name,
+                    result.gameStarted
+                );
             },
             async startGame(id) {
                 await new GameApiClient(id).startGame({ startAnyway: true });
