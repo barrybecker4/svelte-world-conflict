@@ -71,6 +71,7 @@ for (const profile of PHONE_PROFILES) {
                     timeout: 10_000
                 });
                 await page2.getByRole('button', { name: 'Yes', exact: true }).tap();
+                await expect(page1.getByTestId('turn-headline')).toBeInViewport({ ratio: 1 });
 
                 const toggle = page1.getByTestId('side-panel-toggle');
                 await expect(toggle).toBeVisible();
