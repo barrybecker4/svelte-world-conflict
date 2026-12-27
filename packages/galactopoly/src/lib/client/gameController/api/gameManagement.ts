@@ -89,6 +89,7 @@ export async function joinGame(
     slotIndex: number
 ): Promise<{
     success: boolean;
+    gameStarted?: boolean;
     player: { slotIndex: number; name: string };
     presentation?: GalactopolyActionPresentation;
 }> {
