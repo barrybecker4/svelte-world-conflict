@@ -15,7 +15,8 @@ export function applyTradeOffer(
     initiatorProperties: number[],
     recipientProperties: number[],
     initiatorMoney: number,
-    recipientMoney: number
+    recipientMoney: number,
+    tradeId?: string
 ): ApplyGalactopolyResult {
     requireCurrentTurn(gs, playerSlot);
     const result = TradeManager.createTradeOffer(
@@ -25,7 +26,8 @@ export function applyTradeOffer(
         initiatorProperties,
         recipientProperties,
         initiatorMoney,
-        recipientMoney
+        recipientMoney,
+        { tradeId }
     );
     if (!result.success || !result.tradeOffer) {
         throw new Error(result.error || 'Failed to create trade offer');
@@ -128,7 +130,8 @@ export function applyTradeNegotiate(
     newInitiatorProperties: number[],
     newRecipientProperties: number[],
     newInitiatorMoney: number,
-    newRecipientMoney: number
+    newRecipientMoney: number,
+    newTradeId?: string
 ): ApplyGalactopolyResult {
     const result = TradeManager.negotiateTrade(
         gs,
@@ -137,7 +140,8 @@ export function applyTradeNegotiate(
         newInitiatorProperties,
         newRecipientProperties,
         newInitiatorMoney,
-        newRecipientMoney
+        newRecipientMoney,
+        { newTradeId }
     );
     if (!result.success) throw new Error(result.error || 'Failed to negotiate trade');
 

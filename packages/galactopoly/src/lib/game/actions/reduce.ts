@@ -86,7 +86,10 @@ export function reduceGalactopoly(
         action.type === 'roll' || action.type === 'jailAction'
             ? authoritativeRollFromPresentation(options?.wirePresentation)
             : undefined;
-    const result = applyGalactopolyAction(gs, action, { authoritativeRoll });
+    const result = applyGalactopolyAction(gs, action, {
+        authoritativeRoll,
+        wirePresentation: options?.wirePresentation
+    });
 
     const capturedReplays = captureMovementReplays(gs);
     const presentation = mergePresentation(result.presentation, capturedReplays);
@@ -105,17 +108,27 @@ export function reduceGalactopoly(
 
 /** Build a wire action from reducer output (attach presentation for animation/event metadata). */
 export function toWireAction(action: GalactopolyAction, result?: ReduceGalactopolyResult): GalactopolyWireAction {
+    const tradeOffer = result?.presentation?.tradeOffer ?? result?.extra?.tradeOffer;
     const presentation: GalactopolyActionPresentation | undefined = result?.presentation
         ? {
               ...result.presentation,
-              tradeOffer: result.presentation.tradeOffer ?? result.extra?.tradeOffer
+              tradeOffer
           }
-        : result?.extra?.tradeOffer
-          ? { tradeOffer: result.extra.tradeOffer }
+        : tradeOffer
+          ? { tradeOffer }
           : undefined;
 
+    // Embed authoritative trade ids on the action itself so clients reduce deterministically
+    // even when presentation is stripped or ignored (issue #558).
+    let actionWithIds: GalactopolyAction = action;
+    if (action.type === 'tradeOffer' && tradeOffer?.id) {
+        actionWithIds = { ...action, tradeId: tradeOffer.id };
+    } else if (action.type === 'tradeNegotiate' && tradeOffer?.id) {
+        actionWithIds = { ...action, newTradeId: tradeOffer.id };
+    }
+
     if (!presentation) {
-        return action;
+        return actionWithIds;
     }
 
     const hasContent =
@@ -127,11 +140,11 @@ export function toWireAction(action: GalactopolyAction, result?: ReduceGalactopo
         presentation.passedHyperwarp !== undefined;
 
     if (!hasContent) {
-        return action;
+        return actionWithIds;
     }
 
     return {
-        ...action,
+        ...actionWithIds,
         presentation
     };
 }

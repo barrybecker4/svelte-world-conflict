@@ -5,6 +5,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { validateAndLoadGame, handleApiError } from '#lib/server/api-utils.js';
 import { executeGameAction } from '#lib/server/executeGameAction.js';
+import { resolvePendingTradeForPlayer } from '#lib/game/mechanics/resolvePendingTrade.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -21,12 +22,18 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const { gameStorage, game, gameState } = validation;
         const playerSlot = parseInt(body.playerId);
 
-        const trade = gameState.getPendingTrades().find(t => t.id === body.tradeId);
-        if (!trade) {
+        // Prefer exact id; if the client has a desynced local id (issue #558), fall back to
+        // the sole pending trade involving this player. Only treat as idempotent success when
+        // there is truly nothing left for them to reject.
+        const resolved = resolvePendingTradeForPlayer(gameState.getPendingTrades(), body.tradeId, playerSlot);
+        if (resolved.kind === 'gone') {
             return json({
                 success: true,
                 gameState: game.gameState
             });
+        }
+        if (resolved.kind === 'missing') {
+            return json({ error: 'Trade offer not found' }, { status: 404 });
         }
 
         const { gameState: stateData } = await executeGameAction({
@@ -35,7 +42,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             gameState,
             gameStorage,
             platform,
-            action: { type: 'tradeReject', playerSlot, tradeId: body.tradeId }
+            action: { type: 'tradeReject', playerSlot, tradeId: resolved.trade.id }
         });
 
         return json({

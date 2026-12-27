@@ -158,6 +158,45 @@ describe('GalactopolySyncClient', () => {
         expect(toMortgagedPropertyIds(liveState.mortgagedProperties)).toEqual(before);
     });
 
+    it('applyAction reuses trade id from wire presentation for tradeOffer (issue #558)', () => {
+        const client = new GalactopolySyncClient();
+        const initial = minimalState();
+        initial.currentPlayerSlot = 0;
+        initial.playerCredits[0] = 5000;
+        initial.playerCredits[1] = 5000;
+        initial.playerProperties[0] = [1];
+        client.reset(initial);
+
+        const serverTradeId = 'trade-server-authoritative';
+        const applied = client.applyAction(1, {
+            type: 'tradeOffer',
+            playerSlot: 0,
+            recipientSlot: 1,
+            initiatorProperties: [1],
+            recipientProperties: [],
+            initiatorMoney: 0,
+            recipientMoney: 235,
+            presentation: {
+                tradeOffer: {
+                    id: serverTradeId,
+                    initiatorSlot: 0,
+                    recipientSlot: 1,
+                    initiatorProperties: [1],
+                    recipientProperties: [],
+                    initiatorMoney: 0,
+                    recipientMoney: 235,
+                    status: 'pending',
+                    createdAt: 100,
+                    lastUpdated: 100
+                }
+            }
+        });
+
+        expect(applied).toBe('ok');
+        expect(client.getSnapshot().state!.pendingTrades).toHaveLength(1);
+        expect(client.getSnapshot().state!.pendingTrades![0]!.id).toBe(serverTradeId);
+    });
+
     it('applyAction uses authoritative roll from wire presentation', () => {
         const client = new GalactopolySyncClient();
         const initial = minimalState();

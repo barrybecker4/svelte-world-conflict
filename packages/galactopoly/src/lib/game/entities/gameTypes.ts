@@ -292,7 +292,7 @@ export type PlayerEventType =
     | 'bankrupt';
 
 export interface TradeOffer {
-    id: string; // Unique trade offer ID
+    id: string; // Unique trade offer ID (authoritative on server; clients must reuse wire id)
     initiatorSlot: number; // Player who initiated the trade
     recipientSlot: number; // Player receiving the trade offer
     initiatorProperties: number[]; // Property IDs from initiator

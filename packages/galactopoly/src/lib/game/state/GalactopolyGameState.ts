@@ -255,8 +255,10 @@ export class GalactopolyGameState {
 
         return this.state.pendingTrades.find(
             trade =>
-                (trade.initiatorSlot === initiatorSlot && trade.recipientSlot === recipientSlot) ||
-                (trade.initiatorSlot === recipientSlot && trade.recipientSlot === initiatorSlot)
+                (Number(trade.initiatorSlot) === Number(initiatorSlot) &&
+                    Number(trade.recipientSlot) === Number(recipientSlot)) ||
+                (Number(trade.initiatorSlot) === Number(recipientSlot) &&
+                    Number(trade.recipientSlot) === Number(initiatorSlot))
         );
     }
 
@@ -264,7 +266,9 @@ export class GalactopolyGameState {
         if (!this.state.pendingTrades) return [];
 
         return this.state.pendingTrades.filter(
-            trade => trade.initiatorSlot === playerSlot || trade.recipientSlot === playerSlot
+            trade =>
+                Number(trade.initiatorSlot) === Number(playerSlot) ||
+                Number(trade.recipientSlot) === Number(playerSlot)
         );
     }
 
