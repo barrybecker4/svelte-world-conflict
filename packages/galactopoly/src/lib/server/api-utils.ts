@@ -12,6 +12,7 @@ import { broadcastGameAction, broadcastGameSnapshot } from '#lib/server/websocke
 import type { GameRecord } from '#lib/game/entities/gameTypes.js';
 import { VersionConflictError, GAME_SERVER_UNREACHABLE_MESSAGE } from '#lib/server/storage/GameStateStoreClient.js';
 import { GameStatsService } from '#lib/server/storage/GameStatsService.js';
+import { appendPlayerEventHistory } from '#lib/game/utils/playerEventHistory.js';
 import { generateShortGameId } from 'shared-ui';
 import { requirePlatform } from 'multiplayer-framework/server';
 
@@ -168,6 +169,7 @@ export async function persistAndBroadcastSnapshot(
 ): Promise<void> {
     const wasCompleted = game.status === 'COMPLETED';
     const stateData = gameState.state;
+    appendPlayerEventHistory(stateData, presentation?.presentation?.playerEvents);
 
     game.gameState = stateForPersistence(stateData);
     game.status = stateData.status;

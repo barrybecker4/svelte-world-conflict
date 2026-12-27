@@ -4,6 +4,7 @@
  */
 
 import type { GalactopolyActionPresentation } from '#lib/game/actions/types.js';
+import type { PlayerEventPayload } from '#lib/game/utils/playerEventFactory.js';
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
 
@@ -206,6 +207,12 @@ export interface GalactopolyGameStateData {
 
     // Movement replays for animation synchronization (stripped on persist; wire presentation only)
     recentMovementReplays: MovementReplay[];
+
+    /**
+     * Capped player event log (newest first). Persisted so reload can restore the UI log.
+     * Distinct from wire-only presentation.playerEvents on individual actions.
+     */
+    playerEventHistory?: PlayerEventPayload[];
 
     /** Monotonic action log sequence for action-sync */
     actionSeq?: number;

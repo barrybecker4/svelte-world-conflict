@@ -118,6 +118,7 @@ export class GalactopolyGameStateFactory {
             createdAt: Date.now(),
             lastUpdateTime: Date.now(),
             recentMovementReplays: [],
+            playerEventHistory: [],
             actionSeq: 0
         };
 

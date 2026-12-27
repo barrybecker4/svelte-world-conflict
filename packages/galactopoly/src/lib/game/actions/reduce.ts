@@ -8,6 +8,7 @@ import type {
     GalactopolyWireAction
 } from './types';
 import { stateForPersistence } from './stateForPersistence';
+import { appendPlayerEventHistory } from '#lib/game/utils/playerEventHistory.js';
 
 import type { DiceRoll } from '#lib/game/mechanics/DiceRoller.js';
 
@@ -90,6 +91,7 @@ export function reduceGalactopoly(
     const capturedReplays = captureMovementReplays(gs);
     const presentation = mergePresentation(result.presentation, capturedReplays);
     clearEphemeralReplays(gs);
+    appendPlayerEventHistory(gs.state, presentation?.playerEvents);
 
     const next = stateForPersistence(gs.toJSON());
     Object.assign(state, next);

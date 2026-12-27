@@ -130,3 +130,24 @@ export function clearEvents(): void {
 
     playerEvents.set([]);
 }
+
+/**
+ * Replace the event log from persisted server history (newest first).
+ * Restored events are not highlighted as new.
+ */
+export function hydrateEvents(
+    history: Array<Omit<PlayerEvent, 'isNew'> & { isNew?: boolean }> | undefined
+): void {
+    clearEvents();
+    if (!history?.length) return;
+
+    const restored: PlayerEvent[] = history.map(event => {
+        seenEventIds.add(event.id);
+        return {
+            ...event,
+            isNew: false
+        };
+    });
+
+    playerEvents.set(restored);
+}

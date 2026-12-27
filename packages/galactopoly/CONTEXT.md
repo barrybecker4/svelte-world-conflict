@@ -81,6 +81,9 @@ Monotonic `actionSeq` on game state; one increment per applied action.
 **Presentation**:
 Wire-only metadata on actions (`movementReplays`, `playerEvents`, `landingAction`) for token animation and event log; not stored in DO/KV.
 
+**Player event history**:
+Capped newest-first log of `playerEvents` kept on game state (`playerEventHistory`) so a reload can restore the event log UI. Distinct from ephemeral presentation on a single action.
+
 **Lottery**:
 Shared pot funded by play; a **Player** may win it on certain outcomes.
 _Avoid_: jackpot, pool

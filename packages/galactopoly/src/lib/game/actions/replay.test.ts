@@ -85,6 +85,26 @@ describe('reduceGalactopoly replay', () => {
         expect(persisted.recentMovementReplays).toEqual([]);
     });
 
+    it('persists playerEventHistory across reduce and stateForPersistence', () => {
+        const state = createTestState('gp-replay-event-history');
+        const playerSlot = state.currentPlayerSlot;
+        const propertyId = 1;
+        state.playerCredits[playerSlot] = PropertyManager.getPropertyPrice(propertyId) + 100;
+
+        const result = reduceGalactopoly(state, { type: 'buyProperty', playerSlot, propertyId });
+        const presentationEvents = result.presentation?.playerEvents ?? [];
+
+        expect(presentationEvents.length).toBeGreaterThan(0);
+        expect(state.playerEventHistory?.map(e => e.id)).toEqual(
+            [...presentationEvents].reverse().map(e => e.id)
+        );
+
+        const persisted = stateForPersistence(state);
+        expect(persisted.playerEventHistory?.map(e => e.id)).toEqual(
+            state.playerEventHistory?.map(e => e.id)
+        );
+    });
+
     it('clears ephemeral replays after roll action', () => {
         const state = createTestState('gp-replay-roll-clear');
         state.hasRolled = false;
