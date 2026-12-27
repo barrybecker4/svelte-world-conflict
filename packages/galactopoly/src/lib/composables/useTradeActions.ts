@@ -4,7 +4,6 @@
 import type { GalactopolyGameStateData } from '#lib/game/entities/gameTypes.js';
 import type { TradeOffer } from '#lib/game/entities/gameTypes.js';
 import { GameApiClient } from '#lib/client/gameController/GameApiClient.js';
-import { logger } from 'multiplayer-framework/shared';
 
 export interface UseTradeActionsState {
     isOpen: boolean;
@@ -54,6 +53,12 @@ export function useTradeActions(
     state: UseTradeActionsState,
     callbacks: UseTradeActionsCallbacks
 ): UseTradeActionsReturn {
+    const closeTradeUi = (): void => {
+        state.isOpen = false;
+        state.tradeOffer = null;
+        state.mode = 'create';
+    };
+
     const handleTrade = (): void => {
         const gameState = getGameState();
         if (!gameState) return;
@@ -81,12 +86,10 @@ export function useTradeActions(
             if (result.gameState) {
                 callbacks.onGameStateUpdate(result.gameState);
             }
-            state.isOpen = false;
-            state.tradeOffer = null;
+            closeTradeUi();
         } catch (err) {
             if (await callbacks.refreshIfOutOfDate(err)) {
-                state.isOpen = false;
-                state.tradeOffer = null;
+                closeTradeUi();
                 return;
             }
             callbacks.onError(err instanceof Error ? err.message : 'Failed to offer trade');
@@ -104,12 +107,14 @@ export function useTradeActions(
             if (result.gameState) {
                 callbacks.onGameStateUpdate(result.gameState);
             }
-            state.isOpen = false;
-            state.tradeOffer = null;
+            if (result.gameState?.pendingTrades?.some(t => t.id === tradeId && t.status === 'pending')) {
+                callbacks.onError('Trade offer is still pending. Please try again.');
+                return;
+            }
+            closeTradeUi();
         } catch (err) {
             if (await callbacks.refreshIfOutOfDate(err)) {
-                state.isOpen = false;
-                state.tradeOffer = null;
+                closeTradeUi();
                 return;
             }
             callbacks.onError(err instanceof Error ? err.message : 'Failed to accept trade');
@@ -127,12 +132,15 @@ export function useTradeActions(
             if (result.gameState) {
                 callbacks.onGameStateUpdate(result.gameState);
             }
-            state.isOpen = false;
-            state.tradeOffer = null;
+            // Guard against silent no-op success when a desynced local id was sent (issue #558).
+            if (result.gameState?.pendingTrades?.some(t => t.id === tradeId && t.status === 'pending')) {
+                callbacks.onError('Trade offer is still pending. Please try again.');
+                return;
+            }
+            closeTradeUi();
         } catch (err) {
             if (await callbacks.refreshIfOutOfDate(err)) {
-                state.isOpen = false;
-                state.tradeOffer = null;
+                closeTradeUi();
                 return;
             }
             callbacks.onError(err instanceof Error ? err.message : 'Failed to reject trade');
@@ -165,12 +173,10 @@ export function useTradeActions(
             if (result.gameState) {
                 callbacks.onGameStateUpdate(result.gameState);
             }
-            state.isOpen = false;
-            state.tradeOffer = null;
+            closeTradeUi();
         } catch (err) {
             if (await callbacks.refreshIfOutOfDate(err)) {
-                state.isOpen = false;
-                state.tradeOffer = null;
+                closeTradeUi();
                 return;
             }
             callbacks.onError(err instanceof Error ? err.message : 'Failed to negotiate trade');

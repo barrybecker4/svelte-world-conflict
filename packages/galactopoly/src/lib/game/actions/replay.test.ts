@@ -168,5 +168,72 @@ describe('reduceGalactopoly replay', () => {
 
         expect(wire.presentation?.tradeOffer?.recipientSlot).toBe(1);
         expect(wire.presentation?.playerEvents?.length).toBeGreaterThan(0);
+        expect(wire.presentation?.tradeOffer?.id).toBe(state.pendingTrades![0]!.id);
+        expect((wire as { tradeId?: string }).tradeId).toBe(state.pendingTrades![0]!.id);
+    });
+
+    it('reuses authoritative trade id from wire presentation when reducing tradeOffer (issue #558)', () => {
+        const serverState = createTestState('gp-replay-trade-id-server');
+        serverState.currentPlayerSlot = 0;
+        serverState.playerCredits[0] = 5000;
+        serverState.playerCredits[1] = 5000;
+        serverState.playerProperties[0] = [1];
+
+        const offerAction = {
+            type: 'tradeOffer',
+            playerSlot: 0,
+            recipientSlot: 1,
+            initiatorProperties: [1],
+            recipientProperties: [],
+            initiatorMoney: 0,
+            recipientMoney: 235
+        } as GalactopolyAction;
+
+        const serverResult = reduceGalactopoly(serverState, offerAction);
+        const wire = toWireAction(offerAction, serverResult);
+        const serverTradeId = serverState.pendingTrades![0]!.id;
+        expect(wire.presentation?.tradeOffer?.id).toBe(serverTradeId);
+
+        const clientState = createTestState('gp-replay-trade-id-client');
+        clientState.currentPlayerSlot = 0;
+        clientState.playerCredits[0] = 5000;
+        clientState.playerCredits[1] = 5000;
+        clientState.playerProperties[0] = [1];
+
+        reduceGalactopoly(clientState, wire, { wirePresentation: wire.presentation });
+
+        expect(clientState.pendingTrades).toHaveLength(1);
+        expect(clientState.pendingTrades![0]!.id).toBe(serverTradeId);
+
+        reduceGalactopoly(clientState, { type: 'tradeReject', playerSlot: 1, tradeId: serverTradeId });
+        expect(clientState.pendingTrades).toEqual([]);
+        expect(clientState.playerEventHistory?.some(e => e.eventType === 'trade-reject')).toBe(true);
+    });
+
+    it('tradeReject is idempotent when the trade was already rejected', () => {
+        const state = createTestState('gp-replay-trade-reject');
+        state.currentPlayerSlot = 0;
+        state.playerCredits[0] = 5000;
+        state.playerCredits[1] = 5000;
+        state.playerProperties[0] = [1];
+
+        reduceGalactopoly(state, {
+            type: 'tradeOffer',
+            playerSlot: 0,
+            recipientSlot: 1,
+            initiatorProperties: [1],
+            recipientProperties: [],
+            initiatorMoney: 0,
+            recipientMoney: 100
+        });
+
+        const tradeId = state.pendingTrades![0]!.id;
+        reduceGalactopoly(state, { type: 'tradeReject', playerSlot: 1, tradeId });
+        expect(state.pendingTrades).toEqual([]);
+
+        expect(() => {
+            reduceGalactopoly(state, { type: 'tradeReject', playerSlot: 1, tradeId });
+        }).not.toThrow();
+        expect(state.pendingTrades).toEqual([]);
     });
 });

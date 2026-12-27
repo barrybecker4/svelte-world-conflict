@@ -1,6 +1,6 @@
 import type { GalactopolyGameState } from '#lib/game/state/GalactopolyGameState.js';
 import type { DiceRoll } from '#lib/game/mechanics/DiceRoller.js';
-import type { ApplyGalactopolyResult, GalactopolyAction } from '../types';
+import type { ApplyGalactopolyResult, GalactopolyAction, GalactopolyActionPresentation } from '../types';
 import { applyAuctionBid, applyAuctionEnd, applyAuctionPass } from './auction';
 import { applyDrawCard, applyExecuteCardAction } from './card';
 import { applyJailAction } from './jail';
@@ -15,6 +15,11 @@ import {
 import { applyRoll } from './roll';
 import { applyTradeAccept, applyTradeNegotiate, applyTradeOffer, applyTradeReject } from './trade';
 import { applyBankrupt, applyEndTurn, applyPlayerDisconnected, applyPlayerReconnected } from './turn';
+
+export interface ApplyGalactopolyOptions {
+    authoritativeRoll?: DiceRoll;
+    wirePresentation?: GalactopolyActionPresentation;
+}
 
 function applyPropertyAction(gs: GalactopolyGameState, action: GalactopolyAction): ApplyGalactopolyResult | null {
     switch (action.type) {
@@ -35,7 +40,12 @@ function applyPropertyAction(gs: GalactopolyGameState, action: GalactopolyAction
     }
 }
 
-function applyTradeAction(gs: GalactopolyGameState, action: GalactopolyAction): ApplyGalactopolyResult | null {
+function applyTradeAction(
+    gs: GalactopolyGameState,
+    action: GalactopolyAction,
+    options?: ApplyGalactopolyOptions
+): ApplyGalactopolyResult | null {
+    const presentationTradeId = options?.wirePresentation?.tradeOffer?.id;
     switch (action.type) {
         case 'tradeOffer':
             return applyTradeOffer(
@@ -45,7 +55,8 @@ function applyTradeAction(gs: GalactopolyGameState, action: GalactopolyAction): 
                 action.initiatorProperties,
                 action.recipientProperties,
                 action.initiatorMoney,
-                action.recipientMoney
+                action.recipientMoney,
+                action.tradeId ?? presentationTradeId
             );
         case 'tradeAccept':
             return applyTradeAccept(gs, action.playerSlot, action.tradeId);
@@ -59,7 +70,8 @@ function applyTradeAction(gs: GalactopolyGameState, action: GalactopolyAction): 
                 action.newInitiatorProperties,
                 action.newRecipientProperties,
                 action.newInitiatorMoney,
-                action.newRecipientMoney
+                action.newRecipientMoney,
+                action.newTradeId ?? presentationTradeId
             );
         default:
             return null;
@@ -82,7 +94,7 @@ function applyAuctionAction(gs: GalactopolyGameState, action: GalactopolyAction)
 function applyPrimaryAction(
     gs: GalactopolyGameState,
     action: GalactopolyAction,
-    options?: { authoritativeRoll?: DiceRoll }
+    options?: ApplyGalactopolyOptions
 ): ApplyGalactopolyResult | null {
     switch (action.type) {
         case 'roll':
@@ -109,12 +121,12 @@ function applyPrimaryAction(
 export function applyGalactopolyAction(
     gs: GalactopolyGameState,
     action: GalactopolyAction,
-    options?: { authoritativeRoll?: DiceRoll }
+    options?: ApplyGalactopolyOptions
 ): ApplyGalactopolyResult {
     return (
         applyPrimaryAction(gs, action, options) ??
         applyPropertyAction(gs, action) ??
-        applyTradeAction(gs, action) ??
+        applyTradeAction(gs, action, options) ??
         applyAuctionAction(gs, action) ??
         (() => {
             throw new Error(`Unknown action type: ${(action as GalactopolyAction).type}`);

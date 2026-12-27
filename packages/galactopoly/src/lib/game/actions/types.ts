@@ -49,6 +49,8 @@ export type GalactopolyAction =
           recipientProperties: number[];
           initiatorMoney: number;
           recipientMoney: number;
+          /** Authoritative server id; required on the wire so clients do not mint a local id. */
+          tradeId?: string;
       }
     | { type: 'tradeAccept'; playerSlot: number; tradeId: string }
     | { type: 'tradeReject'; playerSlot: number; tradeId: string }
@@ -60,6 +62,8 @@ export type GalactopolyAction =
           newRecipientProperties: number[];
           newInitiatorMoney: number;
           newRecipientMoney: number;
+          /** Authoritative id for the counter-offer created by negotiate. */
+          newTradeId?: string;
       }
     | { type: 'auctionBid'; playerSlot: number; amount: number }
     | { type: 'auctionPass'; playerSlot: number }
