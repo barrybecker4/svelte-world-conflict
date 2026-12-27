@@ -12,8 +12,14 @@ export function canVote(game: GameRecord, actorSlot: number): boolean {
     const a = game.ethicsState.active;
     if (!a || a.answeringSlot === null) return false;
     if (!occupiedSlots(game).includes(actorSlot)) return false;
-    // Answering player would always vote Sincere on their own response.
-    return actorSlot !== a.answeringSlot;
+    // Answering player would always vote Sincere; the challenger's Bluff is implied by challenging.
+    return actorSlot !== a.answeringSlot && actorSlot !== a.challengerSlot;
+}
+
+/** The challenger stakes a card on Bluff, so their ballot is cast for them when the vote opens. */
+export function castChallengerBluff(active: ActiveTurn): void {
+    if (active.challengerSlot === null) return;
+    active.votes[String(active.challengerSlot)] = 'BLUFF';
 }
 
 export function eligibleVoters(game: GameRecord): number[] {

@@ -85,7 +85,6 @@ describe('mid-game leave', () => {
         playToVote(game, 1_000, rng);
         expect(game.ethicsState.phase).toBe('VOTE');
 
-        reduce(game, { type: 'VOTE', vote: 'SINCERE' as VerdictVote, actorSlot: 0 }, 1_000);
         reduce(game, { type: 'LEAVE', actorSlot: 2 }, 1_100);
 
         expect(game.players[2]!.name).toBe('');
@@ -101,7 +100,6 @@ describe('mid-game leave', () => {
         playToVote(game, 1_000, rng);
         expect(game.ethicsState.phase).toBe('VOTE');
 
-        reduce(game, { type: 'VOTE', vote: 'BLUFF' as VerdictVote, actorSlot: 0 }, 1_000);
         reduce(game, { type: 'LEAVE', actorSlot: 3 }, 1_100);
 
         expect(game.ethicsState.judgeMode).toBe(false);
@@ -120,15 +118,14 @@ describe('mid-game leave', () => {
         playToVote(game, 1_000, rng);
         expect(game.ethicsState.phase).toBe('VOTE');
 
-        // Answerer is slot 1 (cannot vote). Slot 0 sincere, slot 2 bluff, slot 3 leaves → 1–1.
-        reduce(game, { type: 'VOTE', vote: 'SINCERE' as VerdictVote, actorSlot: 0 }, 1_000);
-        reduce(game, { type: 'VOTE', vote: 'BLUFF' as VerdictVote, actorSlot: 2 }, 1_050);
+        // Answerer is slot 1 (cannot vote). Challenger slot 0 counts Bluff, slot 2 sincere, slot 3 leaves → 1–1.
+        reduce(game, { type: 'VOTE', vote: 'SINCERE' as VerdictVote, actorSlot: 2 }, 1_050);
         reduce(game, { type: 'LEAVE', actorSlot: 3 }, 1_100);
 
         expect(game.ethicsState.judgeMode).toBe(false);
         expect(game.ethicsState.judgeVerdict).toBeTruthy();
         expect(game.ethicsState.phase).toBe('GIVE_CARD');
-        expect(game.ethicsState.active?.votes).toEqual({ '0': 'SINCERE', '2': 'BLUFF' });
+        expect(game.ethicsState.active?.votes).toEqual({ '0': 'BLUFF', '2': 'SINCERE' });
         const bluffWins = game.ethicsState.judgeVerdict === 'BLUFF';
         expect(game.ethicsState.active?.giveFromSlot).toBe(bluffWins ? 0 : 1);
         expect(game.ethicsState.active?.giveToSlot).toBe(bluffWins ? 1 : 0);

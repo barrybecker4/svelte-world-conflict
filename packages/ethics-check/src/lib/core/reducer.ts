@@ -12,7 +12,7 @@ import { getJudgeMeta } from './judgeMeta';
 import { applyActiveLeave, nextAskingSlot } from './leave';
 import { setPhase } from './phases';
 import type { EthicsAction, EthicsGameState, GameRecord, Player, Reply, TurnLogEntry, VerdictVote } from './types';
-import { allEligibleVotersVoted, canVote, tallyVerdictVotes } from './voteWindow';
+import { allEligibleVotersVoted, canVote, castChallengerBluff, tallyVerdictVotes } from './voteWindow';
 
 export { EthicsRuleError } from './errors';
 
@@ -228,6 +228,7 @@ function enterPostRebuttal(game: GameRecord, now: number): void {
         resolveJudge(game, now);
         return;
     }
+    castChallengerBluff(state.active!);
     setPhase(state, 'VOTE', now);
 }
 
@@ -474,11 +475,14 @@ function applyVote(game: GameRecord, action: Extract<EthicsAction, { type: 'VOTE
     if (state.judgeMode) throw new EthicsRuleError('The AI judge rules Challenges in this game');
     if (state.phase !== 'VOTE') throw new EthicsRuleError('Not the vote phase');
     if (!occupiedSlots(game).includes(action.actorSlot)) throw new EthicsRuleError('Not seated');
+    const a = state.active!;
+    if (action.actorSlot === a.challengerSlot) {
+        throw new EthicsRuleError('The challenger already counts as a Bluff vote');
+    }
     if (!canVote(game, action.actorSlot)) {
         throw new EthicsRuleError('The answering player cannot vote on their own answer');
     }
     if (action.vote !== 'SINCERE' && action.vote !== 'BLUFF') throw new EthicsRuleError('Invalid vote');
-    const a = state.active!;
     a.votes[String(action.actorSlot)] = action.vote;
     game.lastMoveAt = now;
     if (allVoted(game)) {

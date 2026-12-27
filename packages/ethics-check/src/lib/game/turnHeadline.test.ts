@@ -102,6 +102,14 @@ describe('turnHeadline', () => {
         expect(headlineFor(BOB, 'VOTE', challenged).headline).toBe('The table is judging your answer');
     });
 
+    it('tells the challenger their Bluff vote is already counted', () => {
+        const challenged = { challengerSlot: CAROL, votes: { '2': 'BLUFF' as const } };
+        expect(headlineFor(CAROL, 'VOTE', challenged)).toMatchObject({
+            headline: 'The table is judging your challenge',
+            rule: 'Your challenge counts as a Bluff vote.'
+        });
+    });
+
     it('gives the verdict to whoever gives and receives a card', () => {
         const bluff = { challengerSlot: CAROL, giveFromSlot: CAROL, giveToSlot: BOB };
         expect(headlineFor(CAROL, 'GIVE_CARD', bluff)).toMatchObject({

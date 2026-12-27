@@ -90,11 +90,9 @@ function openVote(game: GameRecord, now: number, challenger = 0, answerer = 1): 
     reduce(game, { type: 'REBUTTAL', text: 'Still unconvinced', actorSlot: challenger }, now);
 }
 
-function voteAll(game: GameRecord, now: number, votes: VerdictVote[]): void {
-    const answeringSlot = game.ethicsState.active?.answeringSlot;
-    for (let i = 0; i < votes.length; i++) {
-        if (i === answeringSlot) continue;
-        reduce(game, { type: 'VOTE', vote: votes[i]!, actorSlot: i }, now);
+function voteAll(game: GameRecord, now: number, votes: Record<number, VerdictVote>): void {
+    for (const [slot, vote] of Object.entries(votes)) {
+        reduce(game, { type: 'VOTE', vote, actorSlot: Number(slot) }, now);
     }
 }
 
@@ -322,7 +320,7 @@ describe('challenge votes', () => {
         const game = makeGame(4, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
-        voteAll(game, 1_000, ['BLUFF', 'SINCERE', 'BLUFF', 'SINCERE']);
+        voteAll(game, 1_000, { 2: 'BLUFF', 3: 'SINCERE' });
 
         expect(game.ethicsState.phase).toBe('GIVE_CARD');
         expect(game.ethicsState.active?.giveFromSlot).toBe(0);
@@ -334,7 +332,7 @@ describe('challenge votes', () => {
         const game = makeGame(4, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
-        voteAll(game, 1_000, ['SINCERE', 'BLUFF', 'SINCERE', 'BLUFF']);
+        voteAll(game, 1_000, { 2: 'SINCERE', 3: 'SINCERE' });
 
         expect(game.ethicsState.phase).toBe('GIVE_CARD');
         expect(game.ethicsState.active?.giveFromSlot).toBe(1);
@@ -346,16 +344,16 @@ describe('challenge votes', () => {
         const game = makeGame(5, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
-        voteAll(game, 1_000, ['SINCERE', 'BLUFF', 'SINCERE', 'BLUFF', 'BLUFF']);
+        voteAll(game, 1_000, { 2: 'SINCERE', 3: 'SINCERE', 4: 'BLUFF' });
 
         expect(game.ethicsState.judgeMode).toBe(false);
         expect(game.ethicsState.judgeVerdict).toBeTruthy();
         expect(game.ethicsState.judgeReason).toBeTruthy();
         expect(game.ethicsState.phase).toBe('GIVE_CARD');
         expect(game.ethicsState.active?.votes).toEqual({
-            '0': 'SINCERE',
+            '0': 'BLUFF',
             '2': 'SINCERE',
-            '3': 'BLUFF',
+            '3': 'SINCERE',
             '4': 'BLUFF'
         });
         const bluffWins = game.ethicsState.judgeVerdict === 'BLUFF';
@@ -368,13 +366,12 @@ describe('challenge votes', () => {
         const game = makeGame(3, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
-        reduce(game, { type: 'VOTE', vote: 'SINCERE', actorSlot: 0 }, 1_000);
-        reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 2 }, 1_000);
+        reduce(game, { type: 'VOTE', vote: 'SINCERE', actorSlot: 2 }, 1_000);
 
         expect(game.ethicsState.judgeMode).toBe(false);
         expect(game.ethicsState.judgeVerdict).toBeTruthy();
         expect(game.ethicsState.phase).toBe('GIVE_CARD');
-        expect(game.ethicsState.active?.votes).toEqual({ '0': 'SINCERE', '2': 'BLUFF' });
+        expect(game.ethicsState.active?.votes).toEqual({ '0': 'BLUFF', '2': 'SINCERE' });
         const verdict = game.ethicsState.judgeVerdict!;
         const reason = game.ethicsState.judgeReason!;
         const bluffWins = verdict === 'BLUFF';
@@ -396,7 +393,6 @@ describe('challenge votes', () => {
         const game = makeGame(3, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
-        reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 0 }, 1_000);
         reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 2 }, 1_000);
 
         expect(game.ethicsState.judgeVerdict).toBeNull();
@@ -406,21 +402,20 @@ describe('challenge votes', () => {
         expect(game.ethicsState.active?.giveToSlot).toBe(1);
     });
 
-    it('breaks a 0–0 vote timeout with the Judge', () => {
+    it('counts only the implied challenger Bluff when nobody else votes before the timeout', () => {
         const rng = rngFrom(47);
         const game = makeGame(3, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
         expect(game.ethicsState.phase).toBe('VOTE');
-        expect(game.ethicsState.active?.votes).toEqual({});
+        expect(game.ethicsState.active?.votes).toEqual({ '0': 'BLUFF' });
 
         applyTimeout(game, game.ethicsState.phaseEndsAt, rng);
 
-        expect(game.ethicsState.judgeVerdict).toBeTruthy();
+        expect(game.ethicsState.judgeVerdict).toBeNull();
         expect(game.ethicsState.phase).toBe('GIVE_CARD');
-        const bluffWins = game.ethicsState.judgeVerdict === 'BLUFF';
-        expect(game.ethicsState.active?.giveFromSlot).toBe(bluffWins ? 0 : 1);
-        expect(game.ethicsState.active?.giveToSlot).toBe(bluffWins ? 1 : 0);
+        expect(game.ethicsState.active?.giveFromSlot).toBe(0);
+        expect(game.ethicsState.active?.giveToSlot).toBe(1);
     });
 
     it('does not let the answering player vote on their own answer', () => {
@@ -433,23 +428,36 @@ describe('challenge votes', () => {
             /answering player|own answer|cannot vote/i
         );
         expect(game.ethicsState.phase).toBe('VOTE');
-        expect(game.ethicsState.active?.votes).toEqual({});
+        expect(game.ethicsState.active?.votes).toEqual({ '0': 'BLUFF' });
     });
 
-    it('resolves the vote when every player except the answerer has voted', () => {
-        const rng = rngFrom(29);
-        const game = makeGame(3, 1_000, rng);
+    it('casts Bluff for the challenger and rejects an explicit challenger vote', () => {
+        const rng = rngFrom(30);
+        const game = makeGame(4, 1_000, rng);
         playToChallengeWindow(game, 1_000, rng, 'NO');
         openVote(game, 1_000);
 
-        reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 0 }, 1_000);
-        expect(game.ethicsState.phase).toBe('VOTE');
+        expect(game.ethicsState.active?.votes).toEqual({ '0': 'BLUFF' });
+        expect(() => reduce(game, { type: 'VOTE', vote: 'SINCERE', actorSlot: 0 }, 1_000)).toThrow(
+            /challenger already counts as a Bluff vote/
+        );
+        expect(game.ethicsState.active?.votes).toEqual({ '0': 'BLUFF' });
+    });
+
+    it('resolves the vote when every player except the answerer and challenger has voted', () => {
+        const rng = rngFrom(29);
+        const game = makeGame(4, 1_000, rng);
+        playToChallengeWindow(game, 1_000, rng, 'NO');
+        openVote(game, 1_000);
+
         reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 2 }, 1_000);
+        expect(game.ethicsState.phase).toBe('VOTE');
+        reduce(game, { type: 'VOTE', vote: 'BLUFF', actorSlot: 3 }, 1_000);
 
         expect(game.ethicsState.phase).toBe('GIVE_CARD');
         expect(game.ethicsState.active?.giveFromSlot).toBe(0);
         expect(game.ethicsState.active?.giveToSlot).toBe(1);
-        expect(game.ethicsState.active?.votes).toEqual({ '0': 'BLUFF', '2': 'BLUFF' });
+        expect(game.ethicsState.active?.votes).toEqual({ '0': 'BLUFF', '2': 'BLUFF', '3': 'BLUFF' });
     });
 });
 
@@ -473,7 +481,7 @@ describe('winning', () => {
         openVote(giveGame, 1_000);
         const lastCard = giveGame.ethicsState.hands['0']![0]!;
         giveGame.ethicsState.hands['0'] = [lastCard];
-        voteAll(giveGame, 1_000, ['BLUFF', 'SINCERE', 'BLUFF', 'BLUFF']);
+        voteAll(giveGame, 1_000, { 2: 'BLUFF', 3: 'BLUFF' });
         expect(giveGame.ethicsState.phase).toBe('GIVE_CARD');
         reduce(giveGame, { type: 'GIVE_CARD', actorSlot: 0, dilemmaId: lastCard }, 1_000, rngFrom(13));
 

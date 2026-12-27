@@ -150,6 +150,13 @@ function challengeHeadline(
 function voteHeadline(ctx: TurnHeadlineContext, active: ActiveTurn, answerer: number): TurnHeadline {
     const kicker = challengedLine(ctx, active);
     if (answerer === ctx.mySlot) return { kicker, headline: 'The table is judging your answer' };
+    if (active.challengerSlot === ctx.mySlot) {
+        return {
+            kicker,
+            headline: 'The table is judging your challenge',
+            rule: 'Your challenge counts as a Bluff vote.'
+        };
+    }
     const vote = active.votes[String(ctx.mySlot)];
     if (vote === 'SINCERE' || vote === 'BLUFF') {
         return { kicker: `You voted ${verdictLabel(vote)}`, headline: 'Waiting for the other votes' };

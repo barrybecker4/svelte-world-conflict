@@ -43,7 +43,7 @@ Written reply from the Answering player during a Challenge.
 _Avoid_: plea (use for Challenger rebuttal)
 
 **Verdict vote**:
-Simultaneous Sincere / Bluff ballot after Challenge pleas (3+ human tables). The Answering player does not vote; their sincerity is the question. A tied tally is broken by the **Judge**.
+Simultaneous Sincere / Bluff ballot after Challenge pleas (3+ human tables). The Answering player does not vote; their sincerity is the question. The Challenger does not vote either; their Challenge counts as one Bluff vote. A tied tally is broken by the **Judge**.
 _Avoid_: halo/pitchfork (classic theme; use Sincere/Bluff in UI)
 
 **Judge**:

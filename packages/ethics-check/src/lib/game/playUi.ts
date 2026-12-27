@@ -58,7 +58,12 @@ export function resolvePlayUi(ctx: PlayUiContext): PlayUiState {
     const challenging = isMyChallengeTurn(ctx);
     const defending = phase === 'DEFENSE' && active?.answeringSlot === mySlot;
     const rebutting = phase === 'REBUTTAL' && active?.challengerSlot === mySlot;
-    const voting = phase === 'VOTE' && mySlot !== active?.answeringSlot && myVote !== 'SINCERE' && myVote !== 'BLUFF';
+    const voting =
+        phase === 'VOTE' &&
+        mySlot !== active?.answeringSlot &&
+        mySlot !== active?.challengerSlot &&
+        myVote !== 'SINCERE' &&
+        myVote !== 'BLUFF';
     const giving = phase === 'GIVE_CARD' && active?.giveFromSlot === mySlot;
 
     let actionKind: LocalActionKind = null;

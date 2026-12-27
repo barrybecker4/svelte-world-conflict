@@ -235,6 +235,18 @@ describe('resolvePlayUi', () => {
         });
     });
 
+    it('does not ask the challenger to vote', () => {
+        const ui = resolvePlayUi(
+            ctx({
+                phase: 'VOTE',
+                mySlot: 0,
+                myVote: undefined,
+                active: active({ answeringSlot: 1, challengerSlot: 0 })
+            })
+        );
+        expect(ui).toMatchObject({ needsAction: false, actionKind: null });
+    });
+
     it('keeps Your Hand as the GIVE_CARD picker', () => {
         const ui = resolvePlayUi(
             ctx({
