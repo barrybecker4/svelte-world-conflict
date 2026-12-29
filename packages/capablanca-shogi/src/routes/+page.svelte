@@ -20,6 +20,7 @@
     import { VERSION } from '#lib/version.js';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient, type CreateGameSeat } from '#lib/GameApiClient.js';
+    import { applyCreatorNameToSeats } from '#lib/game/createGameSeats.js';
     import GameConfiguration from '#lib/components/GameConfiguration.svelte';
     import { OpenGamesManager, type OpenGameDisplay } from '#lib/OpenGamesManager.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
@@ -129,7 +130,7 @@
         configureBusy = true;
         error = null;
         try {
-            const result = await GameApiClient.createGame(seats);
+            const result = await GameApiClient.createGame(applyCreatorNameToSeats(seats, playerName));
             storage.saveGameCreator(result.gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,
