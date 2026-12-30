@@ -205,6 +205,13 @@ export class GameStorage {
             game.lastUpdateAt = Date.now();
             await this.recordRoundStatsIfNeeded(game, existing);
             await this.kv.put(key, game);
+            // Persist COMPLETED to the shared store before freeing the DO so a concurrent
+            // refetch (gameUpdate → HTTP) still sees the terminal record if KV lags.
+            try {
+                await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt);
+            } catch (error) {
+                logger.warn(`[GameStorage] DO save failed for completed ${game.gameId}:`, error);
+            }
             try {
                 await this.remote.deleteGame(game.gameId);
             } catch (error) {
