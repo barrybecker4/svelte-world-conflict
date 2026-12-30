@@ -457,6 +457,7 @@
 
     function recall() {
         clearPrivateDraft();
+        actionError = null;
     }
 
     function clearSelection() {
@@ -785,10 +786,22 @@
                 />
             {/snippet}
             {#snippet main()}
-                <div class="play-area">
+                <!-- Outside .play-area so notices take no layout space and stay put when it scrolls. -->
+                <div class="notices">
                     {#if toast}
                         <div class="toast" data-testid="draft-toast">{toast}</div>
                     {/if}
+                    {#if actionError}
+                        <p class="err" role="alert" data-testid="play-error">{actionError}</p>
+                    {/if}
+                    {#if actionPending}
+                        <div class="pending" role="status" data-testid="action-pending">
+                            <Spinner size="xs" />
+                            <span>Processing your turn…</span>
+                        </div>
+                    {/if}
+                </div>
+                <div class="play-area">
                     <div class="play-content">
                         <BabbleBoard
                             board={g.babble.board}
@@ -822,15 +835,6 @@
                                 onReorder={onReorderRack}
                             />
                         </div>
-                        {#if actionError}
-                            <p class="err" data-testid="play-error">{actionError}</p>
-                        {/if}
-                        {#if actionPending}
-                            <div class="pending" role="status" data-testid="action-pending">
-                                <Spinner size="xs" />
-                                <span>Processing your turn…</span>
-                            </div>
-                        {/if}
                         <div class="actions">
                             <Button
                                 variant="primary"
@@ -1065,30 +1069,47 @@
         }
     }
 
-    .err {
-        color: #fb7185;
+    .notices {
+        position: absolute;
+        top: max(0.5rem, env(safe-area-inset-top, 0px));
+        /* Clears the fixed side-panel toggle at narrow widths. */
+        left: 4rem;
+        right: 4rem;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.35rem;
+        pointer-events: none;
+    }
+
+    .toast,
+    .err,
+    .pending {
         margin: 0;
-        font-size: 0.875rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        text-align: center;
     }
 
     .pending {
         display: flex;
         align-items: center;
         gap: 0.5rem;
+        background: #1e293b;
         color: #94a3b8;
         font-size: 0.875rem;
     }
 
     .toast {
-        position: absolute;
-        top: max(0.5rem, env(safe-area-inset-top, 0px));
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 5;
-        padding: 0.5rem 0.75rem;
-        border-radius: 0.5rem;
         background: #14532d;
         color: #bbf7d0;
+    }
+
+    .err {
+        background: #4c0519;
+        color: #fecdd3;
+        font-size: 0.875rem;
     }
 
     .error {
