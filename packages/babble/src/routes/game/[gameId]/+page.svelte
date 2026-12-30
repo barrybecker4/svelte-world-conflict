@@ -55,10 +55,16 @@
         type CountdownSoundState
     } from '#lib/client/countdownSound.js';
     import { stepTurnExpiry } from '#lib/client/turnExpiry.js';
+    import { decideStallSync, mergeRemoteGameUpdate } from '#lib/client/remoteGameSync.js';
     import { COUNTDOWN_WARNING_SECONDS, TURN_BANNER_MS } from '#lib/game/constants.js';
     import { formatTimer, secsUntilTurnEnd } from '#lib/game/timer.js';
 
     const storage = createClientStorage({ prefix: 'babble_' });
+    /** Ignore HTTP refetches that are older than the last applied snapshot (esp. after COMPLETED). */
+    let lastAppliedGame: GameRecord | null = null;
+    let lastSyncAtMs = $state(Date.now());
+    let syncStale = $state(false);
+    let stallCheckId: ReturnType<typeof setInterval> | null = null;
 
     let wsConnected = $state(false);
     let starting = $state(false);
@@ -145,11 +151,17 @@
         gameId: () => gameId,
         // A remembered name prefills the form, but only a room record can resume a seat.
         storage: { ...storage, loadPlayerName: () => null },
-        fetchGame: slot => new GameApiClient(gameId).getGameState(slot ?? 0),
+        fetchGame: async slot => {
+            const data = await new GameApiClient(gameId).getGameState(slot ?? 0);
+            return mergeRemoteGameUpdate(lastAppliedGame, data, slot);
+        },
         joinGame: (id, name) => joinBabbleGame(storage, id, name).then(r => ({ player: r.player })),
         persistSlotOnNameMatch: true,
         getErrorMessage,
         onAfterLoad: ({ uiPhase, previousUiPhase, game }) => {
+            lastAppliedGame = game;
+            lastSyncAtMs = Date.now();
+            syncStale = false;
             if (previousUiPhase === 'waiting' && uiPhase === 'playing') {
                 playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
             }
@@ -254,6 +266,39 @@
         secsRemaining != null && secsRemaining > 0 && secsRemaining <= COUNTDOWN_WARNING_SECONDS
     );
 
+    function applyRemoteGameUpdate(data: GameRecord) {
+        const merged = mergeRemoteGameUpdate(
+            lastAppliedGame ?? room.game,
+            data,
+            room.mySlotIndex
+        );
+        if (merged === (lastAppliedGame ?? room.game)) return;
+
+        room.game = merged;
+        lastAppliedGame = merged;
+        lastSyncAtMs = Date.now();
+        syncStale = false;
+
+        if (merged.status === 'COMPLETED') {
+            room.uiPhase = 'completed';
+            showGameSummary = true;
+            syncDraftFromGame(merged);
+            syncRackOrderFromGame(merged);
+            refreshHints(merged);
+            return;
+        }
+
+        syncDraftFromGame(merged);
+        syncRackOrderFromGame(merged);
+        // Seat-scoped racks are redacted on the wire — refresh HTTP for the viewer's tiles.
+        void room.loadGame({ silent: true });
+    }
+
+    function handleWsGameUpdate(data: GameRecord) {
+        if (room.uiPhase !== 'playing' && room.uiPhase !== 'completed') return;
+        applyRemoteGameUpdate(data);
+    }
+
     useWaitingRoomSync({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
@@ -264,8 +309,13 @@
         fetchState: () => {
             void room.loadGame({ silent: true });
         },
+        onGameUpdate: handleWsGameUpdate,
         onConnectionChange: connected => {
             wsConnected = connected;
+            if (connected) {
+                lastSyncAtMs = Date.now();
+                syncStale = false;
+            }
         }
     });
 
@@ -612,10 +662,22 @@
     onMount(() => {
         void room.loadGame();
         tickId = setInterval(() => tick++, 1000);
+        stallCheckId = setInterval(() => {
+            const decision = decideStallSync({
+                wsConnected,
+                gameStatus: room.game?.status,
+                msSinceLastSync: Date.now() - lastSyncAtMs
+            });
+            if (decision.markStale) syncStale = true;
+            if (decision.shouldResync) {
+                void room.loadGame({ silent: true });
+            }
+        }, 5_000);
     });
 
     onDestroy(() => {
         if (tickId) clearInterval(tickId);
+        if (stallCheckId) clearInterval(stallCheckId);
         if (toastTimer) clearTimeout(toastTimer);
         if (glowTimer) clearTimeout(glowTimer);
     });
@@ -729,6 +791,7 @@
                     game={g}
                     mySlotIndex={room.mySlotIndex}
                     isConnected={wsConnected}
+                    {syncStale}
                     {isGameOver}
                     {secsRemaining}
                     {hints}

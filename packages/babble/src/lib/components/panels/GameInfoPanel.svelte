@@ -22,6 +22,8 @@
         game: GameRecord;
         mySlotIndex: number | null;
         isConnected?: boolean;
+        /** Socket is up but snapshots look stalled — show Reconnecting instead of Live. */
+        syncStale?: boolean;
         isGameOver?: boolean;
         /** Remaining turn seconds from the shared page clock; null when unlimited/async. */
         secsRemaining?: number | null;
@@ -50,6 +52,7 @@
         game,
         mySlotIndex,
         isConnected = false,
+        syncStale = false,
         isGameOver = false,
         secsRemaining = null,
         hints = [],
@@ -349,7 +352,12 @@
     </div>
 
     <div class="connection-status-bottom" data-testid="connection-status">
-        <ConnectionStatus {isConnected} size="sm" />
+        <ConnectionStatus
+            {isConnected}
+            reconnecting={syncStale && isConnected && !isGameOver}
+            finished={isGameOver}
+            size="sm"
+        />
     </div>
 </div>
 
