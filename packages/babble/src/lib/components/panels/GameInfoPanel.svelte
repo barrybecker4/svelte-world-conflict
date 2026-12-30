@@ -31,8 +31,6 @@
         hintIndex?: number | null;
         /** Index of the top-play currently filling the private draft, if any. */
         appliedHintIndex?: number | null;
-        /** While score float flies, show these totals instead of live game scores. */
-        heldScores?: Record<string, number> | null;
         /** Slot whose score should glow after +N arrives. */
         glowingSlot?: number | null;
         onPreviewHint?: (index: number) => void;
@@ -58,7 +56,6 @@
         hints = [],
         hintIndex = null,
         appliedHintIndex = null,
-        heldScores = null,
         glowingSlot = null,
         onPreviewHint = undefined,
         onClearHintPreview = undefined,
@@ -74,12 +71,6 @@
     }: Props = $props();
 
     const hasRematch = $derived(!!game.rematchGameId);
-
-    function displayScore(slot: number): number {
-        const key = String(slot);
-        if (heldScores && key in heldScores) return heldScores[key] ?? 0;
-        return game.babble.scores[key] ?? 0;
-    }
 
     let showFeedbackDialog = $state(false);
     /** Click pin for word history. */
@@ -234,7 +225,7 @@
                     data-slot-score={p.slotIndex}
                     data-testid={`babble-score-${p.slotIndex}`}
                 >
-                    {displayScore(p.slotIndex)}
+                    {game.babble.scores[String(p.slotIndex)] ?? 0}
                 </span>
             </li>
         {/each}
