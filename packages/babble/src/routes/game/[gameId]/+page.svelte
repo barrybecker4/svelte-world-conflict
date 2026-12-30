@@ -5,6 +5,7 @@
     import {
         LoadingState,
         Button,
+        Spinner,
         CollapsibleSidePanel,
         ConfirmationModal,
         GameInstructionsModal,
@@ -20,7 +21,8 @@
     import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '#lib/config/gameBranding.js';
     import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '#lib/GameApiClient.js';
+    import { GameApiClient, type ActionResponse } from '#lib/GameApiClient.js';
+    import { gameFromActionResponse } from '#lib/client/actionResponse.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
     import type { GameRecord, MoveRecord } from '#lib/game/types.js';
     import BabbleBoard from '#lib/components/board/BabbleBoard.svelte';
@@ -63,6 +65,7 @@
     let wsConnected = $state(false);
     let starting = $state(false);
     let actionError = $state<string | null>(null);
+    let actionPending = $state(false);
     let toast = $state<string | null>(null);
     let toastTimer: ReturnType<typeof setTimeout> | null = null;
     let showQuitConfirm = $state(false);
@@ -96,7 +99,6 @@
     let lastBannerSlot: number | null = null;
 
     /** Score pop FX (+N from word → score, then glow) */
-    let heldScores = $state<Record<string, number> | null>(null);
     let glowingSlot = $state<number | null>(null);
     let scoreFloat = $state<{
         id: number;
@@ -273,12 +275,6 @@
         const points = move.scoreReveal?.totalScore ?? move.score;
         if (points == null || points <= 0) return;
 
-        const scores = { ...(room.game?.babble.scores ?? {}) };
-        const key = String(move.slotIndex);
-        const live = scores[key] ?? 0;
-        scores[key] = Math.max(0, live - points);
-        heldScores = scores;
-
         const from =
             floatAnchorNearFirstLetter(
                 move.scoreReveal?.words[0]?.cells ?? move.scoreReveal?.newCells ?? []
@@ -305,7 +301,6 @@
 
     function onScoreFloatArrive() {
         const fx = scoreFloat;
-        heldScores = null;
         if (!fx) return;
 
         playSoundSafe(audioSystem, SOUNDS.SCORE_POP);
@@ -329,7 +324,6 @@
             scoreFxGameId = game.gameId;
             seenMoveAt = game.babble.moveHistory.at(-1)?.at ?? null;
             glowingSlot = null;
-            heldScores = null;
             scoreFloat = null;
             return;
         }
@@ -425,7 +419,7 @@
     }
 
     function placeOnCell(row: number, col: number) {
-        if (!canPlay || !room.game || exchanging) return;
+        if (!canPlay || !room.game || exchanging || actionPending) return;
         const result = placeTileOnCell({
             board: room.game.babble.board,
             draft,
@@ -471,7 +465,7 @@
 
     function applyHint(index: number) {
         const hint = hints[index];
-        if (!hint) return;
+        if (!hint || actionPending) return;
         try {
             const next = toggleHintDraft(draft, hint, myRack);
             draft = next;
@@ -491,60 +485,91 @@
         return reason ?? 'Invalid play';
     }
 
-    async function submitPlay() {
-        if (!room.game || room.mySlotIndex === null) return;
+    /** Applies the response's game right away so score and turn change together. */
+    function applyActionGame(next: GameRecord | undefined): boolean {
+        const game = gameFromActionResponse(room.game, next);
+        if (!game) return false;
+        room.game = game;
+        if (game.status === 'COMPLETED' && room.uiPhase === 'playing') {
+            room.uiPhase = 'completed';
+            showGameSummary = true;
+        }
+        syncRackOrderFromGame(game);
+        refreshHints(game);
+        return true;
+    }
+
+    async function runTurnAction(options: {
+        send: () => Promise<ActionResponse>;
+        rejected: (res: ActionResponse) => string;
+        accepted: () => void;
+        failed: string;
+    }) {
+        if (actionPending) return;
+        actionPending = true;
         actionError = null;
         try {
-            const res = await new GameApiClient(gameId).place({
-                playerSlotIndex: room.mySlotIndex,
-                placements: draftToPlacements(draft)
-            });
+            const res = await options.send();
             if (!res.ok) {
-                actionError = rejectMessage(res.reason, res.invalidWords);
+                actionError = options.rejected(res);
                 return;
             }
-            draft = {};
-            selectedIds = [];
-            await room.loadGame({ silent: true });
-            refreshHints();
+            options.accepted();
+            const applied = applyActionGame(res.game);
+            const refresh = room.loadGame({ silent: true });
+            if (!applied) await refresh;
         } catch (e) {
-            actionError = getErrorMessage(e) || 'Failed to submit';
+            actionError = getErrorMessage(e) || options.failed;
+        } finally {
+            actionPending = false;
         }
+    }
+
+    async function submitPlay() {
+        const slot = room.mySlotIndex;
+        if (!room.game || slot === null) return;
+        await runTurnAction({
+            send: () =>
+                new GameApiClient(gameId).place({
+                    playerSlotIndex: slot,
+                    placements: draftToPlacements(draft)
+                }),
+            rejected: res => rejectMessage(res.reason, res.invalidWords),
+            accepted: () => {
+                draft = {};
+                selectedIds = [];
+            },
+            failed: 'Failed to submit'
+        });
     }
 
     async function passTurn() {
-        if (room.mySlotIndex === null) return;
-        actionError = null;
-        try {
-            await new GameApiClient(gameId).pass({ playerSlotIndex: room.mySlotIndex });
-            draft = {};
-            await room.loadGame({ silent: true });
-            refreshHints();
-        } catch (e) {
-            actionError = getErrorMessage(e) || 'Failed to pass';
-        }
+        const slot = room.mySlotIndex;
+        if (slot === null) return;
+        await runTurnAction({
+            send: () => new GameApiClient(gameId).pass({ playerSlotIndex: slot }),
+            rejected: res => res.reason ?? 'Pass failed',
+            accepted: () => {
+                draft = {};
+            },
+            failed: 'Failed to pass'
+        });
     }
 
     async function exchangeTiles() {
-        if (room.mySlotIndex === null || selectedIds.length === 0) return;
-        actionError = null;
-        try {
-            const res = await new GameApiClient(gameId).exchange({
-                playerSlotIndex: room.mySlotIndex,
-                tileIds: selectedIds
-            });
-            if (!res.ok) {
-                actionError = res.reason ?? 'Exchange failed';
-                return;
-            }
-            draft = {};
-            selectedIds = [];
-            exchanging = false;
-            await room.loadGame({ silent: true });
-            refreshHints();
-        } catch (e) {
-            actionError = getErrorMessage(e) || 'Failed to exchange';
-        }
+        const slot = room.mySlotIndex;
+        if (slot === null || selectedIds.length === 0) return;
+        await runTurnAction({
+            send: () =>
+                new GameApiClient(gameId).exchange({ playerSlotIndex: slot, tileIds: selectedIds }),
+            rejected: res => res.reason ?? 'Exchange failed',
+            accepted: () => {
+                draft = {};
+                selectedIds = [];
+                exchanging = false;
+            },
+            failed: 'Failed to exchange'
+        });
     }
 
     async function handleHostStart() {
@@ -734,7 +759,6 @@
                     {hints}
                     {hintIndex}
                     appliedHintIndex={appliedHintIndex >= 0 ? appliedHintIndex : null}
-                    {heldScores}
                     {glowingSlot}
                     onPreviewHint={previewHint}
                     onClearHintPreview={clearHintPreview}
@@ -801,10 +825,16 @@
                         {#if actionError}
                             <p class="err" data-testid="play-error">{actionError}</p>
                         {/if}
+                        {#if actionPending}
+                            <div class="pending" role="status" data-testid="action-pending">
+                                <Spinner size="xs" />
+                                <span>Processing your turn…</span>
+                            </div>
+                        {/if}
                         <div class="actions">
                             <Button
                                 variant="primary"
-                                disabled={!canPlay || Object.keys(draft).length === 0}
+                                disabled={!canPlay || actionPending || Object.keys(draft).length === 0}
                                 title="Commit your drafted tiles to the board and score the play"
                                 onclick={submitPlay}
                             >
@@ -812,7 +842,7 @@
                             </Button>
                             <Button
                                 variant="secondary"
-                                disabled={!canPlay}
+                                disabled={!canPlay || actionPending}
                                 title="Skip this turn without playing or exchanging tiles"
                                 onclick={passTurn}
                             >
@@ -820,7 +850,7 @@
                             </Button>
                             <Button
                                 variant="secondary"
-                                disabled={!canPlay || g.babble.bag.length === 0}
+                                disabled={!canPlay || actionPending || g.babble.bag.length === 0}
                                 title={
                                     exchanging
                                         ? 'Leave exchange mode without trading tiles'
@@ -836,7 +866,7 @@
                             {#if exchanging}
                                 <Button
                                     variant="primary"
-                                    disabled={selectedIds.length === 0}
+                                    disabled={actionPending || selectedIds.length === 0}
                                     title={
                                         selectedIds.length === 0
                                             ? 'Select one or more rack tiles to trade with the bag'
@@ -849,6 +879,7 @@
                             {/if}
                             <Button
                                 variant="ghost"
+                                disabled={actionPending}
                                 title="Return all drafted tiles from the board back to your rack"
                                 onclick={recall}
                             >
@@ -856,6 +887,7 @@
                             </Button>
                             <Button
                                 variant="ghost"
+                                disabled={actionPending}
                                 title="Deselect tiles on your rack (does not move tiles)"
                                 onclick={clearSelection}
                             >
@@ -1036,6 +1068,14 @@
     .err {
         color: #fb7185;
         margin: 0;
+        font-size: 0.875rem;
+    }
+
+    .pending {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #94a3b8;
         font-size: 0.875rem;
     }
 
