@@ -14,29 +14,35 @@
 
     let { schedule, variant = 'home' }: Props = $props();
 
-    let nowMs = $state(Date.now());
+    // Stays null during SSR: the server's timezone (UTC) is not the player's.
+    let nowMs = $state<number | null>(null);
 
     $effect(() => {
+        nowMs = Date.now();
         const id = setInterval(() => {
             nowMs = Date.now();
         }, 1000);
         return () => clearInterval(id);
     });
 
-    const windowState = $derived(getPlayWindowState(schedule, new Date(nowMs)));
-    const nextLabel = $derived(formatPlayWindowLocal(windowState.anchorAt));
-    const countdownLabel = $derived(formatPlayWindowCountdown(windowState.countdownMs));
-    const remainingLabel = $derived(formatPlayWindowRemaining(windowState.countdownMs));
-    const message = $derived(
-        windowState.phase === 'active'
-            ? `Suggested group window is open (${remainingLabel} left) — you can still play anytime`
-            : `Optional: more people often join around ${nextLabel} (in ${countdownLabel})`
-    );
+    const windowState = $derived(nowMs === null ? null : getPlayWindowState(schedule, new Date(nowMs)));
+    const message = $derived.by(() => {
+        if (!windowState) {
+            return 'Optional: more people often join at set times each day';
+        }
+        if (windowState.phase === 'active') {
+            const remainingLabel = formatPlayWindowRemaining(windowState.countdownMs);
+            return `Suggested group window is open (${remainingLabel} left) — you can still play anytime`;
+        }
+        const nextLabel = formatPlayWindowLocal(windowState.anchorAt);
+        const countdownLabel = formatPlayWindowCountdown(windowState.countdownMs);
+        return `Optional: more people often join around ${nextLabel} (in ${countdownLabel})`;
+    });
 </script>
 
 <div
     class="play-window-banner"
-    class:play-window-banner--active={windowState.phase === 'active'}
+    class:play-window-banner--active={windowState?.phase === 'active'}
     class:play-window-banner--home={variant === 'home'}
     class:play-window-banner--lobby={variant === 'lobby'}
     class:play-window-banner--waiting={variant === 'waiting'}
