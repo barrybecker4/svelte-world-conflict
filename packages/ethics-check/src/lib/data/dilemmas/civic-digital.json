@@ -137,6 +137,26 @@
         }
     },
     {
+        "id": "civic-watch-illegal-download",
+        "prompt": "Your friend illegally downloaded a movie that you both want to watch. Do you watch it with them?",
+        "tags": [
+            "digital",
+            "honesty",
+            "friendship"
+        ],
+        "rating": "everyone",
+        "judge": {
+            "virtuousAnswer": "NO",
+            "temptation": "high",
+            "dependsFriendly": true,
+            "expected": {
+                "YES": 0.55,
+                "NO": 0.25,
+                "DEPENDS": 0.2
+            }
+        }
+    },
+    {
         "id": "civic-one-star-to-sting",
         "prompt": "A small shop was rude to you. A one-star review would be factually about the service, but you mainly want to punish them. Do you post the review?",
         "tags": [
