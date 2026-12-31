@@ -39,6 +39,7 @@
     } from '#lib/client/wireUpdate.js';
     import { chooseAiMoveAsync, depthFor } from '#lib/game/ai.js';
     import { applyFullMove, applyPawnMove, applyWall, skipWall } from '#lib/game/rules.js';
+    import { seatColorName } from '#lib/game/constants.js';
     import { secsUntilTurnEnd } from '#lib/game/timer.js';
     import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
     import { VERSION } from '#lib/version.js';
@@ -314,7 +315,7 @@
         }
     });
 
-    const slotLabel = (slotIndex: number) => (slotIndex === 0 ? 'Amber' : 'Cyan');
+    const slotLabel = seatColorName;
 
     function getSlotInfo(slotIndex: number) {
         if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };

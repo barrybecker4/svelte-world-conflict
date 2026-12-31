@@ -7,7 +7,7 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '#lib/GameApiClient.js';
     import { WEBSOCKET_CONFIG } from '#lib/websocket-config.js';
-    import { PLAYER_COLORS } from '#lib/game/constants.js';
+    import { PLAYER_COLORS, seatColorName } from '#lib/game/constants.js';
     import type { GameRecord } from '#lib/game/types.js';
     
     
@@ -52,7 +52,7 @@
         joinMode: 'slots',
         hostCanStartWithOpenSlots: false,
         
-        slotLabel: slotIndex => (slotIndex === 0 ? 'Green' : 'Orange'),
+        slotLabel: seatColorName,
         
         settingsLine: game => ({ prefix: 'Board', text: 'Pawn race with walls' }),
         copy: {

@@ -1,3 +1,4 @@
+import { seatColorName } from '#lib/game/constants.js';
 import type { BarricadeState, GameRecord } from '#lib/game/types.js';
 
 export function formatTurnStatus(
@@ -10,7 +11,7 @@ export function formatTurnStatus(
         return `${winner?.name ?? 'Player'} wins`;
     }
     const actor = players.find(p => p.slotIndex === state.currentPlayer);
-    const name = actor?.name || (state.currentPlayer === 0 ? 'Amber' : 'Cyan');
+    const name = actor?.name || seatColorName(state.currentPlayer);
     if (state.phase === 'wall') {
         if (mySlotIndex === state.currentPlayer) {
             return `${name} places a wall. Press Escape to skip the wall and end your turn.`;
