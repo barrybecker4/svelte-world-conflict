@@ -5,9 +5,10 @@
     import {
         boardLayoutKey,
         cellFromPointer,
-        findPawnAt,
+        findPawnsAt,
         homeOwnerAt,
         isDestinationCell,
+        orderPawnsForDisplay,
         wallHitStyle
     } from './boardModel';
     import { BOARD_GAP, BOARD_PAD, fitCellSize } from './boardFit';
@@ -116,8 +117,14 @@
             !suppressPulse
     );
 
+    function pawnsAt(r: number, c: number) {
+        return orderPawnsForDisplay(findPawnsAt(position.pawns, r, c), position.winner);
+    }
+
+    /** Prefer the current seat's pawn when two share a cell (win stack). */
     function pawnAt(r: number, c: number) {
-        return findPawnAt(position.pawns, r, c);
+        const stacked = findPawnsAt(position.pawns, r, c);
+        return stacked.find(p => p.seat === seat) ?? stacked[0] ?? null;
     }
 
     function isDest(r: number, c: number): boolean {
@@ -230,12 +237,15 @@
 >
     {#each rows as r (r)}
         {#each cols as c (c)}
-            {@const pawn = pawnAt(r, c)}
+            {@const cellPawns = pawnsAt(r, c)}
+            {@const pawn = cellPawns.find(p => p.seat === seat) ?? cellPawns[0] ?? null}
             {@const home = homeOwnerAt(r, c)}
+            {@const dest = isDest(r, c)}
             <button
                 type="button"
                 class="cell"
-                class:dest={isDest(r, c)}
+                class:dest={dest}
+                class:dest-occupied={dest && cellPawns.length > 0}
                 class:hot={hover?.r === r && hover?.c === c}
                 class:mine={pawn?.seat === seat && interactive && position.phase === 'pawn'}
                 class:home-amber={home === 0}
@@ -246,24 +256,31 @@
                 style:top="{pad + r * step}px"
                 style:width="{cell}px"
                 style:height="{cell}px"
-                aria-label={pawn ? `Pawn of seat ${pawn.seat + 1}` : `Square ${r + 1}, ${c + 1}`}
+                aria-label={cellPawns.length
+                    ? `Pawns of seats ${cellPawns.map(p => p.seat + 1).join(' and ')}`
+                    : `Square ${r + 1}, ${c + 1}`}
                 onpointerdown={e => onCellPointerDown(e, r, c)}
                 onclick={() => clickCell(r, c)}
             >
-                {#if pawn}
+                {#each cellPawns as cellPawn, stackIndex ( `${cellPawn.seat}-${cellPawn.index}` )}
                     <span
                         class="pawn"
-                        class:amber={pawn.seat === 0}
-                        class:cyan={pawn.seat === 1}
-                        class:lifted={drag?.moved === true && drag.index === pawn.index && pawn.seat === seat}
-                        class:pulse={showPulse && pawn.seat === seat}
+                        class:amber={cellPawn.seat === 0}
+                        class:cyan={cellPawn.seat === 1}
+                        class:stacked={cellPawns.length > 1}
+                        class:stack-back={cellPawns.length > 1 && stackIndex === 0}
+                        class:stack-front={cellPawns.length > 1 && stackIndex === cellPawns.length - 1}
+                        class:lifted={drag?.moved === true &&
+                            drag.index === cellPawn.index &&
+                            cellPawn.seat === seat}
+                        class:pulse={showPulse && cellPawn.seat === seat}
                         class:traveling={travel !== null &&
-                            pawn.seat === travel.seat &&
+                            cellPawn.seat === travel.seat &&
                             travel.from.r === r &&
                             travel.from.c === c}
-                        data-testid="pawn-{pawn.seat}-{pawn.index}"
+                        data-testid="pawn-{cellPawn.seat}-{cellPawn.index}"
                     ></span>
-                {/if}
+                {/each}
             </button>
         {/each}
     {/each}
@@ -417,12 +434,22 @@
         position: absolute;
         left: 50%;
         top: 50%;
+        z-index: 4;
         width: 6px;
         height: 6px;
         transform: translate(-50%, -50%);
         border-radius: 999px;
         background: color-mix(in srgb, var(--game-accent-soft) 50%, transparent);
         pointer-events: none;
+    }
+    .cell.dest.dest-occupied {
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--game-accent-soft) 85%, transparent);
+    }
+    .cell.dest.dest-occupied::after {
+        width: 10px;
+        height: 10px;
+        background: color-mix(in srgb, var(--game-accent-soft) 90%, white);
+        box-shadow: 0 0 0 2px color-mix(in srgb, #0f172a 70%, transparent);
     }
     .cell.dest.hot {
         background: color-mix(in srgb, var(--game-accent) 18%, transparent);
@@ -431,6 +458,10 @@
         width: 8px;
         height: 8px;
         background: color-mix(in srgb, var(--game-accent-soft) 75%, transparent);
+    }
+    .cell.dest.dest-occupied.hot::after {
+        width: 12px;
+        height: 12px;
     }
     .cell.selected {
         outline: 2px solid var(--game-accent);
@@ -451,6 +482,23 @@
         border-radius: 999px;
         box-shadow: inset 0 0 0 2px rgba(15, 23, 42, 0.45);
         pointer-events: none;
+    }
+    .pawn.stacked {
+        position: absolute;
+        width: calc(var(--pawn, 22px) * 0.88);
+        height: calc(var(--pawn, 22px) * 0.88);
+    }
+    .pawn.stack-back {
+        left: 18%;
+        top: 18%;
+        z-index: 2;
+    }
+    .pawn.stack-front {
+        right: 14%;
+        bottom: 14%;
+        left: auto;
+        top: auto;
+        z-index: 3;
     }
     .pawn.pulse::after {
         content: '';
