@@ -14,7 +14,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'On your turn, move one of your pawns <strong>1 or 2 squares orthogonally</strong> (up, down, left, or right).',
             'You may instead move <strong>1 square diagonally</strong> when at least one elbow is open: one of the two two-step paths around the corner is clear.',
-            'You cannot land on another pawn, except an opponent pawn that is already standing on your home.'
+            'You cannot land on another pawn, except an opponent pawn that is already standing on an opponent home — landing there wins immediately.'
         ]
     },
     {

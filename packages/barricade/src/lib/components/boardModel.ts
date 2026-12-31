@@ -3,14 +3,29 @@ import type { BarricadeState, Cell, Wall } from '#lib/game/types.js';
 
 export type PawnRef = { seat: 0 | 1; index: 0 | 1 };
 
-export function findPawnAt(pawns: BarricadeState['pawns'], r: number, c: number): PawnRef | null {
+export function findPawnsAt(pawns: BarricadeState['pawns'], r: number, c: number): PawnRef[] {
+    const found: PawnRef[] = [];
     for (const seat of [0, 1] as const) {
         for (const index of [0, 1] as const) {
             const pawn = pawns[seat][index];
-            if (pawn.r === r && pawn.c === c) return { seat, index };
+            if (pawn.r === r && pawn.c === c) found.push({ seat, index });
         }
     }
-    return null;
+    return found;
+}
+
+export function findPawnAt(pawns: BarricadeState['pawns'], r: number, c: number): PawnRef | null {
+    return findPawnsAt(pawns, r, c)[0] ?? null;
+}
+
+/** Draw order: non-winners first so the winning pawn paints on top when stacked. */
+export function orderPawnsForDisplay(pawns: PawnRef[], winner: 0 | 1 | null): PawnRef[] {
+    if (pawns.length <= 1 || winner === null) return pawns;
+    return [...pawns].sort((a, b) => {
+        if (a.seat === winner && b.seat !== winner) return 1;
+        if (b.seat === winner && a.seat !== winner) return -1;
+        return a.seat - b.seat || a.index - b.index;
+    });
 }
 
 export function homeOwnerAt(r: number, c: number): 0 | 1 | null {

@@ -58,6 +58,18 @@ describe('pawn moves', () => {
         expect(next.phase).toBe('done');
     });
 
+    it('lists and wins on an occupied opponent home (defender still on that home)', () => {
+        const state = createInitialState();
+        // Seat 1 remains on home (3,3); seat 0 steps onto it from (4,3).
+        state.pawns[0][0] = { r: 4, c: 3 };
+        expect(hasCell(legalPawnDestinations(state, { r: 4, c: 3 }), 3, 3)).toBe(true);
+        const next = applyPawnMove(state, { r: 4, c: 3 }, { r: 3, c: 3 });
+        expect(next.winner).toBe(0);
+        expect(next.phase).toBe('done');
+        expect(next.pawns[0][0]).toEqual({ r: 3, c: 3 });
+        expect(next.pawns[1][0]).toEqual({ r: 3, c: 3 });
+    });
+
     it('ends the turn when every wall slot is blocked', () => {
         const state = sealExcept({ r: 9, c: 3 });
         expect(hasLegalWall(state)).toBe(false);
