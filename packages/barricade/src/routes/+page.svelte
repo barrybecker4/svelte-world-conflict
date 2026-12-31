@@ -26,7 +26,7 @@
         HOME_BACKGROUND_GRADIENT,
         HOME_BACKGROUND_IMAGE
     } from '#lib/config/gameBranding.js';
-    import { PLAYER_COLORS } from '#lib/game/constants.js';
+    import { PLAYER_COLORS, seatColorName } from '#lib/game/constants.js';
     import { TUTORIAL_CARDS } from '#lib/tutorialContent.js';
     import { VERSION } from '#lib/version.js';
     import LegalFooter from '#lib/components/shared/LegalFooter.svelte';
@@ -34,7 +34,7 @@
     let { data } = $props();
 
     const storage = createClientStorage({ prefix: 'bar_' });
-    const slotLabel = (slotIndex: number) => (slotIndex === 0 ? 'Amber' : 'Cyan');
+    const slotLabel = seatColorName;
 
     type View = 'home' | 'lobby' | 'configure';
 

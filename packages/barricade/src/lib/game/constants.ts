@@ -1,5 +1,12 @@
-/** Seat 0 = greenish, seat 1 = orangish (also used in app.css --player-*-color). */
-export const PLAYER_COLORS = ['#4ade80', '#fb923c'];
+/** Seat 0 = green, seat 1 = orange (also used in app.css --player-*-color). */
+export const PLAYER_COLORS = ['#4ade80', '#fb923c'] as const;
+
+/** Display names for seats — must match PLAYER_COLORS and UI copy everywhere. */
+export const PLAYER_COLOR_NAMES = ['Green', 'Orange'] as const;
+
+export function seatColorName(slotIndex: number): string {
+    return PLAYER_COLOR_NAMES[slotIndex === 0 ? 0 : 1];
+}
 
 /** Default seconds per full turn (pawn + wall). */
 export const DEFAULT_TURN_SECONDS = 60;

@@ -6,7 +6,8 @@
         DEFAULT_TURN_SECONDS,
         MAX_TURN_SECONDS,
         MIN_TURN_SECONDS,
-        TURN_SECONDS_STEP
+        TURN_SECONDS_STEP,
+        seatColorName
     } from '#lib/game/constants.js';
     import { formatTimer } from '#lib/game/timer.js';
     import {
@@ -54,7 +55,8 @@
     }
 
     function slotTitle(idx: number) {
-        return idx === 0 ? 'Amber — moves first' : 'Cyan — moves second';
+        const order = idx === 0 ? 'moves first' : 'moves second';
+        return `${seatColorName(idx)} — ${order}`;
     }
 
     function summaryFor(s: LocalSlot) {
