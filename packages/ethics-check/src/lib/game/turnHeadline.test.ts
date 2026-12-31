@@ -57,17 +57,17 @@ describe('turnHeadline', () => {
     });
 
     it('offers the challenge to the asker first', () => {
-        expect(headlineFor(ALICE, 'CHALLENGE_WINDOW').headline).toBe('Do you believe Bob?');
-        expect(headlineFor(CAROL, 'CHALLENGE_WINDOW').rule).toBe('Waiting for Alice to challenge or pass.');
+        expect(headlineFor(ALICE, 'CHALLENGE_WINDOW').headline).toBe("Do you accept Bob's answer?");
+        expect(headlineFor(CAROL, 'CHALLENGE_WINDOW').rule).toBe('Waiting for Alice to challenge or accept.');
         expect(headlineFor(BOB, 'CHALLENGE_WINDOW').headline).toBe('Will anyone challenge you?');
     });
 
     it('offers the challenge to the others once the asker has passed', () => {
         const passed = { askerPassedChallenge: true, challengePassedSlots: [ALICE] };
-        expect(headlineFor(CAROL, 'CHALLENGE_WINDOW', passed).headline).toBe('Do you believe Bob?');
+        expect(headlineFor(CAROL, 'CHALLENGE_WINDOW', passed).headline).toBe("Do you accept Bob's answer?");
         expect(headlineFor(ALICE, 'CHALLENGE_WINDOW', passed)).toMatchObject({
-            kicker: 'You passed',
-            rule: 'Waiting for Carol to challenge or pass.'
+            kicker: 'You accepted',
+            rule: 'Waiting for Carol to challenge or accept.'
         });
     });
 
@@ -75,7 +75,7 @@ describe('turnHeadline', () => {
         const matched = { matched: true, askerPassedChallenge: true, challengePassedSlots: [ALICE] };
         expect(headlineFor(ALICE, 'CHALLENGE_WINDOW', matched)).toMatchObject({
             headline: "It's a match!",
-            rule: 'Waiting for Carol to challenge or pass.',
+            rule: 'Waiting for Carol to challenge or accept.',
             tone: 'match'
         });
     });

@@ -23,7 +23,7 @@
     />
 {:else}
     <div class="row">
-        <ActionButton disabled={busy} data-testid="pass-challenge" onclick={onPass}>Pass</ActionButton>
+        <ActionButton disabled={busy} data-testid="pass-challenge" onclick={onPass}>Accept</ActionButton>
         <ActionButton disabled={busy} data-testid="open-challenge" onclick={() => (explaining = true)}>
             Challenge
         </ActionButton>

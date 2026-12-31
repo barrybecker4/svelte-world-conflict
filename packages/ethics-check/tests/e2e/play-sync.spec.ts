@@ -43,9 +43,12 @@ test.describe('Ethics Check play sync', () => {
             await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 10_000 });
             await expect(page1.getByTestId('miss-x')).toBeVisible({ timeout: 5_000 });
             await expect(page1.getByTestId('match-check')).toHaveCount(0);
-            await expect(page1.getByTestId('turn-headline')).toHaveText(`Do you believe ${TEST_PLAYERS.PLAYER2}?`, {
-                timeout: 5_000
-            });
+            await expect(page1.getByTestId('turn-headline')).toHaveText(
+                `Do you accept ${TEST_PLAYERS.PLAYER2}'s answer?`,
+                {
+                    timeout: 5_000
+                }
+            );
             await expect(page1.getByTestId('my-reply')).toHaveCount(0);
             await expect(page2.getByTestId('my-reply')).toBeVisible();
             await expect(page2.getByTestId('my-reply')).not.toHaveText('Hidden');
@@ -106,7 +109,7 @@ test.describe('Ethics Check play sync', () => {
             await page2.getByRole('button', { name: judgeMiss, exact: true }).click();
 
             await expect(page1.getByTestId('game-phase')).toHaveText('Challenge window', { timeout: 10_000 });
-            await expect(page1.getByTestId('pass-challenge')).toBeVisible({ timeout: 5_000 });
+            await expect(page1.getByTestId('pass-challenge')).toHaveText('Accept', { timeout: 5_000 });
             await page1.getByRole('button', { name: 'Challenge', exact: true }).click();
             await page1.locator('textarea').fill('That does not sound sincere');
             await page1.getByRole('button', { name: 'Submit challenge' }).click();

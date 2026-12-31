@@ -17,7 +17,7 @@ export interface TurnHeadlineContext {
     state: EthicsGameState;
     mySlot: number;
     nameOf: (slot: number) => string;
-    /** Players who can still challenge or pass. */
+    /** Players who can still challenge or accept. */
     waitingChallengerNames: string[];
     /** Set while the card animation plays, so the result is read before the next step appears. */
     showResultOf: ResolvedTurnSnapshot | null;
@@ -126,7 +126,7 @@ function challengeHeadline(
     if (isMyChallengeTurn(playUiContext(state, mySlot))) {
         return {
             kicker,
-            headline: `Do you believe ${nameOf(answerer)}?`,
+            headline: `Do you accept ${nameOf(answerer)}'s answer?`,
             rule: `If you challenge, ${decider}. The loser takes a card from the winner.`
         };
     }
@@ -141,7 +141,7 @@ function challengeHeadline(
     const hand = state.hands[String(mySlot)];
     const lastCard = Array.isArray(hand) && hand.length === 1;
     return {
-        kicker: passed ? 'You passed' : kicker,
+        kicker: passed ? 'You accepted' : kicker,
         headline: `Will anyone challenge ${nameOf(answerer)}?`,
         rule: lastCard ? `${waiting} You can't challenge with one card left.` : waiting
     };

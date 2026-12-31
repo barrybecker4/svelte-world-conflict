@@ -35,8 +35,12 @@ Required written explanation when the answer is Depends.
 _Avoid_: excuse (prefer reason)
 
 **Challenge**:
-Claim that the Answering player was not honest, with a written **Challenge reason**. Eligible players may **Pass** instead of challenging. After a matching Reply, the Asking player does not challenge; other eligible players may still Challenge. After a miss, the Asking player still gets the first chance. When nobody can Challenge, the result stays on screen until the Asking player continues. When only one eligible player still needs to challenge or pass, they have **20 seconds** before the game auto-passes them and continues.
+Claim that the Answering player was not honest, with a written **Challenge reason**. Eligible players may **Accept** instead of challenging. After a matching Reply, the Asking player does not challenge; other eligible players may still Challenge. After a miss, the Asking player still gets the first chance. When nobody can Challenge, the result stays on screen until the Asking player continues. When only one eligible player still needs to challenge or accept, they have **20 seconds** before the game auto-accepts them and continues.
 _Avoid_: accuse
+
+**Accept**:
+Let the Answering player's answer stand without challenging it. The opposite of **Challenge** in the challenge window.
+_Avoid_: Pass
 
 **Defense**:
 Written reply from the Answering player during a Challenge.

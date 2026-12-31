@@ -3,7 +3,7 @@
 
     interface Props {
         headline: TurnHeadline;
-        /** Seconds until the last undecided player passes automatically. */
+        /** Seconds until the last undecided player accepts automatically. */
         autoPassSeconds: number | null;
     }
 
@@ -19,7 +19,7 @@
         <p class="rule" data-testid="turn-rule">
             {headline.rule}
             {#if autoPassSeconds !== null}
-                <span class="timer">Auto-pass in {autoPassSeconds}s.</span>
+                <span class="timer">Auto-accept in {autoPassSeconds}s.</span>
             {/if}
         </p>
     {/if}

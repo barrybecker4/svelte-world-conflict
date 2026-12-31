@@ -12,6 +12,6 @@ describe('formatNameList', () => {
 
 describe('waitingToChallengeOrPass', () => {
     it('builds the waiting status sentence', () => {
-        expect(waitingToChallengeOrPass(['Alex'])).toBe('Waiting for Alex to challenge or pass');
+        expect(waitingToChallengeOrPass(['Alex'])).toBe('Waiting for Alex to challenge or accept');
     });
 });

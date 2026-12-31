@@ -7,5 +7,5 @@ export function formatNameList(names: string[]): string {
 }
 
 export function waitingToChallengeOrPass(names: string[]): string {
-    return `Waiting for ${formatNameList(names)} to challenge or pass`;
+    return `Waiting for ${formatNameList(names)} to challenge or accept`;
 }
