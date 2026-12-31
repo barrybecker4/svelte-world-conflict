@@ -31,6 +31,7 @@
     import { stepTurnExpiry } from '#lib/client/turnExpiry.js';
     import { formatTurnStatus } from '#lib/client/turnStatus.js';
     import { shouldCelebrateLiveWin } from '#lib/client/liveWin.js';
+    import { optimisticTurnEndsAt } from '#lib/client/optimisticTurnEndsAt.js';
     import {
         isStaleWireUpdate,
         resignedBarricade,
@@ -249,13 +250,26 @@
     function stageLocalBarricade(next: BarricadeState) {
         noteLiveWin(next);
         heardKey = changeKey(next);
+        const prev = barricade;
         barricade = next;
+        if (!game) return;
+
+        const nextEndsAt = optimisticTurnEndsAt(prev, next, game, Date.now());
         if (next.winner !== null) {
             phase = 'completed';
-            if (game?.status === 'ACTIVE') {
+            if (game.status === 'ACTIVE') {
                 game = { ...game, status: 'COMPLETED', barricade: next, turnEndsAt: null };
+            } else {
+                game = { ...game, barricade: next, turnEndsAt: null };
             }
+            return;
         }
+
+        game = {
+            ...game,
+            barricade: next,
+            ...(nextEndsAt !== undefined ? { turnEndsAt: nextEndsAt } : {})
+        };
     }
 
     function shouldSkipIncomingRecord(data: GameRecord, silent: boolean): boolean {
