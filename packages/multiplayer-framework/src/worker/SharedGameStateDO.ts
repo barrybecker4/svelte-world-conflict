@@ -7,6 +7,7 @@ import type { WebSocketServerEnv } from './WebSocketServer';
  * Storage keys: record:${gameId}, record:${gameId}_meta. Scoped room codes use the room_codes table.
  * When a game is completed or deleted, DELETE /state?gameId=X removes the key and frees the blob,
  * avoiding accumulation of old game state in local dev (where DO instances are not evicted).
+ * A delayed delete is carried out by the alarm.
  */
 export class SharedGameStateDO {
     private readonly store: GameStateStore;
@@ -20,5 +21,9 @@ export class SharedGameStateDO {
     async fetch(request: Request): Promise<Response> {
         if (new URL(request.url).pathname === '/room-code') return this.roomCodes.handleRequest(request);
         return this.store.handleRequest(request);
+    }
+
+    async alarm(): Promise<void> {
+        await this.store.purgeExpired();
     }
 }

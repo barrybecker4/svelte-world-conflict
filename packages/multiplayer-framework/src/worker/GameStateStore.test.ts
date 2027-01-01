@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { GameStateStore, RECORD_KEY_PREFIX } from './GameStateStore';
 
 const GAME_ID = 'game1';
@@ -23,6 +23,20 @@ class MockDurableObjectStorage {
 
     async delete(key: string): Promise<boolean> {
         return this.storage.delete(key);
+    }
+
+    alarmAt: number | null = null;
+
+    async list<T = unknown>({ prefix }: { prefix: string }): Promise<Map<string, T>> {
+        return new Map([...this.storage].filter(([key]) => key.startsWith(prefix)) as [string, T][]);
+    }
+
+    async getAlarm(): Promise<number | null> {
+        return this.alarmAt;
+    }
+
+    async setAlarm(when: number): Promise<void> {
+        this.alarmAt = when;
     }
 
     // Helper for testing
@@ -365,6 +379,81 @@ describe('GameStateStore', () => {
             const headers = Object.fromEntries((response.headers as Headers).entries());
 
             expect(headers['access-control-allow-origin']).toBe('*');
+        });
+    });
+
+    describe('handleRequest - delayed DELETE', () => {
+        const NOW = 1_000_000;
+
+        function put(gameRecord: object, gameId = GAME_ID) {
+            return gameStateStore.handleRequest(
+                new Request(stateUrl('/state', gameId), { method: 'PUT', body: JSON.stringify({ gameRecord }) })
+            );
+        }
+
+        function deleteAfter(delayMs: number, gameId = GAME_ID) {
+            return gameStateStore.handleRequest(
+                new Request(`${stateUrl('/state', gameId)}&delayMs=${delayMs}`, { method: 'DELETE' })
+            );
+        }
+
+        beforeEach(() => {
+            vi.useFakeTimers({ now: NOW });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('keeps the record readable until the delay has passed', async () => {
+            await put({ status: 'COMPLETED' });
+            await deleteAfter(5000);
+
+            const response = await gameStateStore.handleRequest(new Request(stateUrl()));
+
+            expect(response.status).toBe(200);
+            expect(storage.alarmAt).toBe(NOW + 5000);
+        });
+
+        it('removes only expired records and re-arms for the next one', async () => {
+            await put({ status: 'COMPLETED' });
+            await put({ status: 'COMPLETED' }, 'game2');
+            await deleteAfter(5000);
+            await deleteAfter(9000, 'game2');
+
+            vi.setSystemTime(NOW + 5000);
+            storage.alarmAt = null;
+            await gameStateStore.purgeExpired();
+
+            expect(await storage.get(RECORD_KEY)).toBeUndefined();
+            expect(await storage.get(META_KEY)).toBeUndefined();
+            expect(await storage.get(`${RECORD_KEY_PREFIX}game2`)).toBeDefined();
+            expect(storage.alarmAt).toBe(NOW + 9000);
+        });
+
+        it('cancels the pending delete when the record is written again', async () => {
+            await put({ status: 'COMPLETED' });
+            await deleteAfter(5000);
+            await put({ status: 'COMPLETED', rematchGameId: 'next' });
+
+            vi.setSystemTime(NOW + 5000);
+            await gameStateStore.purgeExpired();
+
+            expect(await storage.get(RECORD_KEY)).toMatchObject({ rematchGameId: 'next' });
+        });
+
+        it('still rejects a stale write while the record is retained', async () => {
+            await put({ status: 'COMPLETED' });
+            await deleteAfter(5000);
+
+            const response = await gameStateStore.handleRequest(
+                new Request(stateUrl(), {
+                    method: 'PUT',
+                    body: JSON.stringify({ gameRecord: { status: 'ACTIVE' }, expectedLastUpdateAt: NOW - 1 })
+                })
+            );
+
+            expect(response.status).toBe(409);
         });
     });
 

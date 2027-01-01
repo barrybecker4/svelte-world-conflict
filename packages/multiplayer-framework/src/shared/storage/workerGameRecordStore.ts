@@ -165,8 +165,10 @@ export class WorkerGameRecordStore<TRecord extends { lastUpdateAt?: number } = {
         return gameRecord;
     }
 
-    async deleteGame(gameId: string): Promise<void> {
-        const url = this.stateUrl(gameId);
+    /** With `delayMs` the record stays readable that long before the worker drops it. */
+    async deleteGame(gameId: string, options: { delayMs?: number } = {}): Promise<void> {
+        const delayQuery = options.delayMs ? `&delayMs=${options.delayMs}` : '';
+        const url = this.stateUrl(gameId) + delayQuery;
 
         const res = await fetch(url, {
             method: 'DELETE',

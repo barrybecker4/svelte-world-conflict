@@ -71,4 +71,16 @@ describe('WorkerGameRecordStore', () => {
         const store = createWorkerGameRecordStore({ websocketConfig: config, useLocal: false });
         await expect(store.deleteGame('g1')).resolves.toBeUndefined();
     });
+
+    it('deleteGame passes a requested delay to the worker', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({ status: 200, ok: true });
+        vi.stubGlobal('fetch', fetchMock);
+
+        const store = createWorkerGameRecordStore({ websocketConfig: config, useLocal: false });
+        await store.deleteGame('g1', { delayMs: 5000 });
+        await store.deleteGame('g2');
+
+        const urls = fetchMock.mock.calls.map(call => new URL(call[0] as string).search);
+        expect(urls).toEqual(['?gameId=g1&delayMs=5000', '?gameId=g2']);
+    });
 });
