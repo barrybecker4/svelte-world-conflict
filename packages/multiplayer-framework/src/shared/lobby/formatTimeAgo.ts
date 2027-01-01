@@ -10,7 +10,7 @@ export function formatTimeAgo(timestamp: number): string {
     if (seconds < 5) return 'Just now';
     if (seconds < 15) return '10 seconds ago';
     if (seconds < 40) return '30 seconds ago';
-    if (seconds < 90) return `1 minute ago`;
+    if (seconds < 120) return '1 minute ago';
     if (minutes < 60) return `${minutes} minutes ago`;
 
     const hours = Math.floor(minutes / 60);

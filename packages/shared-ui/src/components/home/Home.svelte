@@ -149,6 +149,8 @@
     .hero {
         text-align: center;
         margin-bottom: 1.5rem;
+        /* Clears the absolutely positioned "All games" link above the title. */
+        padding-top: 2.25rem;
     }
 
     .hero h1 {

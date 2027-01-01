@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { pluralize } from 'shared-ui';
     import type { Player } from '#lib/game/types.js';
 
     interface Props {
@@ -32,7 +33,7 @@
     {#each rows as r (r.slotIndex)}
         <div class="row">
             <span class="name" class:self={mySlotIndex === r.slotIndex} title={r.name}>{r.name}</span>
-            <div class="track" title="{r.points} points total">
+            <div class="track" title="{pluralize(r.points, 'point')} total">
                 <div class="fill" style="width: {r.barPct}%; background-color: {r.color};"></div>
             </div>
             <span class="pts">{r.points}</span>

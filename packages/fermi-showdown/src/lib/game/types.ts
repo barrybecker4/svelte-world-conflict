@@ -78,7 +78,7 @@ export interface FermiGameState {
     questionDeckIds: string[];
     /** During DISCUSSION: occupying players who tapped "Ready to Reveal" (slot index string → true). */
     readyToRevealAck?: Record<string, true>;
-    /** During REVEAL: occupying players who tapped "Done dwelling" (slot index string → true). */
+    /** During REVEAL: occupying players who tapped "Ready to Continue" (slot index string → true). */
     revealDwellAck?: Record<string, true>;
 }
 
