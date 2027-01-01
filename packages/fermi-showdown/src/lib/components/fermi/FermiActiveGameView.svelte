@@ -169,6 +169,7 @@
             unit={game.fermi.currentQuestion.unit}
             roundBreakdown={game.fermi.lastRoundBreakdown?.bySlot ?? null}
             cumulativeScores={game.fermi.scores}
+            mySlotIndex={session.mySlotIndex}
         />
         <section class="answer-section" aria-labelledby="answer-heading">
             <h3 id="answer-heading" class="answer-section-title">Answer</h3>
