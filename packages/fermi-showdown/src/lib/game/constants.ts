@@ -31,3 +31,6 @@ export const DISCUSSION_MS = 20_000;
 export const REVEAL_DWELL_MS = 20_000;
 /** No pause between rounds; the next question appears as soon as the reveal phase ends. */
 export const BETWEEN_ROUNDS_MS = 0;
+
+/** How long a finished game stays in the Shared store; must outlast KV propagation to other edges. */
+export const COMPLETED_RETENTION_MS = 5 * 60_000;

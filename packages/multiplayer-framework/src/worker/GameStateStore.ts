@@ -19,6 +19,8 @@ interface StateKeys {
 export interface GameStateMeta {
     lastUpdateAt: number;
     roomClosed?: boolean;
+    /** Set while a delayed delete is pending; any later write drops it. */
+    expiresAt?: number;
 }
 
 /** Lightweight metadata avoids loading the full record for version and room checks. */
@@ -36,6 +38,7 @@ const META_KEY_SUFFIX = '_meta';
  * - GET /state?gameId=...&meta=1 -> returns { lastUpdateAt } only (avoids loading full record; for memory)
  * - PUT /state?gameId=...      -> body: { gameRecord, expectedLastUpdateAt? }
  * - DELETE /state?gameId=...   -> deletes stored record
+ * - DELETE /state?gameId=...&delayMs=N -> keeps it readable for N ms, then deletes it (DO alarm)
  *
  * When used from SharedGameStateDO, storage keys are record:${gameId} and record:${gameId}_meta
  * so deleting a game frees that key's blob (no accumulation of old game state).
@@ -45,6 +48,7 @@ const STATE_LOG_EVERY_N = 60;
 
 /** Storage key prefix for shared game-state DO (one DO, many keys). */
 export const RECORD_KEY_PREFIX = 'record:';
+const EXPIRY_KEY_PREFIX = 'expiry:';
 
 export function gameStateKeys(gameId: string): StateKeys {
     const storageKey = `${RECORD_KEY_PREFIX}${gameId}`;
@@ -115,7 +119,7 @@ export class GameStateStore {
             }
 
             if (request.method === 'DELETE') {
-                return await this.handleDelete(keys);
+                return await this.handleDelete(keys, Number(url.searchParams.get('delayMs')));
             }
 
             if (request.method === 'PUT') {
@@ -229,7 +233,12 @@ export class GameStateStore {
             meta.roomClosed = true;
             if (!existingMeta?.roomClosed) this.roomCodes?.releaseForState(gameId);
         }
-        await Promise.all([this.storage.put(storageKey, body.gameRecord), this.storage.put(metaKey, meta)]);
+        const writes: Promise<unknown>[] = [
+            this.storage.put(storageKey, body.gameRecord),
+            this.storage.put(metaKey, meta)
+        ];
+        if (existingMeta?.expiresAt) writes.push(this.storage.delete(EXPIRY_KEY_PREFIX + gameId));
+        await Promise.all(writes);
         this.requestCount++;
         const shouldLog = this.requestCount % STATE_LOG_EVERY_N === 0;
         const sizeKB = shouldLog ? Math.round(JSON.stringify(body.gameRecord).length / 1024) : 0;
@@ -249,15 +258,51 @@ export class GameStateStore {
     }
 
     /**
-     * Handle DELETE request - remove game record
+     * Handle DELETE request - remove game record, now or after `delayMs`
      */
-    private async handleDelete({ gameId, storageKey, metaKey }: StateKeys): Promise<Response> {
-        this.roomCodes?.releaseForState(gameId);
-        await Promise.all([this.storage.delete(storageKey), this.storage.delete(metaKey)]);
+    private async handleDelete(keys: StateKeys, delayMs: number): Promise<Response> {
+        this.roomCodes?.releaseForState(keys.gameId);
+        const meta = delayMs > 0 ? await this.storage.get<GameStateMeta>(keys.metaKey) : undefined;
+        if (meta) {
+            await this.scheduleDelete(keys, meta, Date.now() + delayMs);
+        } else {
+            await this.deleteRecord(keys);
+        }
         return new Response(JSON.stringify({ success: true }), {
             status: 200,
             headers: this.corsHeaders
         });
+    }
+
+    private async scheduleDelete({ gameId, metaKey }: StateKeys, meta: GameStateMeta, expiresAt: number) {
+        await Promise.all([
+            this.storage.put(metaKey, { ...meta, expiresAt }),
+            this.storage.put(EXPIRY_KEY_PREFIX + gameId, expiresAt)
+        ]);
+        const alarm = await this.storage.getAlarm();
+        if (alarm === null || alarm > expiresAt) await this.storage.setAlarm(expiresAt);
+    }
+
+    private async deleteRecord({ gameId, storageKey, metaKey }: StateKeys): Promise<void> {
+        await Promise.all([
+            this.storage.delete(storageKey),
+            this.storage.delete(metaKey),
+            this.storage.delete(EXPIRY_KEY_PREFIX + gameId)
+        ]);
+    }
+
+    /** Delete records whose delay has passed and re-arm the alarm for the rest. */
+    async purgeExpired(now = Date.now()): Promise<void> {
+        const pending = await this.storage.list<number>({ prefix: EXPIRY_KEY_PREFIX });
+        let next: number | null = null;
+        for (const [key, expiresAt] of pending) {
+            if (expiresAt <= now) {
+                await this.deleteRecord(gameStateKeys(key.slice(EXPIRY_KEY_PREFIX.length)));
+            } else if (next === null || expiresAt < next) {
+                next = expiresAt;
+            }
+        }
+        if (next !== null) await this.storage.setAlarm(next);
     }
 
     /**

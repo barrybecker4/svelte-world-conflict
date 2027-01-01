@@ -58,7 +58,8 @@ export function pickNewerPending<TGame extends NamedSeatHybridGameRecord>(
 /**
  * Merge KV and DO records for authoritative `loadGame` reads.
  *
- * 1. KV COMPLETED wins (DO may retain stale ACTIVE after finish cleanup).
+ * 1. KV COMPLETED wins over a non-terminal DO (which may retain stale ACTIVE after finish cleanup).
+ *    A DO COMPLETED at least as new wins: KV may not have propagated a later write.
  * 2. DO ACTIVE/COMPLETED wins over non-terminal KV.
  * 3. KV ACTIVE when DO is absent or non-authoritative.
  * 4. PENDING: newer lastUpdateAt; DO preferred on tie (ADR 0015).
@@ -69,7 +70,8 @@ export function mergeNamedSeatKvAndRemote<TGame extends NamedSeatHybridGameRecor
     remoteGame: TGame | null
 ): TGame | null {
     if (kvGame?.status === 'COMPLETED') {
-        return kvGame;
+        const remoteIsCurrent = remoteGame?.status === 'COMPLETED' && remoteGame.lastUpdateAt >= kvGame.lastUpdateAt;
+        return remoteIsCurrent ? remoteGame : kvGame;
     }
 
     if (remoteGame?.status === 'ACTIVE' || remoteGame?.status === 'COMPLETED') {

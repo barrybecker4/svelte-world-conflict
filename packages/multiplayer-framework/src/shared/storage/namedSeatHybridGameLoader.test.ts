@@ -24,6 +24,15 @@ describe('mergeNamedSeatKvAndRemote', () => {
         expect(mergeNamedSeatKvAndRemote(kv, remote)).toBe(kv);
     });
 
+    it('prefers a retained DO COMPLETED that is at least as new as a stale KV COMPLETED', () => {
+        const kv = game('COMPLETED', 100);
+        const newer = game('COMPLETED', 200);
+        const tied = game('COMPLETED', 100);
+        expect(mergeNamedSeatKvAndRemote(kv, newer)).toBe(newer);
+        expect(mergeNamedSeatKvAndRemote(kv, tied)).toBe(tied);
+        expect(mergeNamedSeatKvAndRemote(newer, kv)).toBe(newer);
+    });
+
     it('prefers DO ACTIVE over stale KV PENDING', () => {
         const kv = game('PENDING', 10);
         const remote = game('ACTIVE', 100);

@@ -14,7 +14,7 @@ import {
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '#lib/game/types.js';
-import { STALE_GAME_TIMEOUT_MS } from '#lib/game/constants.js';
+import { COMPLETED_RETENTION_MS, STALE_GAME_TIMEOUT_MS } from '#lib/game/constants.js';
 import { isFermiGameRecord } from '#lib/game/guards.js';
 import { advanceFermiPhases } from '#lib/game/phases.js';
 import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
@@ -187,9 +187,17 @@ export class GameStorage {
 
         if (game.status === 'COMPLETED') {
             const wasAlreadyCompleted = existing?.status === 'COMPLETED';
+            game.lastUpdateAt = Date.now();
+            // KV is eventually consistent, so other players read the result from the Shared store.
+            try {
+                await this.saveRemote(game, existing, expectedLastUpdateAt);
+            } catch (error) {
+                if (error instanceof VersionConflictError) throw error;
+                logger.warn(`[GameStorage] DO save failed for completed ${game.gameId}:`, error);
+            }
             await this.kv.put(key, game);
             try {
-                await this.remote.deleteGame(game.gameId);
+                await this.remote.deleteGame(game.gameId, { delayMs: COMPLETED_RETENTION_MS });
             } catch (error) {
                 logger.warn(`[GameStorage] DO delete failed for completed ${game.gameId}:`, error);
             }
@@ -200,9 +208,18 @@ export class GameStorage {
             return;
         }
 
+        await this.saveRemote(game, existing, expectedLastUpdateAt);
+        await this.kv.delete(key).catch(() => {});
+        await this.syncOpenGamesList(game);
+    }
+
+    private async saveRemote(
+        game: GameRecord,
+        existing: GameRecord | null,
+        expectedLastUpdateAt?: number
+    ): Promise<void> {
         try {
-            const remoteExpectedVersion = isLobbyActivation ? undefined : expectedLastUpdateAt;
-            await this.remote.saveGame(game.gameId, game, remoteExpectedVersion);
+            await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt);
         } catch (error) {
             if (error instanceof Error && (error as { name?: string }).name === 'RemoteVersionConflict') {
                 throw new VersionConflictError(
@@ -214,8 +231,6 @@ export class GameStorage {
             }
             throw error;
         }
-        await this.kv.delete(key).catch(() => {});
-        await this.syncOpenGamesList(game);
     }
 
     async getOpenGames(): Promise<OpenGameInfo[]> {
