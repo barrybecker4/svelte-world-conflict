@@ -61,18 +61,24 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 1rem;
         margin-bottom: 1.75rem;
         padding-bottom: 1rem;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
+    /* Subtitle content sized in percentages (bars, meters) needs a width that does not depend on the headline text. */
     .header-left {
         display: flex;
+        flex: 1;
+        min-width: 0;
         flex-direction: column;
         gap: 0.4rem;
     }
 
     h1 {
+        /* Keeps the gradient fitted to the text rather than the whole column. */
+        align-self: flex-start;
         margin: 0;
         font-size: 1.8rem;
         font-weight: 700;

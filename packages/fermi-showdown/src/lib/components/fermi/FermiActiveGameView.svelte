@@ -43,21 +43,23 @@
             >
         </div>
     {/snippet}
-    <GameInfoHeader
-        {gameId}
-        playerCount={session.joinedCount}
-        maxPlayers={game.maxPlayers}
-        isConnected={session.wsConnected}
-        headline={session.uiPhase === 'completed' ? 'Game over' : 'Fermi Showdown'}
-    >
-        {#snippet subtitle()}
-            <FermiPointsLeaderboard
-                players={game.players}
-                scores={game.fermi.scores}
-                mySlotIndex={session.mySlotIndex}
-            />
-        {/snippet}
-    </GameInfoHeader>
+    <div class="scoreboard-header">
+        <GameInfoHeader
+            {gameId}
+            playerCount={session.joinedCount}
+            maxPlayers={game.maxPlayers}
+            isConnected={session.wsConnected}
+            headline={session.uiPhase === 'completed' ? 'Game over' : 'Fermi Showdown'}
+        >
+            {#snippet subtitle()}
+                <FermiPointsLeaderboard
+                    players={game.players}
+                    scores={game.fermi.scores}
+                    mySlotIndex={session.mySlotIndex}
+                />
+            {/snippet}
+        </GameInfoHeader>
+    </div>
 
     {#if game.fermi.currentQuestion}
         {@const cq = game.fermi.currentQuestion}
@@ -332,6 +334,10 @@
         width: 100%;
         max-width: min(2000px, 100%);
         margin: 0 auto;
+    }
+    .scoreboard-header {
+        width: 100%;
+        max-width: 28rem;
     }
     .err {
         color: #f87171;
