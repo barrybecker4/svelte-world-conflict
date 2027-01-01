@@ -17,6 +17,7 @@ import {
     showStandaloneFooterQuit,
     type FermiUiPhase
 } from './fermiPhaseUi';
+import { fermiResyncDelayMs } from './fermiResync';
 
 const storage = createClientStorage({ prefix: 'fermi_' });
 
@@ -27,6 +28,7 @@ export function useFermiGameSession(getGameId: () => string) {
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let tick = $state(0);
+    let failedLoads = $state(0);
 
     let guess = $state(1000);
     let low = $state(100);
@@ -115,6 +117,7 @@ export function useFermiGameSession(getGameId: () => string) {
             const api = new GameApiClient(gameId);
             const data = await api.getGameState(slot ?? 0);
             if (!isCurrentLoad(seq)) return;
+            failedLoads = 0;
 
             if (data.status === 'PENDING') {
                 game = data;
@@ -161,6 +164,8 @@ export function useFermiGameSession(getGameId: () => string) {
             if (!silent) {
                 error = e instanceof Error ? e.message : 'Failed to load game';
                 uiPhase = 'error';
+            } else if (isCurrentLoad(seq)) {
+                failedLoads++;
             }
         }
     }
@@ -177,6 +182,13 @@ export function useFermiGameSession(getGameId: () => string) {
         onConnectionChange: connected => {
             wsConnected = connected;
         }
+    });
+
+    $effect(() => {
+        const delay = fermiResyncDelayMs({ game, uiPhase, failedLoads, now: Date.now() });
+        if (delay === null) return;
+        const timer = setTimeout(() => void loadGame({ silent: true }), delay);
+        return () => clearTimeout(timer);
     });
 
     async function handleSubmit() {
