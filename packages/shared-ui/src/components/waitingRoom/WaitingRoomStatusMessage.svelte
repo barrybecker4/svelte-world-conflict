@@ -25,7 +25,9 @@
                     {waitingText}
                 {:else}
                     Waiting for <strong>{openSlotsCount} more {openSlotsCount === 1 ? 'player' : 'players'}</strong>.
-                    The game starts when every seat is filled.
+                    {#if !autoStartHint}
+                        The game starts when every seat is filled.
+                    {/if}
                 {/if}
             </span>
         </div>
