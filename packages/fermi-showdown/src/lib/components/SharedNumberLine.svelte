@@ -2,6 +2,7 @@
     import type { Player, Submission } from '#lib/game/types.js';
     import { describeFermiNumber, formatFermiNumber } from '#lib/game/formatNumber.js';
     import { valueToStep } from '#lib/client/logSliderMap.js';
+    import { rangeVerdictText } from '#lib/client/fermi/rangeVerdictText.js';
     import { compareRoundScores, pickRoundLeaderSlot } from '#lib/game/scoring.js';
     import { INTERVAL_ALPHA, INTERVAL_LOSS_SCALE, INTERVAL_MAX } from '#lib/game/scoringSpec.js';
 
@@ -21,7 +22,8 @@
         showTruth,
         unit = undefined,
         roundBreakdown = null,
-        cumulativeScores = null
+        cumulativeScores = null,
+        mySlotIndex = null
     }: {
         axisMin: number;
         axisMax: number;
@@ -34,6 +36,7 @@
         /** When set during reveal, scores and “why” copy render inside each player card. */
         roundBreakdown?: Record<string, RoundRow> | null;
         cumulativeScores?: Record<string, number> | null;
+        mySlotIndex?: number | null;
     } = $props();
 
     function withUnit(formatted: string): string {
@@ -113,10 +116,10 @@
                 <p>
                     <strong>Reveal.</strong>
                     Each card shows <strong>accuracy</strong> (point estimate) and <strong>interval</strong> points
-                    (log-Winkler score at α = {INTERVAL_ALPHA} for your 90% band). Lower Winkler loss S (orders of magnitude
-                    on the log scale) → more interval points (up to {INTERVAL_MAX}). The <strong>gold beam</strong> is the
-                    true answer — narrower bands that still contain it score higher; very wide bands have high loss and few
-                    interval points.
+                    (log-Winkler score at α = {INTERVAL_ALPHA} for that player's 90% band). Lower Winkler loss S (orders of
+                    magnitude on the log scale) → more interval points (up to {INTERVAL_MAX}). The
+                    <strong>gold beam</strong> is the true answer — narrower bands that still contain it score higher; very
+                    wide bands have high loss and few interval points.
                 </p>
             {:else}
                 <p>
@@ -211,10 +214,10 @@
                                         —
                                     {/if}
                                     {#if tIn}
-                                        <span class="verdict-yes">Answer hits your range</span>
+                                        <span class="verdict-yes">{rangeVerdictText(true, p, mySlotIndex)}</span>
                                         (gold line through the band; tighter band → lower S).
                                     {:else}
-                                        <span class="verdict-no">Answer misses your range</span>
+                                        <span class="verdict-no">{rangeVerdictText(false, p, mySlotIndex)}</span>
                                     {/if}
                                 </p>
                             {/if}
