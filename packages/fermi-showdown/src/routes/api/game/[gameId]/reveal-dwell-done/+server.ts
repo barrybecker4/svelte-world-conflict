@@ -34,7 +34,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                         return {
                             ok: false,
                             status: 400,
-                            error: 'Reveal dwell can only be acknowledged during reveal'
+                            error: 'You can only continue during the reveal'
                         };
                     }
                     return { ok: false, status: 400, error: 'Invalid player slot' };

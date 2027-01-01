@@ -81,7 +81,7 @@ export class GameApiClient {
         return postJsonRejectingConflict(
             `/api/game/${this.gameId}/reveal-dwell-done`,
             { playerSlotIndex },
-            'done dwelling'
+            'continue after reveal'
         );
     }
 

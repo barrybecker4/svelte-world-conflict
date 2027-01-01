@@ -198,11 +198,11 @@
                 <div class="primary-quit-main">
                     {#if session.revealDwellDoneByMe}
                         <p class="dwell-wait meta primary-quit-main-text">
-                            You're done dwelling — advance when everyone finishes or when the last player's timer runs
-                            out.
+                            You're ready to continue — the game will advance when everyone is ready or when the last
+                            player's timer runs out.
                         </p>
                     {:else}
-                        <Button variant="secondary" onclick={session.handleRevealDwellDone}>Done dwelling</Button>
+                        <Button variant="secondary" onclick={session.handleRevealDwellDone}>Ready to Continue</Button>
                     {/if}
                 </div>
                 <div class="primary-quit-aside">

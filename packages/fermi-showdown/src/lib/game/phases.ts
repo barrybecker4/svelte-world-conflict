@@ -48,7 +48,7 @@ export function countOccupiedPendingSubmissions(game: GameRecord): number {
     return n;
 }
 
-/** Occupied humans who have not yet acknowledged "Done dwelling" during REVEAL. */
+/** Occupied humans who have not yet acknowledged "Ready to Continue" during REVEAL. */
 export function countRevealDwellUnacked(game: GameRecord): number {
     const f = game.fermi;
     const ack = f.revealDwellAck ?? {};

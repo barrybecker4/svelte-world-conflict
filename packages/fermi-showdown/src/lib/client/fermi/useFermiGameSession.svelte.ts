@@ -214,7 +214,7 @@ export function useFermiGameSession(getGameId: () => string) {
             await api.revealDwellDone(mySlotIndex);
             await loadGame({ silent: true });
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Could not acknowledge dwelling';
+            error = e instanceof Error ? e.message : 'Could not mark you ready to continue';
         }
     }
 

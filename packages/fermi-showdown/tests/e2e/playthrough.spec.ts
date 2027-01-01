@@ -18,7 +18,7 @@ test.describe('Playthrough @prod-playthrough', () => {
         await page.getByRole('button', { name: 'Submit estimate' }).click();
 
         const ready = page.getByRole('button', { name: 'Ready to Reveal' });
-        const dwell = page.getByRole('button', { name: 'Done dwelling' });
+        const dwell = page.getByRole('button', { name: 'Ready to Continue' });
         const winner = page.locator('.game-over-winner');
         await expect(ready.or(dwell).or(winner)).toBeVisible({ timeout: 15000 });
         if (await ready.isVisible()) {
