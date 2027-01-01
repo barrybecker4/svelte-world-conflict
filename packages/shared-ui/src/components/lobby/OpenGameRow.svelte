@@ -4,6 +4,7 @@
     import CopyToClipboardButton from '../ui/CopyToClipboardButton.svelte';
     import { formatTimeAgo, type BaseSlotInfo } from '../../utils/slotUtils';
     import { buildRoomInviteUrl } from '../../utils/inviteLink';
+    import { pluralize } from '../../utils/pluralize';
 
     interface OpenGame {
         gameId: string;
@@ -112,7 +113,7 @@
             <span class="meta-sep" aria-hidden="true">·</span>
             <span class="game-details">
                 <span class="player-count">
-                    {game.playerCount}/{game.maxPlayers} players
+                    {game.playerCount}/{pluralize(game.maxPlayers, 'player')}
                 </span>
                 <span class="separator">•</span>
                 <span class="game-age">

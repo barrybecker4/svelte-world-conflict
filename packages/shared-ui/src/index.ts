@@ -131,6 +131,7 @@ export type {
 export * from './utils/currencyScaleTooltip';
 export * from './utils/satoshiUnitTooltip';
 export * from './utils/slotUtils';
+export { pluralize } from './utils/pluralize';
 export { getLobbySlotInfo } from './utils/lobbySlotInfo';
 export { getWaitingRoomSlotInfo, type WaitingRoomSlotInfo } from './utils/waitingRoomSlotInfo';
 export * from './utils/browserDetection';

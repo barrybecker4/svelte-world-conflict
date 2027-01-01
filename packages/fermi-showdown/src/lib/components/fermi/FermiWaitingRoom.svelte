@@ -43,7 +43,7 @@
 
         settingsLine: game => ({
             prefix: 'Rounds',
-            text: `${game?.fermi.totalRounds ?? '?'} rounds · ${game?.fermi.difficulty ?? 'mixed'}`
+            text: `${game?.fermi.totalRounds ?? '?'} · ${game?.fermi.difficulty ?? 'mixed'}`
         }),
         copy: {
             loadingText: 'Loading Fermi Showdown…',

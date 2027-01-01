@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { pluralize } from 'shared-ui';
     import type { Player, Submission } from '#lib/game/types.js';
     import { describeFermiNumber, formatFermiNumber } from '#lib/game/formatNumber.js';
     import { valueToStep } from '#lib/client/logSliderMap.js';
@@ -206,7 +207,7 @@
                                         <span class="verdict-metric">
                                             Winkler loss S = {formatWinklerLoss(brk.intervalWinklerLoss)} (orders of mag.)
                                             →
-                                            {brk.calibration} interval pts
+                                            {pluralize(brk.calibration, 'interval pt')}
                                         </span>
                                         —
                                     {/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import ConnectionStatus from '../ui/ConnectionStatus.svelte';
+    import { pluralize } from '../../utils/pluralize';
 
     interface Props {
         gameId: string;
@@ -47,7 +48,7 @@
                     <code class="game-id-chip">{gameId}</code>
                     <span class="separator">·</span>
                 {/if}
-                <span class="player-status">{playerCount}/{maxPlayers} players</span>
+                <span class="player-status">{playerCount}/{pluralize(maxPlayers, 'player')}</span>
             </div>
         {/if}
     </div>

@@ -10,6 +10,7 @@
     import OpenGameRow from './OpenGameRow.svelte';
     import PlayWindowBanner from '../playWindows/PlayWindowBanner.svelte';
     import { playPath } from '../../utils/playPath';
+    import { pluralize } from '../../utils/pluralize';
 
     interface Props {
         gameTitle: string;
@@ -202,7 +203,7 @@
                             {#each games as game (game.gameId)}
                                 <div class="game-item">
                                     <span>{game.roomCode ?? 'Open room'}</span>
-                                    <span>{game.playerCount}/{game.maxPlayers} players</span>
+                                    <span>{game.playerCount}/{pluralize(game.maxPlayers, 'player')}</span>
                                 </div>
                             {/each}
                         {/if}
