@@ -56,7 +56,8 @@
 
     .row {
         display: grid;
-        grid-template-columns: minmax(0, 6.75rem) 1fr 1.65rem;
+        /* Score column fits 4 digits: up to MAX_TOTAL_ROUNDS x 100 points. */
+        grid-template-columns: minmax(0, 6.75rem) 1fr 2.25rem;
         align-items: center;
         gap: 0.35rem;
     }
