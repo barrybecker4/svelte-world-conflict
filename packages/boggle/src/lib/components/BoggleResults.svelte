@@ -2,7 +2,7 @@
     import type { GameRecord, Player } from '#lib/game/types.js';
     import { pickWinners } from '#lib/game/scoring.js';
     import AllWordsModal from './AllWordsModal.svelte';
-    import { Button, RematchActions, TruncatedName } from 'shared-ui';
+    import { Button, RematchActions, TruncatedName, pluralize } from 'shared-ui';
 
     interface Props {
         game: GameRecord;
@@ -28,13 +28,21 @@
     const breakdown = $derived(game.boggle.breakdown);
     const scores = $derived(game.boggle.scores);
     const allPuzzleWords = $derived(game.boggle.allPuzzleWords);
+    const namedPlayers = $derived(players.filter(p => p.name.trim()));
     const winners = $derived(
         breakdown
             ? pickWinners(
                   scores,
-                  players.filter(p => p.name).map(p => p.slotIndex)
+                  namedPlayers.map(p => p.slotIndex)
               )
             : []
+    );
+    const rankedPlayers = $derived(
+        namedPlayers.slice().sort((a, b) => {
+            const scoreA = scores[String(a.slotIndex)] ?? 0;
+            const scoreB = scores[String(b.slotIndex)] ?? 0;
+            return scoreB - scoreA || a.slotIndex - b.slotIndex;
+        })
     );
 
     const foundWords = $derived.by(() => {
@@ -68,13 +76,14 @@
                 </Button>
             {/if}
         </div>
-        {#each players.filter(p => p.name) as player (player.slotIndex)}
+        {#each rankedPlayers as player (player.slotIndex)}
             {@const slot = slotBreakdown(player.slotIndex)}
+            {@const points = scores[String(player.slotIndex)] ?? 0}
             <section class="player-result" class:winner={winners.includes(player.slotIndex)}>
                 <header>
                     <span class="dot" style:background={player.color}></span>
                     <TruncatedName name={player.name} />
-                    <span class="points">{scores[String(player.slotIndex)] ?? 0} pts</span>
+                    <span class="points">{pluralize(points, 'pt')}</span>
                     {#if winners.includes(player.slotIndex)}
                         <span class="badge">Winner</span>
                     {/if}
@@ -202,7 +211,13 @@
 
     li.invalid {
         text-decoration: line-through;
-        color: #71717a;
+        text-decoration-thickness: 1.5px;
+        text-decoration-color: #a1a1aa;
+        color: #e4e4e7;
+    }
+
+    li.invalid .pts {
+        color: #a1a1aa;
     }
 
     .pts {

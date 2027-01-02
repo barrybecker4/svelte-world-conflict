@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { PuzzleWord } from '#lib/game/types.js';
-    import { Modal } from 'shared-ui';
+    import { Modal, pluralize } from 'shared-ui';
 
     interface Props {
         isOpen?: boolean;
@@ -24,9 +24,7 @@
     const totalPoints = $derived(allWords.reduce((sum, entry) => sum + entry.points, 0));
 
     const title = $derived(
-        allWords.length === 1
-            ? `All words in this puzzle (1 word, ${totalPoints} pts)`
-            : `All words in this puzzle (${allWords.length} words, ${totalPoints} pts)`
+        `All words in this puzzle (${pluralize(allWords.length, 'word')}, ${pluralize(totalPoints, 'pt')})`
     );
 </script>
 

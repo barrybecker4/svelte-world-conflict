@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { shouldShowDefaultAutoStartSentence } from './waitingRoomStatusCopy.js';
+
     interface Props {
         openSlotsCount: number;
         gameId: string;
@@ -25,7 +27,7 @@
                     {waitingText}
                 {:else}
                     Waiting for <strong>{openSlotsCount} more {openSlotsCount === 1 ? 'player' : 'players'}</strong>.
-                    {#if !autoStartHint}
+                    {#if shouldShowDefaultAutoStartSentence(autoStartHint)}
                         The game starts when every seat is filled.
                     {/if}
                 {/if}
