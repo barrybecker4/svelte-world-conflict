@@ -49,6 +49,7 @@
         saveBogglePlayerSession
     } from '#lib/client/playerSession.js';
     import { getErrorMessage } from '#lib/errorMessage.js';
+    import { formatWordRejectMessage } from '#lib/game/formatWordRejectMessage.js';
 
     const storage = createClientStorage({ prefix: 'boggle_' });
 
@@ -242,13 +243,14 @@
                 word
             });
             if (!result.ok) {
-                wordError = result.reason ?? 'Invalid word';
+                const reason = result.reason ?? 'Invalid word';
+                wordError = formatWordRejectMessage(word, reason);
                 return;
             }
             if (result.game) room.game = result.game;
         } catch (e) {
             const msg = getErrorMessage(e) || 'Failed to add word';
-            wordError = isWordEntryClosedError(msg) ? null : msg;
+            wordError = isWordEntryClosedError(msg) ? null : formatWordRejectMessage(word, msg);
             await room.loadGame({ silent: true });
         }
     }
@@ -414,7 +416,7 @@
             {/snippet}
             {#snippet main()}
                 <div class="play-area">
-                    <div class="play-content">
+                    <div class="play-content" class:game-over={isGameOver}>
                         {#if g.boggle.grid.length > 0 || (bogglePhase === 'PLAYING' && room.mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0)}
                             <div class="play-panel">
                                 {#if playingTimerText && !sidePanelOpen}
@@ -632,10 +634,16 @@
             align-items: center;
             align-self: stretch;
             gap: 1rem;
-            --board-chrome: clamp(5rem, 14vh, 8rem);
-            /* No percentage: cyclic % against indefinite parents collapses the board.
-               Cap grows with the window so large screens get bigger cubes. */
-            --board-max: min(85svh, 72rem);
+            /* Reserve room under the board for word entry + My words on laptop heights
+               (e.g. 1280×800). Do not use bare svh — that filled the viewport. */
+            --board-chrome: clamp(13rem, 34vh, 18rem);
+            --board-max: min(calc(100svh - var(--board-chrome)), 30rem);
+        }
+
+        .play-content.game-over {
+            /* Leave Final scores (header + first standing) above the fold. */
+            --board-chrome: clamp(18rem, 46vh, 26rem);
+            --board-max: min(calc(100svh - var(--board-chrome)), 20rem);
         }
 
         .play-panel {
@@ -648,15 +656,25 @@
         .play-panel :global([data-testid='boggle-board']) {
             margin-inline: auto;
         }
+
+        .play-content.game-over :global([data-testid='boggle-results']) {
+            width: min(100%, 40rem);
+            margin-top: 0.25rem;
+        }
     }
 
     /* Wide + short windows only: board beside word entry */
     @media (min-width: 1025px) and (min-aspect-ratio: 2/1) {
         .play-content {
             align-items: stretch;
-            --board-chrome: clamp(4rem, 10vh, 6rem);
+            --board-chrome: clamp(4rem, 12vh, 7rem);
             /* Definite length only — `auto` + `min(..., 100%)` collapses via cyclic %. */
-            --board-max: min(88svh, 72rem);
+            --board-max: min(calc(100svh - var(--board-chrome)), 32rem);
+        }
+
+        .play-content.game-over {
+            --board-chrome: clamp(6rem, 18vh, 10rem);
+            --board-max: min(calc(100svh - var(--board-chrome)), 22rem);
         }
 
         .play-panel {

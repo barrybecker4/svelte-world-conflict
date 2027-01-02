@@ -1,9 +1,9 @@
 <script lang="ts">
     import type { GameRecord, Player } from '#lib/game/types.js';
-    import { isWordsWire } from '#lib/game/redact.js';
     import { GAME_TITLE } from '#lib/config/gameBranding.js';
     import { VERSION } from '#lib/version.js';
     import { formatTimer, secsUntilPhaseEnd } from '#lib/game/timer.js';
+    import { buildSidebarPlayerRows, shouldRankByPoints } from '#lib/game/sidebarStats.js';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton, RematchActions, TruncatedName } from 'shared-ui';
     import { audioSystem, SOUNDS } from '#lib/client/audio/index.js';
 
@@ -44,20 +44,14 @@
 
     const localPlayer = $derived(mySlotIndex !== null ? players.find(p => p.slotIndex === mySlotIndex) : undefined);
 
-    const activePlayers = $derived(players.filter(p => p.name));
+    const playerRows = $derived(buildSidebarPlayerRows(game, players, isGameOver));
+    const rankingByPoints = $derived(shouldRankByPoints(game, isGameOver));
 
     const timerText = $derived.by(() => {
         tick;
         if (game.boggle.phase !== 'PLAYING') return null;
         return formatTimer(secsUntilPhaseEnd(game.boggle.phaseEndsAt));
     });
-
-    function wordCountLabel(slot: number): string {
-        const entry: unknown = game.boggle.wordsBySlot[String(slot)];
-        if (Array.isArray(entry)) return String(entry.length);
-        if (isWordsWire(entry)) return String(entry.wordCount);
-        return '0';
-    }
 </script>
 
 <div class="panel">
@@ -70,11 +64,11 @@
         </div>
     {/if}
 
-    <div class="word-counts">
-        {#each activePlayers as player (player.slotIndex)}
+    <div class="word-counts" data-testid="sidebar-player-stats" data-rank-by={rankingByPoints ? 'points' : 'words'}>
+        {#each playerRows as player (player.slotIndex)}
             <span class="count-pill" style:--pill-color={player.color}>
                 <TruncatedName name={player.name} />
-                <span class="count-meta">: {wordCountLabel(player.slotIndex)} words</span>
+                <span class="count-meta">{player.meta}</span>
             </span>
         {/each}
     </div>
