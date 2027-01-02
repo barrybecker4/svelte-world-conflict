@@ -48,10 +48,16 @@
         joinBoggleGame,
         saveBogglePlayerSession
     } from '#lib/client/playerSession.js';
+    import {
+        createSerialAsyncQueue,
+        formatWordSubmitError,
+        restoreDraftAfterFailedSubmit
+    } from '#lib/client/wordSubmit.js';
     import { getErrorMessage } from '#lib/errorMessage.js';
     import { formatWordRejectMessage } from '#lib/game/formatWordRejectMessage.js';
 
     const storage = createClientStorage({ prefix: 'boggle_' });
+    const enqueueWordSubmit = createSerialAsyncQueue();
 
     let wsConnected = $state(false);
     let tick = $state(0);
@@ -232,27 +238,37 @@
         }
     }
 
-    async function handleAddWord(word: string) {
-        if (room.mySlotIndex === null || !room.game) return;
-        wordError = null;
-        boardPath = [];
-        try {
-            const api = new GameApiClient(gameId);
-            const result = await api.addWord({
-                playerSlotIndex: room.mySlotIndex,
-                word
-            });
-            if (!result.ok) {
-                const reason = result.reason ?? 'Invalid word';
-                wordError = formatWordRejectMessage(word, reason);
-                return;
+    async function handleAddWord(word: string): Promise<boolean> {
+        if (room.mySlotIndex === null || !room.game) return false;
+        return enqueueWordSubmit(async () => {
+            wordError = null;
+            boardPath = [];
+            try {
+                const api = new GameApiClient(gameId);
+                const result = await api.addWord({
+                    playerSlotIndex: room.mySlotIndex!,
+                    word
+                });
+                if (!result.ok) {
+                    // Validation rejections use #591 copy; OCC/network errors use #592 below.
+                    wordError = formatWordRejectMessage(word, result.reason ?? 'Invalid word');
+                    wordDraft = restoreDraftAfterFailedSubmit(wordDraft, word);
+                    return false;
+                }
+                if (result.game) room.game = result.game;
+                return true;
+            } catch (e) {
+                const msg = getErrorMessage(e) || 'Failed to add word';
+                if (isWordEntryClosedError(msg)) {
+                    wordError = null;
+                } else {
+                    wordError = formatWordSubmitError(word, msg);
+                    wordDraft = restoreDraftAfterFailedSubmit(wordDraft, word);
+                }
+                await room.loadGame({ silent: true });
+                return false;
             }
-            if (result.game) room.game = result.game;
-        } catch (e) {
-            const msg = getErrorMessage(e) || 'Failed to add word';
-            wordError = isWordEntryClosedError(msg) ? null : formatWordRejectMessage(word, msg);
-            await room.loadGame({ silent: true });
-        }
+        });
     }
 
     function handleBoardPathChange(path: BoardCell[]) {
@@ -274,7 +290,11 @@
         const word = wordDraft.trim();
         if (!word || !canEnterWords) return;
         wordDraft = '';
-        void handleAddWord(word);
+        void handleAddWord(word).then(ok => {
+            if (!ok) {
+                wordDraft = restoreDraftAfterFailedSubmit(wordDraft, word);
+            }
+        });
     }
 
     function popBoardPathLetter() {

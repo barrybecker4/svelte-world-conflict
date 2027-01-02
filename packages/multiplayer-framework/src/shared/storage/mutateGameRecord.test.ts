@@ -118,6 +118,42 @@ describe('mutateGameRecordWithRetry', () => {
         expect(saveGame).toHaveBeenCalledTimes(3);
     });
 
+    it('waits conflictRetryDelayMs before retrying a version conflict', async () => {
+        vi.useFakeTimers();
+        const v1: Game = { lastUpdateAt: 100, value: 0 };
+        const v2: Game = { lastUpdateAt: 200, value: 5 };
+        const loadGame = vi
+            .fn()
+            .mockResolvedValueOnce(v1)
+            .mockResolvedValueOnce(v2);
+        const saveGame = vi
+            .fn()
+            .mockRejectedValueOnce(new VersionConflictError(100, 200, 'conflict'))
+            .mockResolvedValueOnce(undefined);
+
+        const outcomePromise = mutateGameRecordWithRetry({
+            storage: { loadGame, saveGame },
+            gameId: 'g1',
+            conflictRetryDelayMs: 40,
+            apply: g => {
+                g.value += 1;
+                return { ok: true as const, data: g.value };
+            }
+        });
+
+        await Promise.resolve();
+        expect(saveGame).toHaveBeenCalledTimes(1);
+        expect(loadGame).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(39);
+        expect(loadGame).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(1);
+        await expect(outcomePromise).resolves.toMatchObject({ kind: 'success', data: 6 });
+        expect(loadGame).toHaveBeenCalledTimes(2);
+        vi.useRealTimers();
+    });
+
     it('runs prepare before apply', async () => {
         const game: Game = { lastUpdateAt: 100, value: 0 };
         const order: string[] = [];

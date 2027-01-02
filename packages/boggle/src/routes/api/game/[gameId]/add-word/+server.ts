@@ -1,13 +1,11 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '#lib/server/GameStorage.js';
-import { applyAddWordMutation } from '#lib/server/addWordMutation.js';
+import { mutateAddWord } from '#lib/server/addWordMutation.js';
 import { handleApiError } from '#lib/server/api-utils.js';
 import { WebSocketNotifications } from '#lib/server/WebSocketNotifier.js';
 import { redactGameForApi } from '#lib/game/redact.js';
 import { requirePlatform } from 'multiplayer-framework/server';
-import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
-import type { GameRecord } from '#lib/game/types.js';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -27,11 +25,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const outcome = await mutateGameRecordWithRetry<GameRecord, string>({
-            storage,
-            gameId: gameId!,
-            apply: (game, now) => applyAddWordMutation(game, slot, word, now)
-        });
+        const outcome = await mutateAddWord(storage, gameId!, slot, word);
 
         if (outcome.kind === 'error') {
             return json({ error: outcome.error }, { status: outcome.status });
@@ -40,7 +34,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ ok: false, reason: outcome.reason });
         }
 
-        await WebSocketNotifications.gameUpdate(outcome.game);
+        // Do not block the add-word response on notify retries — word-count UI updates from
+        // this JSON body for the submitter, and peers still receive the push asynchronously.
+        void WebSocketNotifications.gameUpdate(outcome.game);
 
         return json({
             ok: true,

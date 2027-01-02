@@ -5,7 +5,8 @@
         words: string[];
         draft?: string;
         disabled?: boolean;
-        onsubmit: (word: string) => void | Promise<void>;
+        /** Return false to restore the word into the input after a failed submit. */
+        onsubmit: (word: string) => boolean | void | Promise<boolean | void>;
         ondraftinput?: () => void;
         lastError?: string | null;
     }
@@ -17,7 +18,16 @@
         const word = draft.trim();
         if (!word || disabled) return;
         draft = '';
-        await onsubmit(word);
+        try {
+            const ok = await onsubmit(word);
+            if (ok === false && !draft.trim()) {
+                draft = word;
+            }
+        } catch {
+            if (!draft.trim()) {
+                draft = word;
+            }
+        }
     }
 </script>
 
