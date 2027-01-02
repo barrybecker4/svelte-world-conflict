@@ -5,7 +5,7 @@ import { activateGameFromLobby } from '#lib/game/startFromLobby.js';
 import { PLAYER_COLORS } from '#lib/game/constants.js';
 import { setDictionaryForTests } from '#lib/game/dictionary.js';
 import type { GameRecord } from '#lib/game/types.js';
-import { applyAddWordMutation } from './addWordMutation';
+import { applyAddWordMutation, mutateAddWord } from './addWordMutation';
 import { VersionConflictError } from './GameStorage';
 
 const GRID = [
@@ -116,5 +116,82 @@ describe('add-word via mutateGameRecordWithRetry', () => {
 
         expect(outcome).toEqual({ kind: 'rejected', reason: 'Already submitted' });
         expect(saveGame).not.toHaveBeenCalled();
+    });
+});
+
+describe('concurrent / rapid add-word submissions', () => {
+    beforeEach(() => {
+        setDictionaryForTests(['CAT', 'CAR', 'TOP', 'RAT', 'STAR', 'CATS', 'ARE', 'TO', 'POT']);
+    });
+
+    function createContendedStore(initial: GameRecord, saveDelayMs = 15) {
+        let stored = structuredClone(initial);
+        let versionClock = stored.lastUpdateAt;
+
+        return {
+            async loadGame() {
+                return structuredClone(stored);
+            },
+            async saveGame(game: GameRecord, expectedLastUpdateAt?: number) {
+                await new Promise(resolve => setTimeout(resolve, saveDelayMs));
+                if (expectedLastUpdateAt !== undefined && stored.lastUpdateAt !== expectedLastUpdateAt) {
+                    throw new VersionConflictError(
+                        'boggle-add-word',
+                        expectedLastUpdateAt,
+                        stored.lastUpdateAt,
+                        'Game was modified by another request. Please retry.'
+                    );
+                }
+                versionClock += 1;
+                stored = structuredClone(game);
+                stored.lastUpdateAt = versionClock;
+                game.lastUpdateAt = versionClock;
+            },
+            snapshot() {
+                return structuredClone(stored);
+            }
+        };
+    }
+
+    it('saves every concurrent word from multiple players without a 409', async () => {
+        const storage = createContendedStore(playingGame(1000));
+        const submissions = [
+            { slot: 0, word: 'cat' },
+            { slot: 1, word: 'star' },
+            { slot: 0, word: 'car' },
+            { slot: 1, word: 'top' },
+            { slot: 0, word: 'cats' },
+            { slot: 1, word: 'rat' }
+        ];
+
+        const outcomes = await Promise.all(
+            submissions.map(({ slot, word }) =>
+                mutateAddWord(storage, 'boggle-add-word', slot, word)
+            )
+        );
+
+        expect(outcomes.every(outcome => outcome.kind === 'success')).toBe(true);
+
+        const finalGame = storage.snapshot();
+        expect(finalGame.boggle.wordsBySlot['0']?.slice().sort()).toEqual(['CAR', 'CAT', 'CATS']);
+        expect(finalGame.boggle.wordsBySlot['1']?.slice().sort()).toEqual(['RAT', 'STAR', 'TOP']);
+    });
+
+    it('saves a rapid burst from one player without dropping words', async () => {
+        const storage = createContendedStore(playingGame(1000), 8);
+        const words = ['cat', 'car', 'top', 'rat', 'cats'];
+
+        const outcomes = await Promise.all(
+            words.map(word => mutateAddWord(storage, 'boggle-add-word', 0, word))
+        );
+
+        expect(outcomes.every(outcome => outcome.kind === 'success')).toBe(true);
+        expect(storage.snapshot().boggle.wordsBySlot['0']?.slice().sort()).toEqual([
+            'CAR',
+            'CAT',
+            'CATS',
+            'RAT',
+            'TOP'
+        ]);
     });
 });

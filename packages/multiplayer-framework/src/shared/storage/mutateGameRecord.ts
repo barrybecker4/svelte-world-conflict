@@ -52,6 +52,11 @@ export type MutateGameRecordWithRetryOptions<TGame extends MutateGameRecordLike,
     /** After load, before version capture / apply (e.g. turn timeout). */
     prepare?: (game: TGame, now: number) => void;
     maxAttempts?: number;
+    /**
+     * Delay before the next attempt after a version conflict.
+     * Default 0 preserves prior eager-retry behavior for existing callers.
+     */
+    conflictRetryDelayMs?: number;
     notFoundError?: string;
 };
 
@@ -61,6 +66,10 @@ function isAbortResult(
     result: MutateApplyResult<unknown>
 ): result is { ok: false; status: number; error: string } {
     return result.ok === false && 'status' in result && typeof result.status === 'number';
+}
+
+function sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 /**
@@ -79,6 +88,7 @@ export async function mutateGameRecordWithRetry<
         apply,
         prepare,
         maxAttempts = DEFAULT_MAX_ATTEMPTS,
+        conflictRetryDelayMs = 0,
         notFoundError = 'Game not found'
     } = options;
 
@@ -116,6 +126,9 @@ export async function mutateGameRecordWithRetry<
         } catch (error) {
             if (isPendingVersionConflict(error) && error instanceof VersionConflictError) {
                 lastConflict = error;
+                if (attempt + 1 < maxAttempts && conflictRetryDelayMs > 0) {
+                    await sleep(conflictRetryDelayMs);
+                }
                 continue;
             }
             throw error;
